@@ -6,6 +6,13 @@
   "description": "Text in, animated isometric diagrams out.",
   "license": "MIT",
   "homepage": "https://tritonejs.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Felix140/tritone.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Felix140/tritone/issues"
+  },
   "keywords": [
     "diagram",
     "isometric",
