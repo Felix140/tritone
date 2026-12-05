@@ -223,5 +223,5 @@ The two built-in types are written this way and are the best examples: `src/diag
 
 ## Sharing a plugin
 
-Nothing is published to npm yet, so there is no registry of plugins. When there is one, the suggested package name
+A plugin is a package like any other, and there is no registry of plugins yet. The suggested name for one on npm
 is `tritone-plugin-<what-it-adds>`, with `tritone` as a peer dependency.
