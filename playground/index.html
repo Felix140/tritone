@@ -8,24 +8,55 @@
   </head>
   <body>
     <header>
-      <h1>Tritone playground</h1>
-      <label>Sample <select id="sample"></select></label>
-      <label><input type="checkbox" id="compare" /> Compare two models</label>
+      <h1>Playground</h1>
+      <span class="pick">
+        <label>Sample <select id="sample"></select></label>
+        <button type="button" data-by="-1" aria-label="Previous sample"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" /></svg></button>
+        <button type="button" data-by="1" aria-label="Next sample"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="m6 3 5 5-5 5" /></svg></button>
+      </span>
+      <label><input type="checkbox" id="dark" /> Dark theme</label>
+      <label><input type="checkbox" id="two" /> Two scenes</label>
     </header>
     <main>
       <section class="source" aria-label="Source">
         <label for="text">Diagram text</label>
-        <textarea id="text" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        <div class="editor">
+          <pre aria-hidden="true"><code data-testid="paint"></code></pre>
+          <textarea
+            id="text"
+            aria-errormessage="mistake"
+            spellcheck="false"
+            autocapitalize="off"
+            autocomplete="off"
+          ></textarea>
+        </div>
+        <p id="mistake" class="error" role="alert" hidden></p>
       </section>
-      <section class="preview" aria-label="Preview">
-        <label>Model <select class="model"></select></label>
+      <section class="preview" aria-label="Scene">
+        <div class="bar">
+          <span class="pick">
+            <label>Model <select class="model"></select></label>
+            <button type="button" data-by="-1" aria-label="Previous model"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" /></svg></button>
+            <button type="button" data-by="1" aria-label="Next model"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="m6 3 5 5-5 5" /></svg></button>
+          </span>
+          <label>View <select class="view"></select></label>
+          <small class="took" data-testid="took"></small>
+        </div>
         <p class="error" role="alert" hidden></p>
-        <div class="scene"></div>
+        <div class="scene" data-testid="scene"></div>
       </section>
-      <section class="preview" aria-label="Second preview" hidden>
-        <label>Second model <select class="model"></select></label>
+      <section class="preview" aria-label="Second scene" hidden>
+        <div class="bar">
+          <span class="pick">
+            <label>Second model <select class="model"></select></label>
+            <button type="button" data-by="-1" aria-label="Previous second model"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" /></svg></button>
+            <button type="button" data-by="1" aria-label="Next second model"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="m6 3 5 5-5 5" /></svg></button>
+          </span>
+          <label>Second view <select class="view"></select></label>
+          <small class="took" data-testid="second-took"></small>
+        </div>
         <p class="error" role="alert" hidden></p>
-        <div class="scene"></div>
+        <div class="scene" data-testid="second-scene"></div>
       </section>
     </main>
     <script type="module" src="./playground.ts"></script>

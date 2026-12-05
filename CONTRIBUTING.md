@@ -47,24 +47,65 @@ pnpm run playground
 ```
 
 This serves a page at <http://localhost:3370> (`PORT` names another port) that draws a text with the code of your
-checkout: the text to edit, the samples of `samples/` to start from, a model to draw it in, and the diagram as a
-canvas, which you turn, zoom and select the nodes of as a reader would. Save a file of `src/` and the page loads
-again with the same text and the same model, drawn by the new code. A mistake in the text, or in a model, is said
-over the scene, and the last diagram that worked stays under it.
+checkout: the text to edit, the samples of `samples/` to start from, and the diagram as a canvas, which you turn,
+zoom and select the nodes of as a reader would. A Mermaid text has a **Model** to be drawn in, and a story a
+**View**, its floor or the flat map. The two buttons beside **Sample** and beside **Model** go to the one before
+and to the one after, around the ends of the menu: every sample, or every model, is a press each. The kit of
+icons is registered, each pack fetched the first time a text names one of its icons. Save a file of `src/` and
+the page loads again on the same case, drawn by the new code.
 
-**Compare two models** opens a second scene beside the first, with a model of its own and the same text: a model
-you are changing next to one you are not, or next to itself before and after you drag a node.
+The text is painted under what you type by the highlighter, `src/highlight.ts`, with the number of each line. A
+mistake of a story is said under the text and marked on its line. What Mermaid or a model says names no line of
+the text as it is written, and is said over the scene it left. Either way the last diagram that worked stays in
+sight, and a story stays on the step it was on.
 
-The page is a user of the library like any other. It imports the entry point, hands it the Mermaid the package
-installs as a development tool, the version [graph views](docs/graph.md) names, and registers one model of its
-own: `playground/row.ts`, the `row` of the [plugin guide](docs/plugins.md#models). None of it is part of what
-the package ships.
+**Two scenes** opens a second scene beside the first, with a model and a view of its own and the same text: a
+model you are changing next to one you are not, a story on its floor next to its flat map. A step taken in one
+scene is the step of both. **Dark theme** draws the page and its diagrams dark; the page opens light, whatever
+the system says.
 
-A test uses that page as you would, in a headless Chrome, with the real Mermaid: it starts the server, draws
-every model on the four Mermaid samples, then takes one diagram through a change of model, a node typed into the
-text, a mistake and its correction, a press on a node, a drag, the arrow keys and a zoom, opens the second scene,
-and measures the page in a wide window and in the window of a phone. A model you add is in it with no line to
-write, since it reads the menu of the page.
+What you set is in the address of the page, and nowhere else, each part only when it is not what the page opens
+with:
+
+| In the address | It is | Left out for |
+| --- | --- | --- |
+| `sample` | The sample the text started as | `cycle` |
+| `model`, `model2` | The model of a Mermaid text, in the first scene and in the second | The model a text with none is drawn in, and `row` |
+| `view`, `view2` | The view of a story, `floor` or `flat`, in the first scene and in the second | `floor`, and `flat` |
+| `scenes=2` | The second scene | One scene |
+| `step` | The step of a story, counted from 0 | The first step |
+| `theme=dark` | The dark theme | The light one |
+| What follows the `#` | The text, as `pack` writes it | A text that is still the sample's |
+
+So `http://localhost:3370/?sample=release&view=flat&step=2` is a case: it opens again as it was, and it is what
+to write in an issue or a pull request for whoever looks at the same thing in their own checkout.
+
+The page is a user of the library like any other. It imports the entry points, `src/index.ts`, `src/highlight.ts`
+and the packs of icons, hands the library the Mermaid the package installs as a development tool, the version
+[graph views](docs/graph.md) names, and registers one model of its own: `playground/row.ts`, the `row` of the
+[plugin guide](docs/plugins.md#models). None of it is part of what the package ships.
+
+### Driving it from a script
+
+The page is made to be used by a test as by a person. Nothing in it has to be waited for by the clock:
+
+| What | How a script reaches it |
+| --- | --- |
+| A control | Its role and its accessible name, each in the page once. `combobox`: **Sample**, **Model**, **View**, **Second model**, **Second view**. `button`: **Previous sample**, **Next sample**, **Previous model**, **Next model**, **Previous second model**, **Next second model**. `checkbox`: **Dark theme**, **Two scenes**. `textbox`: **Diagram text**. `region`: **Source**, **Scene**, **Second scene**. A menu that does not apply, **Model** for a story and **View** for a Mermaid text, is hidden, and no role finds it |
+| A scene | `data-testid="scene"` and `data-testid="second-scene"`. Inside it are the marks the library writes: `data-id` on a node, `data-actor` on an actor |
+| What a scene shows | On its region: `data-type`, `story` or `graph`; `data-model`, the model, or `floor` or `flat` for a story; `data-step` for a story |
+| The end of a drawing | `aria-busy` of `main`: `true` from a change until the drawing that answers it is done, with the address written first |
+| A mistake of a story | `aria-invalid="true"` on the text, what is said in the element its `aria-errormessage` names, and the class `bad` on the line of `data-testid="paint"`, which has an element for each line |
+| A mistake Mermaid or a model says | The `alert` in the region of the scene |
+| How long a drawing took | `data-testid="took"` and `data-testid="second-took"`: for a person to read, and nothing a test should hold |
+
+A test uses that page so, in a headless Chrome, with the real Mermaid. It starts the server and finds each control
+in the accessibility tree of the browser, by its role and its name: a control that is not there once fails it. It
+takes a story through its icons, its two views, a step, a mistake and its correction, two scenes, the dark theme
+and its address opened again; then it draws every model on the four Mermaid samples, and takes one diagram
+through a change of model, a node typed into the text, a mistake and its correction, a press on a node, a drag,
+the arrow keys and a zoom, opens the second scene, and measures the page in a wide window and in the window of a
+phone. A model you add is in it with no line to write, since it reads the menu of the page.
 
 ```bash
 pnpm test playground
@@ -78,8 +119,9 @@ run it the same way on a fork or in a container of your own.
 CI=true CHROME_PATH=/usr/bin/chromium pnpm test playground
 ```
 
-To follow a failure by hand, do what the test does in the page `pnpm run playground` serves: the sample `nested`,
-the model the failure names, then the same edits and presses.
+To follow a failure by hand, do what the test does in the page `pnpm run playground` serves: for a model,
+<http://localhost:3370/?sample=nested&model=ring> with the model the failure names, then the same edits and
+presses.
 
 ## A first model
 

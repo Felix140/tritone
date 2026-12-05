@@ -1,76 +1,179 @@
 /**
- * The playground: a text, and the diagram the code of this checkout draws for it, in one model or in two side by
- * side. It is a user of the library like any other page: it takes `initialize`, `mount`, `arrange`, `modelNames` and
- * `registerModel` from the entry point, hands the library the Mermaid the package pins, and registers one model of its
- * own, `row`. What a reader does to it (the text, the sample, the models, the second scene) is kept for the tab, so
- * the page that loads again after a file is saved shows the same diagram, drawn by the new code.
+ * The playground: a text, and the diagram the code of this checkout draws for it, in one scene or in two side by
+ * side. It is a user of the library like any other page: it takes what it uses from the entry points (`src/index.ts`,
+ * `src/highlight.ts` and the packs of icons), hands the library the Mermaid the package pins, and registers one model
+ * of its own, `row`.
+ *
+ * What a reader set is in the address, and nowhere else. Before the `#`: `sample`, `model` and `view` for the first
+ * scene, `model2` and `view2` for the second, `scenes=2`, `step` and `theme=dark`, each only when it is not what the
+ * page opens with. After it: the text, as `pack` writes it, once it is no longer the sample's. So the page that loads
+ * again after a file is saved shows the same case, drawn by the new code, and its link opens that case for somebody
+ * else.
+ *
+ * A script that drives the page waits for `aria-busy` of `main`, which is true from a change to the end of the
+ * drawing that answers it, with the address written first. What each scene shows is on its section: `data-type`,
+ * `data-model` and, for a story, `data-step`.
  */
 import mermaid from 'mermaid'
-import { arrange, detect, initialize, modelNames, mount, registerModel } from '../src/index'
+import { highlight } from '../src/highlight'
+import {
+  arrange,
+  detect,
+  initialize,
+  modelNames,
+  mount,
+  pack,
+  registerIcons,
+  registerModel,
+  TritoneError,
+  unpack,
+} from '../src/index'
 import { row } from './row'
+
+const asked = new URLSearchParams(location.search)
+// before anything is fetched: the page is never drawn in the other theme first
+document.documentElement.dataset.theme = asked.get('theme') === 'dark' ? 'dark' : 'light'
 
 initialize({ mermaid })
 registerModel('row', row)
+// the kit of icons, each pack fetched the first time a text names one of its icons
+registerIcons({ prefix: 'lucide', loader: () => import('../src/icons/general.json') })
+registerIcons({ prefix: 'logos', loader: () => import('../src/icons/tech.json') })
+registerIcons({ prefix: 'k8s', loader: () => import('../src/icons/k8s.json') })
 
 const { graphs, stories }: Record<'graphs' | 'stories', Record<string, string>> = await (await fetch('/samples')).json()
 const samples = { ...graphs, ...stories }
+const MODELS = modelNames()
+// how a story is drawn: on its floor, or as the flat map, which is the one name of the two the library knows
+const VIEWS = ['floor', 'flat']
+// what the page opens with, and so what its address leaves out: for the models, the one a text with none is drawn
+// in, and beside it the one of this page
+const USUAL = { sample: 'cycle', models: [MODELS[0], 'row'], views: VIEWS }
 
-const KEY = 'tritone-playground'
-const state: { sample: string; text: string; models: string[]; compare: boolean } = {
-  sample: 'cycle',
-  text: samples.cycle,
-  // the model a text with none is drawn in, and beside it the one of this page
-  models: [modelNames()[0], 'row'],
-  compare: false,
-  ...JSON.parse(sessionStorage.getItem(KEY) ?? '{}'),
+/** What the address asks for under `name`, when it is one of `all`: a name nobody has leaves the usual one. */
+function among(name: string, all: string[], usual: string) {
+  const value = asked.get(name)
+  return value !== null && all.includes(value) ? value : usual
 }
+
+const opened = among('sample', Object.keys(samples), USUAL.sample)
+const state = {
+  sample: opened,
+  // the text of the address, or the sample's when it has none, or one that cannot be read
+  text: location.hash.length > 1 ? await unpack(location.hash.slice(1)).catch(() => samples[opened]) : samples[opened],
+  models: [among('model', MODELS, USUAL.models[0]), among('model2', MODELS, USUAL.models[1])],
+  views: [among('view', VIEWS, USUAL.views[0]), among('view2', VIEWS, USUAL.views[1])],
+  step: Math.max(0, Math.trunc(Number(asked.get('step'))) || 0),
+  dark: asked.get('theme') === 'dark',
+  two: asked.get('scenes') === '2',
+}
+
+/** What `mount` gives: where the reader looks, and for a story the step on screen and the way to another. */
+type Handle = { view?: unknown; step?: number; show?: (step: number) => void }
 
 const main = document.querySelector('main')!
 const source = document.querySelector<HTMLTextAreaElement>('#text')!
+const paint = document.querySelector<HTMLElement>('.editor code')!
+const mistake = document.querySelector<HTMLElement>('#mistake')!
 const sample = document.querySelector<HTMLSelectElement>('#sample')!
-const compare = document.querySelector<HTMLInputElement>('#compare')!
+const dark = document.querySelector<HTMLInputElement>('#dark')!
+const two = document.querySelector<HTMLInputElement>('#two')!
 const previews = Array.from(document.querySelectorAll<HTMLElement>('.preview'), (element) => ({
   element,
   model: element.querySelector<HTMLSelectElement>('.model')!,
+  view: element.querySelector<HTMLSelectElement>('.view')!,
+  took: element.querySelector<HTMLElement>('.took')!,
   error: element.querySelector<HTMLElement>('.error')!,
   scene: element.querySelector<HTMLElement>('.scene')!,
-  // what is in the scene: the next drawing of the same type of diagram opens on its framing
-  shown: undefined as { story: boolean; handle: { view?: unknown } } | undefined,
+  // what is in the scene: the same text drawn again, after an edit or a drag, opens on its framing
+  shown: undefined as { story: boolean; handle: Handle } | undefined,
 }))
 
 let drawing = Promise.resolve()
 let latest = 0
+// the line of the mistake in the text, when it names one
+let bad: number | undefined
+
+/** Writes the address the state is opened again with. The text after the `#` is packed, which takes a moment. */
+function address(hash = location.hash) {
+  const query = new URLSearchParams(
+    [
+      ['sample', state.sample, USUAL.sample],
+      ['model', state.models[0], USUAL.models[0]],
+      ['view', state.views[0], USUAL.views[0]],
+      ['scenes', state.two ? '2' : '', ''],
+      ['model2', state.models[1], USUAL.models[1]],
+      ['view2', state.views[1], USUAL.views[1]],
+      ['step', String(state.step), '0'],
+      ['theme', state.dark ? 'dark' : '', ''],
+    ]
+      .filter(([, value, usual]) => value !== usual)
+      .map(([name, value]) => [name, value]),
+  )
+  history.replaceState(null, '', `${location.pathname}${query.size ? `?${query}` : ''}${hash}`)
+}
 
 /**
  * Draws the text in every scene in sight, one drawing at a time, and only the newest text. The page says it is busy
  * from the change to the end of the drawing that answers it, which is also what a test of it waits for.
  */
 function draw() {
-  sessionStorage.setItem(KEY, JSON.stringify(state))
   main.ariaBusy = 'true'
   const turn = ++latest
   const { text } = state
+  const story = detect(text) === 'story'
+  // the letters of the textarea are transparent: what is typed is read in the painted copy, at once
+  paint.innerHTML = highlight(text, bad)
+  for (const { model, view } of previews) {
+    // a story has a view and a Mermaid text a model: the menu of the other is put away
+    model.closest<HTMLElement>('.pick')!.hidden = story
+    view.parentElement!.hidden = !story
+  }
   drawing = drawing.then(async () => {
     if (turn !== latest) return
-    const story = detect(text) === 'story'
+    // the address before the drawing: a drawing that never ends is still a case to open again
+    address(text === samples[state.sample] ? '' : `#${await pack(text)}`)
+    let said: TritoneError | undefined
     for (const [i, preview] of previews.entries()) {
       if (preview.element.hidden) continue
+      const model = story ? state.views[i] : state.models[i]
+      const start = performance.now()
+      preview.error.textContent = ''
       try {
         const handle = (await mount(preview.scene, text, {
           canvas: true,
-          model: state.models[i],
+          model,
+          step: state.step,
           view: preview.shown?.story === story ? preview.shown.handle.view : undefined,
-        })) as { view?: unknown }
+        })) as Handle
         preview.shown = { story, handle }
-        preview.error.hidden = true
-        preview.error.textContent = ''
+        // a text with fewer steps opens on its last one
+        state.step = handle.step ?? 0
       } catch (reason) {
-        // the last diagram that worked stays in sight while the text, or the model, is put right
-        preview.error.textContent = reason instanceof Error ? reason.message : String(reason)
-        preview.error.hidden = false
+        // The last diagram that worked stays in sight while the text, or the model, is put right. A mistake that
+        // names its line is said where the text is written; what Mermaid or a model says, over the scene it left
+        if (reason instanceof TritoneError) said = reason
+        else preview.error.textContent = reason instanceof Error ? reason.message : String(reason)
       }
+      preview.error.hidden = !preview.error.textContent
+      preview.took.textContent = `${Math.round(performance.now() - start)} ms`
+      Object.assign(preview.element.dataset, { type: story ? 'story' : 'graph', model })
     }
-    if (turn === latest) main.ariaBusy = 'false'
+    for (const { element } of previews) {
+      if (story) element.dataset.step = String(state.step)
+      else delete element.dataset.step
+    }
+    mistake.textContent = said?.message ?? ''
+    mistake.hidden = !said
+    source.ariaInvalid = String(!!said)
+    if (bad !== said?.line) {
+      bad = said?.line
+      // the text as it is now: more may have been typed while this one was drawn
+      paint.innerHTML = highlight(state.text, bad)
+    }
+    if (turn !== latest) return
+    address()
+    main.ariaBusy = 'false'
   })
 }
 
@@ -87,6 +190,13 @@ sample.value = state.sample
 sample.addEventListener('change', () => {
   state.sample = sample.value
   state.text = source.value = samples[sample.value]
+  state.step = 0
+  // another diagram: it opens from its first line, on a framing of its own
+  source.scrollTop = 0
+  for (const preview of previews) {
+    preview.shown = undefined
+    preview.scene.scrollTop = 0
+  }
   draw()
 })
 
@@ -95,33 +205,78 @@ source.addEventListener('input', () => {
   state.text = source.value
   draw()
 })
+// the painted copy follows the text under it
+source.addEventListener('scroll', () => {
+  paint.style.translate = `0 ${-source.scrollTop}px`
+})
 
-compare.checked = state.compare
-previews[1].element.hidden = !state.compare
-compare.addEventListener('change', () => {
-  state.compare = compare.checked
-  previews[1].element.hidden = !state.compare
+dark.checked = state.dark
+dark.addEventListener('change', () => {
+  state.dark = dark.checked
+  document.documentElement.dataset.theme = state.dark ? 'dark' : 'light'
+  address()
+})
+
+two.checked = state.two
+previews[1].element.hidden = !state.two
+two.addEventListener('change', () => {
+  state.two = two.checked
+  previews[1].element.hidden = !state.two
   draw()
 })
 
-for (const [i, { model, scene }] of previews.entries()) {
-  // every model a text may be drawn in, this page's own after the built-in ones: the text stays as it is
-  model.append(...modelNames().map((name) => new Option(name)))
-  model.value = state.models[i]
-  model.addEventListener('change', () => {
-    state.models[i] = model.value
-    draw()
+for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-by]')) {
+  // the menu the button stands beside: a press is a choice in it, the one before or the one after, around its ends
+  const menu = button.parentElement!.querySelector('select')!
+  button.addEventListener('click', () => {
+    menu.selectedIndex = (menu.selectedIndex + Number(button.dataset.by) + menu.length) % menu.length
+    menu.dispatchEvent(new Event('change'))
   })
+}
+
+for (const [i, preview] of previews.entries()) {
+  // every model a Mermaid text may be drawn in, this page's own after the built-in ones, and the two views of a
+  // story: the text stays as it is
+  for (const [menu, names, chosen] of [
+    [preview.model, MODELS, state.models],
+    [preview.view, VIEWS, state.views],
+  ] as const) {
+    menu.append(...names.map((name) => new Option(name)))
+    menu.value = chosen[i]
+    menu.addEventListener('change', () => {
+      chosen[i] = menu.value
+      // another drawing of the text: the framing of the one before is not its own
+      preview.shown = undefined
+      draw()
+    })
+  }
+  // A step is the story's, not a scene's: one chosen in a scene, with a press or a key, is shown in the other and
+  // kept in the address. The player has heard the press by the time it reaches the section around it
+  for (const type of ['click', 'keydown']) {
+    preview.element.addEventListener(type, () => {
+      const step = preview.shown?.story ? preview.shown.handle.step : undefined
+      if (step === undefined || step === state.step) return
+      state.step = step
+      for (const other of previews) {
+        other.element.dataset.step = String(step)
+        if (other !== preview && !other.element.hidden && other.shown?.story) other.shown.handle.show?.(step)
+      }
+      address()
+    })
+  }
   // A node or an actor dragged: its place is a line of the text, so it is written there, and both scenes read it.
   // A graph view is built again from the text, and what had the keyboard in it is gone: its new scene takes it
-  scene.addEventListener('tritone:move', (event) => {
+  preview.scene.addEventListener('tritone:move', (event) => {
     const focused = document.activeElement
     state.text = source.value = arrange(state.text, (event as CustomEvent).detail)
     draw()
     drawing.then(() => {
-      if (!focused?.isConnected) scene.querySelector<HTMLElement>('[tabindex]')?.focus({ preventScroll: true })
+      if (!focused?.isConnected) preview.scene.querySelector<HTMLElement>('[tabindex]')?.focus({ preventScroll: true })
     })
   })
 }
+
+// an address somebody wrote the text of by hand, after the `#`, is opened as any other
+addEventListener('hashchange', () => location.reload())
 
 draw()
