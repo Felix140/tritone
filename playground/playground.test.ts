@@ -51,7 +51,7 @@ test('the server hands out the page, its script made of the code of this checkou
     const { value } = await server.stdout.getReader().read()
     const address = /http:\/\/\S+/.exec(new TextDecoder().decode(value))![0]
     const page = await (await fetch(address)).text()
-    expect(page).toContain('<h1>Tritone playground</h1>')
+    expect(page).toContain('<h1>Playground</h1>')
     const script = await fetch(new URL(/<script[^>]+src="([^"]+)"/.exec(page)![1], address))
     expect(script.status).toBe(200)
     const code = await script.text()
