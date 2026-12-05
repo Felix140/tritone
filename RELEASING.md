@@ -89,19 +89,22 @@ on that page in December 2026; read it again before you follow them, since the f
 It needs a runner hosted by GitHub, npm 11.5.1 or later and Node 22.14 or later: the workflow runs on
 `ubuntu-latest` with Node 24, and the release tool carries its own npm, 11.21. When the repository and the package
 are both public, npm also records where each version was built, its provenance, with nothing to ask for. A version
-published while the repository is private gets none: make the repository public before the first release.
+published while the repository is private gets none, and is given none later; until the repository is public, the
+links of its page on npm lead to a repository a visitor cannot open.
 
 ## The first release
 
 It is the one explicit step a maintainer takes, from this repository:
 
-1. The repository is public, it and npm are set up as above, and the first commit carries `v0.0.1`.
+1. The repository and npm are set up as above, and the first commit carries `v0.0.1`. The repository may still be
+   private: that version then has no provenance, and the rules of the branches and vulnerability reporting, which
+   wait for a public repository, are set the day it opens.
 2. `dev` holds at least one change whose title starts with `feat`, since the last tag. The one that set
    `repository` and `bugs` in `package.json` is the first, titled for what it gives a user:
    `feat: publish Tritone on npm`.
 3. Open the pull request from `dev` to `main`, `chore: release`, and merge it with a merge commit.
 4. Watch the job `release`. When it is done: the Releases page has v0.1.0 with its notes, and `npm view tritone`
-   says 0.1.0, with a provenance that names this repository and the commit.
+   says 0.1.0. Published from a public repository, it has a provenance that names this repository and the commit.
 5. Install it somewhere empty, `npm install tritone`, and draw a story, as the README shows.
 
 ## When a release stops half-way
