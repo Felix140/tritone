@@ -96,8 +96,8 @@ await cp(join(ROOT, 'src/icons/NOTICES.txt'), join(OUT, 'dist/icons/NOTICES.txt'
 for (const file of ['README.md', 'LICENSE', 'CHANGELOG.md']) await cp(join(ROOT, file), join(OUT, file))
 await cp(join(ROOT, 'docs'), join(OUT, 'docs'), { recursive: true })
 
-// `repository` and `bugs` are there once the library has a repository: npm holds a package a workflow publishes to
-// the repository its manifest names
+// `repository` and `bugs` go with it as the checkout says them: npm holds a package a workflow publishes to the
+// repository its manifest names
 const { name, version, description, license, keywords, homepage, repository, bugs } = manifest
 await Bun.write(
   join(OUT, 'package.json'),
