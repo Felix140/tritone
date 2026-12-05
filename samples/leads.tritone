@@ -1,0 +1,54 @@
+story A lead magnet funnel, from a reader to a booked call
+subtitle Three ways in, one page that asks for the next step, and two ways to bring people back.
+
+traffic(team)[Blog and newsletter] at 0,0
+magnet(document)[Lead magnet page] at 0,-3
+popup(laptop)[Pop-up] at 2,-2
+upgrade(document)[Content upgrade] at 3,0
+confirm(check)[Confirmation page] at 3,-3
+emails(mail)[Follow-up emails] at 3,-5
+ads(phone)[Retargeting ads] at 5,-3
+service(store)[Service page] at 5,-5
+booking(clock)[Booking page] at 5,-7
+thanks(flag)[Thank you] at 7,-7
+
+step Three ways in
+  traffic -> magnet: landing page
+  and traffic -> popup: pop-up
+  and traffic -> upgrade: in the article
+  say The same free guide is offered in three places, at once: its own page, a pop-up, and a box inside the articles.
+  idea A reader takes the door that is in front of them. Open more than one.
+  set Readers = 5,000
+
+step One page for all three
+  magnet -> confirm: e-mail
+  and popup -> confirm: e-mail
+  and upgrade -> confirm: e-mail
+  note confirm: a 60 s video
+  say Whoever leaves an address lands on the same page: a short personal video, and one button for the next step.
+  set Leads = 900
+
+step Ready now, or not yet?
+  if confirm -> service: presses it
+  else confirm -> emails: not yet
+  say Some press the button at once. The others are not lost: they get three e-mails, each one teaching something useful.
+
+step The follow-up brings them back
+  emails -> service: 3 e-mails
+  and ads -> service: 2 ads
+  say Each e-mail gives before it asks. Two ads follow the same people around, and only remind.
+  idea Most sales are made in the follow-up, not on the first visit.
+  set On the service page = 320
+
+step Book the call
+  if service -> booking: books
+  else service -> ads: leaves
+  say Two small steps to book, not one long form. Who leaves the page sees the benefits of the call again.
+  set Booked = 64
+
+step A call in the calendar
+  booking -> thanks: confirmed
+  pop thanks: 💰
+  note thanks: 2 e-mails follow
+  say Two last e-mails say how to get the most out of the call, so that people show up.
+  idea Count every arrow. The one that loses the most people is the one to fix.

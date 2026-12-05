@@ -1,0 +1,60 @@
+story How an order reaches your door
+subtitle A parcel on its way to you, and on its way back.
+legend parcel[The parcel] in amber
+legend order[The order]
+legend notice[A notice]
+legend money[Money] in sky
+
+you(user)[You]
+shop(store)[Online shop]
+maker(factory)[Maker]
+carrier(truck)[Carrier]
+door(home)[Your home]
+
+flow It arrives
+subtitle From a click to a parcel, and who holds it on the way.
+
+step Order
+  you -> shop as order: one lamp
+  shop -> maker as order: one more, please
+  say The shop keeps no stock of this one: it asks the maker.
+  set Days = 0
+
+step Make and pack
+  maker -> carrier as parcel: picked up
+  and shop -> you as notice: it has shipped
+  note maker: 2 days
+  say The maker builds it, packs it and hands it to the carrier. The shop tells you it is on its way.
+  set Days = 2
+
+step Ship
+  carrier -> door as parcel: out for delivery
+  and carrier -> you as notice: arriving today
+  note carrier: 3 days on the road
+  set Days = 5
+
+step Deliver
+  door --> you as parcel: it is here
+  idea Most of the wait is the road, not the making.
+
+flow You send it back
+subtitle The same carrier, the other way.
+
+step Ask for a return
+  you -> shop as order: a return
+  shop -> you as notice: a label
+  say You have fourteen days to change your mind. The shop answers with a label to print: the way back is already paid for.
+
+step Hand it over
+  door -> carrier as parcel: picked up
+  and carrier -> shop as notice: on its way
+  say The carrier that brought it takes it away. The shop is told the moment the label is scanned.
+  set Days = 1
+
+step The money comes back
+  carrier -> shop as parcel: returned
+  shop -> you as money: refund
+  note shop: checked
+  say The shop checks that the lamp is whole, and pays you back the way you paid.
+  set Days = 6
+  idea A return is a delivery run backwards, with one more step at its end: the money.

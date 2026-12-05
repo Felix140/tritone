@@ -1,0 +1,36 @@
+story How an AI agent looks something up
+subtitle The model never touches your documents. It asks for a tool, and the application runs it.
+legend -> request
+legend --> response
+
+you(user)[You]
+app(laptop)[Assistant app]
+model(ai)[Model]
+tool(service)[Search tool] icon search
+docs(database)[Company docs] icon files
+
+step Ask
+  you -> app: our refund policy?
+  app -> model: question + tools
+  say The application sends your question to the model with a list of tools: what each one does, and what it needs.
+
+step The model asks for a tool
+  model --> app: run search for me
+  note model: no answer yet
+  say The model does not know your policy. Instead of guessing, it answers with a request: run this tool for me.
+  idea A model cannot do anything by itself. It can only ask.
+
+step The application runs it
+  app -> tool: search("refunds")
+  tool -> docs: find pages
+  docs --> tool: 3 pages
+  tool --> app: 3 passages
+  say The application decides whether to run the tool, runs it with its own rights, and reads what comes back.
+  set Tool calls = 1
+
+step Answer
+  app -> model: the passages
+  model --> app: refunds: 30 days
+  app --> you: answer + sources
+  say The model reads what the tool found and writes the answer from it.
+  idea The answer is only as good as what the tool brought back.

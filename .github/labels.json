@@ -1,0 +1,79 @@
+[
+  {
+    "name": "bug",
+    "color": "d73a4a",
+    "description": "Something is drawn or done wrong. On a pull request: its title starts with fix"
+  },
+  {
+    "name": "enhancement",
+    "color": "a2eeef",
+    "description": "Something new. On a pull request: its title starts with feat"
+  },
+  {
+    "name": "documentation",
+    "color": "0075ca",
+    "description": "The documentation says it wrong, or does not say it. On a pull request: docs"
+  },
+  {
+    "name": "performance",
+    "color": "fbca04",
+    "description": "Faster or lighter, with nothing else changed. On a pull request: perf"
+  },
+  {
+    "name": "upkeep",
+    "color": "c5def5",
+    "description": "Nothing a user sees: chore, ci, build, refactor, test, style"
+  },
+  {
+    "name": "breaking",
+    "color": "b60205",
+    "description": "Breaks a text or a call that worked: a ! before the colon of the title"
+  },
+  {
+    "name": "area: story",
+    "color": "ee1d52",
+    "description": "src/diagrams/story: the story language, its layout, its drawing, its player"
+  },
+  {
+    "name": "area: graph",
+    "color": "ee1d52",
+    "description": "src/diagrams/graph: Mermaid text in space, its sources, its models, its widget"
+  },
+  {
+    "name": "area: icons",
+    "color": "ee1d52",
+    "description": "icons and src/icons: the kit of icons, its packs, how an icon is found"
+  },
+  {
+    "name": "area: api",
+    "color": "ee1d52",
+    "description": "The rest of src: the entry points, the address, the canvas, the image endpoint"
+  },
+  {
+    "name": "area: playground",
+    "color": "ee1d52",
+    "description": "playground and samples: the page a change is tried on, and the texts it draws"
+  },
+  {
+    "name": "area: repository",
+    "color": "ee1d52",
+    "description": "CI, releases, the package for npm, tooling, templates"
+  },
+  { "name": "triage", "color": "fef2c0", "description": "A new issue nobody has looked at yet" },
+  {
+    "name": "accessibility",
+    "color": "f143ab",
+    "description": "A barrier for someone: the keyboard, a screen reader, motion, contrast"
+  },
+  { "name": "good first issue", "color": "7057ff", "description": "Small, and needs no knowledge of the whole" },
+  { "name": "help wanted", "color": "008672", "description": "Nobody is on it: a pull request is welcome" },
+  { "name": "question", "color": "d876e3", "description": "Asks how something works, and changes nothing" },
+  { "name": "duplicate", "color": "cfd3d7", "description": "Already an issue or a pull request, which it names" },
+  { "name": "invalid", "color": "e4e669", "description": "Not a problem of the library, or cannot be reproduced" },
+  { "name": "wontfix", "color": "ffffff", "description": "Read and decided against, with the reason in a comment" },
+  {
+    "name": "released",
+    "color": "ededed",
+    "description": "In a release: the release sets it, with a comment that names the version"
+  }
+]

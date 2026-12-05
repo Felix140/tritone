@@ -1,0 +1,921 @@
+# Embedding
+
+Five ways to put a diagram somewhere, from the most isolated to the most integrated. The first three need a
+hosted Tritone: the public one at <https://live.tritonejs.com>, whose **Share** window writes the iframe of a
+diagram and the image of a story. The image has an endpoint the library lets you run on
+[a server of your own](https://tritonejs.com/docs/hosting.html#the-image-endpoint-elsewhere). The Markdown plugin can also do without a host, and
+[write an element](#2-markdown-plugin). The plugin, the element and the API are the library itself, which is not
+on npm and whose source is not public yet: until it is, a page of your own has the iframe and the image.
+
+| Where | Use |
+| --- | --- |
+| A site or docs tool you control | [iframe](#1-iframe), or the [Markdown plugin](#2-markdown-plugin) that writes it for you |
+| GitHub, GitLab, npm | [Markdown image](#3-markdown-image): the only form they do not strip |
+| The Markdown preview of VS Code and of Cursor | The [extension](#in-vs-code-and-cursor): a code block that plays in the preview. Without it, the [Markdown image](#3-markdown-image), or the SVG as a file of the repository |
+| A conversation with Claude or ChatGPT | The [MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server): the model calls a tool with a story, and the player is drawn in the conversation |
+| A chat that has no MCP server | A [link](#in-a-chat) that the model writes |
+| Notion, Confluence and other embed blocks | Paste the address of the [iframe](#1-iframe) page |
+| Your own page or app | [Custom element](#4-custom-element) or the [API](#5-api) |
+
+## Where a diagram moves, and where it answers
+
+Markdown is text: what draws it decides what a diagram can be there. A diagram that answers its reader (the steps,
+**Back** and **Next**, the zoom, an actor dragged) is a script at work in the page. A place that takes scripts out
+is left with a picture, and the picture still moves: it is a file that plays by itself.
+
+| Where the Markdown is read | Moves | Answers the reader | With |
+| --- | --- | --- | --- |
+| A site you build: markdown-it, MDX, Docusaurus, Astro | Yes | Yes | The [plugin](#2-markdown-plugin), the [iframe](#1-iframe) or the [element](#4-custom-element) |
+| GitHub: a README, an issue, a pull request | Yes | No. A press on the picture opens the diagram that does | The [Markdown image](#3-markdown-image), as a link |
+| The Markdown preview of VS Code and of Cursor | Yes | Yes | The [extension](#in-vs-code-and-cursor). Without it, the [Markdown image](#3-markdown-image), from its address or as a file, which moves and does not answer |
+| A chat: Claude, ChatGPT | Yes | Yes | The [MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server), added to the chat. With none, a [link](#in-a-chat) to the diagram, and nothing moves there |
+
+This is what each of them did in November 2026, and why:
+
+- **GitHub** shows a `tritone` code block as code and writes an `<iframe>` out as text. An image it fetches
+  itself and hands on with rules that let an SVG keep its styles and its animation, and run no script. The blocks it
+  does draw (Mermaid, maps, 3D models) are its own: nobody outside GitHub can add one.
+- **VS Code** (1.144) and **Cursor** (3.32) carry the same Markdown preview. It loads an image from an `https`
+  address or from the folder, and allows no frame and no script that a document brings. An extension can add both a
+  kind of code block and a script to that preview: it is how VS Code itself draws Mermaid there, and how
+  [Tritone's extension](#in-vs-code-and-cursor) makes a `tritone` block the player. The preview does not tell an
+  image which theme the editor is in, so the picture follows the system's.
+- **A chat** shows no picture from an address its model wrote: ChatGPT checks every address and refuses the ones a
+  model made up, and Claude loads no image from another site. Both show a link. What puts a diagram that answers
+  inside a conversation is an MCP App, a tool that brings its own interface: the
+  [MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server) is one. It was checked with the client and the host of the Apps SDK, not in
+  Claude or ChatGPT themselves.
+
+### In a chat
+
+A chat that has the [MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server) draws the player itself: the site says how to add it
+to [ChatGPT](https://tritonejs.com/mcp/chatgpt.html), [Claude](https://tritonejs.com/mcp/claude.html), [Claude Code](https://tritonejs.com/mcp/claude-code.html), [Cursor and VS Code](https://tritonejs.com/mcp/editors.html) and [any other client](https://tritonejs.com/mcp/other.html). In any other, a model hands
+its reader a link. A model that can run code writes the address with `encode`, or with `pack` for one a third to
+a half as long, which is what the editor writes. One that cannot, cannot work out base64 either, let alone deflate
+a text, so the `<source>` of an address is also read when it is the text itself, percent-encoded:
+
+```text
+https://your-host/live.html?view#story%20Hello%0Aa(laptop)%5BYou%5D%0Ab(server)%5BAPI%5D%0Astep%20Ask%0A%20%20a%20-%3E%20b:%20GET%20%2F
+```
+
+A space is `%20`, a line break `%0A`, a percent sign `%25`; `encodeURIComponent` writes all of it. The reader
+presses the link and gets the diagram on the whole window, with its controls. It holds for every address: the
+editor's, the [iframe](#1-iframe) page's and the [image](#3-markdown-image)'s.
+
+## 1. iframe
+
+The page `embed.html` draws the diagram written in its own address:
+
+```text
+https://your-host/embed.html?model=<model>&step=<n>&motion&play&watch&links#<source>
+```
+
+- `<source>`: the diagram text, in one of three forms, told apart by their first sign. `~` and the text deflated,
+  in URL-safe base64 (`-` and `_`, no `=`): what `pack(text)` writes, and the editor hands out, a third to a half as
+  long as the others. The text as UTF-8 in URL-safe base64: what `encode(text)` writes, at once. Or the text itself,
+  percent-encoded: the form [a model writes in a chat](#in-a-chat). `unpack(source)` reads all three, and
+  `decode(source)` the last two, at once; `tritone` exports the four. It sits after the `#`, so it is never sent
+  to the server.
+- `model`: for Mermaid text, `planes` (default), `nodes`, `city`, `tree`, `ring`, `stages`, `lanes`,
+  `dominators`, `sankey`, `matrix`, or `flat`, a map: see [models](models.md). For a story, `flat` draws it
+  [flat](language.md#the-flat-view), as a map, and any other model draws it on its floor.
+- `step`: for stories only. The step to open on, counted from 1, through the [flows](language.md#flows) of a story
+  that has some: the first step of the second flow is the one after the last step of the first.
+- `motion`: for stories only. The story opens under [Motion](#motion), as a film, and a film starts when its
+  reader gets to it: the step is played again the first time half of the frame is in sight, so a story framed far
+  down a page has not ended before anybody saw it. It changes nothing for a reader who asked for
+  [less motion](#keyboard-and-accessibility).
+- `play`: for stories only. The story opens as [a film](#a-film): under Motion, and from step to step by itself,
+  until its reader presses it. It is the option `play` of `mount`.
+- `watch`: for stories only. The story opens as [a film only to watch](#a-film): a film with no control of its
+  own, which the page around the frame holds with a message, `{ hold: true }`, and lets play on with
+  `{ hold: false }`. It is the options `play` and `controls: false` of `mount`.
+- `links`: for stories only. The story opens with [every link at once](#every-link-at-once): everyone on the stage
+  and every route drawn, from the first step, as a map is read. It is the option `links` of `mount`.
+
+The page shows the diagram as a [canvas](#the-canvas): it fills the frame, whatever its size, and the reader
+zooms and moves around in it. It writes no line about the keys under the scene, whose room a frame needs: the keys
+are the same, and the player says them to a screen reader in its name. It follows the reader's light or dark setting. Inside a page of the Tritone site,
+whichever domain each is served from, it takes the theme chosen there: the frame asks the page around it when it
+opens, and is told when the reader changes it. A page of your own can do the same by answering the message
+`tritone:theme?` with `{ tritoneTheme: 'dark' }` or `'light'`, as the site does.
+
+```html
+<iframe src="https://your-host/embed.html#c3Rvcnkg…" title="How an order is placed"
+  width="100%" height="560" style="border:0"></iframe>
+```
+
+The live editor writes this for the diagram on screen: **Embed**, in its **Share** window. The editor reads the
+same address with `live.html` in place of `embed.html`, so `https://your-host/live.html?model=<model>#<source>`
+opens that diagram for editing. Include `step=3` to open the third step in either page, counting across flows.
+The editor keeps that opening step when sharing the same text. With `view` in the query (`live.html?view#<source>`) the editor opens it for
+reading: the diagram has the window, with the editor's header over it and a button to edit it. That is the **Link**
+of the Share window.
+
+### A diagram kept sealed
+
+A link that carries a long diagram is long itself: past `CARRIED`, 2,000 characters of `<source>`, it is a wall to
+read and to copy. The Share window of the editor keeps such a diagram instead, and its link names it: its `<source>`
+is `@`, the name it is kept under, a dot and the key that opens it, 40 characters in all.
+
+```text
+https://your-host/live.html?view#@k3J9xQ2mVb7Ld0Ta.Xw3fPq8sLm2Kd9RtVb6YhA
+```
+
+What is kept is sealed, so whoever keeps it cannot read it. `seal(text)` gives three things: the bytes, which are a
+byte for the version, 1, a nonce of 12 random bytes, then the text deflated as `pack` deflates it and sealed with
+AES-GCM under a key of 128 bits made for it; the name, the first 16 characters of the URL-safe base64 of the SHA-256
+of those bytes; and the key, as 22 characters of URL-safe base64. The key is after the `#`, which a browser never
+sends: whoever has the link can read the diagram, and whoever keeps the bytes cannot. A new key is made each time, so
+the same text sealed twice has two names. `unseal(bytes, key)` gives the text back, and says so, for the reader of
+the link, when the key does not open the bytes, as for a link cut short, or when they are of a version it does not
+know; it gives up past 256,000 bytes of text, as `unpack` does, so `seal` refuses a longer text, which no link would
+open. `kept(source)` gives the name and the key of a `<source>` that names a kept diagram, and nothing for one that
+carries its text.
+
+The library fetches nothing: `unpack` and `decode` refuse a `<source>` that starts with `@`, and say that the editor
+it came from opens it. The editor and the embed page do: they fetch the bytes from `./s/<name>` of the domain they
+are served from, and open them with the key. The editor keeps the link in its address until the text is edited, and
+then writes the text again, packed. A name the store has not got, a key that does not open the bytes, or a store
+that does not answer is said in both pages, and the editor opens on its first sample with the link left in its
+address until the first edit, for its reader to try it again. The image endpoint reads the bytes from the store it
+is handed: see [Markdown image](#3-markdown-image).
+
+The Share window keeps a diagram when it is opened on a text whose packed `<source>` is longer than `CARRIED`: it
+seals the text in the browser, puts the bytes at `./s/<name>`, and its **Link**, **Embed** and **Markdown image**
+name what is kept. A text is kept once, however many times the window is opened on it. An
+editor with no store, a store that does not answer, or a page with no Web Crypto, which a browser gives only to a
+secure context (HTTPS, or `localhost`), hands out the link that carries the text all the same, and the line under
+**Link** says that it could not keep it. The [MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server) on Vercel keeps a story too long
+for its link the same way, in the same store, and answers with a link that names it. A server keeps such diagrams
+with `handleStore(request, store)` of `tritone/server`, where `store` is whatever keeps bytes under a name,
+`{ get(name), put(name, bytes) }`. It answers two requests:
+
+| Request | Answer |
+| --- | --- |
+| `PUT …/<name>`, the bytes | 201 once kept, 200 when they already were. 400 when the name is not the one of the bytes, or is no name; 413 past 64,000 bytes |
+| `GET …/<name>` | The bytes, as `application/octet-stream` with `nosniff`, kept by any cache for a year. 404 for a name it has not got |
+
+The store works the name out again from the bytes, so nobody writes over a diagram or puts other bytes under its
+name: writing needs no account, and a request sent twice does no harm. Nothing lists what is kept, and nothing
+deletes it, so a kept diagram never changes. No header opens the store to another origin. The store of the public
+editor also keeps to a budget a day, and answers 503 past it until the next day.
+
+## 2. Markdown plugin
+
+Can a Markdown file embed an iframe? **It depends on who renders it.** Markdown allows raw HTML, so an iframe is
+legal; whether it survives is the renderer's choice.
+
+| Renderer | iframes | Use |
+| --- | --- | --- |
+| markdown-it (VitePress, many static sites) | Yes | This plugin |
+| MDX, Docusaurus, Astro | Yes | The `<iframe>` itself, or the custom element |
+| The Markdown preview of VS Code and of Cursor | No, and no script from another host | The [extension](#in-vs-code-and-cursor), which is this plugin writing an element |
+| GitHub, GitLab, npm | **No**, removed for safety | A [Markdown image](#3-markdown-image) |
+
+The plugin turns a fenced block tagged `tritone` into the embed:
+
+````markdown
+```tritone
+story Hello
+a(laptop)[You]
+b(server)[API]
+step Ask
+  a -> b: GET /
+```
+````
+
+A word after `tritone` is the [model](models.md) a block of Mermaid text is drawn in:
+
+````markdown
+```tritone city
+flowchart LR
+  web[Web] --> api[API]
+```
+````
+
+For a story the word `flat` draws it [flat](language.md#the-flat-view), as a map; any other word, or none, draws it
+on its floor.
+
+```js
+import markdownIt from 'markdown-it'
+import tritone from 'tritone/markdown-it'
+
+const md = markdownIt().use(tritone, { host: 'https://your-host' })
+```
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `host` | required, but with `'element'` | Address of the hosted site, without a trailing slash |
+| `as` | `'iframe'` | `'image'` writes a Markdown-safe `<img>` instead. `'element'` writes the text itself |
+| `height` | `560` | Height of the iframe, in pixels |
+
+With `as: 'element'` there is no hosted site and no frame. The block becomes a `<pre class="tritone">` that holds
+its text, escaped, with the model in `data-model`, and the page that shows it loads Tritone and calls
+[`run()`](#4-custom-element). Until it does, and where no script runs, a reader sees the text.
+
+```js
+const md = markdownIt().use(tritone, { as: 'element' })
+```
+
+The plugin has no dependencies, not even markdown-it. Plugins for remark and other renderers do not exist yet.
+
+### In VS Code and Cursor
+
+VS Code and Cursor carry the same Markdown preview. It allows no frame and no script from another host, and it
+lets an extension add both a kind of code block and the script that draws it. Tritone's extension is this plugin
+with `as: 'element'` and a script that mounts each block: in the preview of a Markdown file a `tritone` block is
+the player, as a [canvas](#the-canvas), in the theme of the editor.
+
+- Every edit draws the new text on the step and the view its reader was at.
+- A block that is not a story is read as Mermaid text and drawn in 3D, in the model named after the tag, as in
+  ```` ```tritone city ````, or as a map, with ```` ```tritone flat ````. The preview may not fetch Mermaid, so Mermaid is a file of the extension, the version
+  the live editor loads: the script asks for it the first time a block needs it, and a file of stories never does.
+- An actor that was dragged stays there until the next edit. The preview cannot write `at col,row` into the file:
+  write it by hand to keep it.
+- Cursor also shows a `.md` file as rendered text in the editor itself. That view is Cursor's own and runs no
+  extension: the diagram is in the preview, which **Markdown: Open Preview** opens.
+
+The extension is on no marketplace yet, and its source is not public: until it is published, the preview of an
+editor has the [Markdown image](#3-markdown-image).
+
+## 3. Markdown image
+
+A story can be a single SVG file that plays by itself, with no script. An image is the one thing every Markdown
+renderer keeps:
+
+```markdown
+[![How an order is placed](https://your-host/svg/c3Rvcnkg….svg)](https://your-host/live.html?view#c3Rvcnkg…)
+```
+
+The image is the first half, and it is enough by itself. The link around it is what the editor's **Share** window
+adds: nothing in an image can be pressed, so a press on the picture opens the diagram for reading, with its
+controls.
+
+With `?model=flat` after `.svg` the picture is the story drawn [flat](language.md#the-flat-view), as a map:
+`https://your-host/svg/c3Rvcnkg….svg?model=flat`. The **Share** window writes that address for a story the editor
+shows flat, and the link around it opens the diagram on that view. Any other model, or none, is the floor.
+
+- It plays every step in turn and starts again, with the step number and title as a caption.
+- A viewer that plays no animation at all (a rasteriser, a preview of a file) shows the last step, settled, with
+  every actor and every zone on the floor. One that plays it starts on the first step, as written: an actor arrives
+  with the step that first mentions it, and a zone with the first of its actors or the first message to it, so name
+  in the first step what a reader should see at once.
+- It brings its own paper, so it reads on a page of any colour. Paper and ink follow the reader's light or dark
+  setting, or the `color-scheme` of the page around it where the browser hands that to an image (Chromium does,
+  Safari does not).
+- It is drawn with CSS that a browser reads (custom properties, `light-dark()`, `color-mix()`). What shows an SVG
+  with a renderer of its own, such as the one macOS draws file icons with, loses its colours: give those a PNG,
+  which the editor saves. So does an e-mail: most mail programs show no SVG at all.
+- The same address is the same picture until the renderer changes, so whoever fetched it keeps it for a day:
+  a browser, and the proxy GitHub shows images through. A better renderer reaches a page that already showed the
+  picture the day after.
+- It carries the [icons](language.md#icons) its story names: each is written once inside the SVG, and the picture
+  asks no other address for one. The image endpoint draws with the packs registered in the process that serves it,
+  and the editor's registers the [kit](icons.md): a picture has the icons the editor shows, on the floor and flat.
+  `render`, in a page or a build that registered packs, draws with them.
+- It has no narration, metrics, legend or controls: those belong to the player. A story with entries of its own in
+  its [legend](language.md#the-legend) runs their signs along its routes, and nothing in the picture says what they
+  are: say it around the picture.
+- It works for **stories only**. Mermaid text is drawn in the browser, so it has no image form.
+- The source is in the path, so unlike the iframe the server does see it, and so does a proxy that fetches the
+  image for a page, as GitHub's does. Addresses are limited to 12,000 characters, which a packed one reaches with a
+  story of about 25,000 characters. A picture draws a story of up to 120 actors, 40 zones, 120 steps, 240 messages,
+  240 notes and 240 pops: what a drawing costs grows with those much faster than with the length of its address, and
+  past one of them the picture is the mistake, and names it.
+- A story [kept sealed](#a-diagram-kept-sealed) has a picture with an address as short as its link, which the
+  **Share** window writes for it: `https://your-host/svg/@k3J9xQ2mVb7Ld0Ta.Xw3fPq8sLm2Kd9RtVb6YhA.svg`. The key is in
+  the path, so the server that draws it opens it, from the store of its editor, and whoever sees the address can read
+  the diagram. A server with no store, or a name its store has not got, draws the mistake.
+
+You can also commit the file: `tritone.render(text)` returns the same SVG, and the picture at the top of the
+README is one. With a step, `tritone.render(text, { step: 2 })`, the SVG is that step alone, settled and with no
+animation: a still picture, which is what the editor turns into a PNG. With `paper: false` it has no paper of its
+own: for a drawing put in a page over something the page draws behind it. With `model: 'flat'` it is the story
+drawn [flat](language.md#the-flat-view), and plays as one too: the picture the image endpoint gives an address
+that ends in `?model=flat`.
+
+## 4. Custom element
+
+```html
+<script type="module">
+  import tritone from './tritone.js' // the library built as one file: see "What a page loads"
+  tritone.defineElement() // <tritone-diagram>
+</script>
+
+<tritone-diagram>
+story Hello
+a(laptop)[You]
+</tritone-diagram>
+```
+
+The element reads its own text and an optional `model` attribute: the model of Mermaid text, or `flat` for a story
+drawn [flat](language.md#the-flat-view). It renders into itself, with no shadow root, so the page's
+[theme properties](#theming) reach it. This is the recommended bridge to React, Vue, Svelte and the
+rest: they all render custom elements.
+
+`tritone.run()` does the same for existing markup, the way Mermaid does: every `<pre class="tritone">` becomes a
+diagram, and `data-model` picks the model. The page `/inline.html` of the live editor shows both.
+
+## 5. API
+
+Everything is exported from `src/index.ts` of the package.
+
+| Function | Does |
+| --- | --- |
+| `detect(text)` | Returns the diagram type that will draw the text: `story`, `graph`, or a registered one |
+| `render(text, options)` | Returns `{ svg, type }`: a complete SVG that needs no script, with its own paper. A story plays every step in a loop, or with `step` (counted from 0) is that step alone, still; `paper: false` leaves its paper out. Works without a DOM for stories. For Mermaid text it first fetches [what draws it](#what-a-page-loads) |
+| `mount(element, text, options)` | Puts the interactive diagram in the element. Mounting again replaces it, whatever type of diagram was there. It resolves to the diagram's handle: `view`, and for a story `show(step)`, `step`, the one on screen, and `hold(on)`, which holds the story where it is or lets it play on, for a page with a button of its own: see [a film](#a-film). For Mermaid text it first fetches [what draws it](#what-a-page-loads) |
+| `arrange(text, moved)` | Returns the text with what a reader moved written into it: `moved` is the `detail` of a `tritone:move` event. The rest of the text is untouched |
+| `run({ querySelector })` | Mounts every matching element. Default selector: `.tritone` |
+| `defineElement(name)` | Defines the custom element. Default name: `tritone-diagram` |
+| `initialize({ mermaid, model })` | Passes the Mermaid object, if it is not a global, and the default model |
+| `pack(text)`, `unpack(source)` | Turn a diagram text into the `<source>` of an address, and back. `pack` gives a promise of the shortest: `~` and the text deflated, or base64 when that is no shorter, as for a text of a few words. `unpack` gives a promise of the text of a source in any of its three forms, and gives up past 256,000 bytes of it, with the mistake of an address that holds no diagram: a few bytes after `~` can unpack to megabytes |
+| `encode(text)`, `decode(source)` | The same at once, for a caller that cannot wait: `encode` writes base64, `decode` reads base64 and percent-encoded text alike, and its mistake for a packed source says that `unpack` reads it |
+| `seal(text)`, `unseal(bytes, key)`, `kept(source)` | A text sealed to be [kept](#a-diagram-kept-sealed), and back: `seal` gives a promise of its bytes, the name they are kept under and the key that opens them; `unseal` a promise of the text, or of a mistake for the reader of the link; `kept` the name and the key of a `<source>` that names a kept diagram. They fetch nothing |
+| `CARRIED` | 2,000: the longest `<source>` a link carries. Past it, the Share window of the editor keeps the diagram sealed, and its link names it |
+| `registerIcons(pack)` | Adds a pack of icons, in Iconify's format, or a `prefix` and the `loader` that fetches it the first time a text names one of its icons. A story names them on its actors and its zones, a Mermaid text on its nodes and its groups, and `render` and `mount` find them before they draw: see [icon packs](plugins.md#icon-packs) |
+| `modelNames()` | Returns the names a Mermaid text may be drawn in, for a page that offers the choice: the ten [models](models.md) in space in the order of their page, `planes` first, then `flat`, then the ones the page [registered](plugins.md#models), in the order they were. It answers at once and fetches no model |
+| `registerKind`, `registerModel`, `registerDiagram` | See [plugins](plugins.md) |
+
+Options:
+
+| Option | For | Meaning |
+| --- | --- | --- |
+| `model` | Both | For Mermaid text, the model that places the graph: one in space, or [`flat`](models.md#flat), a map. For a story, `flat` draws it [flat](language.md#the-flat-view), and any other its floor |
+| `step` | Stories | The step to open on, counted from 0, through the [flows](language.md#flows) of a story that has some |
+| `canvas` | Both | `true` shows the scene as a [canvas](#the-canvas) |
+| `view` | Both | The `view` of the handle of the diagram that was in the element, to open where the reader was |
+| `keys` | Stories | `false` leaves out the line under the player that says its keys, for a page that says them itself, or has no room for them |
+| `play` | Stories, as a canvas | `true` plays the story as [a film](#a-film): Motion is on, and each step goes on to the next by itself |
+| `controls` | Stories | `false` draws the player with no control of its own: no button, no row of steps and no line of keys, for [a film only to watch](#a-film), which its page pauses with a button of its own |
+| `links` | Stories | `true` shows [every link at once](#every-link-at-once): everyone on the stage and every route in the ink, at every step. Given to `render`, the picture has it |
+
+Two more functions have an entry of their own, so a page that only shows code does not load the rest, and a page that only shows diagrams does not load either:
+
+```js
+import { highlight } from 'tritone/highlight'
+
+pre.innerHTML = highlight(text) // one <span class="ln"> per line, the text escaped
+```
+
+It paints story text for a `<pre>`: a class per kind of token (`k` statement, `t` title, `a` actor, `d` kind, `s`
+label, `o` arrow, `n` value, `c` comment), and no colours of its own. Mermaid text gets its comments painted and
+nothing else. The live editor and these pages use it.
+
+A page where a story is written, not only read, can say when it is too large to follow:
+
+```js
+import { advise } from 'tritone/advise'
+
+advise(text) // [] when the story reads well, otherwise one sentence for each limit it is past
+advise(text, 'flat') // the same, for a story drawn flat: the model it is drawn in
+```
+
+It returns a sentence for each of three limits a story is past: more than 12 actors, more than 12 steps, more than
+280 characters said in a step (see [what one story holds](language.md#what-one-story-holds)). In a story with
+[flows](language.md#flows) the steps are counted in each flow, which a reader follows one at a time. The story is
+still drawn: advice is for its writer, who decides. Too many actors are told apart: a map, when no step plays
+anything between them; several stories on one floor, when a step starts with nobody the step before it in its flow
+used, which can be told as stories of their own or as flows of one; one story with too many in it otherwise. Told that the story is drawn flat, with the model as its second argument, it speaks of
+more than 12 actors as of a map: one for a wide screen, which holds up to 40, and past that a graph and its
+stories. A sentence names a step by its number and a flow by its letter, and quotes nothing of the
+text, so it can be shown or handed to a model as it is. A text that is not a story gets `[]`, and one with a
+mistake throws it, as `render` does. `BEST` and `MOST`, exported beside it, are the numbers, and `WHOLE` the number
+of actors past which a story with flows plays every flow on its whole map. The live editor
+shows the sentences under the code, and the [MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server) hands them to the model in its
+answer.
+
+Errors are thrown as exceptions with a readable message; `run()` and the element write that message in place of the
+diagram.
+
+## What a page loads
+
+The package has five entries of code, and each carries what it needs and nothing else. The weights are minified and
+compressed with gzip, measured in December 2026; a test holds every one of them to a budget.
+
+| Entry | Holds | Weight |
+| --- | --- | --- |
+| `tritone` | The [API](#5-api), and all a story needs | 38.5 kB |
+| `tritone/highlight` | `highlight` | 0.7 kB |
+| `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 5.2 kB |
+| `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.5 kB |
+| `tritone/server` | `handleSvg`, which answers for a [Markdown image](#3-markdown-image), `iconsOf`, the [icons a story names](plugins.md#icon-packs) as packs that hold nothing else, and `handleStore`, the store of the [diagrams kept sealed](#a-diagram-kept-sealed): stories only | 23.5 kB |
+
+`tritone` does not carry the code that draws Mermaid text. `render` and `mount` fetch it with `import()` the first
+time a text is not a story: the graph pipeline once, 13.5 kB, and the model the text is drawn in, 0.8 to 1.5 kB
+each. A page of stories never asks for either, and a graph asks for its own model and no other. Nor does it carry
+the [flat view](language.md#the-flat-view) of a story, which they fetch the first time a story or a graph is asked
+for flat, 5.2 kB: what it shares with the floor, the clock, the routes, the labels and the shapes of the kinds, it is handed
+by the page's own copy, and a page of stories on the floor fetches the files it did. Nothing changes in
+the way they are called: both already returned a promise. `detect`, `arrange`, `encode` and `decode` answer at
+once and fetch nothing, and a model added with [`registerModel`](plugins.md#models) is there from the start.
+`tritone/server` asks for the flat view the same way, for the first picture an address asks for flat.
+
+The packs of the [kit of icons](icons.md) are entries too, `tritone/icons/general`, `tritone/icons/tech` and
+`tritone/icons/k8s`, a pack each, 10.6 kB (`k8s`) to 61.8 kB (`tech`). `tritone` registers none: a page that
+registers one behind a loader fetches it the first time a text names one of its icons, and one that registers none
+pays nothing for them.
+
+A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns each of those fetches into a file
+of its own: the weights above are what a page of such a project loads.
+
+For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
+it: 59.4 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
+
+```bash
+pnpm exec bun build src/index.ts --outfile dist/tritone.js --target browser --minify
+```
+
+To have the parts as files that are fetched when a text needs them, a page imports the entry of the package
+itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
+each other by name. They are the five entries built together, so that what two of them hold is one file, and a
+pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
+41.6 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
+start.
+
+The package carries the declarations of every entry for TypeScript, `dist/<entry>.d.ts`, the packs of icons as
+JSON with the notices of their licences beside them, in `dist/icons`, and these pages, in `docs`.
+
+## How a story fits its element
+
+The player of a story follows the width of its own element, not of the window: in a narrow column of a wide page
+it is a narrow player.
+
+| Width of the element | Layout |
+| --- | --- |
+| Under 720px | One column, in the order a reader needs: the controls of the scene, at the right, then title, metrics, the legend, which says what travels in the story, the scene, **Back** and **Next** with the steps as a line between them, then the narration |
+| From 720px | The narration stands beside the scene, in a column 200 to 380px wide, with the metrics above it and the controls of the scene above those, in the top right corner of the player. **Back** and **Next** are under both, in the middle of the player, with the steps as a line between them |
+| From 1230px | The title is level with the controls, beside them: the column they stand over is by then as wide as their row. Under that width the title starts a row lower |
+
+The controls are round buttons with a sign on them. Each says what it does to a screen reader, and to a pointer
+that waits on it: [Motion](#motion), [the scene alone](#the-scene-alone), the whole diagram and, once an actor was
+dragged, put the actors back, in a [canvas](#the-canvas); and one that runs the step: it pauses it, plays it on,
+and once the step has played all it has, plays it again, and its sign and its name say which a press does. They
+are one row, the first thing in the player, in its top right corner, and they stay there whatever else is shown:
+a press on the one that puts the words away moves none of them, and the pointer is still on it. A frame narrower
+than a phone has the room for all of them. In a canvas the two that zoom, **−** and **+**, stand apart and low,
+as on a map, at the right edge the controls end at: on the line of **Back** and **Next**, at its end, from 720px,
+and over the bottom of the scene in a narrower player or one with no **Back** and **Next**. They are there for a
+pointer that hovers: on a touch screen a pinch zooms, and they are not shown. **Back** and **Next** are the two
+larger ones, 34px wide and 44px where the pointer is a finger, at the two ends of the row of steps. That row is
+never wider than 400px, so that the two buttons are one short move of the hand apart in a wide window too, and it
+stands in the middle of the player at every width: right under the scene on a phone, where the scene and the two
+buttons a reader presses most are on screen together, and under the scene and the narration in a wide window. A
+step of the row is a button too, and leads to that step. It is a bar and nothing else, at every width, so the row
+is as low as **Back** and **Next** and the room goes to the scene: the title of a step is the name of its button,
+for a screen reader and under a pointer that waits on it, and stands beside the scene while the step is on
+screen. The steps behind the reader are darker, and the step on screen is in the ink.
+
+Where the steps do not all fit, a bar of 12 pixels each with 4 between two, the row has two levels and nothing in
+it scrolls: the steps of the group the reader is in, each a bar, and for every other group one bar twice as long,
+darker behind the reader and lighter ahead, named for the steps it holds, "Steps 8 to 14". A group is a run of
+seven steps from the first, the number that [reads best](language.md#what-one-story-holds), or as many more as it
+takes for the row to hold it: 35 steps are five groups, and the row is 4 long bars and 7 short ones, 11 in all.
+Where no group fits, as for a hundred steps in a phone, the groups are as large as leaves the bars the most
+room, and the bars and the room between them shrink alike. A press on a group goes to its first step, and the
+group opens. So at every step something moves: the bar of the step inside its group, or the group that opens.
+
+What a story holds changes the layout too:
+
+- A story with nothing to say (a still picture) gives the whole width to its scene.
+- A long narration makes the player taller, never wider. The player is as tall as its longest step needs, at
+  every step: nothing under or beside the narration moves when a step says less, and a frame that follows the
+  height of the player, as a chat's does, keeps its height from step to step.
+- A long list of steps is in groups, as above, and a word no line can hold is broken.
+- The steps are numbered by the player. A title that starts with its own number is shown
+  [without it](language.md#steps).
+- The hint about the keys is the last line of the player. It is left out where there is no pointer that hovers,
+  on a phone, and by a page that says the keys somewhere of its own or gives the room to the scene: `keys: false`,
+  as the live editor and [the embed page](#1-iframe) ask.
+
+## The canvas
+
+By default a diagram is a figure in the flow of a page: it is as wide as its element and as tall as it needs.
+With `canvas: true` the scene takes the room its element has, and the reader moves around in it:
+
+| To | Do |
+| --- | --- |
+| Zoom | Pinch, with two fingers on a touch screen or on a trackpad, or `Ctrl` and the wheel, on the point to look at; the **−** and **+** buttons in the bottom right corner, where a pointer hovers; `+` and `-` |
+| Move the view | Drag the floor of a story; in a graph view, where a drag rotates, drag with `Shift` or the middle button. Two fingers on a touch screen take the view along as they pinch. Scroll, once the view is zoomed or moved. `Shift` and an arrow key |
+| See everything again | The button with the compass, or `0` |
+| See the scene alone, in a story | The button with the eye: [the scene alone](#the-scene-alone) |
+| Follow a story as a film | **Motion**: [see below](#motion) |
+| See what an actor of a story is linked to | Rest a pointer on it: [an actor under the pointer](#an-actor-under-the-pointer) |
+| Move an actor of a story | Drag it to another floor cell |
+| Put the actors of a story back | The button with the arrow that turns back, among the controls once an actor was dragged: every actor returns to where it stood before any was dragged, and the button goes, leaving the keyboard on the player |
+| Move a node of a graph view | Drag it: a drag that starts on a node moves it, any other turns the scene |
+
+Give the element a height: a canvas fills it. The embed page and the live editor are canvases.
+
+A story as a canvas is a floor with the drawing on it. The drawing is fitted in its scene, as in a page, but the
+grid of the floor goes on to the edges of the player, under the title, the metrics, the steps and the narration,
+and so does a drawing the reader has moved or zoomed. Each of those parts stands on a patch of the paper that
+lets the floor through, blurred, so the words read whatever lies under them. The title of the story and the line
+under it are small in a canvas, 16 and 12.5 pixels, where in a page the title is the largest text of the player,
+and their patch is as wide and as tall as the words, whatever place the layout gives them: the room of a canvas
+is the scene's.
+
+The labels of a story as a canvas hold their size on the screen: their words are 11 pixels tall at least and 14
+at most, whatever the width of the element and however far the reader zooms in, where those of a figure in a page
+are as large as the page makes the drawing. So a story in a narrow column is read with no zoom, and zooming in to
+read a label does not make the label take the room the zoom won. When their size changes the labels take their
+places again, each at the nearest one clear of the shapes as large as they then are, and one that has to go around
+another glides there. A label with as good a place on either side of its route, as over a route that goes straight
+down a map, takes the left one at every size: the camera of Motion zooms through all of them, and never sends a
+label across its route. One that ends far from its route is tied to it by a thin line, which follows it. Nothing
+else is drawn again: the step goes on playing.
+
+What runs along a route [passes under the labels](language.md#how-a-story-plays), and the patch of a label is
+sheer while a dot is under it. That holds at every size: when the labels take other places, each is told again the
+seconds a dot is under it where it now is, and its animation goes on from where it was.
+
+A label is as large as that only where the drawing has room for it, which the drawing says. On the floor that is
+as large as no more names stand away from their shapes than in the drawing itself, twice as large at most: a story
+whose names fill the room between its actors has its labels no larger than the drawing has them, so on a phone they
+are under 11 pixels, each by its shape, and a zoom brings them to a size to read. See the
+[limits](language.md#limits) of the language. And it does not grow from far: once the
+reader zooms out of the whole drawing, the labels are beside it what they were with the whole of it in sight, and
+shrink with it. Held at 11 pixels there, over a drawing a few pixels tall, they would lie on each other and hide
+what they name.
+
+Under 4 pixels a name is a smudge that says nothing of whose it is, so a canvas leaves the names out, and with them
+the slots, the screens and the lights of the shapes: from far a map is its plates, their titles, its shapes and its
+routes, and the names come back as the reader zooms in. The name of the actor under the pointer is always written.
+It is a class of the stage, `far`, and a rule of its stylesheet: nothing is drawn again, and a picture is the same.
+
+A story drawn [flat](language.md#the-flat-view) is a canvas the same way: the map is fitted in its scene and its
+grid goes on to the edges of the player, Motion holds who plays at each message on it, and an actor dragged to
+another cell is written as `at col,row`, `col` to the right and `row` down. Its labels hold their size as far as
+[a name keeps to its cell](language.md#the-flat-view), which is the measure a map has for them: twice as large as
+the drawing has them at most where its names are short, a fifth larger at most where a name stands on the plate of
+a zone, and on a map of more than 15 actors, and no larger at all where a name fills its cell. So a map in a small
+place has small names, each under its picture, and they grow with the map as the reader zooms in, up to 14
+pixels. The rows and columns of a map of more than 15 actors that nobody stands on are drawn thin, and an actor
+dragged onto one takes the cell under the pointer, which is whole from then on.
+
+The labels of a graph view as a canvas hold their size the same way, 11 to 14 pixels, and make room for each
+other: one with no room against its own shape is left out, until a zoom, a turn or a selection gives it room. Only
+the labels are written again when their size changes. See [labels](graph.md#labels).
+
+A graph view as a canvas is cut the same way. Its drawing is fitted in its scene, and once the reader has zoomed or
+moved it, it goes on to the edges of the widget, which is all that cuts it: there is no frame around the scene, and
+nothing fades. The panel of the selected node, the legend and the button with the compass then lie over the
+drawing, together on one patch of the paper, in the colours of the widget, and the two that zoom on a patch of their
+own in its bottom right corner, where a pointer hovers. A drag turns the scene from anywhere on that paper, the
+room around the scene included, and never from the panel.
+
+### The scene alone
+
+The button with the eye, over the scene of a story, puts the words away: the title and the subtitle, the metrics,
+the legend, the narration and the hint about the keys. What is left is the scene, with its controls over it, where
+they were, and **Back** and **Next** under it, and the scene has all the room: nothing lies on the floor of the
+canvas. A second press brings the words back, and so does `Esc`. The button says which of the two a press does,
+and whether it is pressed.
+
+The live editor gives the scene alone the whole window, edge to edge, on a wide screen and on a phone: its bar and
+the pane of the source are put away with the words, and come back with them. Its stylesheet does it alone, reading the class of the element with `:has`: no script. With the source put
+away, as a link for reading opens the editor, a mistake in the text is still said in the line over the diagram,
+which is all of the editor that stays when it has something to say. Nothing asks the browser for its own full
+screen: its bars stay, and its own key for full screen adds to it.
+
+The choice stays with the element, as its class `tritone-bare`: a story mounted in it again, as the live editor
+does at every change of the text, is still shown alone. Nothing is taken from a screen reader that it needs: the
+element still says the title of the story, and the buttons of the steps still say theirs.
+
+### Every link at once
+
+The last button of the row of **Back** and **Next**, after **Next**, shows every link of the story at once. Pressed,
+everyone is on the stage and every route is drawn in the ink, whatever step is on screen, and the step plays over
+them, its own routes heavier: the whole wiring of a system is in sight while one flow goes through it. A second
+press gives the story back as far as it had got. The button says which of the two a press does, and whether it is
+pressed; a story in which no message travels has none.
+
+It is there on the floor and [flat](language.md#the-flat-view). On the floor, where an actor comes on the stage at
+the step that first mentions it, whoever had not come yet grows into its place at the first press and shrinks away
+at the second, as between two steps. On a map, where everyone is there from the first frame, nobody is dimmed any
+more, and no route is. The step on screen stays the one it was.
+
+```js
+await mount(element, text, { canvas: true, model: 'flat', links: true })
+const { svg } = await render(text, { model: 'flat', links: true })
+```
+
+A page asks for it with `links`, and [the embed page](#1-iframe) with `?links`: the story opens with the button
+pressed. The choice stays with the element, as its class `tritone-links`, for the story mounted in it next. Two
+routes that would lie on one line are drawn [side by side](language.md#where-actors-stand) in every drawing, so
+with every link in sight each can still be followed from one end to the other.
+
+### An actor under the pointer
+
+A pointer that rests on an actor of a story, in a canvas, makes it stand out, with what it is linked to:
+
+- **The actor.** Its name is written in the paper on the ink, as no other name is, and on the floor the contour of
+  its shape is nearly twice as heavy. From far, where the names are [left out](#the-canvas), its name is the one
+  that is written. The pointer over it is the one that moves things: an actor is taken with a press and dragged to
+  another cell.
+- **Its links.** Every route on the stage that ends on it is drawn in the ink, heavier than a route and lighter
+  than the one a message is on, and every other route is fainter than it was.
+- **Everyone else.** Whoever is at the other end of none of those routes stands back, dimmed, with its name, a
+  moment after the pointer came: a pointer that only passes over an actor dims nobody. A zone is never dimmed.
+
+So on a map of many parts a pointer answers the question a reader has of each: whom does this one talk to. On the
+map of Mermaid text the streams of its links stand out with them, and every other stream is as faint as its route.
+With [every link at once](#every-link-at-once) those are all its links in the story; without it, on the floor, they
+are the routes the story has reached at the step on screen. The actor stays lit while it is dragged, and nothing is
+lit any more once the pointer has left the scene.
+
+It is the player's own, for a mouse or a trackpad: a finger does not hover, and lights nothing. Nothing is added to
+the drawing for it, which is the same picture as before, and a page has nothing to turn on.
+
+On the map of Mermaid text drawn [`flat`](models.md#flat) a node is also selected, as in every model: a press on it
+that does not drag it, or `Enter` or `Space` once Tab has reached it. It is lit as under a pointer, and stays lit,
+and the side beside the map says its note and its links, each a button that selects the node at its other end. A
+second press, a press on the floor or `Esc` lets it go. From a link in the side, `Esc` returns the keyboard to the
+node. An assistive device can activate the node directly. So there a finger and the keyboard light what a mouse
+does, and a pointer that hovers over another node lights that one while it is there. On a
+[flat](language.md#the-flat-view) map the whole tile of an actor takes the pointer, as far as its ring: an icon
+drawn in lines is hollow, and a pointer between two of its lines is still on its actor.
+
+### Motion
+
+**Motion** is the one control with colours of its own: a red and a cyan that go by, the same in both themes, with
+the colour between the two where one turns into the other. The band is a line around the control, which says its
+name in the ink of the theme; under a pointer it fills the control, and what is on it is dark. Once pressed, the
+control is the band, filled, with one sign on it: the square that stops it, which springs into the place of the
+camera while the name folds away. The same line is then around **Back** and **Next**, to say what to press now:
+**Next** beats, and **Back** is fainter, and as good to press; under a pointer each fills as the control does.
+Motion turns the view of the canvas into a camera, which holds who plays in the step on screen:
+
+1. The step waits 0.8 seconds before its first message. Whoever is new comes on the stage, on the plate of a zone
+   that comes with it, and the camera holds the actor that sends the message and the one that gets it, both, from
+   the top of each shape to under its name, with the route between them and what it says, in the middle of the
+   scene. A [zone](language.md#a-message-to-a-zone) a message goes to is held by the point of its edge the route
+   ends on.
+2. While the message is on its way the camera rests: what runs along the route is what moves, and neither end of it
+   is ever out of sight.
+3. From one message to the next the camera turns, from a quarter of the way before the first lands to a quarter
+   after the next has left. Where the two share an actor, a message and its answer or a chain, it moves straight
+   from one shot to the other, with that actor in sight all the way. Where they are two flows in two parts of the
+   drawing, it first opens to hold both, which it does as one lands and the other leaves, then closes on the
+   second: it does not cross a floor where nothing plays.
+4. Once the last one has landed it draws back, over about three seconds and ever more slowly, to everyone who
+   took part in the step, together, a zone with the whole of its plate and its title, with all the step says and
+   the whole of every route it played on. A step with no message is that last shot alone.
+
+Messages that leave together are one shot from the start: it holds every actor that sends one and every actor that
+gets one, in one zone or in several, however far apart, and does not move until they have landed.
+
+A step takes its time under Motion: a message is one and a half times as long on its way, about two seconds. No
+shot is closer than 200 by 180 units of the drawing, a shape with its name and what is said over it, and a stage
+shows all of a shot and more on the side it has room on: one held upright, a phone, shows its width, and a window
+shows its height.
+
+A shot holds both ends of a message as long as the scene shows that much with a label of the drawing's own size
+still read at 11 pixels: about 1,000 units across in a scene 920 pixels wide, and 390 in a phone's. A message whose
+two ends are further apart than that, across a large map on a phone, is the one the camera goes with: the shot is
+as much as the scene shows, starts on who sends the message and keeps it in the middle up to the middle of its way,
+then goes ahead of it, and rests on who gets it, whole with its name, while the message still has a third of its
+way to go. The reader sees where it goes before it lands.
+
+The camera never jumps: it sets off slowly and arrives slowly, and since it would be half a second behind the shots
+it follows, it is sent to the shot of half a second later. It follows the clock the messages run on, so **Pause**
+holds the shot and **Replay** plays it again.
+
+Who plays stands out, on the same clock. Whoever sends or gets a message of the round that is playing is lit, for
+as long as that round plays: it looks as an actor under a pointer does, with a heavier contour and its name on the
+ink, and the floor under it glows in its colour, its shadow larger, or on a [flat](language.md#the-flat-view) map
+the tile of its picture. From far, where the names are left out, the shadow is larger still: a point of light among
+those who stand back. A [zone](language.md#a-message-to-a-zone) a message goes to is lit by the edge of its plate
+and the patch of its title, in the ink. While the camera turns from one round to the next both rounds are lit; while
+it draws back, everyone who took part in the step; then nobody, and the step rests. So a step under Motion has three
+levels:
+
+| Who | Looks |
+| --- | --- |
+| Sends or gets a message of the round on the clock | Lit |
+| Takes part in the step, in another round | As drawn |
+| Has no part in the step | Dimmed, with its name, those on the plate of a zone a message goes to among them |
+
+A plate is never dimmed, and the one that takes part answers. Lit comes and goes in a fifth of a second, **Pause**
+holds it, and **Replay** lights the step again from its first round. A pointer that hovers wins: while it is over
+an actor, that actor and its links stand out, as they do with Motion off, and nobody is lit.
+
+The view is the reader's as soon as they take it: a press on the scene, the wheel, a key or a button that moves
+the view stops the camera where it is, and it takes the view again at the next step. Who is lit still follows the
+clock, to the end of the step. A second press on **Motion** shows the whole drawing again, and lights nobody. Like the scene alone, the choice stays with the element, as its class
+`tritone-motion`: a page that wants a story to open under Motion gives its element that class before it mounts
+the story, which is what [the embed page](#1-iframe) does for `?motion`, and the live editor in a window under
+1000px wide, where a wide drawing is as small as a phone's width makes it.
+
+The camera is the same view a reader moves, the part of the drawing on screen, and nothing else: no second
+renderer, and no library. The light is classes of the stage, as a pointer's are: a picture of the story, and a
+story with Motion off, show nobody lit. Neither is offered where a reader asked for
+[less motion](#keyboard-and-accessibility).
+
+```js
+import { mount } from 'tritone'
+
+// a canvas has Motion and the scene alone among its controls: there is nothing to turn on
+await mount(document.querySelector('#story'), text, { canvas: true })
+```
+
+The scene of a story takes the height the rest of the player leaves, and never less than its drawing asks at the width it has, so
+the drawing fills its stage with no empty band over and under it. That least height is between 180px and 440px
+under 720px of width, and never more than the player is wide. From 720px, beside the narration, it is 180px, so
+the player still fits an element of a fixed height. What does not fit makes the player taller than its element,
+and the page around it scrolls.
+
+An element with no height of its own, which grows with the player, says how tall the scene may ask to be with
+`--tritone-scene`: the page of the [MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server) sets it to `440px`, since the frame a
+chat gives it follows the height of what it holds.
+
+```css
+.diagram { --tritone-scene: 440px; }
+```
+
+While the whole drawing is in sight the wheel is left to the page, so a diagram in the middle of an article never
+stops a reader who is scrolling past it.
+
+A canvas draws its view once a frame. A wheel, a fast mouse or two fingers may send several events between two
+frames: what they come to is written once, when the browser is about to draw, so the drawing is laid out once a
+frame however fast the reader moves.
+
+A view glides. A floor let go while it moves goes on the same way and slows down, losing an eighth of its speed
+a frame; one let go at rest stays where it was put. The buttons and the keys take the view to the next zoom, to
+the whole drawing or 48 pixels further over a few frames, in about 150 ms. While a pointer or two fingers hold
+the drawing it follows them at once, and so does the wheel, which a trackpad already makes glide. A view on its
+way stops where it is the moment a pointer lands or the wheel turns. With `prefers-reduced-motion` there is none
+of it: the view is at once where it was sent, and a label of a story is at once at its new place.
+
+What was dragged stays there for as long as the diagram is on screen. To keep it, write it into the text: a place
+is a line of it, [`at col,row`](language.md#where-actors-stand) for an actor and a
+[comment](graph.md#moved-nodes) for a node. The element fires `tritone:move`, and `arrange` writes what its
+`detail` says:
+
+```js
+element.addEventListener('tritone:move', (event) => {
+  text = arrange(text, event.detail)
+})
+```
+
+`event.detail.id` is what was dragged, and `event.detail.at` has the place of everything that has one, not only
+of that: one written place would shift the automatic places of the actors declared after it. `event.detail.model`
+is the model the diagram is drawn in: a graph keeps the places of each model apart, and a node moved on the map of
+`flat` is written for `flat`.
+
+The button that puts the actors back fires the same event, with no `id`. An actor the layout had placed has an
+empty place in it, `[]`, and `arrange` takes its `at` out: the text is again what it was before the drags, to the
+byte when its places were written as `arrange` writes them, `at 2,1`. So a page that holds the text needs nothing
+more than the lines above. The player knows where the actors were for as long as the story is the one it told
+of: mounted again in the same element with the text `arrange` gave, as those lines do, it still does, and a text
+changed in any other way starts from the places it says. A page that holds no text gets the button too: there the
+actors go back, and nothing is written.
+
+To draw a changed text without losing the reader's place, hand the old diagram's view to the new one:
+
+```js
+let diagram = await mount(element, text, { canvas: true })
+diagram = await mount(element, newText, { canvas: true, step: diagram.step, view: diagram.view })
+```
+
+### A film
+
+A page that shows a story to somebody who has not asked for it yet, the first screen of a site, asks for a film:
+
+```js
+await mount(document.querySelector('#story'), text, { canvas: true, play: true })
+```
+
+Motion is on from the start, and the story plays on by itself: three seconds after the camera has drawn back
+from a step, on the clock the messages run on, the next step is on screen, and after the last one the first. A
+story with [flows](language.md#flows) plays every flow, in order, and starts again. A
+film behaves like a picture in the page until somebody wants it:
+
+- **It leaves the page its scroll.** While it plays, its scene takes no pointer: the wheel and a finger that land
+  on it scroll the page past it. Under Motion alone they move the scene.
+- **It holds while nobody watches.** Its clock stops while less than half of its scene is in the window, and goes
+  on from there when the scene is back.
+- **It is the reader's at the first press.** A press anywhere on the player, the scene included, or the keyboard
+  on any of its controls, and the story plays on no more: the scene answers the pointer, the step on screen
+  stays, and **Next** is theirs to press. Motion stays on, with its control to turn it off, and **Pause** stops
+  the step as it always does.
+
+There is no film for a reader who asked for [less motion](#keyboard-and-accessibility): the story is the player
+it always was.
+
+A page that shows a film only to be watched, as the landing page of this site does, asks for it with no controls
+and marks it `inert`, the element it mounts the film in or the frame that shows it:
+
+```js
+const film = await mount(element, text, { canvas: true, play: true, controls: false })
+element.inert = true
+```
+
+The player then draws no control of its own, no button, no row of steps and no line of keys, since in an `inert`
+element nobody could press one. Nothing in it answers a pointer, the wheel, a finger or a key, and none of it is
+read out as it changes: the film plays, the page scrolls over it, and a link beside it leads to where the story can
+be taken. Say what it shows in the text around it, since `inert` hides it from a screen reader.
+
+A film moves for more than five seconds, so its reader must be able to pause it
+([WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide)). The page gives it a button of its
+own, outside the `inert` element, where the keyboard reaches it, and the button calls `hold` of the handle `mount`
+gave: `film.hold(true)` holds the story where it is, the step on screen, its camera and the step after it, and
+`film.hold(false)` lets it play on. A film its page holds stays held when it comes back into sight.
+
+A frame asks for the same with `watch` in its address, and the page around it holds the film with a message, which
+the embed page takes from that page alone and keeps for a story it draws again:
+
+```html
+<iframe id="film" src="https://your-host/embed.html?watch#c3Rvcnkg…" title="How an order is placed" loading="lazy" inert></iframe>
+```
+
+```js
+const frame = document.querySelector('#film')
+frame.contentWindow.postMessage({ hold: true }, new URL(frame.src).origin) // { hold: false } lets it play on
+```
+
+For a reader who asked for less motion there is no film: a film only to watch is the step it opens on, still, with
+no control, and nothing moves that a button would pause. So the page shows no such button there: the landing page
+keeps each one hidden until its film plays.
+
+## Theming
+
+Diagrams follow the reader's light or dark setting. A page with a theme of its own sets `--tritone-scheme` to
+`dark` or `light` on any ancestor of the diagram, and the diagram takes that one:
+
+```css
+:root[data-theme="dark"] { color-scheme: dark; --tritone-scheme: dark; }
+```
+
+To change colours, set these CSS custom properties on any ancestor of the diagram; the ones you leave out keep
+their default.
+
+| Stories | |
+| --- | --- |
+| `--tritone-paper`, `--tritone-card` | Background of the player and of the labels in the scene, and the tint of a button under the pointer |
+| `--tritone-ink`, `--tritone-soft` | Outlines and text, and secondary text |
+| `--tritone-grid` | Floor grid |
+| `--tritone-red`, `--tritone-cyan` | The two colours of the band of [Motion](#motion); the one between them is worked out from the two. What is written on a band that fills its control is always dark |
+| `--tritone-sky`, `--tritone-amber`, `--tritone-lilac`, `--tritone-mint`, `--tritone-coral`, `--tritone-sand` | The six colour families of the shapes. Coral and mint also colour what goes and what comes back, and the two ways out of a condition; sky, amber, lilac and sand the entries of a story's own [legend](language.md#the-legend), in the legend and along a route |
+
+| Graph views | |
+| --- | --- |
+| `--tritone-bg`, `--tritone-surface`, `--tritone-line` | Widget background, the top of a node and the edge around a label, plane borders |
+| `--tritone-fg`, `--tritone-muted` | Text, and secondary text and idle edges |
+| `--tritone-accent` | Selection, active edges, packets, focus |
+| `--tritone-group-1` … `--tritone-group-5`, `--tritone-group-none` | Group colours, in turn, and nodes with no group |
+
+An SVG used as an image cannot see the page's properties, so it always uses the defaults. A story brings its own
+paper, white or near black, with its ink on it, so it reads on any surface. Which of the two it picks is the
+reader's setting or, in the browsers that pass it on, the `color-scheme` of the element that shows it: Chromium
+passes it on, Safari does not. To hold it to one, write `style="--tritone-scheme:dark"` (or `light`) on the `<svg>`
+of the file. Where the page has a theme of its own, put the SVG itself in the page, as this site does: it then
+reads `--tritone-scheme` and `--tritone-paper` like any diagram.
+
+## Keyboard and accessibility
+
+| Key | Stories | Graph views |
+| --- | --- | --- |
+| `←` `→` | Previous and next step | Rotate |
+| `↑` `↓` | | Tilt, where the model allows |
+| `R` | Replay the step | |
+| `Space` | What the button that runs the step says: pause, play on, or play the step again once it is over | Select the focused node or bar |
+| `Enter` | Activate the focused button | Select the focused node or bar |
+| `Esc` | Bring the words back to [the scene alone](#the-scene-alone) | Clear the selection |
+| `+` `-` `0` | Zoom in, zoom out, show everything, in a canvas | The same |
+| `Shift` `←` `→` `↑` `↓` | Move the view, in a canvas | The same |
+
+- Every control is a real button; the narration and the node panel are announced when they change. The metrics
+  and the legend of a story are lists named for a screen reader: **Metrics** and **Legend**. A sign of the legend
+  is for the eye, and a screen reader reads its words; what is at rest at a step is only fainter.
+- The row of steps is a list of buttons, **Steps**, which Tab goes through. Each is named for its step, "Step 8:
+  its title", and the one of the step on screen is the current step (`aria-current`). Where the steps do not all
+  fit, a group the reader is not in is one button, named for its steps, "Steps 8 to 14": a press or `Enter` on it
+  goes to its first step and opens the group, and the keyboard stays on it, now the button of that step. A button
+  a group closes over hands the keyboard to the button of the step on screen; one that becomes the mark of its
+  group keeps it.
+- In a story with [flows](language.md#flows) the flow on screen is a button under the title, named for it, "Flow B
+  of 3: its title". A press or `Enter` opens the list of the flows, **Flows**, in the top layer of the page, over
+  everything: Tab and `Shift` Tab walk its buttons, each named for its flow, its line and how many steps it has, and
+  the one of the flow on screen is the current one. A press or `Enter` on one opens its first step and closes the
+  list; `Esc` closes it and gives the keyboard back to the control, and a press anywhere else closes it. `←` and `→` go from
+  the last step of a flow to the first of the next, and back. The row of steps shows the steps of the flow on
+  screen, each named for its place in the flow, "Step 1: its title", and each other flow as one button, "Flow C:
+  its title", which a press or `Enter` opens at its first step.
+- With `prefers-reduced-motion`, nothing moves: stories show each step as it ends, and the view of a canvas is at
+  once where a button, a key or a drag sent it, and so is a label that a zoom sent to another place, with its line.
+  An actor or a zone that comes at a step is there at once, and there is no [Motion](#motion) to turn on.
+- On touch screens, a horizontal drag rotates a graph view and a vertical one scrolls the page. In a canvas two
+  fingers pinch, wherever they land: the view grows about the point between them and follows it, and no actor or
+  node moves with them. While the whole drawing is in sight one finger that goes up or down still scrolls the page
+  past it, so an actor is dragged sideways first; once the view is zoomed or moved, a drag belongs to the scene.
+- On the map of Mermaid text drawn [`flat`](models.md#flat) every node is a button, named for it, which Tab reaches in
+  the order of the text and `Enter` or `Space` selects: the side says its note and its links, each a button too, and
+  the side is announced when it changes. `Esc` lets it go. The node the keyboard is on wears a ring in the ink of the
+  theme, as a button of the player does, and one a press selected wears none: it is lit.
+- An actor or a node is moved with a pointer. From the keyboard its place is written in the text. What a pointer
+  that hovers lights of an actor, its links and whom it talks to, is in the story for everyone: its messages are
+  the steps, which the narration reads out.

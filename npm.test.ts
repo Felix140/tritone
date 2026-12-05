@@ -1,0 +1,398 @@
+/**
+ * The package as somebody who installs it gets it. `npm.ts` writes what is published, `npm pack` makes the archive of
+ * it, and the archive is installed in an empty project in the folder of temporary files, where nothing of this
+ * checkout is within reach: no `src`, no workspace, no `node_modules` but its own. There Node draws a story and
+ * answers a request for an image, TypeScript reads the declarations as a project of Node and as one with a bundler,
+ * and a browser mounts a story from the files as they are, with nothing built: once from the entry that fetches its
+ * parts when a text needs them, once from the one file that holds them all.
+ *
+ * It needs `node` and `npm`, and a Chrome for the last part: with none it is skipped, and the checks of a pull
+ * request, which have them, fail without.
+ */
+import { expect, test } from 'bun:test'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+
+const ROOT = import.meta.dir
+const OUT = join(ROOT, 'dist/npm')
+const [node, npm] = ['node', 'npm'].map((name) => Bun.which(name))
+const chrome =
+  process.env.CHROME_PATH ??
+  [
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/Applications/Chromium.app/Contents/MacOS/Chromium',
+  ].find(existsSync) ??
+  ['google-chrome', 'chromium', 'chromium-browser'].map((name) => Bun.which(name)).find(Boolean)
+if (process.env.CI && !(node && npm && chrome)) throw new Error('npm.test.ts needs node, npm and a Chrome: CHROME_PATH')
+
+const STORY = `story A cache in front of a database
+app(service)[App]
+db(database)[Orders DB] icon postgres
+step Read
+  app -> db: get user:42
+  db --> app: found`
+
+// What a project of Node does with the package: every entry, the three packs as JSON, an icon registered with one
+// entry and drawn by another, and the two files that are read and not imported, the notices and a page
+const USE = `import { createRequire } from 'node:module'
+import { readFileSync } from 'node:fs'
+import tritone, { detect, encode, registerIcons, render } from 'tritone'
+import { advise, BEST } from 'tritone/advise'
+import { highlight } from 'tritone/highlight'
+import markdown from 'tritone/markdown-it'
+import { handleSvg, iconsOf } from 'tritone/server'
+import general from 'tritone/icons/general' with { type: 'json' }
+import tech from 'tritone/icons/tech' with { type: 'json' }
+import k8s from 'tritone/icons/k8s' with { type: 'json' }
+
+const story = ${JSON.stringify(STORY)}
+const where = (entry) => createRequire(import.meta.url).resolve(entry)
+const before = (await render(story)).svg
+registerIcons(tech)
+const after = (await render(story)).svg
+const flat = (await render(story, { model: 'flat' })).svg
+const answer = await handleSvg(new Request('https://example.org/svg/' + encode(story) + '.svg'))
+console.log(JSON.stringify({
+  whole: typeof tritone.render,
+  type: detect(story),
+  svg: before.startsWith('<svg'),
+  icon: [before.includes('tritone-icon-'), after.includes('tritone-icon-')],
+  flat: flat.startsWith('<svg') && flat !== after,
+  advise: advise(story),
+  best: BEST.actors,
+  highlight: highlight(story).includes('<'),
+  markdown: typeof markdown,
+  server: [answer.status, answer.headers.get('content-type'), (await answer.text()).includes('tritone-icon-')],
+  packs: [general.prefix, tech.prefix, k8s.prefix],
+  named: (await iconsOf(story)).map((pack) => pack.prefix),
+  notices: readFileSync(where('tritone/icons/general').replace(/general\\.json$/, 'NOTICES.txt'), 'utf8').length > 100,
+  page: readFileSync(where('tritone/docs/README.md'), 'utf8').startsWith('#'),
+  from: where('tritone'),
+}))
+`
+
+// What a project of TypeScript writes against the declarations. The last line is a mistake TypeScript has to see: with
+// declarations it could not follow, everything would be \`any\`, and a mistake would pass
+const TYPED = `import tritone, { type Diagram, type Model, type Options, mount, registerModel, render } from 'tritone'
+import { advise, MOST } from 'tritone/advise'
+import { highlight } from 'tritone/highlight'
+import markdown, { type MarkdownOptions } from 'tritone/markdown-it'
+import { handleSvg, type Store } from 'tritone/server'
+import general from 'tritone/icons/general' with { type: 'json' }
+
+const options: Options = { model: 'flat', step: 1 }
+const row: Model = (graph) => ({
+  items: graph.nodes.map((node, i) => ({ kind: 'ball', layer: 0, at: [i, 0, 0], r: 0.4, node: node.id })),
+  camera: { yaw: 20, pitch: 20 },
+  yawRange: [-180, 180],
+  pitchRange: [0, 45],
+  fog: true,
+})
+registerModel('row', row)
+export const picture: Promise<{ svg: string; type: string }> = render('story x', options)
+export const lines: string[] = advise('story x')
+export const most: number = MOST.actors
+export const painted: string = highlight('story x')
+export const answer: Promise<Response> = handleSvg(new Request('https://example.org/svg/x.svg'))
+export const prefix: string = general.prefix
+export { markdown, mount, tritone }
+export type { Diagram, MarkdownOptions, Store }
+// @ts-expect-error
+export const wrong: number = highlight('story x')
+`
+
+// What a page does with the files of the package as they are: a story, the same flat, Mermaid text read by a stand-in
+// for Mermaid, and a story with an icon of a pack fetched as JSON. After each, how many files of code the page has
+// asked for so far
+const page = (
+  entry: string,
+) => `<!doctype html><meta charset="utf-8"><title>Tritone from its archive</title><link rel="icon" href="data:,">
+<body><div id="a"></div><div id="b"></div><div id="c" style="height:400px"></div><div id="d"></div>
+<script type="module">
+const out = {}
+const asked = () => performance.getEntriesByType('resource').filter((entry) => entry.name.endsWith('.js')).length
+try {
+  const { initialize, mount, registerIcons } = await import('./node_modules/tritone/dist/${entry}')
+  const story = ${JSON.stringify(STORY)}
+  await mount(document.querySelector('#a'), story)
+  out.story = [document.querySelectorAll('#a [data-actor]').length, asked()]
+  await mount(document.querySelector('#b'), story, { model: 'flat' })
+  out.flat = [document.querySelectorAll('#b [data-actor]').length, asked()]
+  const db = {
+    getGroups: () => [{ id: 'aws', title: 'AWS' }],
+    getServices: () => [{ id: 'fn', title: 'Resize', in: 'aws' }, { id: 'db', title: 'Orders DB', in: 'aws' }],
+    getEdges: () => [{ lhsId: 'fn', rhsId: 'db' }],
+  }
+  initialize({
+    mermaid: {
+      parse: async () => ({ diagramType: 'architecture' }),
+      mermaidAPI: { getDiagramFromText: async () => ({ db }) },
+    },
+  })
+  await mount(document.querySelector('#c'), 'architecture-beta', { canvas: true, model: 'ring' })
+  out.graph = [document.querySelectorAll('#c svg [data-id]').length, asked()]
+  registerIcons(await (await fetch('./node_modules/tritone/dist/icons/tech.json')).json())
+  await mount(document.querySelector('#d'), story)
+  out.icon = document.querySelector('#d').innerHTML.includes('tritone-icon-')
+} catch (error) {
+  out.error = String(error)
+}
+const result = document.createElement('pre')
+result.id = 'result'
+result.textContent = JSON.stringify(out)
+document.body.append(result)
+</script>`
+
+type Seen = { story: number[]; flat: number[]; graph: number[]; icon: boolean; error?: string }
+
+/** Runs a command and gives back what it wrote, or stops with what it said. */
+function run(command: string[], cwd: string) {
+  const done = Bun.spawnSync(command, { cwd, env: { ...process.env, npm_config_update_notifier: 'false' } })
+  if (!done.success) throw new Error(`npm.test.ts: ${command.join(' ')}\n${done.stdout}${done.stderr}`)
+  return done.stdout.toString()
+}
+
+async function install() {
+  // a process of its own: inside `bun test`, Bun 1.3.9 loses files of the package as it bundles
+  run([process.execPath, 'npm.ts'], ROOT)
+  if (!node || !npm) return undefined
+  const project = await mkdtemp(join(tmpdir(), 'tritone-npm-'))
+  try {
+    const [{ filename, files }] = JSON.parse(run([npm, 'pack', '--json', '--pack-destination', project], OUT))
+    await Bun.write(join(project, 'package.json'), '{ "name": "consumer", "private": true, "type": "module" }\n')
+    // from the archive alone: the package depends on nothing, so nothing is asked of a registry
+    run([npm, 'install', '--offline', '--no-audit', '--no-fund', '--ignore-scripts', `./${filename}`], project)
+    await Bun.write(join(project, 'use.mjs'), USE)
+    const used = JSON.parse(run([node, 'use.mjs'], project))
+
+    // TypeScript, the one of this checkout, on a project that resolves as Node does and on one with a bundler
+    await Bun.write(join(project, 'use.ts'), TYPED)
+    const tsc = Bun.resolveSync('typescript/bin/tsc', ROOT)
+    const typed = [
+      ['nodenext', 'nodenext'],
+      ['esnext', 'bundler'],
+    ].map(([module, moduleResolution]) => {
+      const options = {
+        compilerOptions: {
+          module,
+          moduleResolution,
+          target: 'es2022',
+          lib: ['es2022', 'dom', 'dom.iterable'],
+          strict: true,
+          noEmit: true,
+          // the declarations themselves are checked, not only what uses them
+          skipLibCheck: false,
+          resolveJsonModule: true,
+          types: [],
+        },
+        files: ['use.ts'],
+      }
+      const config = `tsconfig.${moduleResolution}.json`
+      writeFileSync(join(project, config), JSON.stringify(options))
+      const checked = Bun.spawnSync([process.execPath, tsc, '-p', config], { cwd: project })
+      return [moduleResolution, checked.stdout.toString() + checked.stderr.toString()]
+    })
+
+    // a browser, on the files as they are installed, served from the project
+    let seen: Record<string, Seen> | undefined
+    if (chrome) {
+      const server = Bun.serve({
+        port: 0,
+        fetch: async (request) => {
+          const file = Bun.file(join(project, decodeURIComponent(new URL(request.url).pathname)))
+          return (await file.exists()) ? new Response(file) : new Response('', { status: 404 })
+        },
+      })
+      try {
+        seen = {}
+        for (const entry of ['index.js', 'tritone.js']) {
+          await Bun.write(join(project, `${entry}.html`), page(entry))
+          // not `run`: a command that is waited for holds this process, which is the one that serves the page
+          const printing = Bun.spawn(
+            [
+              chrome,
+              '--headless',
+              '--disable-gpu',
+              '--no-first-run',
+              `--user-data-dir=${join(project, 'chrome')}`,
+              ...(process.env.CI ? ['--no-sandbox'] : []),
+              // the page is printed once its script has finished, and not at its first frame
+              '--virtual-time-budget=20000',
+              '--dump-dom',
+              `${server.url}${entry}.html`,
+            ],
+            { cwd: project, stdout: 'pipe', stderr: 'ignore', timeout: 60_000 },
+          )
+          const printed = await new Response(printing.stdout).text()
+          const result = /<pre id="result">(.*?)<\/pre>/s.exec(printed)?.[1]
+          if (!result) throw new Error(`npm.test.ts: ${chrome} did not give the page of ${entry} back`)
+          seen[entry] = JSON.parse(result.replace(/&quot;/g, '"').replace(/&amp;/g, '&'))
+        }
+      } finally {
+        server.stop(true)
+      }
+    }
+    return { files: (files as { path: string }[]).map((file) => file.path).sort(), used, typed, seen, project }
+  } finally {
+    await rm(project, { recursive: true, force: true })
+  }
+}
+
+const installed = await install()
+const check = test.skipIf(!installed)
+const staged = (path: string) => readFileSync(join(OUT, path), 'utf8')
+
+/** `entry` of the staged package: the files it loads at once, and the ones it fetches when a text needs them. */
+function parts(entry: string) {
+  const scan = new Bun.Transpiler({ loader: 'js' })
+  const [now, later] = [new Set<string>(), new Set<string>()]
+  const take = (path: string) => {
+    if (now.has(path)) return
+    now.add(path)
+    for (const found of scan.scanImports(staged(path))) {
+      const next = join(dirname(path), found.path)
+      if (found.kind === 'dynamic-import') later.add(next)
+      else take(next)
+    }
+  }
+  take(`dist/${entry}`)
+  return { now: [...now], later: [...later] }
+}
+
+test('the manifest that is published leads every entry of the checkout to a built file, and carries no tool', () => {
+  const source = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
+  const published = JSON.parse(staged('package.json'))
+  // what says what the package is, as the checkout says it, then where its files are
+  const said = ['name', 'version', 'description', 'license', 'keywords', 'homepage', 'repository', 'bugs', 'type']
+  const carried = said.filter((key) => key in source)
+  expect(Object.keys(published)).toEqual([...carried, 'main', 'types', 'exports'])
+  for (const key of carried) expect([key, published[key]]).toEqual([key, source[key]])
+  // every entry of the checkout, by the same name, then the one file and the manifest itself
+  expect(Object.keys(published.exports)).toEqual([
+    ...Object.keys(source.exports),
+    './dist/tritone.js',
+    './package.json',
+  ])
+  const files = Object.values(published.exports).flatMap((to) => (typeof to === 'string' ? [to] : Object.values(to!)))
+  for (const file of files.filter((file) => !file.includes('*'))) {
+    expect([file, existsSync(join(OUT, file))]).toEqual([file, true])
+  }
+  expect(JSON.stringify(published)).not.toContain('src/')
+})
+
+test('what `import()` fetched in the source is still fetched when a text needs it, and the one file holds it all', () => {
+  // the graph pipeline, the eleven models and the flat view wait behind `tritone`, the flat view behind the server
+  const index = parts('index.js')
+  expect(index.later).toHaveLength(12)
+  expect(parts('server.js').later).toHaveLength(1)
+  for (const entry of ['advise.js', 'highlight.js', 'markdown-it.js']) expect(parts(entry).later).toEqual([])
+  expect(parts('tritone.js')).toEqual({ now: ['dist/tritone.js'], later: [] })
+  // no file names a `require`: Bun writes its stand-in for one into a split build, which `npm.ts` takes out, since a
+  // bundler that reads the package would be handed a `require` it cannot follow
+  for (const file of new Bun.Glob('dist/*.js').scanSync(OUT))
+    expect([file, /\brequire\b/.test(staged(file))]).toEqual([file, false])
+  // the figures of the pages: the one file, and what a page of stories fetches of the entry and the files beside it
+  const kB = (files: string[]) =>
+    (files.reduce((sum, file) => sum + Bun.gzipSync(Buffer.from(staged(file)), { level: 9 }).length, 0) / 1000).toFixed(
+      1,
+    )
+  const readme = readFileSync(join(ROOT, 'README.md'), 'utf8').replace(/\s+/g, ' ')
+  const embedding = readFileSync(join(ROOT, 'docs/embedding.md'), 'utf8').replace(/\s+/g, ' ')
+  expect(readme).toContain(`with every part inside it: ${kB(['dist/tritone.js'])} kB compressed, one request`)
+  expect(embedding).toContain(`with every part inside it: ${kB(['dist/tritone.js'])} kB, one request`)
+  expect(embedding).toContain(`A page of stories then fetches ${index.now.length} of them, ${kB(index.now)} kB in all`)
+})
+
+check(
+  'the archive holds the built files, the packs with their notices, the pages and the licence, and nothing else',
+  () => {
+    const { files } = installed!
+    const top = (file: string) => file.split('/')[0]
+    expect([...new Set(files.map(top))]).toEqual([
+      'CHANGELOG.md',
+      'LICENSE',
+      'README.md',
+      'dist',
+      'docs',
+      'package.json',
+    ])
+    for (const file of [
+      'dist/index.js',
+      'dist/index.d.ts',
+      'dist/server.js',
+      'dist/server.d.ts',
+      'dist/tritone.js',
+      'dist/icons/general.json',
+      'dist/icons/tech.json',
+      'dist/icons/k8s.json',
+      'dist/icons/NOTICES.txt',
+      'docs/language.md',
+      'docs/assets/place-an-order.svg',
+    ]) {
+      expect([file, files.includes(file)]).toEqual([file, true])
+    }
+    // no test, no page of a test, no source, no playground, no sample, no setting of a tool
+    expect(
+      files.filter(
+        (file) =>
+          /\.(test|cases)\.|\.ts$|playground|samples|tsconfig|biome|bun\.lock|\.github/.test(file) &&
+          !file.endsWith('.d.ts'),
+      ),
+    ).toEqual([])
+    expect(files.filter((file) => file.startsWith('dist/') && !/\.(js|d\.ts|json|txt)$/.test(file))).toEqual([])
+  },
+)
+
+check('Node draws a story from the archive, floor and flat, and every other entry and pack loads', () => {
+  const { used, project } = installed!
+  expect(used).toEqual({
+    whole: 'function',
+    type: 'story',
+    svg: true,
+    // a pack registered with `tritone` is the one `tritone/server` draws with: one registry, whatever the entry
+    icon: [false, true],
+    flat: true,
+    advise: [],
+    best: 8,
+    highlight: true,
+    markdown: 'function',
+    server: [200, 'image/svg+xml; charset=utf-8', true],
+    packs: ['lucide', 'logos', 'k8s'],
+    named: ['logos'],
+    notices: true,
+    page: true,
+    from: used.from,
+  })
+  // the installed copy, and no file of this checkout
+  expect(used.from).toEndWith('node_modules/tritone/dist/index.js')
+  expect(used.from).toContain(project.split('/').pop()!)
+})
+
+check('TypeScript reads the declarations, in a project of Node and in one with a bundler, and sees a mistake', () => {
+  // no line at all: every import was followed, every declaration holds, and the one mistake was expected
+  expect(installed!.typed).toEqual([
+    ['nodenext', ''],
+    ['bundler', ''],
+  ])
+})
+
+test.skipIf(!installed?.seen)(
+  'a browser mounts a story from the installed files, and fetches the flat view and a model when asked',
+  () => {
+    const { 'index.js': split, 'tritone.js': one } = installed!.seen!
+    // two actors on the floor and flat, two nodes in a ring, and an icon of a pack fetched as JSON
+    for (const seen of [split, one]) {
+      expect(seen.error).toBeUndefined()
+      expect([seen.story[0], seen.flat[0], seen.graph[0], seen.icon]).toEqual([2, 2, 2, true])
+    }
+    // the entry and the files beside it that a story needs, then the flat view, then the pipeline and one model
+    const [story, flat, graph] = [split.story[1], split.flat[1], split.graph[1]]
+    expect(story).toBe(parts('index.js').now.length)
+    expect(flat).toBeGreaterThan(story)
+    expect(graph).toBeGreaterThan(flat + 1)
+    // the one file is one request, whatever is drawn
+    expect([one.story[1], one.flat[1], one.graph[1]]).toEqual([1, 1, 1])
+  },
+)

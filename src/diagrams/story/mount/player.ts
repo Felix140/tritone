@@ -1,0 +1,1045 @@
+import { BEST } from '../../../advise'
+import type { Options } from '../../../shared/diagram'
+import { esc } from '../../../shared/escape'
+import type { FoundIcon } from '../../../shared/icons'
+import { COMPASS, canvas } from '../../../shared/mount/canvas'
+import { claim } from '../../../shared/mount/host'
+import { CELL, moveActor } from '../layout'
+import { lit, shot, TAIL } from '../render/camera'
+import { clip } from '../render/labels'
+import {
+  type Drawing,
+  isometric,
+  type Play,
+  type Projection,
+  renderStory,
+  SHAPES,
+  type StoryView,
+  taking,
+} from '../render/renderer'
+import { type Actor, letter, type Message, type MessageKind, type Step, type Story } from '../types'
+import { playerCss } from './styles'
+
+// The signs on the round buttons, each one line drawn in a square of 24: a control says what it does in its label,
+// for whoever does not see the sign, and in the words a pointer that waits on it is shown.
+const sign = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`
+const PAUSE = sign('M9 5v14M15 5v14')
+const PLAY = sign('M8 5l11 7-11 7z')
+const REPLAY = sign('M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5')
+// an eye, and the line across it once the words are put away
+const EYE =
+  'M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12zM12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6z'
+const FILM = 'M3 7h11v10H3zM14 10.5l7-3.5v10l-7-3.5'
+const STOP = 'M7.5 7.5h9v9h-9z'
+// three parts and the two lines that tie them: the whole wiring
+const LINKS =
+  'M21 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM9 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4'
+/**
+ * What a frame leaves of the way between the camera of Motion and where it is sent, and between that and the shot
+ * of the moment: the camera follows the shots twice removed, so it sets off slowly, and arrives slowly. It is about
+ * half a second behind them.
+ */
+const CAMERA = 0.93
+/**
+ * The seconds that camera is behind the shots it follows, which it asks for that much ahead: it is then where the
+ * shot of the moment is, as one message lands and the next leaves.
+ */
+const AHEAD = 0.45
+/** The seconds a film rests on the last shot of a step before it goes on to the next: the time to read the step. */
+const REST = 3
+/**
+ * The pixels a label of a canvas is read at, at the least: smaller, from far, a name is a smudge that says nothing of
+ * whose it is, and the stage leaves the names out, and the small details of the shapes, until a zoom brings them back.
+ * A name of 4.4 pixels, a sample of eight actors on a phone, is still read, and one of 3 is not.
+ */
+const FAR = 4
+/**
+ * What the legend says of each kind of message a story uses, in this order, where the story gives it no words of its
+ * own: what an arrow does in any story, a call to an API and its answer, an invoice and its payment, a brief and the
+ * numbers a month later. The kinds are named for the same in the code, where they are classes: a reader is shown these
+ * words, and never a class.
+ */
+const LEGEND: Record<MessageKind, string> = {
+  goes: 'goes',
+  returns: 'comes back',
+  both: 'both ways',
+  yes: 'yes',
+  no: 'no',
+}
+
+/**
+ * Where the actors of the story in an element stood before a reader moved any, and the story as that element last
+ * told of it. Whoever holds the text writes what it is told into it and mounts the story again: a story that comes
+ * back as it was told is the same one, moved, and its actors still have somewhere to go back to.
+ */
+const starts = new WeakMap<HTMLElement, { start: Record<string, Actor['at']>; told: string }>()
+
+/**
+ * What another diagram hands the player with the story that is its drawing: the model `flat` of a graph hands it the
+ * graph as a map (see `mapOf` in diagrams/graph/map.ts), and the player knows nothing of where it comes from. Its one
+ * step plays for ever, as a picture with no step does, with every link in the ink, and no legend, since its routes are
+ * no arrows of a story. A press on an actor that moves nothing, or Enter on it, picks it, and the side says `side` of
+ * it, before any is picked `side()`: markup, written as it is, and a button of it that names an actor in `data-id`
+ * picks that one. `css` is the rules of that markup, which the player puts in the page once. A story is handed nothing.
+ */
+export interface Handed {
+  side: (id?: string) => string
+  css: string
+}
+
+/**
+ * Puts the story in `host` with its player: the scene with its controls, Back and Next under it with the steps
+ * between them, the metrics and the narration. As a canvas the scene takes the room that is left, the reader moves
+ * around in it and drags actors to other cells. `icons` are those the story names that the page has: every step is
+ * drawn with them. `projection` is how the story is placed, drawn and seen: on the floor, or flat. `handed` is what
+ * another diagram hands it with a map: see `Handed`.
+ */
+export function mountStory(
+  host: HTMLElement,
+  story: Story,
+  options: Options = {},
+  icons = new Map<string, FoundIcon>(),
+  projection: Projection = isometric,
+  handed?: Handed,
+) {
+  const on = { signal: claim(host, 'tritone-story') }
+  host.classList.toggle('tritone-canvas', Boolean(options.canvas))
+  host.classList.toggle('tritone-map', Boolean(handed))
+  if (!document.getElementById('tritone-story-css')) {
+    document.head.insertAdjacentHTML('beforeend', `<style id="tritone-story-css">${playerCss}</style>`)
+  }
+  if (handed && !document.getElementById('tritone-side-css')) {
+    document.head.insertAdjacentHTML('beforeend', `<style id="tritone-side-css">${handed.css}</style>`)
+  }
+
+  const steps = story.steps
+  // The flows of a story that has them: the flow of each step, -1 where there are none, and the first step of a flow
+  // with the one after its last
+  const flows = story.flows ?? []
+  const flowOf = steps.map((_, i) => flows.filter((flow) => flow.first <= i).length - 1)
+  const span = (f: number) => [flows[f]?.first ?? 0, flows[f + 1]?.first ?? steps.length]
+  const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
+  // What a reader chose on a control of a canvas stays with the element, as a class of it, for the story mounted
+  // there next: the scene alone, with the words put away, and Motion, which is only offered where things may move,
+  // and not for a map that is handed in, whose one step a camera has nothing to follow through: its element keeps the
+  // choice for the next story.
+  host.classList.toggle('tritone-bare', Boolean(options.canvas) && host.classList.contains('tritone-bare'))
+  let cine =
+    !handed &&
+    host.classList.toggle(
+      'tritone-motion',
+      Boolean(options.canvas) && motion && (Boolean(options.play) || host.classList.contains('tritone-motion')),
+    )
+  // A page may ask for a film (`play`): Motion is on, and the story plays on by itself, each step into the next and
+  // the last into the first. While it does, its scene takes no pointer: the wheel and a finger that land on it
+  // scroll the page, as past a picture. It is the reader's from the moment they take it, with a press anywhere on
+  // the player or with the keyboard: the scene answers again, and nothing changes under them any more. But for a
+  // player the page asked for with no controls (`controls: false`), which draws none: a film only to watch, which
+  // nothing a reader does takes, and which its page holds and lets play on with a button of its own (`hold`).
+  let rolling = host.classList.toggle('tritone-film', cine && Boolean(options.play))
+  const watch = host.classList.toggle('tritone-watch', options.controls === false)
+  // Every link at once is such a choice too, or what the page asked for (`links`): everyone on the stage and every
+  // route in the ink at every step, with the step playing over them. See `links` of a view. A map that is handed in
+  // has every link, and leaves the choice to the next story.
+  let wired =
+    Boolean(handed) ||
+    host.classList.toggle('tritone-links', Boolean(options.links) || host.classList.contains('tritone-links'))
+  const take = () => {
+    if (!watch) rolling = host.classList.toggle('tritone-film', false)
+  }
+  const metrics = [...new Set(steps.flatMap((step) => step.set.map((s) => s.metric)))]
+  // What the legend lists, in its order: the entries of the story's own that a message carries, as they are declared,
+  // each a sign in its colour and its shape, then each arrow whose own sign runs along a route, in the order of
+  // `LEGEND`. Each with the messages it is the sign of, for a step to say which of them travel in it: see `show`
+  const own = story.entries ?? []
+  const signs = [
+    ...own.map((entry, i) => ({
+      runs: (m: Message) => m.carries === entry.id,
+      item: `<li class="k-${entry.tone} ${SHAPES[i][0]}"><svg viewBox="-8 -8 16 16" aria-hidden="true"><path d="${SHAPES[i][1]}"/></svg>${esc(clip(entry.label, 24))}</li>`,
+    })),
+    ...(Object.keys(LEGEND) as MessageKind[]).map((kind) => ({
+      runs: (m: Message) => m.kind === kind && !own.some((entry) => entry.id === m.carries),
+      item: `<li class="${kind}"><i></i>${esc(clip(story.legend?.[kind] ?? LEGEND[kind], 24))}</li>`,
+    })),
+  ].filter(({ runs }) => !handed && steps.some((step) => step.messages.some(runs)))
+  // a story that has entries of its own says with its legend what travels at each step
+  const follows = steps.some((step) => step.messages.some((m) => own.some((entry) => entry.id === m.carries)))
+  let at = Math.min(Math.max(options.step ?? 0, 0), Math.max(steps.length - 1, 0))
+  let paused = false
+  let holding = false // whether the page holds the story: see `hold`
+  let away = false // whether a film is out of sight, where it holds by itself
+  let size = 1 // how many times as large as the drawing has them the labels of a canvas are: see `sized`
+  let most = 1 // and how many times at most, which a canvas asks its drawing: see `most` of a drawing
+  let fresh = false // while the drawing on the stage was written in this very turn
+  let place: (size: number) => string[][] = () => [] // where the labels of that drawing go at another size
+  let play: Play = { hops: [], holds: [], group: [], who: [], cast: [], wait: 0, hop: 1, end: 0 } // and what a camera is told of the step it shows
+  let ways: Drawing['ways'] = [] // and its routes, each with its two ends
+  let feet: Drawing['feet'] = new Map() // and where each actor stands on it
+  // What draws a step over the story as it is whatever the step, worked out once (see `ground` of a projection), and
+  // what it was worked out for: where the actors stand, the cells kept for one that is being dragged, every link, and
+  // Motion, which gives the story more seconds. Another step draws over the same one
+  let ground: ((view: StoryView) => Drawing) | undefined
+  let grounded = ''
+  let hovered: string | undefined // the actor under a pointer that hovers, in a canvas
+  let focused: string | undefined // the actor that has the keyboard, on a map that is handed in
+  let picked: string | undefined // and the one a press or Enter picked there, which the side says
+  let directing = 0 // the frame the camera of Motion waits for, while it follows a step
+  let taken = false // whether the reader took the view from that camera, which then moves it no more until a step
+  let shone = '' // who the clock of Motion lights, as the stage was last marked for it
+  let watching = 0 // the timer of the button that runs the step, which says when the step has played all it has
+  let aim: number[] = [] // where that camera is sent, which follows the shot of the moment
+  let then = 0 // and when its last frame was
+  // any other text, one the writer changed or another story, starts from its own places
+  const before = starts.get(host)
+  const start =
+    before?.told === JSON.stringify(story)
+      ? before.start
+      : Object.fromEntries(story.actors.map((actor) => [actor.id, actor.at]))
+  // mounted again after a control of the scene changed the text, the story leaves the keyboard on that control
+  const control = host.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.do : ''
+
+  /**
+   * The words of a step: where it is among the others, in its flow where the story has flows, its title, what is said
+   * of it, the idea to keep.
+   */
+  const words = (step: Step | undefined, i: number) => {
+    const [first, last] = span(flowOf[i])
+    const where = flows.length
+      ? `Flow ${letter(flowOf[i])} · Step ${i - first + 1} / ${last - first}`
+      : `Step ${i + 1} / ${steps.length}`
+    return (
+      (steps.length > 1 ? `<p class="tts-count">${where}</p>` : '') +
+      (step?.title ? `<div class="tts-step" role="heading" aria-level="3">${esc(step.title)}</div>` : '') +
+      (step?.say ?? []).map((text) => `<p>${esc(text)}</p>`).join('') +
+      (step?.idea ? `<div class="tts-idea"><small>Key idea</small>${esc(step.idea)}</div>` : '')
+    )
+  }
+  const round = (does: string, label: string, d: string) =>
+    `<button type="button" class="tts-btn" ${does} aria-label="${label}" title="${label}">${sign(d)}</button>`
+
+  // The head of the story: its title, the line under it and the control of its flows. A map that is handed in has
+  // none of them, and no head, which would be an empty patch over a canvas
+  const head =
+    story.title || story.subtitle || flows.length
+      ? `<div class="tts-head"><div class="tts-title" role="heading" aria-level="2">${esc(story.title)}</div>${story.subtitle ? `<p class="tts-sub">${esc(story.subtitle)}</p>` : ''}${
+          flows.length
+            ? `<button type="button" class="tts-flow" data-do="flow" title="Choose a flow"><b></b><span>${flows.map((flow) => `<span>${esc(flow.title)}</span>`).join('')}</span>${sign('M6 9l6 6 6-6')}</button><ul class="tts-flows" popover aria-label="Flows">${flows
+                .map((flow, f) => {
+                  const [first, last] = span(f)
+                  const count = `${last - first} step${last - first > 1 ? 's' : ''}`
+                  return `<li><button type="button" data-flow="${f}"><b aria-hidden="true">${letter(f)}</b><span>${esc(flow.title)}</span>${flow.subtitle ? `<small>${esc(flow.subtitle)}</small>` : ''}<i>${count}</i></button></li>`
+                })
+                .join('')}</ul>`
+            : ''
+        }</div>`
+      : ''
+
+  // In the order a reader meets them: the controls of the scene, which stand in the top right corner of the player
+  // whatever else is shown, the story, the scene, in a canvas the two buttons that zoom, which the stylesheet puts
+  // low at the right edge, Back and Next with the steps between them, then the words for the step on screen. One
+  // button runs the step: it pauses it, plays it on, and plays it again once it is over. The one that puts the
+  // actors back is there once one was dragged. After Next, in a story where a message travels, the one that shows
+  // every link at once. A map that is handed in plays for ever, and the button that runs it pauses it, where something
+  // moves at all: where a reader asked for less motion nothing does, and it is not drawn. A narrow player shows them in
+  // this order, so the two buttons a reader presses most are under the scene they change; a wide one puts the words
+  // beside the scene.
+  // Only the words change with the step, so only they are announced. The words of every step are also there
+  // unseen, one over the other: the player is as tall as its longest step, and nothing under the words moves
+  // when a step says less. A step of the row between Back and Next is a bar and nothing else: its title is the
+  // name of its button, and what a pointer that waits on it is shown. The control of Motion holds its two signs,
+  // the camera and the square that stops it, one over the other: the stylesheet shows the one that applies. A story
+  // with flows has a control under its title, the flow on screen, which opens the list of its flows right after it:
+  // the browser's own popover, which Escape closes and which gives the keyboard back to the control. The control holds
+  // the title of every flow, one over the other, as the narration holds every step: it is as large as the longest, and
+  // nothing moves from one flow to the next. Each flow of the list is a button with its letter, its title, its
+  // subtitle and how many steps it has.
+  host.innerHTML = `<div class="tts-body">
+<div class="tts-ctl">${options.canvas ? `${motion && !handed ? `<button type="button" class="tts-btn tts-motion" data-do="motion" aria-label="Motion"><i>${sign(FILM)}${sign(STOP)}</i><span>Motion</span></button>` : ''}<button type="button" class="tts-btn" data-do="bare"></button>${round('data-do="fit"', 'Show the whole diagram', COMPASS)}${round('data-do="reset" hidden', 'Put the actors back', 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11')}` : ''}<button type="button" class="tts-btn" data-do="play"${handed && !motion ? ' hidden' : ''}></button></div>
+${head}
+<ul class="tts-chips" aria-label="Metrics"></ul>
+<ul class="tts-legend" aria-label="Legend">${signs.map(({ item }) => item).join('')}</ul>
+<div class="tts-stage"></div>
+${options.canvas ? `<div class="tts-zoom">${round('data-do="out"', 'Zoom out', 'M5 12h14')}${round('data-do="in"', 'Zoom in', 'M5 12h14M12 5v14')}</div>` : ''}
+${
+  steps.length > 1
+    ? `<div class="tts-nav">${round('data-go="-1"', 'Previous step', 'M19 12H5m6-6-6 6 6 6')}<nav aria-label="Steps"><ol class="tts-steps">${steps.map((step, i) => `<li><button type="button" data-step="${i}" aria-label="Step ${i + 1}${step.title ? `: ${esc(step.title)}` : ''}" title="${esc(step.title)}"></button></li>`).join('')}</ol></nav><button type="button" class="tts-btn go" data-go="1">${sign('M5 12h14m-6-6 6 6-6 6')}</button>${steps.some((step) => step.messages.length) ? `<button type="button" class="tts-btn" data-do="links">${sign(LINKS)}</button>` : ''}</div>`
+    : ''
+}
+<div class="tts-side"><div aria-live="polite"></div>${steps.length > 1 ? steps.map((step, i) => `<div aria-hidden="true">${words(step, i)}</div>`).join('') : ''}</div>
+${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step · R replay · Space pause${options.canvas ? ' · + − zoom · 0 fit' : ''}</p>` : ''}</div>`
+  const stage = host.querySelector<HTMLElement>('.tts-stage')!
+  const chips = host.querySelector<HTMLElement>('.tts-chips')!
+  const side = host.querySelector<HTMLElement>('.tts-side')!
+  const said = side.firstElementChild!
+  const run = host.querySelector<HTMLElement>('[data-do=play]')!
+  const alone = host.querySelector<HTMLElement>('[data-do=bare]')
+  const film = host.querySelector<HTMLElement>('[data-do=motion]')
+  const reset = host.querySelector<HTMLElement>('[data-do=reset]')
+  const wiring = host.querySelector<HTMLElement>('[data-do=links]')
+  const rail = host.querySelector<HTMLElement>('.tts-steps')
+  const legend = host.querySelectorAll<HTMLElement>('.tts-legend li')
+  const [back, next] = host.querySelectorAll<HTMLButtonElement>('.tts-nav>button')
+  const chooser = host.querySelector<HTMLButtonElement>('.tts-flow')
+  const list = host.querySelector<HTMLElement>('.tts-flows')
+  if (chooser && list) {
+    chooser.popoverTargetElement = list
+    // The list opens under the control, as far to the left as the window lets it: in the page and not in the window,
+    // so it goes with the control when the page scrolls. It is in the browser's top layer, where nothing of the
+    // player cuts it. It ends where the window does, above a scroll bar along its foot (`clientHeight`, which
+    // `innerHeight` counts in), and scrolls past that, but is never shorter than two flows
+    list.addEventListener(
+      'beforetoggle',
+      (event) => {
+        if (event.newState !== 'open') return
+        const { left, bottom } = chooser.getBoundingClientRect()
+        list.style.setProperty('--x', `${left + scrollX}px`)
+        list.style.setProperty('--y', `${bottom + scrollY + 6}px`)
+        list.style.setProperty('--room', `${Math.max(document.documentElement.clientHeight - bottom - 14, 160)}px`)
+      },
+      on,
+    )
+  }
+  /**
+   * A label of a canvas is a size on the screen and not in the drawing: written 12 units tall, it is read at 11
+   * pixels at least and 14 at most, whatever the width of its place and however far the reader zooms in, and between
+   * the two it grows with the drawing. That holds as far as the drawing has room for its labels, `most` times as
+   * large as it has them, which its drawing says: on the floor as large as no more names have to leave their shapes
+   * than at its own size, twice at most, since the actors stand as far apart as labels of that first size need and a
+   * name that went elsewhere would say nothing of whose it is; on a flat map as large as a name still stands in its
+   * cell. And a reader who zooms out from the whole drawing sees its labels shrink with it:
+   * beside the drawing they are never larger than with the whole of it in sight, `whole` pixels to a unit, or from far
+   * they would be all there is to see. Where that makes a label smaller than `FAR` pixels the stage is `far`: the
+   * names are left out, but the one of the actor under a pointer, and so are the small details of the shapes, so the
+   * plates and their titles are what a reader sees from far, and the names come as the reader zooms in. When the size
+   * changes every label on the stage is given its place again, and so is the line from a label to its route; the rest
+   * of the drawing is left as it is, in the middle of what it plays. A label that has to go around another one glides
+   * there, and its line with it, unless the drawing is new, which nobody saw anywhere else, or the reader asked for
+   * less motion.
+   */
+  const sized = (scale: number, whole = scale) => {
+    const pixels = 12 * Math.max(scale, whole) // of a label as the drawing has it, no smaller than from the fitted view
+    const now = Math.min(most, Math.min(14, Math.max(11, pixels)) / pixels)
+    stage.classList.toggle('far', 12 * scale * now < FAR)
+    if (now === size) return
+    size = now
+    const places = place(size)
+    stage.querySelectorAll<SVGElement>('.lead,.pill').forEach((put, i) => {
+      const [style, solid, when] = places[i]
+      // a name or a title that waits to come, for the shape or the plate it comes with, goes on waiting: see `show`
+      const wait = put.style.getPropertyValue('--tts-wait')
+      put.setAttribute(
+        'style',
+        style + (fresh || !motion ? '' : ';transition:transform .18s') + (wait && `;--tts-wait:${wait}`),
+      )
+      // The patch of a label lets through what runs under it, for the seconds it is under the label where the label
+      // now is: its animation is told them again, and goes on playing on the clock of the drawing
+      const sheer = when && put.querySelector(':scope>rect>animate')
+      if (!sheer || sheer.getAttribute('keyTimes') === when) return
+      sheer.setAttribute('values', solid)
+      sheer.setAttribute('keyTimes', when)
+    })
+  }
+  /**
+   * The actor under a pointer that hovers stands out, and so does what it is linked to: its name is written in the
+   * paper on the ink and its contour is heavier, every route on the stage that ends on it is drawn in the ink, and
+   * whoever is at the other end of none of them stands aside, dimmed, with its name. So a pointer that rests on an
+   * actor says what can be taken and moved, and whom it talks to, which on a map of many links is what a reader
+   * looks for. The stylesheet says what each class does. It marks the drawing that is on the stage: a drawing written
+   * over it, at a step or as an actor is dragged, is marked again, and one the actor is not on, a step before it
+   * comes, is marked for nobody. On a map that is handed in, the actor that has the keyboard is lit the same way, and
+   * so is the one that is picked, which stays lit: a pointer that hovers wins over the keyboard, and both over the
+   * pick. Every route of a map plays, so what runs along a route is marked with it there: a stream, which is known by
+   * the line of its route as a route is.
+   */
+  const light = () => {
+    const drawing = stage.querySelector('svg')
+    if (!drawing) return
+    const tokens = Array.from(drawing.querySelectorAll<SVGElement>('[data-actor]'))
+    const pointed = [hovered, focused, picked].find((id) => tokens.some((token) => token.dataset.actor === id))
+    const mine = new Map(ways.flatMap(({ ends, d }) => (ends.includes(pointed!) ? [[d, ends] as const] : [])))
+    const linked = new Set<string>()
+    for (const route of drawing.querySelectorAll('.route')) {
+      const ends = mine.get(route.getAttribute('d')!)
+      route.classList.toggle('over', Boolean(ends))
+      for (const end of ends ?? []) linked.add(end)
+    }
+    if (handed) {
+      for (const stream of drawing.querySelectorAll('.pkt'))
+        stream.classList.toggle('over', mine.has(stream.getAttribute('d') ?? ''))
+    }
+    const names = drawing.querySelectorAll('.pill.name') // written in the order of the shapes
+    tokens.forEach((token, i) => {
+      const id = token.dataset.actor!
+      for (const part of [token, names[i]]) {
+        part?.classList.toggle('over', id === pointed)
+        part?.classList.toggle('aside', pointed !== undefined && id !== pointed && !linked.has(id))
+      }
+    })
+    drawing.classList.toggle('hover', pointed !== undefined)
+  }
+  /**
+   * Picks the actor `id` on a map that is handed in, or lets the one picked go: it is lit, and stays lit (see `light`),
+   * its token says it is pressed, and the side says what the map has to say of it, or of none.
+   */
+  const pick = (id?: string) => {
+    picked = id
+    for (const token of stage.querySelectorAll<SVGElement>('[data-actor]'))
+      token.setAttribute('aria-pressed', String(token.dataset.actor === picked))
+    light()
+    said.innerHTML = handed!.side(picked)
+  }
+  /**
+   * Under Motion whoever plays in the round on the clock is lit, with its name, and a zone with the title of its plate:
+   * see `lit` of the camera. The stage is marked when who is lit changes, and at no other frame. The stylesheet says
+   * what it looks like: what an actor under a pointer has, with a glow in its colour, and a pointer that hovers wins.
+   */
+  const shine = (ids: string[]) => {
+    const drawing = stage.querySelector('svg')
+    if (!drawing || String(ids) === shone) return
+    shone = String(ids)
+    const names = drawing.querySelectorAll('.pill.name') // written in the order of the shapes
+    drawing.querySelectorAll<SVGElement>('[data-actor]').forEach((token, i) => {
+      for (const part of [token, names[i]]) part?.classList.toggle('lit', ids.includes(token.dataset.actor!))
+    })
+    for (const part of drawing.querySelectorAll<SVGElement>('[data-zone]')) {
+      part.classList.toggle('lit', ids.includes(part.dataset.zone!))
+    }
+  }
+  /**
+   * Writes the step on the stage, and keeps what places its labels again and what a camera follows. Under Motion
+   * the step is given the time a camera needs, and the actors with no part in it stand back, dimmed with their names:
+   * the eye goes to who is playing. `kept` is the cells an actor that is being dragged stood on: see `kept` of a view.
+   */
+  const draw = (moving: boolean, kept?: number[][]) => {
+    const shown = {
+      step: at,
+      loop: Boolean(handed),
+      stream: Boolean(handed),
+      motion: moving,
+      endless: Boolean(view),
+      labels: view && size,
+      filmed: cine,
+      icons,
+      kept,
+      links: wired,
+    }
+    const of = JSON.stringify([story.actors.map((actor) => actor.at), kept, wired, cine])
+    if (of !== grounded) [ground, grounded] = [projection.ground(story, shown), of]
+    const drawing = ground!(shown)
+    place = drawing.place
+    play = drawing.play
+    // what a canvas alone asks, which the floor works out the first time
+    if (view) most = drawing.most
+    ways = drawing.ways
+    feet = drawing.feet
+    // on a map that is handed in, the actor that has the keyboard keeps it in the drawing written over this one
+    const had =
+      (handed && stage.contains(document.activeElement) && (document.activeElement as SVGElement).dataset) || {}
+    stage.innerHTML = renderStory(story, shown, drawing)
+    shone = ''
+    if (handed) {
+      // On a map that is handed in every actor is a button the keyboard reaches, which says its name and whether it is
+      // picked, and the drawing is a group of them, no picture
+      const names = new Map(story.actors.map((actor) => [actor.id, actor.label]))
+      stage.querySelector('svg')!.setAttribute('role', 'group')
+      for (const token of stage.querySelectorAll<SVGElement>('[data-actor]')) {
+        token.tabIndex = 0
+        token.setAttribute('role', 'button')
+        token.setAttribute('aria-label', names.get(token.dataset.actor!)!)
+        token.setAttribute('aria-pressed', String(token.dataset.actor === picked))
+      }
+      if (had.actor)
+        stage.querySelector<SVGElement>(`[data-actor="${CSS.escape(had.actor)}"]`)?.focus({ preventScroll: true })
+    }
+    light()
+    const cast = steps[at] ? taking(steps[at]) : []
+    if (!cine || !cast.length) return
+    const names = stage.querySelectorAll('.pill.name')
+    stage.querySelectorAll<SVGElement>('[data-actor]').forEach((token, i) => {
+      for (const part of [token, names[i]]) part?.classList.toggle('rest', !cast.includes(token.dataset.actor!))
+    })
+  }
+  /**
+   * Motion: the view of the canvas is a camera, and it follows the step on screen. `shot` says what to look at
+   * at each moment of the step: who plays in the round of that moment, held whole where the stage shows that much
+   * with a label of the drawing's own size still read at 11 pixels, which is the room it is told here. At every
+   * frame the place the camera is sent to goes a part of the way to the shot, starting from what is on screen, and
+   * the view goes a part of the way to that place: so it never jumps, and it starts and ends a move slowly. That
+   * leaves it `AHEAD` seconds behind, so the shot it is sent to is the one of that much later. It reads
+   * the clock of the drawing, the one the messages run on, so a step that is paused holds its shot. Once the last
+   * shot is reached, which is `TAIL` seconds after the last message has landed, it rests there. It lets go as soon
+   * as the reader takes the view, with a pointer, the wheel, a key or a control, and takes it again at the next
+   * step. A film rests `REST` seconds, on the same clock, and goes on to the next step. From the same second it
+   * lights who plays (`shine`), to the end of the step, whoever has the view.
+   */
+  const direct = (time?: number) => {
+    cancelAnimationFrame(directing)
+    const drawing = stage.querySelector('svg')
+    if (!cine || paused || !drawing) return
+    const t = drawing.getCurrentTime()
+    shine(lit(play, t))
+    const end = play.hops.length ? play.wait + play.hops.length * play.hop + TAIL : 0
+    if (taken) {
+      if (t < end) directing = requestAnimationFrame(direct)
+      return
+    }
+    // a stage the page has not laid out yet has no room to tell: every round is then held whole
+    const room = view?.size.map((pixels) => (pixels * 12) / 11 || Number.POSITIVE_INFINITY)
+    const to = shot(play, t + AHEAD, room)
+    const { x, y, width, height } = drawing.viewBox.baseVal
+    // a frame that comes late counts as three at most: the camera does not leap after a rest
+    const left = CAMERA ** Math.min(3, ((time ?? then) - then) / (1000 / 60))
+    aim = time === undefined ? [x, y, width, height] : aim.map((value, i) => to[i] + (value - to[i]) * left)
+    // on the clock frames are handed. `performance.now()` is not on it in a frame a page loaded lazily: it counts
+    // from when the page put the frame in, and the next frame would seem to come that long before this one
+    then = time ?? Number(document.timeline.currentTime)
+    const there = t >= end && aim.every((value, i) => Math.abs(value - to[i]) < 0.5)
+    view?.go(there ? to : aim, CAMERA)
+    if (there && rolling && t >= end + REST) show((at + 1) % steps.length)
+    else if (!there || rolling) directing = requestAnimationFrame(direct)
+  }
+  if (handed) {
+    // On a map that is handed in, a press that moves nothing picks the actor it is on, or lets the one picked go: a
+    // second press on it, or one on the floor. It moved nothing when the pointer went no more than 4 pixels before it
+    // was let go, and no second finger came: anything more moved the view or an actor. Heard before the canvas, which
+    // keeps a second finger to itself. The actor that has the keyboard is lit as one under a pointer that hovers is.
+    let press: { x: number; y: number; id?: string } | undefined
+    stage.addEventListener(
+      'pointerdown',
+      (event) => {
+        const id = (event.target as Element).closest<SVGElement>('[data-actor]')?.dataset.actor
+        press = event.isPrimary && !event.button ? { x: event.clientX, y: event.clientY, id } : undefined
+      },
+      on,
+    )
+    stage.addEventListener(
+      'pointermove',
+      (event) => {
+        if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 4) press = undefined
+      },
+      on,
+    )
+    stage.addEventListener(
+      'pointercancel',
+      () => {
+        press = undefined
+      },
+      on,
+    )
+    stage.addEventListener(
+      'pointerup',
+      (event) => {
+        const id = press && press.id !== picked ? press.id : undefined
+        if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) <= 4 && id !== picked) pick(id)
+        press = undefined
+      },
+      on,
+    )
+    stage.addEventListener(
+      'click',
+      (event) => {
+        const id = (event.target as Element).closest<SVGElement>('[data-actor]')?.dataset.actor
+        if (event.detail === 0 && id !== undefined) pick(id === picked ? undefined : id)
+      },
+      on,
+    )
+    for (const type of ['focusin', 'focusout']) {
+      stage.addEventListener(
+        type,
+        (event) => {
+          focused =
+            type === 'focusin'
+              ? (event.target as Element).closest<SVGElement>('[data-actor]')?.dataset.actor
+              : undefined
+          light()
+        },
+        on,
+      )
+    }
+  }
+  // a press on an actor is the start of its move; anywhere else it moves the view
+  const view = options.canvas
+    ? canvas(
+        stage,
+        (event) => !(event.target as Element).closest('[data-actor]'),
+        on.signal,
+        Array.isArray(options.view) ? options.view : undefined,
+        sized,
+      )
+    : undefined
+
+  /** The second the clock of the drawing on screen is at: past `play.end` the step has played all it has. */
+  const clock = () => stage.querySelector('svg')?.getCurrentTime() ?? 0
+  /**
+   * Whether the step on screen has played all it has, which is at once where nothing moves, and never for the step of a
+   * map that is handed in, which plays for ever.
+   */
+  const over = () => !motion || (!handed && clock() >= play.end)
+  /**
+   * The one button that runs the step says what a press on it does now: pause the step, play it on from where it
+   * stopped, or, once it has played all it has, play it again. While the step plays it looks at the clock again
+   * when the step should be over, and at least once a second, as long as the clock goes on: in a page nobody draws
+   * it stands still, and the step is never over. A timer, not a frame: a page may stand in for the frames.
+   */
+  const running = (before?: number) => {
+    clearTimeout(watching)
+    const time = clock()
+    const does = paused ? 'Play' : over() ? 'Replay this step' : 'Pause'
+    if (run.title !== does) {
+      run.title = does
+      run.setAttribute('aria-label', does)
+      run.innerHTML = paused ? PLAY : does === 'Pause' ? PAUSE : REPLAY
+    }
+    if (does === 'Pause' && !handed && time !== before)
+      watching = window.setTimeout(running, Math.min(play.end - time, 1) * 1000 + 20, time)
+  }
+  /** And so do the one that puts the words away and the one of every link, and the one of Motion says whether it is on. */
+  const chosen = () => {
+    const bare = host.classList.contains('tritone-bare')
+    const does = bare ? 'Show the words again' : 'Show the scene alone'
+    alone?.setAttribute('aria-pressed', String(bare))
+    alone?.setAttribute('aria-label', does)
+    alone?.setAttribute('title', does)
+    if (alone) alone.innerHTML = sign(bare ? `${EYE}M4 4l16 16` : EYE)
+    const all = wired ? 'Show the links as the story reaches them' : 'Show every link at once'
+    wiring?.setAttribute('aria-pressed', String(wired))
+    wiring?.setAttribute('aria-label', all)
+    wiring?.setAttribute('title', all)
+    film?.setAttribute('aria-pressed', String(cine))
+    film?.setAttribute('title', cine ? 'Stop Motion: show the whole drawing' : 'Motion: a camera follows each step')
+  }
+
+  // The row of steps has a mark for each where they all fit. Where they do not it has two levels: the steps of the
+  // group the reader is in, and one mark for each other group, twice as long as the mark of a step. A group is a run of
+  // `BEST.steps` steps from the first, or of as many more as it takes for the row to hold it, or where none does, of
+  // as many as leave the marks the most room, and the marks and the room between them shrink alike. In a story with
+  // flows the groups are its flows, whatever room the row has: the steps of the flow on screen, each numbered in it,
+  // and a mark for each other flow, named for it. The mark of a group is the button of its first step, so a press goes
+  // there and the keyboard stays on it as the group opens. Nothing scrolls: from step to step the mark of the step on
+  // screen moves, or a group opens.
+  const marks = Array.from(host.querySelectorAll<HTMLElement>('[data-step]'))
+  const row = () => {
+    const room = rail?.clientWidth ?? 0
+    // the least room a row of groups of `size` steps takes: 12 pixels a step, 24 a group, and 4 between two marks
+    const need = (size: number) => (Math.ceil(steps.length / size) - 1) * 28 + size * 16 - 4
+    const sizes = [steps.length, ...Array.from({ length: steps.length - BEST.steps }, (_, i) => BEST.steps + i)]
+    const size = room
+      ? (sizes.find((size) => need(size) <= room) ?? sizes.reduce((a, b) => (need(b) < need(a) ? b : a)))
+      : steps.length
+    const group = (i: number) =>
+      flows.length ? span(flowOf[i]) : [i - (i % size), Math.min(i - (i % size) + size, steps.length)]
+    const [open, end] = group(at)
+    const needed = flows.length ? (flows.length - 1) * 28 + (end - open) * 16 - 4 : need(size)
+    if (rail) rail.style.gap = room && needed > room ? `${(4 * room) / needed}px` : ''
+    const held = document.activeElement
+    for (const [i, mark] of marks.entries()) {
+      const [first, last] = group(i)
+      // a group of one step is that step, but for a flow
+      const shut = first !== open && (flows.length > 0 || last - first > 1)
+      const title = steps[i].title
+      const flow = flows[flowOf[i]]
+      const name = shut
+        ? flow
+          ? `Flow ${letter(flowOf[i])}: ${flow.title}`
+          : `Steps ${first + 1} to ${last}`
+        : `Step ${(flow ? i - first : i) + 1}${title ? `: ${title}` : ''}`
+      mark.parentElement!.hidden = shut && i > first
+      mark.parentElement!.classList.toggle('group', shut)
+      mark.setAttribute('aria-label', name)
+      mark.title = shut ? name : title
+      if (i === at) mark.setAttribute('aria-current', 'step')
+      else mark.removeAttribute('aria-current')
+    }
+    // a mark put away cannot keep the keyboard: the mark of the step on screen takes it
+    if (held?.parentElement?.hidden && rail?.contains(held)) marks[at].focus()
+  }
+
+  const show = (index: number) => {
+    at = Math.min(Math.max(index, 0), Math.max(steps.length - 1, 0))
+    paused = false
+    holding = false
+    taken = false
+    // who stands on the stage before this step is drawn, and the plates of the zones they stand in: none, when the
+    // story has just been mounted
+    const before = new Map(
+      Array.from(stage.querySelectorAll<SVGElement>('[data-actor]'), (token) => [token.dataset.actor, token]),
+    )
+    const under = new Map(
+      Array.from(stage.querySelectorAll<SVGElement>('.plate[data-zone]'), (plate) => [plate.dataset.zone, plate]),
+    )
+    draw(motion)
+    running()
+    // From one step to another, an actor that comes grows out of its place on the floor, a little past its size
+    // and back, and its name comes with it; one that leaves, when the reader goes back, shrinks into its place.
+    // A zone that comes grows the same way from the middle of its plate, with its title, before what stands on it:
+    // what comes waits a turn for each plate under it that comes too, so an outer zone grows first, and the turns
+    // are its `--tts-wait`. One that leaves shrinks into the middle of its plate once what stood on it has shrunk, a
+    // zone in it first. Nothing of it at the first drawing, or when the same zones and actors are drawn again, or for
+    // less motion.
+    if (motion && before.size) {
+      const drawing = stage.querySelector('svg')!
+      const foot = (id: string) =>
+        feet
+          .get(id)!
+          .map((value) => `${value.toFixed(1)}px`)
+          .join(' ')
+      const zones = new Map(story.zones.map((zone) => [zone.id, zone]))
+      // how many of `zone` and the zones it is in come with this step
+      const coming = (zone?: string): number => (zone ? Number(!under.has(zone)) + coming(zones.get(zone)!.in) : 0)
+      const names = drawing.querySelectorAll<SVGElement>('.pill.name') // written in the order of the shapes
+      drawing.querySelectorAll<SVGElement>('[data-actor]').forEach((token, i) => {
+        const id = token.dataset.actor!
+        if (before.delete(id)) return
+        token.style.transformOrigin = foot(id)
+        const wait = String(coming(story.actors.find((actor) => actor.id === id)!.zone))
+        for (const part of [token, names[i]]) {
+          part?.classList.add('in')
+          part?.style.setProperty('--tts-wait', wait)
+        }
+      })
+      // the plate and the title of a zone that comes
+      for (const part of drawing.querySelectorAll<SVGElement>('[data-zone]')) {
+        if (under.has(part.dataset.zone)) continue
+        part.classList.add('in')
+        part.style.setProperty('--tts-wait', String(coming(zones.get(part.dataset.zone!)!.in)))
+      }
+      for (const [id, token] of before) {
+        // no longer an actor of the scene: nothing takes it, and it goes when it has shrunk
+        token.removeAttribute('data-actor')
+        token.setAttribute('class', token.getAttribute('class')!.replace(/ (in|rest|lit)\b/g, ''))
+        token.style.transformOrigin = foot(id!)
+        token.classList.add('out')
+        token.addEventListener('animationend', () => token.remove(), { once: true })
+        drawing.append(token)
+      }
+      // A zone that leaves waits a turn for what stood on it, and one more than any zone in it that leaves. Its plate
+      // lies on the floor where it was, over the plates that stay, none of which is in it, and under all the rest
+      const laid = new Set(Array.from(drawing.querySelectorAll<SVGElement>('.plate'), (plate) => plate.dataset.zone))
+      const gone = (id: string): number => {
+        const inside = story.zones.filter((zone) => zone.in === id && under.has(zone.id))
+        return 1 + Math.max(0, ...inside.map((zone) => gone(zone.id)))
+      }
+      let floor = [...drawing.querySelectorAll('.floor,.plate')].at(-1)!
+      for (const [id, plate] of under) {
+        if (laid.has(id)) continue
+        // no longer a zone of the scene, as a token that leaves is no longer an actor
+        plate.removeAttribute('data-zone')
+        plate.classList.remove('in')
+        plate.classList.add('out')
+        plate.style.setProperty('--tts-wait', String(gone(id!)))
+        plate.addEventListener('animationend', () => plate.remove(), { once: true })
+        floor.after(plate)
+        floor = plate
+      }
+    }
+    // a canvas is as tall as its drawing asks at the width it has: the stylesheet reads the shape of the drawing
+    const whole = stage.querySelector('svg')!.viewBox.baseVal
+    stage.style.setProperty('--tts-shape', String(whole.height / whole.width))
+    // There once an actor stands where it did not: a press puts every one back, and the button goes. The keyboard
+    // that was on it stays in the player.
+    const moved = story.actors.some((actor) => String(actor.at) !== String(start[actor.id]))
+    if (!moved && reset && document.activeElement === reset) host.focus({ preventScroll: true })
+    reset?.toggleAttribute('hidden', !moved)
+
+    // A metric keeps the last value any step up to this one gave it, in its flow where the story has flows: a flow is a
+    // walk of its own. The control says the flow on screen, and so does the list it opens
+    const [first] = span(flowOf[at])
+    chips.innerHTML = metrics
+      .map((metric) => {
+        const value = steps
+          .slice(first, at + 1)
+          .flatMap((s) => s.set.filter((set) => set.metric === metric))
+          .pop()?.value
+        const fresh = steps[at]?.set.some((set) => set.metric === metric)
+        return `<li${fresh ? ' class="is-new"' : ''}><small>${esc(metric)}</small><b>${esc(value ?? '—')}</b></li>`
+      })
+      .join('')
+    chips.hidden = !metrics.length
+    if (chooser && list) {
+      const f = flowOf[at]
+      chooser.firstElementChild!.textContent = letter(f)
+      for (const [i, title] of Array.from(chooser.querySelectorAll<HTMLElement>('span>span')).entries())
+        title.ariaHidden = i === f ? null : 'true'
+      chooser.setAttribute('aria-label', `Flow ${letter(f)} of ${flows.length}: ${flows[f].title}`)
+      for (const item of list.querySelectorAll<HTMLElement>('[data-flow]'))
+        item.setAttribute('aria-current', String(Number(item.dataset.flow) === f))
+    }
+    // In a story with entries of its own the legend says what travels in the step on screen: an entry or an arrow no
+    // message of the step runs is at rest. A step that plays no message has none at rest, as a step nobody takes part
+    // in has nobody dimmed; and a story with no entry keeps its legend whole at every step
+    const travel = follows ? (steps[at]?.messages ?? []) : []
+    legend.forEach((item, i) => {
+      item.classList.toggle('rest', travel.length > 0 && !travel.some(signs[i].runs))
+    })
+
+    row()
+
+    said.innerHTML = handed ? handed.side(picked) : words(steps[at], at)
+    // with nothing to say there is no column for it: the scene takes its room
+    side.hidden = !said.firstChild
+    // the view last, once the stage has the room this step leaves it: a canvas is told the size of its labels from it
+    fresh = true
+    view?.apply()
+    fresh = false
+    direct()
+
+    if (!next) return
+    const after = steps[at + 1]
+    // read before a button is turned off: some browsers, the Chromium 150 of VS Code among them, take the
+    // keyboard from a button the moment it is, and it would be found on the page
+    const held = document.activeElement
+    back.disabled = !at
+    next.disabled = !after
+    // the name of the step it leads to, or of the flow it leads to from the last step of one: for whoever does not see
+    // the arrow, and under a pointer that waits on it
+    const leads = !after
+      ? 'The end'
+      : flowOf[at + 1] !== flowOf[at]
+        ? `Next flow: ${flows[flowOf[at + 1]].title}`
+        : `Next step${after.title ? `: ${after.title}` : ''}`
+    next.setAttribute('aria-label', leads)
+    next.title = leads
+    // a button that no longer applies cannot keep the keyboard: the other one takes it
+    if (held instanceof HTMLButtonElement && held.disabled && host.contains(held)) (at ? back : next).focus()
+  }
+
+  /**
+   * Whoever holds the text is told where every actor now stands, `[]` for one with no place of its own, and which
+   * one was dragged: see `arrange`. The story is remembered as it was told, to know it when it comes back as text.
+   */
+  const tell = (id?: string) => {
+    starts.set(host, { start, told: JSON.stringify(story) })
+    const cells = Object.fromEntries(story.actors.map((actor) => [actor.id, actor.at ?? []]))
+    host.dispatchEvent(
+      new CustomEvent('tritone:move', { bubbles: true, detail: { id, at: cells, model: options.model } }),
+    )
+  }
+
+  const togglePause = () => {
+    const svg = stage.querySelector('svg')
+    if (!svg) return
+    paused = !paused
+    if (paused) svg.pauseAnimations()
+    else svg.unpauseAnimations()
+    running()
+    direct()
+  }
+
+  host.addEventListener(
+    'click',
+    (event) => {
+      take()
+      const button = (event.target as Element).closest<HTMLButtonElement>('button')
+      if (!button || button.disabled || button.ariaDisabled === 'true') return
+      if (button.dataset.id !== undefined && handed) {
+        // a link of the side picks the actor at its other end: the button is gone with the side it was in, so the
+        // keyboard goes to that actor
+        pick(button.dataset.id)
+        stage
+          .querySelector<SVGElement>(`[data-actor="${CSS.escape(button.dataset.id)}"]`)
+          ?.focus({ preventScroll: true })
+      } else if (button.dataset.step !== undefined) show(Number(button.dataset.step))
+      else if (button.dataset.flow !== undefined) {
+        // the list closes and gives the keyboard back to the control, and the flow opens on its first step
+        list?.hidePopover()
+        show(flows[Number(button.dataset.flow)].first)
+      } else if (button.dataset.go) show(at + Number(button.dataset.go))
+      else if (button.dataset.do === 'play') {
+        if (!paused && over()) show(at)
+        else togglePause()
+      } else if (button.dataset.do === 'bare') {
+        host.classList.toggle('tritone-bare')
+        chosen()
+      } else if (button.dataset.do === 'motion') {
+        // on, the step plays again with its camera; off, the whole drawing is back, and nobody stands dimmed
+        cine = host.classList.toggle('tritone-motion')
+        chosen()
+        if (cine) show(at)
+        else {
+          cancelAnimationFrame(directing)
+          shine([])
+          view?.fit()
+        }
+      } else if (button.dataset.do === 'links') {
+        // the step plays again over the whole wiring, or as the story had reached it: whoever comes grows, as at a step
+        wired = host.classList.toggle('tritone-links')
+        chosen()
+        show(at)
+      } else if (button.dataset.do === 'reset') {
+        for (const actor of story.actors) actor.at = start[actor.id]
+        show(at)
+        tell()
+      } else if (button.dataset.do !== 'flow') {
+        // the view is the reader's from here to the next step
+        taken = true
+        if (button.dataset.do === 'fit') view?.fit()
+        else view?.zoom(button.dataset.do === 'in' ? 1.25 : 0.8)
+      }
+    },
+    on,
+  )
+  host.addEventListener(
+    'keydown',
+    (event) => {
+      // the keys of the list of flows are the list's: Tab walks it, and Escape closes it
+      if (event.altKey || event.ctrlKey || event.metaKey || list?.contains(event.target as Node)) return
+      // On a map that is handed in, Enter or Space on an actor picks it, or lets it go, and Escape lets it go
+      const id = (event.target as Element).closest<SVGElement>('[data-actor]')?.dataset.actor
+      if (handed && ((id && (event.key === 'Enter' || event.key === ' ')) || (picked && event.key === 'Escape'))) {
+        event.preventDefault()
+        if (event.key === 'Escape' && said.contains(event.target as Node))
+          stage.querySelector<SVGElement>(`[data-actor="${CSS.escape(picked!)}"]`)?.focus({ preventScroll: true })
+        pick(event.key === 'Escape' || id === picked ? undefined : id)
+        return
+      }
+      if (view?.key(event)) {
+        taken = true
+        return
+      }
+      const onButton = (event.target as Element).closest('button')
+      if (!handed && event.key === 'ArrowRight') show(at + 1)
+      else if (!handed && event.key === 'ArrowLeft') show(at - 1)
+      else if (!handed && (event.key === 'r' || event.key === 'R')) show(at)
+      // the key does what the button that runs the step says, and Escape brings the words back to a scene alone
+      else if (event.key === ' ' && !onButton) run.click()
+      else if (event.key === 'Escape' && alone && host.classList.contains('tritone-bare')) alone.click()
+      else return
+      event.preventDefault()
+    },
+    on,
+  )
+  if (view) {
+    // An actor follows the pointer from cell to cell. Its place is a statement of the story (`at col,row`), so
+    // whoever holds the text is told where every actor now stands: see `tell`.
+    // shortcut: pointer only; from the keyboard a place is written in the text.
+    // On a large flat map the rows and the columns it stood on since it was pressed stay whole until it is let go,
+    // `kept`: the map opens where the actor comes and never closes under the pointer.
+    let moving: { id: string; dx: number; dy: number; moved: boolean; kept: number[][] } | undefined
+    // a pointer or the wheel on the stage takes the view from the camera of Motion
+    for (const type of ['pointerdown', 'wheel']) {
+      stage.addEventListener(
+        type,
+        () => {
+          taken = true
+        },
+        { ...on, passive: true },
+      )
+    }
+    // A pointer that hovers lights the actor it is over: see `light`. A finger does not hover, and an actor that is
+    // being dragged stays lit, wherever the stage says the pointer is while it holds it.
+    const hover = (event?: PointerEvent) => {
+      if (moving || event?.pointerType === 'touch') return
+      const id = (event?.target as Element | undefined)?.closest<SVGElement>('[data-actor]')?.dataset.actor
+      if (id === hovered) return
+      hovered = id
+      light()
+    }
+    stage.addEventListener('pointerover', hover, on)
+    stage.addEventListener('pointerleave', () => hover(), on)
+    stage.addEventListener(
+      'pointerdown',
+      (event) => {
+        const id = (event.target as Element).closest<SVGElement>('[data-actor]')?.dataset.actor
+        const spot = id === undefined ? undefined : projection.place(story).get(id)
+        if (id === undefined || !spot || event.button) return
+        // the shape is taken by whatever point of it was pressed, not by the middle of its foot
+        const kept = [spot.map((value) => Math.round(value / CELL))]
+        const [x, y] = projection.of(story, kept).at(...spot)
+        const pressed = view.units(event.clientX, event.clientY)
+        moving = { id, dx: pressed.x - x, dy: pressed.y - y, moved: false, kept }
+        stage.setPointerCapture(event.pointerId)
+      },
+      on,
+    )
+    stage.addEventListener(
+      'pointermove',
+      (event) => {
+        if (!moving) return
+        const under = view.units(event.clientX, event.clientY)
+        const [u, v] = projection.of(story, moving.kept).under(under.x - moving.dx, under.y - moving.dy)
+        const cells = moveActor(story, moving.id, [Math.round(u / CELL), Math.round(v / CELL)], projection.place)
+        if (!cells) return
+        moving.kept.push(cells.get(moving.id)!)
+        // The frame of the drawing follows the actors: it stays still until this one is let go. Held from the
+        // first cell the actor reaches and not from the press, so two fingers still pinch when one is on an actor.
+        view.hold()
+        for (const actor of story.actors) actor.at = cells.get(actor.id)
+        moving.moved = true
+        draw(false, moving.kept)
+        view.apply()
+      },
+      on,
+    )
+    for (const end of ['pointerup', 'pointercancel']) {
+      stage.addEventListener(
+        end,
+        () => {
+          const moved = moving
+          moving = undefined
+          view.release()
+          if (!moved?.moved) return
+          show(at)
+          tell(moved.id)
+        },
+        on,
+      )
+    }
+  }
+
+  host.tabIndex = 0
+  host.setAttribute('role', 'group')
+  host.setAttribute(
+    'aria-label',
+    `${handed ? 'Map. Tab reaches each part of it, Enter picks one and Escape lets it go.' : `${story.title}. Arrow keys change step, R replays, Space pauses.`}${view ? ' Plus and minus zoom, zero shows everything, Shift and an arrow moves the view.' : ''}`,
+  )
+
+  // a story mounted over this one must not find its view moved by a frame this camera was waiting for
+  on.signal.addEventListener('abort', () => {
+    cancelAnimationFrame(directing)
+    clearTimeout(watching)
+  })
+  if (rail) {
+    // the row is grouped for the room it has, and again when the player grows or shrinks
+    const resized = new ResizeObserver(row)
+    resized.observe(rail)
+    on.signal.addEventListener('abort', () => resized.disconnect())
+  }
+  if (rolling) {
+    host.addEventListener('focusin', take, on)
+    // A film holds while nobody watches: its clock stops while less than half of its stage is in the window, and
+    // goes on from there once it is back, but while its page holds it. Not once it is the reader's, who has a button
+    // for that.
+    const watched = new IntersectionObserver(
+      ([seen]) => {
+        away = seen.intersectionRatio < 0.5
+        if (rolling && paused !== (away || holding)) togglePause()
+      },
+      { threshold: 0.5 },
+    )
+    watched.observe(stage)
+    on.signal.addEventListener('abort', () => watched.disconnect())
+  }
+  chosen()
+  show(at)
+  if (control) host.querySelector<HTMLElement>(`[data-do=${control}]`)?.focus({ preventScroll: true })
+  return {
+    show,
+    /** The step on screen, counted from 0. */
+    get step() {
+      return at
+    },
+    /** Where the reader is looking: hand it to the next `mount` as `view` to stay there. */
+    get view() {
+      return view?.box
+    },
+    /**
+     * Holds the story where it is, `true`, or lets it play on, `false`: the step on screen, its camera and, in a film,
+     * the step after it. It is Pause, for a page with a button of its own: a film it holds stays held when it comes
+     * back into sight, and a step shown after it plays, as after Pause.
+     */
+    hold(on: boolean) {
+      holding = on
+      if (paused !== (on || (rolling && away))) togglePause()
+    },
+  }
+}

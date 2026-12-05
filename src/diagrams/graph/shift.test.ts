@@ -1,0 +1,187 @@
+import { expect, test } from 'bun:test'
+import { city } from './models/city'
+import { matrix } from './models/matrix'
+import { nodes } from './models/nodes'
+import { planes } from './models/planes'
+import { projector, UNIT, unproject } from './render/project'
+import { shift } from './shift'
+import { parsePlaces, writePlaces } from './sources/notes'
+import type { Graph, Item, Vec3 } from './types'
+
+const graph: Graph = {
+  type: 'flowchart',
+  nodes: [
+    { id: 'web', label: 'Web', group: 'app' },
+    { id: 'api', label: 'API', group: 'app' },
+    { id: 'db', label: 'DB', group: 'data' },
+  ],
+  groups: [
+    { id: 'app', label: 'Application' },
+    { id: 'data', label: 'Data' },
+  ],
+  edges: [
+    { from: 'web', to: 'api' },
+    { from: 'api', to: 'db' },
+  ],
+}
+const node = (items: Item[], id: string) =>
+  items.find((item) => (item.kind === 'box' || item.kind === 'ball') && item.node === id) as Extract<
+    Item,
+    { kind: 'box' | 'ball' }
+  >
+const link = (items: Item[], edge: number) =>
+  items.find((item) => item.kind === 'link' && item.edge === edge) as Extract<Item, { kind: 'link' }>
+const minus = (a: Vec3, b: Vec3) => a.map((value, k) => value - b[k])
+
+test('no node moved: the scene is the one the model made', () => {
+  const scene = planes(graph)
+  expect(shift(graph, scene, new Map())).toBe(scene)
+})
+
+test('a moved block takes its links along: an end follows its node, the top of an arc follows both', () => {
+  const scene = planes(graph)
+  const moved = shift(graph, scene, new Map([['api', [2, -1, 0]]]))
+  expect(minus(node(moved.items, 'api').at, node(scene.items, 'api').at)).toEqual([2, -1, 0])
+  expect(node(moved.items, 'web').at).toEqual(node(scene.items, 'web').at)
+
+  // web -> api, an arc over their plane: three points
+  const [arc, arcBefore] = [link(moved.items, 0).path, link(scene.items, 0).path]
+  expect(arc[0]).toEqual(arcBefore[0])
+  expect(minus(arc[1], arcBefore[1])).toEqual([1, -0.5, 0])
+  expect(minus(arc[2], arcBefore[2])).toEqual([2, -1, 0])
+
+  // api -> db, a drop between two planes: the half on the side of api moves, the half on the side of db stays
+  const [drop, dropBefore] = [link(moved.items, 1).path, link(scene.items, 1).path]
+  expect(drop.map((point, i) => minus(point, dropBefore[i]))).toEqual([
+    [2, -1, 0],
+    [2, -1, 0],
+    [0, 0, 0],
+    [0, 0, 0],
+  ])
+})
+
+test('a floor reaches under a node taken past its edge, and only the floor that node stood on', () => {
+  for (const model of [planes, city]) {
+    const scene = model(graph)
+    const moved = shift(graph, scene, new Map([['api', [6, 0, 0]]]))
+    const slabs = (items: Item[]) => items.filter((item) => item.kind === 'slab')
+    const [app, data] = [0, 1].map((i) => [slabs(scene.items)[i], slabs(moved.items)[i]])
+    const grown = [app, data].find(([before]) => before.kind === 'slab' && before.group === 'app')!
+    const still = [app, data].find(([before]) => before.kind === 'slab' && before.group === 'data')!
+    const block = node(moved.items, 'api') as Extract<Item, { kind: 'box' }>
+    const floor = grown[1] as Extract<Item, { kind: 'slab' }>
+    expect(floor.at[0] + floor.size[0]).toBeGreaterThan(block.at[0] + block.size[0])
+    expect(floor.at[0]).toBe((grown[0] as typeof floor).at[0])
+    expect(still[1]).toEqual(still[0])
+  }
+})
+
+test('a block dragged off the tile of its group takes the tile under it, as it takes the plane', () => {
+  // a VPC in an AWS account, with Cognito beside it on the plane of the account
+  const nested: Graph = {
+    type: 'flowchart',
+    groups: [{ id: 'aws', label: 'AWS account' }],
+    inner: [{ id: 'vpc', label: 'VPC', in: 'aws' }],
+    nodes: [
+      { id: 'cognito', label: 'Cognito', group: 'aws' },
+      { id: 'api', label: 'Orders API', group: 'aws', in: 'vpc' },
+      { id: 'db', label: 'Orders DB', group: 'aws', in: 'vpc' },
+    ],
+    edges: [{ from: 'api', to: 'db' }],
+  }
+  const scene = planes(nested)
+  const floor = (items: Item[], group: string) =>
+    items.find((item) => item.kind === 'slab' && item.group === group) as Extract<Item, { kind: 'slab' }>
+  const moved = shift(nested, scene, new Map([['api', [-2, 6, 0]]]))
+  const block = node(moved.items, 'api') as Extract<Item, { kind: 'box' }>
+  for (const group of ['vpc', 'aws']) {
+    const [before, after] = [floor(scene.items, group), floor(moved.items, group)]
+    // under the block where it went, in front of where it was, and as it was on the far sides
+    expect(after.at[1] + after.size[1]).toBeGreaterThan(block.at[1] + block.size[1])
+    expect(after.at[1] + after.size[1]).toBeGreaterThan(before.at[1] + before.size[1])
+    expect([after.at[1], after.at[0] + after.size[0]]).toEqual([before.at[1], before.at[0] + before.size[0]])
+  }
+  // a block that never stood on the tile leaves it where it was
+  const away = shift(nested, scene, new Map([['cognito', [0, 9, 0]]]))
+  expect(floor(away.items, 'vpc')).toEqual(floor(scene.items, 'vpc'))
+  expect(floor(away.items, 'aws')).not.toEqual(floor(scene.items, 'aws'))
+})
+
+test('a bar stays where its model put it: the node goes, its link follows, its lane reaches under it', () => {
+  const scene = matrix(graph)
+  const moved = shift(graph, scene, new Map([['api', [0, 9, 0]]]))
+  const [bars, slabs] = (['bar', 'slab'] as const).map(
+    (kind) => (items: Item[]) => items.filter((item) => item.kind === kind) as Extract<Item, { size: Vec3 }>[],
+  )
+  expect(bars(scene.items)).toHaveLength(2)
+  expect(bars(moved.items)).toEqual(bars(scene.items))
+  expect(minus(node(moved.items, 'api').at, node(scene.items, 'api').at)).toEqual([0, 9, 0])
+  expect(minus(link(moved.items, 0).path[2], link(scene.items, 0).path[2])).toEqual([0, 9, 0])
+  // the lane of Application, where the node stood, and no other floor
+  const [lane, ...rest] = slabs(moved.items)
+  const [before, ...others] = slabs(scene.items)
+  expect(lane.size[1]).toBeGreaterThan(before.size[1] + 8)
+  expect(rest).toEqual(others)
+})
+
+test('a link still ends on the surface of a ball that moved, facing the other end', () => {
+  const scene = nodes(graph)
+  const moved = shift(graph, scene, new Map([['api', [1, 2, -3]]]))
+  const [web, api] = ['web', 'api'].map((id) => node(moved.items, id) as Extract<Item, { kind: 'ball' }>)
+  const [from, to] = link(moved.items, 0).path
+  expect(Math.hypot(...minus(from, web.at))).toBeCloseTo(web.r)
+  expect(Math.hypot(...minus(to, api.at))).toBeCloseTo(api.r)
+  // the three of them on one line: the link points from centre to centre
+  const along = minus(api.at, web.at)
+  const out = minus(from, web.at)
+  expect(out[0] * along[1] - out[1] * along[0]).toBeCloseTo(0)
+})
+
+test('the way back from the screen: a point moves on screen by exactly what was asked', () => {
+  const start: Vec3 = [1, -2, 0.5]
+  for (const [camera, floor] of [
+    [{ yaw: 45, pitch: 30 }, true],
+    [{ yaw: -70, pitch: 12 }, true],
+    [{ yaw: 30, pitch: 18 }, false],
+    [{ yaw: 200, pitch: -40 }, false],
+    [{ yaw: 10, pitch: 0 }, true], // a floor seen from its edge: the point leaves it instead of flying away
+  ] as const) {
+    const by = unproject(camera, 1.5, -0.75, floor)
+    const { point } = projector(camera)
+    const [before, after] = [point(start), point(start.map((value, k) => value + by[k]) as Vec3)]
+    expect((after[0] - before[0]) / UNIT).toBeCloseTo(1.5)
+    expect((after[1] - before[1]) / UNIT).toBeCloseTo(-0.75)
+    if (floor && camera.pitch) expect(by[2]).toBe(0)
+  }
+})
+
+test('places: written as comments, one model at a time, and read back', () => {
+  const text = 'flowchart LR\n  a --> b\n  %% @a: A note.\n  %% @b at 9,9,9 in city\n\n'
+  const written = writePlaces(text, { a: [1.5, -2, 0], b: undefined, c: [0, 0, 0] }, 'planes')
+  // the note and the place of another model stay; a node that is where its model put it has no line
+  expect(written).toBe(
+    'flowchart LR\n  a --> b\n  %% @a: A note.\n  %% @b at 9,9,9 in city\n  %% @a at 1.5,-2,0 in planes\n',
+  )
+  expect([...parsePlaces(written, 'planes')]).toEqual([['a', [1.5, -2, 0]]])
+  expect([...parsePlaces(written, 'city')]).toEqual([['b', [9, 9, 9]]])
+  // written again, the lines of that model are replaced, not added to
+  expect(writePlaces(written, { a: [0, 0, 0] }, 'planes')).toBe(
+    'flowchart LR\n  a --> b\n  %% @a: A note.\n  %% @b at 9,9,9 in city\n',
+  )
+  // the id of a sankey node is its name, spaces and all: its line is read back, and replaced, like any other
+  const named = writePlaces('sankey-beta\nRevenue,Set aside,3\n', { 'Set aside': [1, 0.5, 0] }, 'sankey')
+  expect([...parsePlaces(named, 'sankey')]).toEqual([['Set aside', [1, 0.5, 0]]])
+  expect(writePlaces(named, { 'Set aside': [2, 0, 0] }, 'sankey')).toBe(
+    'sankey-beta\nRevenue,Set aside,3\n  %% @Set aside at 2,0,0 in sankey\n',
+  )
+  // on the flat map a place is the cell a node stands on, with a third number, 0: the cell 0,0 is one, and a node with
+  // no cell of its own has no line
+  const flat = writePlaces(text, { a: [0, 0], b: [3, -1], c: [] }, 'flat')
+  expect(flat).toBe(
+    'flowchart LR\n  a --> b\n  %% @a: A note.\n  %% @b at 9,9,9 in city\n  %% @a at 0,0,0 in flat\n  %% @b at 3,-1,0 in flat\n',
+  )
+  expect([...parsePlaces(flat, 'flat')]).toEqual([
+    ['a', [0, 0, 0]],
+    ['b', [3, -1, 0]],
+  ])
+})

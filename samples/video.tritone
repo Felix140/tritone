@@ -1,0 +1,48 @@
+story One recording, a week of short videos
+subtitle How a long video becomes clips that bring people to you.
+
+long(laptop)[Long video] at 0,0
+editor(user)[Editor] at 0,-1
+tiktok(phone)[TikTok] at 0,-3
+reels(phone)[Reels] at 1,-2
+shorts(phone)[Shorts] at 2,-1
+viewers(team)[Viewers] at 2,-3
+profile(store)[Profile and link] at 2,-4
+offer(money)[Your offer] at 3,-4
+
+step Record once
+  note long: 20 minutes
+  say One question your customers ask, answered at length. This is the only recording of the week.
+
+step Cut the best moments
+  long -> editor: transcript
+  note editor: 6 clips, 30-60 s
+  say Each clip is one idea. Its first two seconds are the hook: say what the viewer gets, before anything else.
+  idea A clip ends on its point. Nothing comes after it.
+
+step Publish everywhere at once
+  editor -> tiktok: clip
+  and editor -> reels: clip
+  and editor -> shorts: clip
+  say The same clip, in the three places where short videos are watched.
+
+step The feed shows it
+  tiktok -> viewers: hook
+  and reels -> viewers: hook
+  and shorts -> viewers: hook
+  say Three platforms, one test: do they stay after the hook?
+  set Views = 40,000
+
+step Stay, or scroll
+  if viewers -> profile: stay, follow
+  pop profile: ❤️
+  note viewers: most scroll on
+  say Who stays to the end is asked for one thing: follow, or open the link. Where the others left is what to cut next time.
+  idea Watch where people leave, not how many came.
+  set Followers = +310
+
+step Views become leads
+  profile -> offer: the link
+  pop offer: 💰
+  say The link leads to the long video, and to the offer under it.
+  set Leads = 45

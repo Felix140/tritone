@@ -1,0 +1,1084 @@
+/**
+ * What fingers do to a canvas, on a touch screen. Two of them pinch: the drawing grows by as much as they part,
+ * about the point between them, and nothing else happens to it, wherever they landed. One still does what it did.
+ * A pointer only exists in a browser, so these tests open `canvas.cases.ts` in a headless Chrome, as
+ * `player.test.ts` does for the layout of the player, and read back what the made-up fingers of that page did.
+ *
+ * And how a graph view fills its widget as a canvas, which `widgetCss` says: the drawing goes on past its stage to
+ * the edges of the widget, and the side lies over it on a patch of paper. The layout of a story as a canvas is
+ * held by `player.test.ts`.
+ *
+ * And the keyboard on the row of steps of a story too long for it, under real keys and a real mouse, the list of the
+ * flows of a story under real keys, a real mouse and a finger, and the map of a graph, whose nodes a real mouse, a
+ * finger and real keys pick and let go: those a page makes up move no keyboard, press no button and close no popover,
+ * so these go over the port of the debugger the page is read from.
+ *
+ * The page they played stays in `node_modules/.cache/tritone/canvas.html`.
+ */
+import { expect, test } from 'bun:test'
+import { existsSync } from 'node:fs'
+import { rm } from 'node:fs/promises'
+import type { Cases } from './canvas.cases'
+
+const here = (path: string) => new URL(path, import.meta.url).pathname
+const CACHE = here('../../../node_modules/.cache/tritone/')
+const chrome =
+  process.env.CHROME_PATH ??
+  [
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/Applications/Chromium.app/Contents/MacOS/Chromium',
+  ].find(existsSync) ??
+  ['google-chrome', 'chromium', 'chromium-browser'].map((name) => Bun.which(name)).find(Boolean)
+// a machine with no Chrome skips these; the one that checks every pull request must not
+if (!chrome && process.env.CI) throw new Error('canvas.test.ts: no Chrome to play the fingers in. Set CHROME_PATH')
+
+/**
+ * Where the keyboard is after each real key or press on the row of the story of 35 steps that the page leaves: the
+ * name of the mark it is on, said `(current)` for the step on screen, then the step and the marks of the row.
+ */
+type Keys = { tab: string[]; enter: string[]; press: string[]; leave: string[] }
+
+/**
+ * After each real key, press of the mouse and tap of a finger on the list of the flows of the story of two flows that
+ * the page leaves: whether the list is open, where the keyboard is (on the control of the flow, on a flow of the list,
+ * or on the page), and the count beside the scene. And where the list a finger opened is in the window of a phone:
+ * its left, right and bottom edges, and the width and height of the window.
+ */
+type Lists = { keys: string[]; mouse: string[]; finger: string[]; phone: number[] }
+
+/**
+ * After each real press of a mouse, key and tap of a finger on the map of a graph that the page leaves, and after a drag
+ * of a node: the node that says it is pressed, the one that has the keyboard (`page` for none), the one that is lit,
+ * what the side says first, how many moves the page was told of, and the ring the node that has the keyboard wears
+ * (`-` for none).
+ */
+type Picks = {
+  mouse: string[]
+  keys: string[]
+  finger: string[]
+  drag: string
+  roundTrip: string
+  activated: string
+  escapeFocus: string
+  paused: boolean
+  storyLayout: string[][]
+}
+
+/**
+ * What a test sends the page over the port of the debugger: a call of the protocol, an expression it reads back, and a
+ * real key, as Puppeteer sends them. A browser moves the keyboard with Tab, presses a button with Enter and closes a
+ * popover with Escape only for input that is not made up.
+ */
+function driver(socket: WebSocket) {
+  let id = 1000
+  const send = (method: string, params: object = {}) =>
+    new Promise<{ result?: { value?: unknown } }>((done) => {
+      const mine = ++id
+      const listen = (message: MessageEvent) => {
+        const answer = JSON.parse(String(message.data))
+        if (answer.id !== mine) return
+        socket.removeEventListener('message', listen)
+        done(answer.result)
+      }
+      socket.addEventListener('message', listen)
+      socket.send(JSON.stringify({ id: mine, method, params }))
+    })
+  const read = async <T>(expression: string) =>
+    (await send('Runtime.evaluate', { expression, returnByValue: true })).result?.value as T
+  const key = async (key: string, code: number, modifiers = 0) => {
+    const text = key === 'Enter' ? { text: '\r' } : {}
+    await send('Input.dispatchKeyEvent', {
+      type: key === 'Enter' ? 'keyDown' : 'rawKeyDown',
+      key,
+      code: key,
+      windowsVirtualKeyCode: code,
+      modifiers,
+      ...text,
+    })
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key, windowsVirtualKeyCode: code, modifiers })
+  }
+  return { send, read, key }
+}
+type Driver = ReturnType<typeof driver>
+
+/** Real keys and a real mouse on that row. */
+async function keys({ send, read, key }: Driver): Promise<Keys> {
+  const on = () =>
+    read<string>(
+      "(document.activeElement.getAttribute('aria-label') ?? '') + (document.activeElement.ariaCurrent ? ' (current)' : '')",
+    )
+  const row = async () => [
+    await on(),
+    await read<string>("document.querySelector('#row .tts-count').textContent"),
+    await read<string>(
+      "[...document.querySelectorAll('#row .tts-steps li:not([hidden]) button')].map((mark) => mark.getAttribute('aria-label')).join(' | ')",
+    ),
+  ]
+  await read("document.getElementById('row').scrollIntoView({ block: 'center' })")
+  await read(`document.querySelector('#row [data-step="0"]').focus()`)
+  const tab = [await on()]
+  for (let press = 0; press < 12; press++) {
+    await key('Tab', 9)
+    tab.push(await on())
+  }
+  // back to the mark of the third group, and Enter on it
+  for (let press = 0; press < 4; press++) await key('Tab', 9, 8)
+  await key('Enter', 13)
+  const enter = await row()
+  // the mouse on the mark of the last group
+  const [x, y] = await read<number[]>(
+    "(({ x, y, width, height }) => [x + width / 2, y + height / 2])([...document.querySelectorAll('#row .tts-steps li:not([hidden]) button')].pop().getBoundingClientRect())",
+  )
+  for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased'])
+    await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 })
+  const press = await row()
+  // a step back, which closes the group the keyboard is on into its mark, then on to the step before, and forward:
+  // the group that closes puts the mark the keyboard is on away
+  await key('ArrowLeft', 37)
+  const leave = [await on()]
+  await key('Tab', 9, 8)
+  leave.push(await on())
+  await key('ArrowRight', 39)
+  leave.push(await on())
+  return { tab, enter, press, leave }
+}
+
+/** Real keys, a real mouse and a finger on the list of the flows, the last on a phone. */
+async function lists({ send, read, key }: Driver): Promise<Lists> {
+  const state = () =>
+    read<string>(`(() => {
+      const host = document.getElementById('flows')
+      const list = host.querySelector('.tts-flows')
+      const on = document.activeElement
+      const where =
+        on === host.querySelector('.tts-flow') ? 'control' : list.contains(on) ? 'flow ' + on.dataset.flow : 'page'
+      return [list.matches(':popover-open') ? 'open' : 'closed', where, host.querySelector('.tts-count').textContent]
+        .join(', ')
+    })()`)
+  const middle = (selector: string) =>
+    read<number[]>(
+      `(({ x, y, width, height }) => [x + width / 2, y + height / 2])(document.querySelector('${selector}').getBoundingClientRect())`,
+    )
+  const press = async ([x, y]: number[]) => {
+    for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased'])
+      await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 })
+  }
+  const tap = async ([x, y]: number[]) => {
+    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] })
+    await Bun.sleep(30)
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    // the browser turns the two into a press once the finger is up
+    await Bun.sleep(100)
+  }
+  await read("document.getElementById('flows').scrollIntoView({ block: 'center' })")
+  await read("document.querySelector('#flows .tts-flow').focus()")
+  // Enter opens the list and leaves the keyboard on the control; Tab walks the list, Shift Tab back, and Escape closes
+  // it and gives the keyboard back to the control. Then the second flow chosen with Enter, and a step on with an arrow
+  const keys = [await state()]
+  for (const [name, code, modifiers] of [
+    ['Enter', 13],
+    ['Tab', 9],
+    ['Tab', 9],
+    ['Tab', 9, 8],
+    ['Escape', 27],
+    ['Enter', 13],
+    ['Tab', 9],
+    ['Tab', 9],
+    ['Enter', 13],
+    ['ArrowRight', 39],
+  ] as [string, number, number?][]) {
+    await key(name, code, modifiers)
+    keys.push(await state())
+  }
+  // a real mouse on the control, on the first flow of the list, on the control again, then on the page beside the player
+  const mouse: string[] = []
+  for (const at of ['#flows .tts-flow', '#flows [data-flow="0"]', '#flows .tts-flow', undefined]) {
+    await press(at ? await middle(at) : [4, 4])
+    mouse.push(await state())
+  }
+  // a finger on the control and on the second flow, in the window of a phone
+  await send('Emulation.setDeviceMetricsOverride', { width: 414, height: 740, deviceScaleFactor: 2, mobile: false })
+  await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+  await read("document.getElementById('flows').scrollIntoView({ block: 'center' })")
+  await tap(await middle('#flows .tts-flow'))
+  const finger = [await state()]
+  const phone = await read<number[]>(
+    "(({ left, right, bottom }) => [left, right, bottom, innerWidth, innerHeight])(document.querySelector('#flows .tts-flows').getBoundingClientRect())",
+  )
+  await tap(await middle('#flows [data-flow="1"]'))
+  finger.push(await state())
+  return { keys, mouse, finger, phone }
+}
+
+/** Real presses, real keys, a finger and a drag on the map. */
+async function picks({ send, read, key }: Driver): Promise<Picks> {
+  const storyLayout = await read<string[][]>(`(() => {
+    const host = document.getElementById('row')
+    const toggle = host.querySelector('[data-do=links]')
+    const layout = () => [getComputedStyle(host).display, getComputedStyle(host).marginLeft,
+      getComputedStyle(host.querySelector('[data-step="0"]')).paddingTop]
+    const before = layout()
+    toggle.click()
+    const after = layout()
+    toggle.click()
+    return [before, after]
+  })()`)
+  const state = () =>
+    read<string>(`(() => {
+      const host = document.getElementById('pick')
+      const ids = (selector) => [...host.querySelectorAll(selector)].map((one) => one.dataset.actor).join() || 'none'
+      return [
+        ids('.tts-stage [aria-pressed=true]'),
+        document.activeElement?.dataset?.actor ?? 'page',
+        ids('.tts-stage .token.over'),
+        host.querySelector('.tts-side :is(.tritone-title, .tritone-hint)').textContent.split('.')[0],
+        host.dataset.moves ?? '0',
+        document.activeElement?.dataset?.actor ? getComputedStyle(document.activeElement).outlineStyle : '-',
+      ].join(', ')
+    })()`)
+  const middle = (selector: string) =>
+    read<number[]>(
+      `(({ x, y, width, height }) => [x + width / 2, y + height / 2])(document.querySelector('${selector}').getBoundingClientRect())`,
+    )
+  // a press where it goes down, or a drag in four moves to `to`, as a hand makes one
+  const press = async ([x, y]: number[], [tx, ty] = [x, y]) => {
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 })
+    for (let i = 1; i <= 4 && (tx !== x || ty !== y); i++) {
+      const [mx, my] = [x + ((tx - x) * i) / 4, y + ((ty - y) * i) / 4]
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: mx, y: my, button: 'left', buttons: 1 })
+    }
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: tx, y: ty, button: 'left', clickCount: 1 })
+  }
+  const tap = async ([x, y]: number[]) => {
+    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] })
+    await Bun.sleep(30)
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await Bun.sleep(100)
+  }
+  await read("document.getElementById('pick').scrollIntoView({ block: 'center' })")
+  const actor = (id: string) => middle(`#pick .tts-stage [data-actor=${id}]`)
+  // the floor, in the corner of the scene where no node is
+  const floor = await read<number[]>(
+    "(({ x, y }) => [x + 6, y + 6])(document.querySelector('#pick .tts-stage').getBoundingClientRect())",
+  )
+  // A mouse: a press on Cart, on Cart again, on the Web shop, then on the floor
+  const mouse = [await state()]
+  for (const at of [await actor('cart'), await actor('cart'), await actor('web'), floor]) {
+    await press(at)
+    mouse.push(await state())
+  }
+  // The keys, with the mouse away from the map: from the button that runs it, Tab to the first node, Enter on it, Tab to
+  // the next, Space on it, Escape, then Tab on to the end of the map
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 2, y: 2 })
+  await read("document.querySelector('#pick [data-do=play]').focus()")
+  const keys = [await state()]
+  for (const [name, code] of [
+    ['Tab', 9],
+    ['Enter', 13],
+    ['Tab', 9],
+    [' ', 32],
+    ['Escape', 27],
+    ['Tab', 9],
+    ['Tab', 9],
+    ['Tab', 9],
+    ['Tab', 9],
+  ] as [string, number][]) {
+    await key(name, code)
+    keys.push(await state())
+  }
+  // A finger: a tap on Cart, then on Cart again
+  await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+  const finger: string[] = []
+  for (const at of [await actor('cart'), await actor('cart')]) {
+    await tap(at)
+    finger.push(await state())
+  }
+  await send('Emulation.setTouchEmulationEnabled', { enabled: false })
+  // An excursion past the tap threshold that returns to the same pixel still counts as a drag.
+  const [cx, cy] = await actor('cart')
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: cx, y: cy, button: 'left', clickCount: 1 })
+  for (const x of [cx + 12, cx]) await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y: cy, buttons: 1 })
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: cx, y: cy, button: 'left', clickCount: 1 })
+  const roundTrip = await state()
+  await key('Escape', 27)
+  // Assistive technology can activate a button with a click without sending pointer or key events.
+  await read(
+    `document.querySelector('#pick [data-actor=web]').dispatchEvent(new MouseEvent('click', { bubbles: true }))`,
+  )
+  const activated = await state()
+  await read(`document.querySelector('#pick .tts-side [data-id]')?.focus()`)
+  await key('Escape', 27)
+  const escapeFocus = await read<string>("document.activeElement?.dataset?.actor ?? 'page'")
+  await read("document.querySelector('#pick [data-do=play]').click()")
+  await key('ArrowRight', 39)
+  const paused = await read<boolean>("document.querySelector('#pick .tts-stage svg').animationsPaused()")
+  // A drag that takes the Customer three of its widths to the left, past every other node: it moves the node, and picks
+  // nothing
+  const [x, y] = await actor('customer')
+  const wide = await read<number>("document.querySelector('#pick [data-actor=customer]').getBoundingClientRect().width")
+  await press([x, y], [x - 3 * wide, y])
+  await Bun.sleep(100)
+  return { mouse, keys, finger, drag: await state(), roundTrip, activated, escapeFocus, paused, storyLayout }
+}
+
+async function play(browser: string): Promise<Cases & { keys: Keys; lists: Lists; picks: Picks }> {
+  // A module: the page waits for a frame after its fingers moved, and only a module may wait where it stands. Built
+  // by `bun build` in a process of its own: inside `bun test`, Bun 1.3.9 loses files of the package as it bundles
+  // this page, and says it cannot resolve them
+  const built = Bun.spawnSync([
+    process.execPath,
+    'build',
+    here('./canvas.cases.ts'),
+    '--target=browser',
+    '--format=esm',
+  ])
+  if (!built.success) throw new Error(`canvas.test.ts: the page did not build\n${built.stderr}`)
+  const script = built.stdout.toString().replace(/<\/script/g, '<\\/script')
+  await Bun.write(
+    `${CACHE}canvas.html`,
+    `<!doctype html><meta charset="utf-8"><title>The Tritone canvas, under two fingers</title>
+<style>body{margin:24px;background:#000;color:#999;font:12px/1.5 ui-monospace,monospace}h2{margin:48px 0 12px;font:inherit}</style>
+<body><script type="module">${script}</script>`,
+  )
+  // its own profile: a Chrome that is already open would take the page. Chrome writes there the port it listens on
+  const profile = `${CACHE}chrome-canvas`
+  await rm(`${profile}/DevToolsActivePort`, { force: true })
+  // A canvas writes its view once a frame, and a Chrome asked to print a page draws one frame and stops. So this
+  // one stays open with a port for a debugger, draws as a browser does, and is asked for the cases over that port.
+  const run = Bun.spawn(
+    [
+      browser,
+      '--headless',
+      '--disable-gpu',
+      '--no-first-run',
+      `--user-data-dir=${profile}`,
+      // the browser only says what is under a point of its window: one that holds the widest case
+      '--window-size=1280,900',
+      // the runner of a pull request is a container, where the sandbox of Chrome cannot start; the page is ours
+      ...(process.env.CI ? ['--no-sandbox'] : []),
+      '--remote-debugging-port=0',
+      `file://${CACHE}canvas.html`,
+    ],
+    { stdout: 'ignore', stderr: 'ignore' },
+  )
+  try {
+    let port = ''
+    for (let tries = 0; tries < 300 && !port; tries++) {
+      await Bun.sleep(50)
+      port = (
+        await Bun.file(`${profile}/DevToolsActivePort`)
+          .text()
+          .catch(() => '')
+      ).split('\n')[0]
+    }
+    const pages: { type: string; webSocketDebuggerUrl: string }[] = await (
+      await fetch(`http://127.0.0.1:${port}/json`)
+    ).json()
+    const socket = new WebSocket(pages.find((page) => page.type === 'page')!.webSocketDebuggerUrl)
+    await new Promise((done) => socket.addEventListener('open', done))
+    // the page writes its cases last: asked for until they are there, for a minute and a half at most. It takes
+    // about 45 seconds, most of them waiting for a camera or a view to come to rest
+    for (let id = 1; id <= 900; id++) {
+      const answer = await new Promise<string>((done) => {
+        socket.addEventListener('message', (message) => done(String(message.data)), { once: true })
+        const expression = "document.getElementById('cases')?.textContent ?? ''"
+        socket.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression } }))
+      })
+      const cases = JSON.parse(answer).result?.result?.value
+      if (cases) {
+        const drive = driver(socket)
+        // the map before the list of the flows, which leaves the window a phone's
+        const [row, map] = [await keys(drive), await picks(drive)]
+        return { ...JSON.parse(cases), keys: row, picks: map, lists: await lists(drive) }
+      }
+      await Bun.sleep(100)
+    }
+    throw new Error(`canvas.test.ts: ${browser} did not give the cases back`)
+  } finally {
+    run.kill()
+  }
+}
+
+const cases = chrome ? await play(chrome) : undefined
+const check = test.skipIf(!cases)
+
+check('two fingers that part zoom on the point between them, in a story and in a graph view', () => {
+  for (const name of ['story', 'onActor', 'graph'] as const) {
+    const { parted, grew, off } = cases![name]
+    expect([name, parted > 1.5]).toEqual([name, true])
+    // a viewBox is written to a tenth of a unit: the drawing is where the fingers are to a pixel or so
+    expect([name, Math.abs(grew / parted - 1) < 0.01]).toEqual([name, true])
+    expect([name, off < 1.5]).toEqual([name, true])
+  }
+})
+
+check('one finger scrolls the page past a drawing that is whole, and belongs to the scene once it is not', () => {
+  for (const name of ['story', 'onActor', 'graph'] as const) {
+    expect([name, ...cases![name].touch]).toEqual([name, 'pan-y', 'none'])
+  }
+})
+
+check('a finger the browser took to scroll the page leaves the drawing whole: the next one scrolls it too', () => {
+  // the finger had moved the view before the browser took it: the stage was the scene's for that long
+  expect(cases!.scrolled).toEqual(['none', 'pan-y'])
+})
+
+check('what the events of a frame come to is written once, by that frame: a drag, a pinch', () => {
+  const { burst, story, onActor, graph } = cases!
+  // Nothing is written while events come, so nothing a handler asks makes the browser lay the drawing out again:
+  // it does that once a frame, however many moves a fast mouse or two fingers put in it.
+  for (const [name, writes] of Object.entries({ burst, story, onActor, graph }).map(([name, each]) => [
+    name,
+    each.writes,
+  ])) {
+    expect([name, writes]).toEqual([name, [0, 1]])
+  }
+  // and the eight moves were all taken: the drawing is under the pointer where it was pressed, to a pixel or so
+  expect(burst.off).toBeLessThan(1.5)
+})
+
+check('a floor let go while it moves glides on the same way, and one let go at rest stays', () => {
+  const { on, rested } = cases!.glide
+  // 12 pixels a frame when it was let go: it loses an eighth of that a frame, which is some hundred pixels in all
+  expect(on).toBeGreaterThan(40)
+  expect(on).toBeLessThan(200)
+  expect(rested).toBeLessThan(1)
+  // and so in a frame its page loaded lazily, whose `performance.now()` is not on the clock frames are handed
+  expect(cases!.glide.late).toBeGreaterThan(40)
+  expect(cases!.glide.late).toBeLessThan(200)
+})
+
+check(
+  'a view that glides stops where it is the moment a pointer lands, and stays there when the pointer leaves',
+  () => {
+    for (const moved of cases!.glide.stopped) expect(moved).toBeLessThan(1)
+  },
+)
+
+check('a button takes the view to the next zoom over a few frames, not in one', () => {
+  const [first, last] = cases!.glide.eased
+  expect(first).toBeGreaterThan(1.02)
+  expect(first).toBeLessThan(1.22)
+  expect(last).toBeCloseTo(1.25, 2)
+})
+
+check('a reader who asked for less motion gets none: a floor let go stays, and a zoom is there at once', () => {
+  expect(Math.abs(cases!.calm.on)).toBeLessThan(1)
+  expect(cases!.calm.eased).toBeCloseTo(2, 2)
+  // and a story has no Motion to offer, and no actor that grows into its place
+  expect([cases!.calm.motion, cases!.calm.grew]).toEqual([false, 0])
+})
+
+check('Motion: the camera holds who sends a message and who gets it while it is on its way, then who took part', () => {
+  const { close, halfway, group } = cases!.film
+  const inside = (at: number[]) => at.every((part) => part > 0.05 && part < 0.95)
+  // before the message leaves, the one that sends it and the one that gets it are both in the stage, one on each
+  // side of its middle, a good deal larger than fitted
+  expect(close.size).toBeGreaterThan(1.2)
+  expect([inside(close.from), inside(close.to)]).toEqual([true, true])
+  expect(close.from[0]).toBeLessThan(0.5)
+  expect(close.to[0]).toBeGreaterThan(0.5)
+  // halfway nothing has moved but the message: the camera rests on the two while it runs between them
+  expect(halfway.size).toBeCloseTo(close.size, 2)
+  for (const [now, then] of [
+    [halfway.from, close.from],
+    [halfway.to, close.to],
+  ]) {
+    expect(Math.hypot(now[0] - then[0], now[1] - then[1])).toBeLessThan(0.005)
+  }
+  // once the step is over the two are together in the stage, still closer than the whole story of four
+  expect([inside(group.from), inside(group.to)]).toEqual([true, true])
+  expect(group.size).toBeGreaterThan(1.05)
+})
+
+check('Motion: messages that leave together are one shot, which holds who sends them and who gets them', () => {
+  const { together } = cases!.film
+  // as the step starts, before they leave, the three who send and the one they send to are all in the stage
+  expect(together).toHaveLength(4)
+  expect(together.map((at) => at.every((part) => part > 0.05 && part < 0.95))).toEqual([true, true, true, true])
+})
+
+check('Motion: in a frame its page loaded lazily, a step that starts sets off from where the camera is', () => {
+  // three frames take the camera a part of its way: a clock it misread would throw the drawing out of sight
+  expect(cases!.film.late).toBeGreaterThan(0.5)
+  expect(cases!.film.late).toBeLessThan(2)
+})
+
+check('Motion: between two flows far apart the camera shows both, as one lands and the other leaves', () => {
+  const [first, between, second] = cases!.film.apart
+  const inside = (at: number[]) => at.every((part) => part > 0.02 && part < 0.98)
+  // while the first message is on its way its two actors are in the stage, and the other two are out of it
+  expect(first.at.map(inside)).toEqual([true, true, false, false])
+  // As it lands and the next one leaves, all four are in the stage: the drawing is smaller than at either shot, since
+  // the stage holds both flows, and it is never gone over the floor between them with neither in sight
+  expect(between.at.map(inside)).toEqual([true, true, true, true])
+  expect(between.size).toBeLessThan(Math.min(first.size, second.size) * 0.7)
+  // then the second pair alone, as close as the first was
+  expect(second.at.map(inside)).toEqual([false, false, true, true])
+  expect(second.size).toBeCloseTo(first.size, 1)
+})
+
+check('Motion: who plays in the round on the clock is lit, with its name, and a pointer that hovers wins', () => {
+  const { shone, looks } = cases!.film
+  // the round that reads the database, both rounds as the camera turns to the log, the log, everyone in the step as
+  // the camera draws back, nobody once it rests; then the first pair of two flows far apart, all four, the second
+  expect(shone).toEqual([
+    ['API', 'DB', 'api', 'db'],
+    ['API', 'DB', 'Log', 'api', 'db', 'log'],
+    ['API', 'Log', 'api', 'log'],
+    ['API', 'DB', 'Log', 'api', 'db', 'log'],
+    [],
+    ['Broker', 'Directory', 'a', 'b'],
+    ['Broker', 'Directory', 'Monitor', 'Vault', 'a', 'b', 'c', 'd'],
+    ['Monitor', 'Vault', 'c', 'd'],
+  ])
+  // Lit, the API looks as an actor under a pointer: a heavier contour, its name on the ink, and its shadow glows in
+  // its colour. The log, which plays later, does not, and the browser, which has no part, stands back with its name
+  const [alone, hovered, left] = looks
+  expect(alone).toEqual({ rim: ['9px', alone.rim[1]], inked: [true, false], glow: true, rest: ['0.35', '0.35'] })
+  expect(alone.rim[1]).not.toBe('9px')
+  // a mouse over the log wins: the log is the one drawn so, and the API is not, though it still plays
+  expect(hovered).toMatchObject({ rim: [alone.rim[1], '9px'], inked: [false, true], glow: false })
+  // and once it has left, the light is the clock's again
+  expect(left).toEqual(alone)
+  // from far, where the names are left out, the glow is a point of light, twice as large and more
+  expect(cases!.film.glows).toEqual(['1.2', '2.2'])
+})
+
+check('Motion: the camera goes ahead of a long message, and rests on who gets it before it lands', () => {
+  // at half its way the camera is on the message, between the two; at two thirds it rests on who gets it, whole with
+  // its name, and still at nine tenths; who sends it is out of the stage by then
+  expect(cases!.film.ahead).toEqual([
+    [false, false],
+    [true, false],
+    [true, false],
+  ])
+})
+
+check("Motion: the view is the reader's as soon as it is pressed, who has no part stands back, and off is off", () => {
+  const { taken, rest, pressed, whole, sign, lit, band } = cases!.film
+  // the clock went on to the end of the message, and the camera did not follow it
+  expect(taken).toBeLessThan(1)
+  expect(rest).toEqual(['0.35', '1'])
+  // on, still on for the story mounted next in the element, then off: the whole drawing, and nothing left moved
+  expect(pressed).toEqual(['true', 'true', 'false'])
+  expect(whole).toBe(true)
+  // the control shows the square that stops it while it is on, and its camera again once it is off
+  expect(sign).toEqual([
+    ['0', '1'],
+    ['1', '0'],
+  ])
+  // Its band is a line around it, with its name in it, until it is pressed: then the band fills it, and it is
+  // round, with the square alone
+  expect(band).toEqual([
+    ['named', '2px', false],
+    [32, '2px', true],
+    ['named', '2px', false],
+  ])
+  // While it is on, Back and Next carry its band, to say what to press: Next beats, Back is fainter and as good
+  // to press. Off, they are the two buttons they were
+  expect(lit).toEqual(['linear-gradient tts-flow, tts-beat 1', 'linear-gradient tts-flow 0.55', 'none none 1'])
+})
+
+check('one button runs a step: it pauses it, plays it on, and once the step is over plays it again', () => {
+  // Space does what the button says, and the step drawn again starts from its first second
+  expect(cases!.runs).toEqual({ says: ['Pause', 'Play', 'Pause', 'Replay this step', 'Pause'], again: true })
+})
+
+check('on a map a press that moves nothing picks a node, and a second press or one on the floor lets it go', () => {
+  const { mouse, finger, drag } = cases!.picks
+  // what is pressed, what the side says and how many moves were told of: where the keyboard goes after a press, and
+  // whether the pointer is still said to hover, are the browser's
+  const picked = (state: string) => state.split(', ').filter((_, i) => i === 0 || i === 3 || i === 4)
+  const none = ['none', 'Select a node to read its notes and links', '0']
+  // a mouse: Cart, Cart again, the Web shop, the floor
+  expect(mouse.map(picked)).toEqual([none, ['cart', 'Cart', '0'], none, ['web', 'Web shop', '0'], none])
+  // a finger: Cart, then Cart again
+  expect(finger.map(picked)).toEqual([['cart', 'Cart', '0'], none])
+  // a press that moves the node is a drag: it is told, and picks nothing
+  expect(picked(drag)).toEqual(['none', 'Select a node to read its notes and links', '1'])
+  // and a node a press or a finger gave the keyboard to wears no ring, being lit, where a browser rings any shape that
+  // has the keyboard
+  const rings = [...mouse, ...finger, drag].map((state) => state.split(', ')[5])
+  expect(rings).toContain('none')
+  expect(rings.filter((ring) => ring !== 'none' && ring !== '-')).toEqual([])
+})
+
+check('a drag returning to its origin leaves the map selection alone', () => {
+  expect(cases!.picks.roundTrip.split(', ')[0]).toBe('none')
+})
+
+check('a map node accepts an assistive click and Escape from a panel link returns focus to its node', () => {
+  expect(cases!.picks.activated.split(', ')[0]).toBe('web')
+  expect(cases!.picks.escapeFocus).toBe('web')
+  expect(cases!.picks.paused).toBe(true)
+})
+
+check('a graph panel on the page leaves the controls and margins of a story with every link intact', () => {
+  const [before, after] = cases!.picks.storyLayout
+  expect(after).toEqual(before)
+})
+
+check(
+  'on a map Tab reaches every node, the one it is on is lit, Enter and Space pick it, and Escape lets it go',
+  () => {
+    const hint = 'Select a node to read its notes and links'
+    expect(cases!.picks.keys).toEqual([
+      // from the button that runs the map
+      `none, page, none, ${hint}, 0, -`,
+      // Tab: the first node has the keyboard, and is lit as under a pointer, with a ring in the ink
+      `none, customer, customer, ${hint}, 0, solid`,
+      // Enter picks it
+      'customer, customer, customer, Customer, 0, solid',
+      // Tab: the next one is lit, and the one picked stays picked
+      'customer, web, web, Customer, 0, solid',
+      // Space picks that one
+      'web, web, web, Web shop, 0, solid',
+      // Escape lets it go
+      `none, web, web, ${hint}, 0, solid`,
+      // Tab goes on through every node, in the order of the map, and out of it
+      `none, cart, cart, ${hint}, 0, solid`,
+      `none, cache, cache, ${hint}, 0, solid`,
+      `none, bank, bank, ${hint}, 0, solid`,
+      `none, page, none, ${hint}, 0, -`,
+    ])
+  },
+)
+
+check('the row of a long story, under real keys: Tab goes through its marks, Enter and a press open a group', () => {
+  const { tab, enter, press, leave } = cases!.keys
+  const steps = (from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, i) => `Step ${from + i}: Call ${from + i}`)
+  // at the first step, the steps of the first group and a mark for each other group, then Next and every link
+  expect(tab).toEqual([
+    'Step 1: Call 1 (current)',
+    ...steps(2, 7),
+    'Steps 8 to 14',
+    'Steps 15 to 21',
+    'Steps 22 to 28',
+    'Steps 29 to 35',
+    'Next step: Call 2',
+    'Show every link at once',
+  ])
+  // Enter on a group goes to its first step, whose mark the keyboard stays on, and the group opens
+  expect(enter).toEqual([
+    'Step 15: Call 15 (current)',
+    'Step 15 / 35',
+    ['Steps 1 to 7', 'Steps 8 to 14', ...steps(15, 21), 'Steps 22 to 28', 'Steps 29 to 35'].join(' | '),
+  ])
+  // and so does a press of the mouse
+  expect(press).toEqual([
+    'Step 29: Call 29 (current)',
+    'Step 29 / 35',
+    ['Steps 1 to 7', 'Steps 8 to 14', 'Steps 15 to 21', 'Steps 22 to 28', ...steps(29, 35)].join(' | '),
+  ])
+  // A step back closes that group into the mark the keyboard is on, which keeps it. From the step before, a step on
+  // puts the mark of that step away with its group, and the mark of the step on screen takes the keyboard
+  expect(leave).toEqual(['Steps 29 to 35', 'Step 28: Call 28 (current)', 'Step 29: Call 29 (current)'])
+})
+
+check(
+  'the list of the flows of a story, under real keys, a real mouse and a finger: it opens, is walked and closes',
+  () => {
+    const { keys, mouse, finger, phone } = cases!.lists
+    const [A1, B1, B2] = ['Flow A · Step 1 / 2', 'Flow B · Step 1 / 2', 'Flow B · Step 2 / 2']
+    expect(keys).toEqual([
+      `closed, control, ${A1}`,
+      // Enter opens the list, and the keyboard stays on the control
+      `open, control, ${A1}`,
+      // Tab walks the list, from the first flow, and Shift Tab goes back
+      `open, flow 0, ${A1}`,
+      `open, flow 1, ${A1}`,
+      `open, flow 0, ${A1}`,
+      // Escape closes it, and gives the keyboard back to the control
+      `closed, control, ${A1}`,
+      // Enter on a flow of the list opens it on its first step, and the keyboard is on the control again
+      `open, control, ${A1}`,
+      `open, flow 0, ${A1}`,
+      `open, flow 1, ${A1}`,
+      `closed, control, ${B1}`,
+      // where the arrows still go from step to step
+      `closed, control, ${B2}`,
+    ])
+    // A press on the control opens the list, and a press on a flow opens that flow. A press anywhere else closes it
+    expect(mouse).toEqual([
+      `open, control, ${B2}`,
+      `closed, control, ${A1}`,
+      `open, control, ${A1}`,
+      `closed, page, ${A1}`,
+    ])
+    // and so does a finger, on a phone, where the list is inside the window, 8 pixels from its edges at least
+    expect(finger).toEqual([`open, control, ${A1}`, `closed, control, ${B1}`])
+    const [left, right, bottom, width, height] = phone
+    expect([left >= 8, right <= width - 8, bottom <= height - 8 + 0.5, width, height]).toEqual([
+      true,
+      true,
+      true,
+      414,
+      740,
+    ])
+  },
+)
+
+check('a film has Motion on, holds out of the window, goes from step to step and round again, until a press', () => {
+  const { motion, held, steps, scene, watch } = cases!.plays
+  expect(motion).toBe('true')
+  // while it plays its scene takes no pointer, so the wheel and a finger scroll the page past it; pressed, it does
+  expect(scene).toEqual(['none', 'auto'])
+  // Its clock is stopped under the window, runs in it, and stops again each time the film leaves. Held by its page it
+  // stops, and stays stopped when it comes back into the window, until the page lets it go
+  expect(held).toEqual(['true', 'false', 'true', 'false', 'true', 'true', 'false'])
+  // each step goes on to the next and the last to the first; after a press on the scene the step on screen stays
+  expect(steps).toEqual([1, 2, 0, 0])
+  // a film only to watch is no reader's: a press and the keyboard leave it a film, whose scene takes no pointer
+  expect(watch).toEqual(['true', 'none'])
+})
+
+check(
+  'the flat view: its labels hold their size through a zoom, Motion follows its messages, and a film plays it',
+  () => {
+    const { tall, film, plays, tile } = cases!.flat
+    // 11 pixels at least and 14 at most, and never larger than its longest name, Browser, stands in its cell: fitted in
+    // a phone and at the closest. At the farthest the labels are beside the drawing what they were with the whole of
+    // it in sight: they shrink with it
+    const most = 148 / (7 * 7.3 + 22 + 3.5)
+    const [fitted, closest, farthest] = tall
+    for (const [words, drawn] of [fitted, closest]) {
+      expect(words).toBeCloseTo(Math.min(most * drawn, Math.min(14, Math.max(11, drawn))), 1)
+    }
+    expect(farthest[0] / farthest[1]).toBeCloseTo(fitted[0] / fitted[1], 2)
+    expect([tall.length, closest[1] > 40, farthest[1] < fitted[1] / 2]).toEqual([3, true, true])
+    // The camera holds who sends and who gets the message, one on each side, from before it leaves, and rests there
+    // while it runs; then it holds the two who took part, which are the same two. The map of these four is two
+    // lines of two, with its routes between them and none out on open floor: the whole of it is half as wide again
+    // as the two of the step, so the camera closes in by a third and no more
+    const [close, halfway, group] = film
+    const inside = (at: number[]) => at.every((part) => part > 0.05 && part < 0.95)
+    expect([close.size > 1.25, inside(close.from), inside(close.to)]).toEqual([true, true, true])
+    expect([close.from[0] < 0.5, close.to[0] > 0.5]).toEqual([true, true])
+    expect(halfway.size).toBeCloseTo(close.size, 2)
+    expect([inside(halfway.from), inside(halfway.to)]).toEqual([true, true])
+    expect([inside(group.from), inside(group.to), group.size > 1.05]).toEqual([true, true, true])
+    // and a film goes from step to step, and from the last to the first
+    expect(plays).toEqual([1, 2, 0])
+    // While it plays, the tile of an actor takes no pointer, as nothing of its scene does: a finger that lands on a
+    // picture scrolls the page past the film. On a map that is no film the whole tile is the actor's
+    expect(tile).toEqual(['none', 'all'])
+  },
+)
+
+check(
+  'Motion: a message to a zone is held with the point of the edge it lands on, and the step ends on the whole plate',
+  () => {
+    // on the floor, then flat
+    expect(cases!.edge).toHaveLength(2)
+    for (const [i, { lands, whole }] of cases!.edge.entries()) {
+      // as the release lands, the point of the edge it lands on is in the stage, with CI, which sent it
+      expect([i, lands.map((part) => part > 0.05 && part < 0.95)]).toEqual([i, [true, true]])
+      // once the step is over, the camera has drawn back to the whole plate of production, and to its title
+      expect([i, whole]).toEqual([i, [true, true]])
+    }
+    // The plate answers on the clock: on the floor its edge is drawn again from the second the release lands, and flat
+    // the zone has the ring of who takes part for the whole step, as an actor has
+    expect(cases!.edge.map(({ answered }) => answered)).toEqual([
+      ['0', '1'],
+      ['1', '1'],
+    ])
+  },
+)
+
+check('an actor that comes at a step grows out of its place, and one the reader steps back from shrinks away', () => {
+  const { came, names, off, left } = cases!.pop
+  // nobody grows at the first drawing, nor when a step is played again: only who was not there the step before
+  expect(came).toEqual([[], ['db', 'log'], []])
+  expect(names).toBe(2)
+  // from the foot of the shape, which is the middle of the shadow it stands on
+  expect(off).toBeLessThan(5)
+  // stepping back, the two shrink and are no longer actors of the scene, and then they are gone
+  expect(left).toEqual([2, 2, 2])
+})
+
+check('a zone that comes grows from the middle of its plate before its actor, and shrinks after it going back', () => {
+  const { first, marked, came, off, again, leaving, left, gone, waits, calm } = cases!.plates
+  // at the first drawing the subnet is not on the stage, and nothing grows: two plates, and their two titles
+  expect(first).toEqual([4, 0])
+  // At the next step the plate and the title of the subnet come, and the Lambda and its name wait a turn for the
+  // plate. The zone of AWS was there and the subnet is in it: it does not come again
+  expect(marked).toEqual(['true 0', 'true 0', 'true 1', 'true 1', '2'])
+  // At each moment, how large the plate is, how solid its title, how large the Lambda and how solid its name. The plate
+  // grows past its size and back while the Lambda waits, nowhere to be seen; its title comes once it is nearly there.
+  // The Lambda starts growing once the plate has nearly grown, and its name comes after it
+  const at = (t: number) => came.find(([second]) => second === t)!.slice(1)
+  const [plate, title, lambda, name] = at(0.15)
+  expect([plate > 0.1 && plate < 0.9, title, lambda, name]).toEqual([true, 0, 0, 0])
+  expect(at(0.3)[0]).toBeGreaterThan(0.95)
+  expect(at(0.3).slice(1)).toEqual([0, 0, 0])
+  expect(at(0.45)[0]).toBeGreaterThan(1)
+  expect([at(0.45)[2] > 0, at(0.45)[2] < 0.5, at(0.45)[3]]).toEqual([true, true, 0])
+  expect(at(1.4)).toEqual([1, 1, 1, 1])
+  // from the middle of the plate, which does not move as it grows
+  expect(off).toBeLessThan(1)
+  // Nothing comes when the step is played again, nor when an actor dragged to another cell draws it again. Under
+  // Motion the camera gives the labels their places again as it zooms, and the name of the Lambda still waits
+  expect(again).toEqual([0, 1, 0])
+  expect(waits).toEqual([1, 1])
+  // Stepping back the Lambda shrinks, and the plate, which waits a turn for it, shrinks into its middle once it has:
+  // at each moment how large the plate is, and how large the Lambda. Then both are gone, and the subnet with them
+  expect(leaving).toEqual([1, 1, 1])
+  const back = (t: number) => left.find(([second]) => second === t)!.slice(1)
+  expect([back(0.45)[0], back(0.45)[1] > 0 && back(0.45)[1] < 0.5]).toEqual([1, true])
+  expect(back(0.7)[0]).toBeGreaterThan(0.95)
+  expect(back(0.7)[1]).toBe(0)
+  expect([back(1)[0] > 0, back(1)[0] < 0.9]).toEqual([true, true])
+  expect(back(1.3)).toEqual([0, 0])
+  expect(gone).toEqual([0, 2, 0])
+  // for a reader who asked for less motion nothing grows or shrinks: the plate is there at once, and gone at once
+  expect(calm).toEqual([
+    [0, 0, 3],
+    [0, 0, 2],
+  ])
+})
+
+check(
+  'a label of a story holds its size on the screen as the reader zooms in, and shrinks with the drawing from far',
+  () => {
+    const { tall, kept, same, tied } = cases!.labels
+    // 11 pixels at least and 14 at most, and never more than twice what the drawing has, which is as large as the
+    // names of this floor still stand by their shapes: fitted, and at the closest
+    const [fitted, closest, farthest] = tall
+    for (const [words, drawn] of [fitted, closest]) {
+      expect(words).toBeCloseTo(Math.min(2 * drawn, Math.min(14, Math.max(11, drawn))), 1)
+    }
+    // At the farthest, with more than the whole drawing in sight, a label is beside the drawing what it was with the
+    // whole of it in sight, and so smaller on the screen: from far the labels do not grow over what they name
+    expect(farthest[0] / farthest[1]).toBeCloseTo(fitted[0] / fitted[1], 2)
+    expect(farthest[0]).toBeLessThan(fitted[0] / 2)
+    // the zooms went past both ends: the drawing had its labels far larger, then far smaller
+    expect(closest[1]).toBeGreaterThan(40)
+    expect(farthest[1]).toBeLessThan(fitted[1] / 2)
+    expect([kept, same]).toEqual([true, true])
+    // Fitted in a phone and from far, the labels are larger than the drawing has them, and the second label of a
+    // route is piled on the first, far from the route: its line starts under it and ends on the middle of the route,
+    // as the browser draws the two. Close up every label is by its route, and no line is drawn
+    expect(tied.map((lines) => lines.length)).toEqual([1, 0, 1])
+    for (const [to, from] of tied.flat()) expect([to < 1, from < 1]).toEqual([true, true])
+    // and so does the title of a zone, fitted, at the closest and at the farthest, and its icon is as tall as its words
+    const { titles } = cases!.labels
+    for (const [words, , icon] of titles) expect(icon).toBeCloseTo(words, 1)
+    for (const [words, drawn] of titles.slice(0, 2)) {
+      expect(words).toBeCloseTo(Math.min(2 * drawn, Math.min(14, Math.max(11, drawn))), 1)
+    }
+    expect(titles[2][0] / titles[2][1]).toBeCloseTo(titles[0][0] / titles[0][1], 2)
+    expect([titles.length, titles[1][1] > 40, titles[2][1] < titles[0][1] / 2]).toEqual([3, true, true])
+  },
+)
+
+check('from far a canvas leaves out the names and the details of the shapes, all but the name under a mouse', () => {
+  // `FAR` in player.ts. Fitted and at the closest a label is read, and every name and every detail is drawn. At the
+  // farthest it is under 4 pixels, and the stage is `far`: the three names are left out, and so are the slots and the
+  // screens of the shapes, so what is seen from there is the shapes, the routes and what runs along them
+  const { tall, far, lit } = cases!.labels
+  expect(tall.map(([words]) => words < 4)).toEqual([false, false, true])
+  expect(far.map(([away, names]) => [away, names])).toEqual([
+    [false, 0],
+    [false, 0],
+    [true, 3],
+  ])
+  expect(far.map(([, , details]) => details > 0)).toEqual([false, false, true])
+  // a mouse over the API writes its name, and no other, and the name goes again with the mouse
+  expect(lit).toEqual([['API'], []])
+})
+
+check(
+  'what runs along a route passes under the labels, and a label is sheer while a dot is under it, at any zoom',
+  () => {
+    const { order, scans } = cases!.under
+    // every dot is written after the last shape and before the first label, so it is over the shapes and under the words
+    expect(order).toBe(true)
+    // with the whole drawing in sight, then zoomed in, where the player gave the labels other places
+    expect(scans).toHaveLength(2)
+    for (const [i, { missed, stray, turns }] of scans.entries()) {
+      // whenever a dot has its middle under a label, the patch of that label lets it through; no patch does for a dot
+      // that never came near it; and a patch turns sheer once, not at every edge the dot crosses nor again for the
+      // answer that comes back under it a moment later
+      expect([i, missed, stray, turns <= 1]).toEqual([i, 0, [], true])
+    }
+    expect(scans[0].under).toBeGreaterThan(3)
+  },
+)
+
+check(
+  'the labels of a flat map keep to their cells: no name lies over another or over a picture, from far either',
+  () => {
+    // ten actors in three zones in a scene 600 pixels wide, where a canvas used to write the names twice as large as
+    // the drawing has them, over each other and over the pictures: with the whole map in sight, from far, and close up
+    const [whole, far, close] = cases!.tidy
+    // a fifth larger than the drawing has them at most, which is as far as a name stays on the plate of its zone
+    expect(whole[0]).toBeLessThanOrEqual(1.2)
+    expect(whole[1]).toBeLessThan(11)
+    // from far they are beside the drawing what they were, and smaller on the screen
+    expect(far[0]).toBe(whole[0])
+    expect(far[1]).toBeLessThan(whole[1] / 2)
+    // close up they are read at 14 pixels, smaller than the drawing has them
+    expect(close[1]).toBeCloseTo(14, 0)
+    expect(close[0]).toBeLessThan(1)
+    // and at each of the three no two names lie over each other, and none over a picture
+    expect(cases!.tidy.map(([, , names, pictures]) => [names, pictures])).toEqual([
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ])
+    // From far a name is under 4 pixels, and the stage leaves every name out: the plates and their titles are what
+    // the map is from there, and the names come back as the reader zooms in
+    expect(cases!.tidy.map(([, , , , away, left]) => [away, left])).toEqual([
+      [0, 0],
+      [1, 9],
+      [0, 0],
+    ])
+  },
+)
+
+check(
+  'a pointer that hovers lights the actor under it and its links, a finger does not, and a drag keeps it lit',
+  () => {
+    // on the floor, then flat
+    expect(cases!.hover).toHaveLength(2)
+    for (const [i, { marks, drawn, hollow }] of cases!.hover.entries()) {
+      const none = { over: [], aside: [], names: [], routes: 0, any: false }
+      // API talks to the browser and to the database: its two routes are lit, and the log, which it has no link to,
+      // stands aside. The route of the step on screen, from the database to the log, is none of its own
+      const lit = { over: ['api'], aside: ['log'], names: ['API'], routes: 2, any: true }
+      const [finger, mouse, again, dragged, left] = marks
+      expect([i, finger, mouse, again]).toEqual([i, none, lit, lit])
+      // while it is dragged it is still the one that is lit, on the stage drawn again with it in its new cell
+      expect([i, dragged.over, dragged.names, dragged.any]).toEqual([i, ['api'], ['API'], true])
+      expect([i, left]).toEqual([i, none])
+      // its name is written in the paper on the ink; a route of its own is in the ink, heavier than a route, and any
+      // other is fainter than a route is; who stands aside is as faint as an actor that stands back under Motion
+      expect([i, drawn.name, drawn.routes, drawn.aside]).toEqual([i, [true, true], ['1 2.5px', '0.12 1.5px'], '0.35'])
+      // On the floor the contour of its shape is nearly twice as heavy. Flat it wears an icon, which has no contour,
+      // and a press in the middle of its tile, between the lines of the icon, is a press on the actor
+      expect([i, drawn.rim, hollow]).toEqual(i ? [i, '', true] : [i, '9px', null])
+    }
+  },
+)
+
+check(
+  'a label of a graph view holds its size through a zoom, makes room, and only the labels are written again',
+  () => {
+    const { tall, kept, same, page, worn, icons, panel, lines } = cases!.names
+    // 11 pixels at least and 14 at most, fitted, at the closest and at the farthest, and no label over another, its
+    // icon and all
+    for (const [least, most, , crossed] of tall) {
+      expect(least).toBeGreaterThan(10.9)
+      expect(most).toBeLessThan(14.1)
+      expect(crossed).toBe(0)
+    }
+    // close up every name has room; fitted in a phone one of the four is left out, and from far two are
+    expect(tall.map(([, , written]) => written)).toEqual([3, 4, 2])
+    expect([kept, same]).toEqual([true, true])
+    // a figure in a page is as it was: every label, as large as the drawing has it
+    expect(page).toEqual(['13.5px', 4])
+    // The two blocks at the ends wear an icon, as tall as the words it stands before on the screen, at every zoom, to
+    // a tenth of a pixel: the drawing writes its box to a tenth of a unit. It is there when they are: from far the
+    // name of the first block is left out and takes it along, and close up again both are back
+    const both = ['Ledger service', 'Orders service']
+    expect(worn).toEqual([both, both, ['Ledger service'], both])
+    expect(icons).toHaveLength(5)
+    for (const [icon, words] of icons) expect(Math.abs(icon - words)).toBeLessThan(0.1)
+    // and the panel has it before the name of the node, used from the drawing, four fifths of the size of the name
+    expect(panel[0]).toBeCloseTo(panel[1] * 0.8, 1)
+    // The rule that gives every polygon of the scene a line of 1 does not reach one of an icon, which the stage and
+    // the panel use from the <defs> of the drawing: it keeps the line of its group
+    expect(lines).toEqual(['2px', 'round'])
+  },
+)
+
+check('a canvas tells the pixels of a unit as the page has them: fitted, zoomed, resized, redrawn', () => {
+  const { scales } = cases!
+  expect(scales.map(([told]) => told)).toEqual([0.5, 1, 0.5, 0.125])
+  for (const [told, onPage] of scales) expect(told).toBeCloseTo(onPage, 3)
+})
+
+check('the control that shows the whole drawing again is a compass, in a story and in a graph view', () => {
+  // the same line on both, drawn about 13 pixels across in a sign of 16
+  for (const [same, wide, tall] of cases!.compass) {
+    expect(same).toBe(true)
+    expect(wide).toBeGreaterThan(11)
+    expect(tall).toBeGreaterThan(11)
+  }
+})
+
+check('a view that waits for its frame is not written on the diagram that took its element', () => {
+  expect(cases!.left).toBe('0 0 1200 200')
+})
+
+check('a pinch moves no shape and turns no scene, even with a finger on an actor or on a node', () => {
+  const { onActor, graph } = cases!
+  expect([onActor.moves, onActor.cells]).toEqual([0, ['you ', 'api ', 'db ']])
+  expect(graph.moves).toBe(0)
+  expect(graph.yaw[1]).toBe(graph.yaw[0])
+})
+
+check('a second finger leaves an actor to the finger that drags it', () => {
+  const { cells, sizes, moves } = cases!.drag
+  // the first finger took it to another cell; the second one changed neither its cell nor the size of the drawing
+  expect(cells[1]).not.toBe(cells[0])
+  expect(cells[2]).toBe(cells[1])
+  expect(sizes[2]).toBeCloseTo(sizes[0], 2)
+  // and did not end the move when it left: the actor went on with the first, which ended it
+  expect(cells[3]).not.toBe(cells[2])
+  expect(moves).toEqual([0, 1])
+})
+
+check('one finger alone still turns a graph view', () => {
+  expect(cases!.turn[1]).not.toBe(cases!.turn[0])
+})
+
+check('a graph view as a canvas is cut by the edge of its widget, and by nothing before it', () => {
+  for (const name of ['narrow', 'wide'] as const) {
+    const { inside, outside } = cases!.fill[name]
+    // the left, the top, the right and the bottom of the widget
+    expect([name, inside]).toEqual([name, [true, true, true, true]])
+    expect([name, outside]).toEqual([name, [false, false, false, false]])
+  }
+})
+
+check('the side of a graph view lies over the drawing, on a patch of paper that lets it through', () => {
+  for (const name of ['narrow', 'wide'] as const) {
+    const { apart, pressed, under, paper, filter } = cases!.fill[name]
+    // the hint and the button with the compass: the drawing is under each, and a press finds the part, not the drawing
+    expect([name, under]).toEqual([name, [true, true]])
+    expect([name, pressed]).toEqual([name, [true, true]])
+    expect([name, paper > 0.5 && paper < 0.9]).toEqual([name, true])
+    expect([name, filter]).toEqual([name, expect.stringMatching(/blur\(.*saturate\(/)])
+    // a drawing that is whole is in its stage, and the patch is not over it
+    expect([name, apart]).toEqual([name, true])
+  }
+})
+
+check('the buttons that zoom a graph view stand in its bottom right corner, for a pointer that hovers only', () => {
+  for (const name of ['narrow', 'wide'] as const) {
+    const { hovers, zoom } = cases!.fill[name]
+    // a finger pinches: where no pointer hovers, a phone, and the Chrome of some machines that run these tests, the
+    // two are not shown. Elsewhere their patch ends where the words of the widget end, at its padding from each
+    // edge, and a press lands on the button
+    expect([name, zoom && { ...zoom, corner: zoom.corner.map((gap) => gap - zoom.pad) }]).toEqual([
+      name,
+      hovers ? { corner: [0, 0], pad: expect.any(Number), pressed: true } : null,
+    ])
+  }
+})
+
+check('a drag turns a graph view from anywhere on the paper of its widget, and never from its side', () => {
+  for (const name of ['narrow', 'wide'] as const) {
+    expect([name, cases!.fill[name].turns]).toEqual([name, { side: false, paper: true }])
+  }
+})
+
+check('a graph view in a page ends with its stage, and its side has no patch and is over nothing', () => {
+  const [overflow, filter, position] = cases!.page
+  expect(overflow).not.toBe('visible')
+  expect([filter, position]).toEqual(['none', 'static'])
+})

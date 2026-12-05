@@ -1,0 +1,288 @@
+# Contributing to Tritone
+
+Thank you for wanting to help. This page is everything you need for a first contribution to the library.
+
+## Ways to help
+
+- **Report a bug.** The most useful report is the smallest diagram text that shows the problem.
+- **Add a model.** A model places the nodes of a Mermaid graph in space, and is one pure function:
+  [a first model](#a-first-model) below takes one from an idea to a pull request.
+- **Add an actor kind.** A new shape is a few lines: see [docs/plugins.md](docs/plugins.md#actor-kinds). One that
+  comes with Tritone goes in the file of its family, in `src/diagrams/story/kinds/`.
+- **Add an icon to the kit.** A line in the list of its pack, in `icons/`, then `pnpm run icons`: see
+  [adding an icon](docs/icons.md#adding-an-icon).
+- **Improve the docs.** If something was unclear to you, it is unclear.
+- **Propose a change to the language.** Open an issue first, with the text you would like to be able to write.
+  The language is the part that is hardest to change later, so it gets discussed before it gets built.
+
+## Setup
+
+You need [Node.js](https://nodejs.org) 24, from 24.10, or 22, from 22.14, and
+[pnpm](https://pnpm.io/installation) 12. Nothing else: the library has no dependency, and pnpm installs its
+development tools. [Bun](https://bun.sh) is one of them: it runs the tests, bundles the library and serves the
+playground, and pnpm brings the version `package.json` names, 1.3.9, to every script. A Bun of your own is not
+needed, and no script runs it. `package.json` names the pnpm too, to the version: a pnpm 12 that is another
+fetches that one by itself.
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm test
+```
+
+`pnpm test src/advise.test.ts` runs one file of them, and `pnpm exec bun` is that Bun for a command no script
+names.
+
+The tests need no server and no account, and read nothing outside this folder. Those of the story player and of
+the canvas measure a page in a headless Chrome: they find Google Chrome or Chromium where it is usually installed,
+or where `CHROME_PATH` says, and on a machine with neither they are skipped. The pages they open are written to
+`node_modules/.cache/tritone/`: after a change to the player, open `player.html` there and look at every case.
+
+## The playground
+
+```bash
+pnpm run playground
+```
+
+This serves a page at <http://localhost:3370> (`PORT` names another port) that draws a text with the code of your
+checkout: the text to edit, the samples of `samples/` to start from, a model to draw it in, and the diagram as a
+canvas, which you turn, zoom and select the nodes of as a reader would. Save a file of `src/` and the page loads
+again with the same text and the same model, drawn by the new code. A mistake in the text, or in a model, is said
+over the scene, and the last diagram that worked stays under it.
+
+**Compare two models** opens a second scene beside the first, with a model of its own and the same text: a model
+you are changing next to one you are not, or next to itself before and after you drag a node.
+
+The page is a user of the library like any other. It imports the entry point, hands it the Mermaid the package
+installs as a development tool, the version [graph views](docs/graph.md) names, and registers one model of its
+own: `playground/row.ts`, the `row` of the [plugin guide](docs/plugins.md#models). None of it is part of what
+the package ships.
+
+A test uses that page as you would, in a headless Chrome, with the real Mermaid: it starts the server, draws
+every model on the four Mermaid samples, then takes one diagram through a change of model, a node typed into the
+text, a mistake and its correction, a press on a node, a drag, the arrow keys and a zoom, opens the second scene,
+and measures the page in a wide window and in the window of a phone. A model you add is in it with no line to
+write, since it reads the menu of the page.
+
+```bash
+pnpm test playground
+```
+
+It finds Chrome as the other browser tests do, and is skipped with none. With `CI=true` it fails instead, and
+starts Chrome with no sandbox, as a container needs: that is how the checks of a pull request run it, and how you
+run it the same way on a fork or in a container of your own.
+
+```bash
+CI=true CHROME_PATH=/usr/bin/chromium pnpm test playground
+```
+
+To follow a failure by hand, do what the test does in the page `pnpm run playground` serves: the sample `nested`,
+the model the failure names, then the same edits and presses.
+
+## A first model
+
+A model is a function from a `Graph` to a `Scene`: where every node, group and link of a Mermaid text goes.
+[Writing a model](docs/graph.md#writing-a-model) is the contract, and `src/diagrams/graph/types.ts` its source of
+truth. This is the way of one called `row`, from a first try to a model that comes with Tritone.
+
+1. **Try it as a plugin.** A model needs no place in the library to be drawn: `registerModel` takes the function,
+   as [plugins](docs/plugins.md#models) shows with this very `row`. [The playground](#the-playground) has it as
+   `playground/row.ts`, registered in `playground/playground.ts`: write yours there first, or in a file beside it
+   registered the same way, and compare it with a built-in model on the same text until the picture is the one
+   you want. `row.ts` itself is the example of that guide to the letter, and a test says so: a change to it is
+   for trying, and is put back before a pull request. A model that serves one project stays a plugin, and is no
+   less a model.
+2. **Give it a file.** `src/diagrams/graph/models/row.ts` exports the function, typed as `Model`. It is pure: no
+   page, no clock, no chance, so the same text is the same picture in a browser and on a server. What two models
+   need is in `models/shared/`; read `tree.ts` and `ring.ts` first, the two shortest.
+3. **Name it.** One line in `models`, in `src/diagrams/graph/index.ts`, with an `import()` and never an import with
+   a statement: a page fetches a model the first time a text is drawn in it, and pays for no other.
+4. **Test it.** `src/diagrams/graph/models/models.test.ts` has the model in `all`, where every model is held to
+   what any scene must do (each node once, a link for every edge between two nodes, the same text the same
+   picture, nothing over anything, an empty graph), and a test of its own for what only it does.
+5. **Weigh it.** Its line in `src/size.test.ts`, in bytes, compressed: the test says the number when the line is
+   missing or too small. A model is around 1 kB. The same test reads the lightest and the heaviest model back from
+   `ARCHITECTURE.md` and `docs/embedding.md`.
+6. **Document it.** Its section in [docs/models.md](docs/models.md), with what it is good for and an example drawn
+   in it, and its name wherever the models are listed or counted: `docs/graph.md`, `docs/README.md`, `README.md`.
+   `AGENTS.md` has the table of which change touches which document.
+7. **Look at it.** In the playground, draw the four Mermaid samples in it, a flowchart that comes back on itself,
+   groups in groups, an architecture diagram and a sankey diagram, in both themes: turn it, zoom, select a node,
+   drag one. A model does not have to know that a node can be moved, but
+   a link has to start at its `from` and end at its `to` to follow one.
+
+## Before you open a pull request
+
+```bash
+pnpm run check
+```
+
+```bash
+pnpm run typecheck
+```
+
+```bash
+pnpm test
+```
+
+```bash
+pnpm run build
+```
+
+`check` formats and lints with Biome, and `build` writes the library as one file, `dist/tritone.js`.
+
+`pnpm run build:npm` writes the package as npm gets it to `dist/npm`: the entries built, their declarations for
+TypeScript, the packs of icons, the pages of `docs/` and a manifest of its own. One of the tests, `npm.test.ts`,
+packs that folder, installs the archive in an empty project outside the checkout and uses it from Node, from
+TypeScript and from a browser: it needs `node` and `npm` on the machine, and is skipped with neither. Nothing is
+published from a checkout.
+
+A pull request is ready when:
+
+1. The four commands pass.
+2. New behaviour has a test, in a `*.test.ts` file next to the code.
+3. Anything visible was looked at, in the light and the dark theme.
+4. The documentation that describes it says the same thing. `AGENTS.md` has a table of which change touches which
+   document. A change without its documentation is not finished.
+5. Its title says what changes for a user: it becomes the line in the release notes.
+
+Keep a pull request to one thing. Two small ones are reviewed faster than one large one.
+
+## Branches and pull requests
+
+Two branches last. `dev` is where work comes together, and `main` is always the last release.
+
+| What it is | Start from | Pull request to | Merged with |
+| --- | --- | --- | --- |
+| A feature, a fix, documentation, upkeep | `dev` | `dev` | Squash |
+| A release, by a maintainer | `dev` | `main` | Merge commit |
+| An urgent fix to what is released | `main` | `main` | Squash |
+
+Name the branch after the change: `feat/zone-statement`, `fix/focus-after-rotation`, `docs/image-embeds`.
+
+A pull request becomes one commit on `dev`, named after its title. So the title is a
+[Conventional Commit](https://www.conventionalcommits.org), in English:
+
+```text
+feat(story): add a zone statement
+fix(graph): keep focus after a rotation
+docs: explain image embeds
+```
+
+The title is also the line a user reads in the release notes, so it says what changes for them, not what was done
+to the code. A change that breaks the language or the API has a `!` before the colon:
+`feat(story)!: rename area to zone`. The commits inside a pull request are yours to name as you like.
+
+## Issues and labels
+
+An issue is one problem or one idea. Open it from a template: each one asks for what a maintainer needs to act on
+it, and gives the issue its first labels.
+
+| Template | For | Starts with the labels |
+| --- | --- | --- |
+| Bug report | A diagram drawn wrong, an error that should not happen | `bug`, `triage` |
+| Feature request | An actor kind, a statement of the language, a model, a place to embed | `enhancement`, `triage` |
+| Documentation | A page that says it wrong, leaves it out, or was hard to follow | `documentation`, `triage` |
+
+`triage` means nobody has looked at it yet. Whoever does takes it away, and says where the issue is with an area
+label, and what it is waiting for when that is not a pull request: `question`, `duplicate`, `invalid`, `wontfix`.
+`good first issue` is small and needs no knowledge of the whole, and `help wanted` means nobody is on it: a pull
+request is welcome.
+
+A pull request gets its labels by itself, when it is opened and each time its title or its files change. Nobody
+sets them by hand, and a label put there by a person, such as `accessibility`, stays.
+
+| Label | It says | Comes from |
+| --- | --- | --- |
+| `enhancement`, `bug`, `documentation`, `performance` | What kind of change it is | The type of the title: `feat`, `fix`, `docs`, `perf` |
+| `upkeep` | Nothing a user sees | Any other type: `chore`, `ci`, `build`, `refactor`, `test`, `style` |
+| `breaking` | A text or a call that worked no longer does | The `!` before the colon of the title |
+| `area: story`, `area: graph`, `area: icons`, `area: api`, `area: playground`, `area: repository` | Which part of the library it changes | Its files: an area is one that holds a tenth or more of the changed lines. Pages of documentation are no area |
+| `released` | It is in a release | The release, with a comment that names the version |
+
+The areas are folders: `src/diagrams/story` and `src/diagrams/graph`; the kit of icons, in `icons` and
+`src/icons`; the rest of `src`, which is the API, the address, the canvas and the image endpoint; `playground`
+with `samples`; and everything else, which is the repository: CI, releases, the package for npm, tooling. The
+same labels are on issues, set by a person, so one search finds everything about a part: every open bug of the
+stories is `label:bug label:"area: story"`.
+
+The whole list, with the colour and the description of each label, is [`.github/labels.json`](.github/labels.json).
+A change to that file reaches the repository when it is merged, and [`.github/labels.ts`](.github/labels.ts) holds
+the rules above: `labels.test.ts` checks them.
+
+A problem with the live editor, the site or the MCP server, and not with what the library draws, is theirs: say so
+in the issue, and a maintainer takes it where it belongs.
+
+## Where things live
+
+[ARCHITECTURE.md](ARCHITECTURE.md) explains the design, and
+[how the package is laid out](ARCHITECTURE.md#how-the-package-is-laid-out). In short:
+
+- `src/` has the five entry points at its top, one file each: `index.ts` is the public API and the list of diagram
+  types. `shared/` is what every diagram type uses, and `icons/` the packs of the kit, entries too.
+- `src/diagrams/story/` is the story diagram, a folder per stage: `language/` (the parser), `layout.ts`, `kinds/`
+  (the shapes, a file per family), `render/`, `mount/` (the player) and `flat/` (the flat view).
+- `src/diagrams/graph/` is Mermaid in 3D: `sources/`, `models/` (a file per model), `shift.ts`, `render/`, and
+  `mount/` (the widget).
+- `icons/` is the kit of icons: the list of each pack, the licence of each set it is chosen from, and the script
+  that writes the packs and their notices into `src/icons/`.
+- `samples/` has the texts the tests draw: a story a file, `<name>.tritone`, each one a story that showed a mistake
+  once, and four Mermaid texts to try a model on, `<name>.mmd`: a flowchart that comes back on itself, groups in
+  groups, an architecture with long names, a Sankey with unequal amounts.
+- `playground/` is the page `pnpm run playground` serves: its markup, its script, its stylesheet, its server and
+  the model `row`.
+- `docs/` is the documentation, in Markdown. The same pages are drawn at <https://tritonejs.com/docs/>, and a
+  test draws every story in them.
+
+A few rules keep the code small, and reviews will hold you to them:
+
+- Parsers, layouts, kinds, models and renderers are **pure**: no DOM, no randomness, no clock. Only the `mount/`
+  folders touch the page.
+- Text that comes from a diagram is **escaped** before it reaches markup, by `esc` in `src/shared/escape.ts`.
+  `src/package.test.ts` checks both, with the rest of how the package is laid out.
+- **No runtime dependencies**, and no framework.
+- The library is **weighed**: a page of stories loads no graph code, and a graph fetches its own model with
+  `import()`. `src/size.test.ts` holds each piece to a budget, and says what to do when one grows.
+- Shapes take their **colour from the theme**: a kind uses the classes of its faces, and never sets a colour.
+- No wrapper functions of a line or two: write the line where it is used.
+
+## Versions and releases
+
+Tritone follows [Semantic Versioning](https://semver.org), and nobody writes a version number: it is worked out
+from the titles merged since the last release.
+
+| Title | Next version |
+| --- | --- |
+| `fix: …`, `perf: …` | Patch: 0.4.1 to 0.4.2 |
+| `feat: …` | Minor: 0.4.1 to 0.5.0 |
+| With a `!`, a breaking change | Minor before 1.0, major after it |
+| `docs`, `chore`, `refactor`, `test`, `ci`, `build`, `style` | None |
+
+Before 1.0, a minor version may change the language or the API; the release notes say so when it does.
+
+A release is a maintainer's: a pull request from `dev` to `main`, merged with a merge commit. CI then works out
+the version, publishes the package to npm from that commit, tags it, and writes its notes on the
+[Releases](../../releases) page, one line for each pull request, with a comment on each of them. When nothing
+merged since the last release asks for a version, none is made. [RELEASING.md](RELEASING.md) is the maintainers'
+page: what the repository and npm need for it, where the count starts, and what to do when a release stops
+half-way.
+
+The release runs only when `main` moves, so every pull request rehearses it: `release.test.ts` writes the notes of
+a made-up release and has the release tool work out a version in a repository made for it, and `npm.test.ts`
+installs the package as it would be published.
+
+The notes link an issue from a `#` and a number, in the title or the body of a commit: a line `Closes #70` in the
+body puts "closes #70" on the line of its pull request. A `#` before a letter or a 0 is no issue, since a body names
+colours and ids too (`#ee1d52`, `#010101`, `#view`). A colour in digits alone, `#333333`, still reads as an issue:
+in a body, write it in backticks, and leave it out of a title.
+
+## Licence of contributions
+
+Tritone is [MIT](LICENSE) licensed. By contributing, you agree that your contribution is under the same licence.
+An icon added to the kit keeps the licence of the set it comes from: [the kit](docs/icons.md) names each.
+
+## Conduct
+
+Everyone taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).

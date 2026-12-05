@@ -1,0 +1,261 @@
+/**
+ * What each piece of the library weighs, held to a budget. The library is what other people put in their pages, so
+ * a page must pay for what it shows and nothing else: one of stories fetches no graph code, and a graph fetches
+ * the pipeline and its own model, as a pack of icons is fetched by a page whose text names one. A piece that grows
+ * past its budget fails here: make it lighter, or write its new weight below and say why in the pull request. The
+ * same numbers are in `ARCHITECTURE.md`, `docs/embedding.md`, `docs/icons.md` and the README, and the last test
+ * holds them there.
+ */
+import { expect, test } from 'bun:test'
+
+// Bytes: each file built as an entry of its own, minified, then compressed with gzip at level 9. Measured on
+// 2026-11-26 with Bun 1.3.9, the pipeline a day later, `index.ts`, `advise.ts` and `server.ts` again on 2026-11-28,
+// once the library was laid out by stage, and with `highlight.ts` on 2026-11-30, once a story could have zones, as
+// the pipeline and `planes` were once a graph kept its groups in groups, the four again that day, once an actor and
+// a zone could wear an icon, and `index.ts`, `server.ts` and the pipeline once more, once a node of a graph view
+// could, and the packs of the kit that day too, with `index.ts` and `server.ts`, once a pack's other names were read,
+// and those two once more, once a zone came on the stage with its first actor, and once more, with the flat view, once
+// a story could be drawn flat, the four of stories once a message could go to a zone, once more once a story
+// could give the arrows of its legend words of its own, and once more, with the flat view, once a story could name
+// what travels in it, with a sign of its own, and `server.ts` on 2026-12-01, once an image could be the flat view,
+// and once it gave the icons a story names as packs, and those two and the flat view on 2026-12-02, once a story was
+// worked out once and each step drawn over it, and those two again that day, once an address could be packed, and
+// `server.ts` once more, once an image could be of a diagram kept sealed, and `index.ts` on 2026-12-03, once Motion lit
+// who plays in the round on the clock, and the four of stories with the flat view that day, once a story could have
+// flows, and `index.ts` and the pipeline once more, once Mermaid text could be drawn flat, as the map of stories, and
+// `index.ts` on 2026-12-04, once a film could be only to watch, held by its page, and `index.ts`, `server.ts` and the
+// pipeline that day, once a map streamed along every link, and `index.ts`, `server.ts` and the flat view once more,
+// once a shape was a solid thing, with round edges, a line of light and a soft shadow, and the kinds were 40.
+// A model is weighed with the helpers it shares with other models, and the pipeline with the 2.4 kB it shares with the
+// story player, the canvas for the most part and the drawing of an icon, so a page fetches a little less than the sum.
+const measured: Record<string, number> = {
+  // the entry points of the package
+  // a page of stories: the story diagram with its 40 kinds of actor, and of a graph only the names of its models.
+  // 16458 before a label looked for a place that hides no shape, which the image endpoint draws with too; 16922
+  // before the canvas wrote its view once a frame, glided when let go and eased to where a button sends it; 17438
+  // before a label of a canvas held its size on the screen, which the image endpoint carries the layout of; 17858
+  // before a name made room for the shape beside it; 17942 before a label far from its route had a line to it,
+  // which an image draws too; 18365 before the slots, the grooves and the keys of five kinds were faces of them;
+  // 18502 before Motion and its camera, the scene alone, actors that grow into their place, and a route that is
+  // searched for, so that it passes over no actor, which the image endpoint draws with too; 20687 before that
+  // camera went with a message along its route, on a clock with more seconds in it; 20838 before messages that
+  // play together, the two ways out of a condition, what springs up over an actor, the controls in a corner of
+  // the player and the band of Motion on Back and Next; 21923 before a story could play on by itself, as a film;
+  // 22077 before the band of Motion was a line around a control that fills it under a pointer or once pressed;
+  // 22263 before one button ran a step, the two that zoom stood at the edge of the player on the line of Back and
+  // Next, the button that puts the actors back came once one was dragged and Escape gave the words back; 22539
+  // before the library was laid out by stage, with the kinds of actor in five families; 22615 before zones: two
+  // statements, a plate on the floor around the actors of each with its title, and the room they take on a staircase;
+  // 24160 before icons: the packs of a page by name, the clause, and an icon on a card, on a badge and in a title;
+  // 25222 before a graph view found the icons its text names, and the drawing of an icon was shared with it; 25392
+  // before a pack's other names, its `aliases`, were read; 25426 before a zone came on the stage with its first actor,
+  // which the image endpoint draws too, and grew into its place, or shrank, between two steps; 25922 before a story
+  // could be drawn flat: the way to fetch the flat view, the tools it is handed, and the clock and the labels of a
+  // story taken out of its drawing, for both drawings to read; 26567 before a message could go to a zone: what the
+  // parser refuses of one, a route searched from the edge of a plate, the plate and the title that answer on the
+  // clock, a zone that comes with the first message to it, and what the camera holds of one; 27507 before the legend
+  // said what an arrow does, and a story could give an arrow words of its own: the statement, and the player's words;
+  // 27781 before a story could name what travels in it: the entries of its legend, what a message carries, the sign
+  // that runs along a route for each, a legend that says what travels at each step, and their mistakes; 28577 before
+  // routes stood side by side where they share a line, a view showed every link at once, with its control in the
+  // player, and a drawing could say how a route is searched and where it ends; 29757 before a pointer that hovers
+  // lit an actor and its links, which a drawing hands its player the routes for, the camera of Motion held both ends
+  // of every message of a round and turned from one round to the next, the labels of a canvas stopped growing
+  // beside the drawing once the reader zooms out of it, and what runs along a route passed under every label, whose
+  // patch is sheer for the seconds a dot is under it, which an image draws too; 31656 before a story was worked out
+  // once and each step drawn over it, which the player keeps from one step to the next; 31943 before an address could
+  // be packed: `pack` and `unpack`; 32311 before a diagram too long for its link could be sealed, `seal` and `unseal`;
+  // 32814 before a canvas wrote the labels of a floor as large as its names still stand by their shapes, the row of a
+  // story of more steps than it has room for was in groups, and Motion lit who plays in the round on the clock, which
+  // the drawing says round by round, and its camera went ahead of a long message to who gets it; 33876 before a story
+  // could have flows: the statement, a stage of its own for each flow or the whole map with the flow lit, the dims and
+  // the ring the flat view had alone and now shares with the floor, and in the player the control that chooses a flow,
+  // its list, the row of a flow and its count; 35754 before Mermaid text could be drawn flat, as the map of stories: a
+  // node a press, Enter or Space picks, the side it is handed, which says the node's links, and a drag on the map
+  // 36565 before a map distinguished a drag from a press and returned keyboard focus to the selected node; 36631
+  // before a film could be only to watch: a player with no control, which its page holds and lets play on; 36709
+  // before a map streamed along every link: what runs along a route as dashes of no length, and their rules; 36959
+  // before a box had round upright edges, a shape a line of light on the edges that face the reader and a shadow
+  // that fades, and nine kinds more were drawn, a crowd among them; 38376 before a stream had the colour of where it
+  // comes from, the way back of a link stood beside the way there in a colour of its own, a pointer lit a link by its
+  // line, and the row of steps under a canvas stopped at a width of its own
+  'index.ts': 38501,
+  // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
+  // before an entry of the legend and the clause `as`, 651 before `flow`
+  'highlight.ts': 655,
+  // the story parser, and what it says of a story too large to follow. 2960 while the parser took the names of the
+  // colours from the file of the shapes, and with them the other names of every kind; 2285 before zones, when the
+  // parser started to ask the layout where actors stand, to say on its line an actor placed on a zone it is not in;
+  // 3594 before an actor and a zone could name an icon; 3618 before a message could go to a zone, and the parser said
+  // what it refuses of one; 3813 before a story could give the arrows of its legend words of its own; 4015 before a
+  // story could name what travels in it, and the parser said what it refuses of an entry and of what a message carries;
+  // 4370 before it was told the model a story is drawn in, and said of a flat one what a map holds; 4504 before a story
+  // could have flows, whose steps it counts flow by flow, and the parser said what it refuses of one
+  'advise.ts': 5214,
+  'markdown-it.ts': 531, // 454 with two modes: `element`, the third, writes the text itself and has to escape it
+  // 12051 before that search; 13172 before those statements, which an image draws too; 14341 before the two that
+  // zoom stood at the edge of the player, and 14446 while the stylesheet of the player, which an image never shows,
+  // was in one file with the drawing's and came with it; 11691 while its error picture had an escape of its own;
+  // 11677 before zones, which an image draws too; 13143 before icons, which it draws with the packs of the process
+  // that serves it, and 14204 while the drawing of an icon was in the file of the story renderer; 14213 before the
+  // other names of a pack were read; 14252 before a zone came on the stage with its first actor; 14372 before the clock
+  // and the labels of a story were taken out of its drawing, for the flat view to read them too; 14708 before a message
+  // could go to a zone, which an image draws too; 15676 before a story could give the arrows of its legend words of its
+  // own, which an image never shows but reads, with the parser; 15895 before a story could name what travels in it,
+  // which an image draws as the sign of each entry along a route, with no legend; 16458 before an address could ask
+  // for the story flat: the tools the flat view is handed, and the way to fetch it, the one file this entry fetches
+  // later, which has its budget below; 16986 before `iconsOf`, the icons a story names as packs that hold nothing
+  // else, for a page that may fetch none; 17140 before routes stood side by side, which an image draws too; 18027
+  // before a drawing said what each round of a step holds and which line is the route of which two ends, which an
+  // image never uses and its drawing works out all the same, and before a label let through what runs under it;
+  // 19163 before a story was worked out once and its step drawn over it, which an image does for its one step; 19390
+  // before it unpacked an address, and refused a story past what an image draws; 19838 before `handleStore`, the store
+  // of the diagrams too long for their link; 20404 before an image of one of them, opened with the key of its address;
+  // 20720 before a story could have flows, which an image draws: each with a stage of its own, or the whole map lit;
+  // 21756 before a drawing could be asked for a stream along every link, which an image of a story never is; 21974
+  // before a shape was a solid thing, with round edges, a line of light and a soft shadow, and the kinds were 40;
+  // 23356 before a stream had the colour of where it comes from, which an image of a story never shows
+  'server.ts': 23458,
+  // what `index.ts` fetches the first time a story is asked flat: the layout and the drawing of the flat view. What it
+  // shares with the floor, the clock, the routes, the labels and the kinds, it is handed by the page that fetched it,
+  // and imports none of: this is all a page fetches for it, and a page of stories on the floor the files it did.
+  // 3658 before the label of a message kept off the routes its step plays on; 3772 before a message to a zone ended on
+  // the border of its rectangle, which has the ring of who takes part, under the titles written over what runs; 3972
+  // before it handed what runs along a route the entries of the legend, for their signs; 3980 before a map of more
+  // actors than a phone holds had cells as wide as its longest name, a grid of its own for them, a way to its drawing
+  // and back that is its own, and said how large a canvas may write its labels; 4170 before such a map drew the rows
+  // and the columns nobody stands on thin: a way to its drawing and back in pieces, one for each row and column, which
+  // keeps whole the cells a dragged actor stood on, and a floor whose lines are drawn one by one, since no tile of it
+  // repeats; 4826 before the step numbers of an actor went, every picture stood in a tile of one size, and a route
+  // ended at one distance from it; 4653 before every flat story said how large its names still stand in their cells,
+  // a tile took the pointer for the whole of its picture, and a camera held an actor as wide as its name; 4734
+  // before a map was worked out once and each step drawn over it; 4904 before what it dims and the ring of who takes
+  // part were handed to it, shared with the floor, which lights a flow on its whole map as a map does
+  // 4759 before a graph could reserve saved cells when new nodes join it; 5176 before the copy under a picture left
+  // out its line of light and its gloss with its marks
+  'diagrams/story/flat/render.ts': 5200,
+  // what `index.ts` fetches later, when a text is Mermaid: the pipeline once, and the model the text is drawn in
+  // 10123 before that canvas, which it is weighed with; 10606 before the labels of a canvas held their size on
+  // the screen and made room for each other; 10934 before its control that shows everything was a compass; 11082
+  // before the two that zoom stood in a corner of the widget, out of its side; 11177 before a group in a group was
+  // kept: the sources that read it, the tile and its name, and the way to a node in its panel; 11549 before a node and
+  // a group wore the icon their text gives them: the sources that read it, the icon before a label, on the floor
+  // before the name of a group and in the panel, the drawing of an icon, shared with the story player, and the rule
+  // that keeps the line the scene gives a polygon off those of an icon; 12409 before the map of a graph, `mapOf`, and
+  // the panel of a node as a function of its own, which the player of a map is handed
+  // 12932 before a map checked saved cells and gave Sankey plates their own IDs; 13176 before an edge said that it
+  // goes both ways, which a map streams each way and the panel of a node says; 13269 before a group in a group had a
+  // colour of its own, a link the colour of the group it leaves, and a link both ways two messages of two colours
+  'diagrams/graph/pipeline.ts': 13457,
+  // 901 before the nodes of a group in a group stood on a tile of their own, in a rectangle of the grid
+  'diagrams/graph/models/planes.ts': 1376,
+  'diagrams/graph/models/nodes.ts': 823,
+  'diagrams/graph/models/city.ts': 881,
+  'diagrams/graph/models/tree.ts': 848,
+  'diagrams/graph/models/ring.ts': 751,
+  'diagrams/graph/models/stages.ts': 940,
+  'diagrams/graph/models/lanes.ts': 983,
+  'diagrams/graph/models/dominators.ts': 937,
+  'diagrams/graph/models/sankey.ts': 1509,
+  'diagrams/graph/models/matrix.ts': 1004,
+  // the packs of the kit, each fetched the first time a text names one of its icons, by a page that registered it
+  // behind a loader, as a bundler hands a page a file of JSON. A hundred marks in their own colours are drawn with
+  // more points than two hundred signs in lines: `tech` is the heaviest, about 0.62 kB a mark. 10887 before the signs
+  // of networks, of energy and of health, which the stories of the site's resources wear
+  'icons/general.json': 12744,
+  'icons/tech.json': 61756,
+  'icons/k8s.json': 10630,
+}
+const later = Object.keys(measured).filter((file) => file.startsWith('diagrams/'))
+
+const scan = new Bun.Transpiler({ loader: 'js' })
+
+/** `file` built as an entry: the bytes a page fetches with it, and how many files it may fetch later. */
+async function build(file: string) {
+  const { outputs } = await Bun.build({
+    entrypoints: [`${import.meta.dir}/${file}`],
+    target: 'browser',
+    minify: true,
+    splitting: true,
+  })
+  const code = new Map<string, string>()
+  for (const output of outputs) code.set(output.path, await output.text())
+  // the entry and every file it imports with a statement come at once; one behind `import()` waits to be asked for
+  const now = new Set<string>()
+  const waiting = new Set<string>()
+  const take = (path: string) => {
+    if (now.has(path)) return
+    now.add(path)
+    for (const found of scan.scanImports(code.get(path)!)) {
+      if (found.kind === 'dynamic-import') waiting.add(found.path)
+      else take(found.path)
+    }
+  }
+  take(outputs.find((output) => output.kind === 'entry-point')!.path)
+  const bytes = [...now].reduce((sum, path) => sum + Bun.gzipSync(Buffer.from(code.get(path)!), { level: 9 }).length, 0)
+  return { bytes, later: waiting.size }
+}
+
+for (const [file, bytes] of Object.entries(measured)) {
+  // room for a line or two, and for what a new version of Bun changes: 3%, and 32 bytes for the smallest pieces
+  const budget = Math.ceil(bytes * 1.03) + 32
+  test(`${file} weighs ${budget} bytes at most`, async () => {
+    const built = await build(file)
+    expect(built.bytes).toBeLessThanOrEqual(budget)
+    // only `tritone` itself fetches more later, and every piece it fetches has a budget above; the image endpoint
+    // fetches one of them, the flat view, for the first picture that is asked flat
+    expect(built.later).toBe(file === 'index.ts' ? later.length : file === 'server.ts' ? 1 : 0)
+  })
+}
+
+// a weight as the documents write it: in kB of 1000 bytes, to a tenth
+const kB = (file: string) => (measured[file] / 1000).toFixed(1)
+
+test('the documents give each piece the weight written above', async () => {
+  const read = (path: string) => Bun.file(`${import.meta.dir}/../${path}`).text()
+  const [architecture, embedding, readme] = await Promise.all(
+    ['ARCHITECTURE.md', 'docs/embedding.md', 'README.md'].map(read),
+  )
+  // the table of each page: an entry point of the package, and its weight in the last cell
+  const entry = (name: string) => (name === 'tritone' ? 'index.ts' : `${name.slice('tritone/'.length)}.ts`)
+  for (const page of [architecture, embedding]) {
+    const rows = [...page.matchAll(/^\| `(tritone[\w/-]*)`.*\| ([\d.]+) kB \|$/gm)]
+    expect(rows.map(([, name, weight]) => [name, weight])).toEqual(rows.map(([, name]) => [name, kB(entry(name))]))
+    expect(rows).toHaveLength(5)
+  }
+  // what a page of graphs fetches later: the pipeline, and a model, from the lightest to the heaviest
+  const models = later.filter((file) => file.includes('/models/')).sort((a, b) => measured[a] - measured[b])
+  const [light, heavy] = [models[0], models.at(-1)!]
+  const name = (file: string) => file.split('/').pop()!.replace('.ts', '')
+  const pipeline = kB('diagrams/graph/pipeline.ts')
+  // a sentence may be cut at the end of a line anywhere; a failure names the words, not the whole page
+  const says = (page: string, words: string) =>
+    expect([words, page.replace(/\s+/g, ' ').includes(words)]).toEqual([words, true])
+  says(architecture, `| The graph pipeline | At the first Mermaid text | ${pipeline} kB |`)
+  says(architecture, `| ${kB(light)} kB (\`${name(light)}\`) to ${kB(heavy)} kB (\`${name(heavy)}\`) |`)
+  says(
+    embedding,
+    `the graph pipeline once, ${pipeline} kB, and the model the text is drawn in, ${kB(light)} to ${kB(heavy)} kB`,
+  )
+  says(readme, `\`tritone\` is ${kB('index.ts')} kB for a page of stories`)
+  // the flat view, fetched the first time a story, or Mermaid text drawn as a map, is asked flat
+  const flat = kB('diagrams/story/flat/render.ts')
+  says(
+    architecture,
+    `| The flat view of a story, which also draws Mermaid text as a map | The first time a story or a graph is asked flat | ${flat} kB |`,
+  )
+  says(embedding, `the first time a story or a graph is asked for flat, ${flat} kB`)
+  // the packs of the kit: each in the table of docs/icons.md, and the lightest and the heaviest in the two pages
+  const packs = Object.keys(measured)
+    .filter((file) => file.startsWith('icons/'))
+    .sort((a, b) => measured[a] - measured[b])
+  const pack = (file: string) => file.slice('icons/'.length, -'.json'.length)
+  const icons = await read('docs/icons.md')
+  for (const file of packs) {
+    const row = new RegExp(`^\\| \`tritone/icons/${pack(file)}\` \\|.*\\| ${kB(file)} kB \\|$`, 'm')
+    expect([file, row.test(icons)]).toEqual([file, true])
+  }
+  const range = `${kB(packs[0])} kB (\`${pack(packs[0])}\`) to ${kB(packs.at(-1)!)} kB (\`${pack(packs.at(-1)!)}\`)`
+  says(architecture, `| A pack of the [kit](docs/icons.md) | The first time a text names one of its icons | ${range} |`)
+  says(embedding, `a pack each, ${range}`)
+})

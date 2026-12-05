@@ -1,0 +1,35 @@
+story What a funding round does to who owns a company
+subtitle Nobody sells a share. The company makes new ones, and every old one becomes a smaller part.
+
+founders(team)[Founders] in sky
+company(company)[The company] in sand
+investors(bank)[Investors] in amber
+pool(document)[Option pool] in mint
+hires(team)[First hires] in mint
+
+step Before
+  note founders: 1,000,000 shares
+  say Two founders own every share of the company.
+  set Founders = 100%
+
+step The offer
+  investors -> company: 2 M for 20%
+  say Investors offer 2 million for a fifth of the company. That prices the whole of it at 10 million, once the money is in.
+  set Valuation = 10 M
+  idea The price of a slice sets the price of the whole.
+
+step New shares
+  company -> investors: 250,000 new shares
+  investors -> company: 2 M
+  say The company creates new shares and sells them. The founders keep every share they had, of a larger total.
+  set Founders = 80%
+  set Investors = 20%
+
+step Room for the team
+  company -> pool: 138,889 new shares
+  pool -> hires: options
+  say The company then sets shares aside for the people it will hire. They come out of everyone's part.
+  set Founders = 72%
+  set Investors = 18%
+  set Team = 10%
+  idea A smaller part of a company with money in the bank can be worth more than all of one without.

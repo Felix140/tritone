@@ -1,0 +1,40 @@
+story What happens when you place an order
+subtitle One click on Buy, followed hop by hop.
+legend -> request
+legend --> response
+
+you(laptop)[You]
+api(server)[Orders API]
+db(database)[Orders DB]
+queue(queue)[Job queue]
+mailer(service)[Mailer]
+
+step Click Buy
+  note you: POST /orders
+  say You press Buy. The browser sends one request and waits.
+  idea Everything the shop does next happens while you look at a spinner. The less it does now, the faster it feels.
+
+step Save the order
+  you -> api: POST /orders
+  api -> db: INSERT order
+  db --> api: ok
+  say The API checks the cart and writes the order. Until this write succeeds, nothing has happened.
+  set Database = 18 ms
+
+step Defer the slow part
+  api -> queue: send receipt
+  say Sending an e-mail can take seconds. The API only leaves a note in a queue, which takes a millisecond.
+  set Queue = 1 ms
+  idea Do now what the user is waiting for. Queue the rest.
+
+step Answer
+  api --> you: 201 Created
+  say The browser gets its answer after two fast steps. The e-mail has not been sent yet, and that is fine.
+  set Total = 46 ms
+
+step Meanwhile
+  queue -> mailer: receipt job
+  mailer -> db: read order
+  db --> mailer: order
+  note mailer: e-mail sent
+  say A worker picks the job up in its own time, reads the order and sends the e-mail.

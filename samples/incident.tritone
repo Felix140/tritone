@@ -1,0 +1,31 @@
+story The checkout outage of 14 March
+subtitle 17 minutes without orders: what broke, in what order, and what fixed it.
+
+users(user)[Customers]
+api(server)[Checkout API]
+db(database)[Orders DB]
+oncall(user)[On-call engineer]
+alerts(service)[Alerting] icon bell
+
+step 14:02 The disk fills up
+  users -> api: place order
+  api -> db: save order
+  db --> api: disk full
+  api --> users: error 500
+  say A nightly export had been writing to the database's disk for six hours.
+  set Failed orders = 100%
+
+step 14:05 The alarm goes off
+  alerts -> oncall: errors above 5%
+  note db: disk 100% full
+  say The alarm watched the errors, not the disk, so it fired three minutes after the first refusal.
+
+step 14:19 The disk is freed
+  oncall -> db: delete the export
+  db --> oncall: 40% free
+  say The engineer found the export and removed its files. Orders went through again at once.
+  set Failed orders = 0%
+
+step What we changed
+  alerts -> oncall: disk above 80%
+  idea Warn about what fills up, not only about what fails.

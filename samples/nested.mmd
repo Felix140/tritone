@@ -1,0 +1,37 @@
+flowchart TB
+  users[Users] --> dns[DNS]
+  subgraph region[Cloud region]
+    balancer[Load balancer]
+    subgraph zoneA[Zone A]
+      web1[Web 1]
+      api1[API 1]
+    end
+    subgraph zoneB[Zone B]
+      web2[Web 2]
+      api2[API 2]
+    end
+    subgraph data[Data]
+      cache[(Cache)]
+      subgraph primary[Primary]
+        db[(Database)]
+      end
+      subgraph standby[Standby]
+        replica[(Replica)]
+      end
+    end
+  end
+
+  dns --> balancer
+  balancer --> web1
+  balancer --> web2
+  web1 --> api1
+  web2 --> api2
+  api1 --> db
+  api2 --> db
+  api1 --> cache
+  api2 --> cache
+  db --> replica
+
+  %% @balancer: Sends a request to the zone that answers: either zone can take them all.
+  %% @db: Every write goes here. The standby follows it, a few seconds behind.
+  %% @cache: Holds copies that can be rebuilt, so it is in no group of its own inside the data.

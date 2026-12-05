@@ -1,0 +1,48 @@
+story A cache in front of a database
+subtitle Three things happen to a key: choose one under the title.
+legend -> request
+legend --> response
+
+app(service)[App]
+cache(cache)[Cache] icon redis
+db(database)[Database] icon postgres
+
+flow A read that misses
+subtitle The first time anybody asks for this user.
+
+step Ask the cache first
+  app -> cache: get user:42
+  cache --> app: miss
+  say Nothing is cached yet. The cache says so in a millisecond, which is all a miss costs.
+  set Read = 1 ms
+
+step Pay for the database, once
+  app -> db: SELECT user 42
+  db --> app: row
+  app -> cache: set user:42
+  say The app reads the row from the database, then leaves a copy in the cache for whoever asks next.
+  set Read = 24 ms
+
+flow A read that hits
+subtitle Every read after the first.
+
+step The copy answers
+  app -> cache: get user:42
+  cache --> app: hit
+  note cache: user:42
+  say The copy answers. The database is not asked at all.
+  set Read = 1 ms
+  idea A cache only helps the reads that come after the first one.
+
+flow A write
+subtitle The copy is now wrong, and has to go.
+
+step Write to the database
+  app -> db: UPDATE user 42
+  db --> app: ok
+  say A write always goes to the database: it is the one place where the truth is kept.
+
+step Drop the copy
+  app -> cache: delete user:42
+  say The app does not correct the copy, it deletes it. The next read misses, and brings the new row back.
+  idea Deleting a copy is always safe. Updating one is how a cache comes to disagree with its database.

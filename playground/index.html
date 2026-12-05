@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tritone playground</title>
+    <link rel="stylesheet" href="./playground.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Tritone playground</h1>
+      <label>Sample <select id="sample"></select></label>
+      <label><input type="checkbox" id="compare" /> Compare two models</label>
+    </header>
+    <main>
+      <section class="source" aria-label="Source">
+        <label for="text">Diagram text</label>
+        <textarea id="text" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      </section>
+      <section class="preview" aria-label="Preview">
+        <label>Model <select class="model"></select></label>
+        <p class="error" role="alert" hidden></p>
+        <div class="scene"></div>
+      </section>
+      <section class="preview" aria-label="Second preview" hidden>
+        <label>Second model <select class="model"></select></label>
+        <p class="error" role="alert" hidden></p>
+        <div class="scene"></div>
+      </section>
+    </main>
+    <script type="module" src="./playground.ts"></script>
+  </body>
+</html>

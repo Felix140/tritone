@@ -1,0 +1,30 @@
+story Loading a page through a CDN
+subtitle The first visitor pays for the trip to the origin. Everyone after does not.
+legend -> request
+legend --> response
+legend <-> handshake
+
+you(browser)[Your browser]
+edge(cdn)[CDN edge]
+origin(server)[Origin]
+
+step Connect
+  you <-> edge: TLS handshake
+  say Your browser and the nearest edge agree on keys. The edge is close, so this is quick.
+  set Handshake = 30 ms
+
+step Miss
+  you -> edge: GET /index.html
+  edge -> origin: GET /index.html
+  origin --> edge: 200, keep for 1 h
+  edge --> you: 200
+  say The edge has never seen this page, so it asks the origin and keeps a copy on the way back.
+  set Page = 240 ms
+
+step Hit
+  you -> edge: GET /index.html
+  edge --> you: 200 from the copy
+  note edge: copy, 59 min left
+  say The next request stops at the edge. The origin is not asked at all.
+  set Page = 20 ms
+  idea A CDN does not make the origin faster. It makes most requests never reach it.

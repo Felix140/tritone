@@ -1,0 +1,54 @@
+story Shipping a release
+subtitle One push, and the two ways it can end.
+
+dev(laptop)[Developer]
+repo(storage)[Repository] icon github
+ci(service)[CI] icon github-actions
+
+zone prod[Production] icon aws in amber
+  web(server)[Web app] icon nextjs
+  db(database)[Orders DB] icon postgres
+end
+
+flow A release that goes out
+subtitle Build, test, deploy, check.
+
+step Push
+  dev -> repo: git push
+  repo -> ci: run the pipeline
+  say A push to the main branch starts the pipeline: build, test, and only then deploy.
+
+step Deploy
+  ci -> prod: deploy v2
+  prod --> ci: live
+  say The release goes to the whole environment, not to one service in it: the arrow ends on the edge of Production.
+  idea A message to a zone says "all of this". Where one part answers, send it to that part.
+
+step Check
+  ci -> web: GET /health
+  web --> ci: 200
+  pop ci: ✅
+  say One request to the new version says whether it is up. It is, and the release is done.
+
+flow A release that is rolled back
+subtitle The same push, with a migration that was forgotten.
+
+step Push and deploy
+  dev -> repo: git push
+  repo -> ci: run the pipeline
+  ci -> prod: deploy v3
+  say The pipeline is the same. Nothing so far says that this release is different.
+
+step The check fails
+  ci -> web: GET /health
+  web -> db: read orders
+  db --> web: no such column
+  web --> ci: 500
+  say The new code reads a column the database does not have yet. The health check is the first to find out.
+
+step Back to v2
+  ci -> prod: deploy v2 again
+  ci --> dev: rolled back
+  pop ci: ⚠️
+  say The pipeline puts the last good version back and tells the developer. Customers saw errors for a minute, not for an evening.
+  idea A deploy that cannot be undone has to be right the first time. Make undoing it one step.

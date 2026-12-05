@@ -1,0 +1,50 @@
+story Asking a company for your data
+subtitle Articles 12 and 15 of the GDPR, as what happens when you use them.
+
+law(book)[GDPR] at 0,0
+you(user)[You] in sky at 1,0
+company(company)[The company] in coral at 3,0
+month(clock)[One month] at 2,-1
+authority(bank)[Data authority] in mint at 2,1
+fine(warning)[Fine] at 3,1
+
+flow The company answers
+subtitle What the law expects.
+
+step Ask
+  you -> company: my data, please
+  note law: Art. 15: access
+  say Anyone may ask a company what it holds about them. No form is required, and no reason has to be given.
+
+step Prove who you are
+  company -> you: is it really you?
+  you --> company: proof of identity
+  note law: Art. 12(6)
+  say Art. 12(6): if the company doubts who is asking, it may ask for what it needs to be sure, and no more.
+
+step The copy arrives
+  company -> you: the copy, free
+  note month: Art. 12(3)
+  say Art. 12(3): the company has one month from the day it gets the request. For a complex one it may take two more, if it says so within the first.
+  set Deadline = 1 month
+  set Cost = 0 EUR
+
+flow The company stays silent
+subtitle What you can do after a month.
+
+step Ask, and wait
+  you -> company: my data, please
+  note month: no answer
+  say The same request. A month goes by and nothing comes: no copy, and no word that more time is needed.
+
+step Complain
+  you -> authority: a complaint
+  authority -> company: answer them
+  note law: Art. 77
+  say Art. 77: you may complain to the data protection authority of your country, which can order the company to answer.
+
+step What the company risks
+  authority -> company: a fine
+  note fine: Art. 83: up to 4%
+  say Art. 83 lets the authority fine the company up to 4% of its yearly turnover. Most answer before it comes to that.
+  idea A right that fits in one line: ask, wait a month, complain if nothing comes.

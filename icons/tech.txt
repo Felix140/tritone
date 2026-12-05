@@ -1,0 +1,131 @@
+# tech: the marks of technologies, in their own colours, from SVG Logos (@iconify-json/logos), in the pack `logos`.
+#
+# A line is an icon: its name in the set, then the other names it answers to. Where the set has a brand's symbol
+# beside its wordmark, the kit takes the symbol, as a word reads less well in the square an icon is drawn in: where
+# the set calls the wordmark by the name a writer reaches for, `docker`, that name is the symbol's, `docker-icon`.
+# Six brands have no symbol in the set, and the kit takes their wordmark as it is: aws, express, go, php, rails and
+# stripe. A name is lower case letters, digits and hyphens, and is in one pack of the kit only. After a change:
+# pnpm run icons
+
+# clouds and hosts
+aws
+google-cloud gcp
+microsoft-azure azure
+cloudflare-icon cloudflare
+vercel-icon vercel
+netlify-icon netlify
+heroku-icon heroku
+digital-ocean-icon digitalocean
+firebase-icon firebase
+supabase-icon supabase
+
+# data
+postgresql postgres
+mysql-icon mysql
+mongodb-icon mongodb mongo
+redis
+mariadb-icon mariadb
+elasticsearch
+couchbase
+snowflake-icon snowflake
+prisma
+databricks-icon databricks
+
+# queues and streams
+kafka-icon kafka
+rabbitmq-icon rabbitmq
+nats-icon nats
+
+# languages and runtimes
+javascript js
+typescript-icon typescript ts
+python
+go golang
+rust
+java
+kotlin-icon kotlin
+swift
+c-sharp csharp
+c-plusplus cpp c-plus-plus
+php
+nodejs-icon node nodejs
+deno
+html-5 html html5
+css css3 css-3
+graphql
+webassembly wasm
+
+# frameworks
+react
+vue
+angular-icon angular
+svelte-icon svelte
+nextjs-icon next nextjs
+nuxt-icon nuxt
+django-icon django
+fastapi-icon fastapi
+rails ruby-on-rails
+spring-icon spring
+laravel
+express
+flutter-icon flutter
+tailwindcss-icon tailwind tailwindcss tailwind-css
+webpack
+
+# building and shipping
+docker-icon docker
+kubernetes k8s k8s-kubernetes
+terraform-icon terraform
+ansible
+git-icon git
+github-icon github
+gitlab-icon gitlab
+bitbucket
+github-actions
+circleci circle-ci
+nginx
+
+# watching
+prometheus
+grafana
+datadog-icon datadog
+kibana
+sentry-icon sentry
+opentelemetry-icon opentelemetry otel
+
+# identity and secrets
+vault-icon hashicorp-vault
+auth0-icon auth0
+okta-icon okta
+
+# tools
+ubuntu
+npm-icon npm
+visual-studio-code vscode vs-code
+figma
+jira
+slack-icon slack
+notion-icon notion
+linear-icon linear
+
+# models
+openai-icon openai
+anthropic-icon anthropic
+claude-icon claude
+pytorch-icon pytorch
+tensorflow
+langchain-icon langchain
+
+# services
+stripe
+paypal
+twilio-icon twilio
+sendgrid-icon sendgrid
+shopify
+
+# companies
+google-icon google
+apple
+microsoft-icon microsoft
+android-icon android
+chrome

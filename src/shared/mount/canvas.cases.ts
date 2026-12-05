@@ -1,0 +1,2055 @@
+/**
+ * The page `canvas.test.ts` opens in a browser: a story and a graph view, each as a canvas the width of a phone,
+ * and what fingers do to them. The fingers are made up: the pointer events a touch screen sends, given to what a
+ * finger landed on and then to the stage. What the browser itself does with a finger, scrolling the page by
+ * `touch-action`, is not played here: only the rule that asks for it is read.
+ *
+ * A canvas writes nothing while events come: what they come to waits for the next frame. So the page is read a frame
+ * after the fingers moved, and how many times the view was written, before that frame and by it, is counted.
+ *
+ * A view does not always jump: a floor let go while it moves glides on, and a button takes the view to the next
+ * zoom over a few frames. So a case that pressed a button waits for the view to be still, and the glide, what stops
+ * it and the eased zoom are measured, on a story and for a reader who asked for less motion.
+ *
+ * Then a stage made by hand, with nothing of a player on it: the pixels of a unit as `canvas` tells them, beside what
+ * the page says they are.
+ *
+ * Then a graph view as a canvas, narrow and wide, zoomed in until its floor is larger than its widget: what cuts
+ * the drawing, and what lies over it. There the browser is asked what is under a point, as a press would find it.
+ *
+ * Last, what the test uses with real input once it has read the cases: the row of a story of 35 steps, a story of two
+ * flows and the map of a graph as the model `flat` hands it to the player.
+ */
+
+import { mapOf } from '../../diagrams/graph/map'
+import { sideOf } from '../../diagrams/graph/mount/panel'
+import { mountScene } from '../../diagrams/graph/mount/widget'
+import type { Graph, Scene } from '../../diagrams/graph/types'
+import { story as stories } from '../../diagrams/story'
+import { flat } from '../../diagrams/story/flat/render'
+import { parseStory } from '../../diagrams/story/language/parser'
+import { mountStory } from '../../diagrams/story/mount/player'
+import { TAIL } from '../../diagrams/story/render/camera'
+import { drawStory } from '../../diagrams/story/render/renderer'
+import { tools } from '../../diagrams/story/render/tools'
+import type { FoundIcon } from '../icons'
+import { COMPASS, canvas } from './canvas'
+
+/** What two fingers that part did to a canvas. */
+export type Pinch = {
+  /** What the stylesheet leaves to the browser of a finger on the stage, before and after. */
+  touch: [before: string, after: string]
+  /** How many times further apart the fingers ended, and how many times larger the drawing. */
+  parted: number
+  grew: number
+  /** How far the point of the drawing that was between the fingers ended from the point between them, in pixels. */
+  off: number
+  /** How many times the view was written while the fingers moved, and by the frame that followed. */
+  writes: number[]
+}
+export type Cases = {
+  /** What the stylesheet leaves to the browser of a finger on a story: once the finger has moved the view, then
+   * once the browser took it to scroll the page. */
+  scrolled: string[]
+  /** A drag of the view in more moves than a frame holds: how many times the view was written while they came and
+   * by the frame that followed, and how far the point that was under the pointer ended from it, in pixels. */
+  burst: { writes: number[]; off: number }
+  /** A floor let go, in pixels: how far the view went on by itself the way it was dragged when it was let go
+   * while it moved, and how far when the pointer had rested first. How far a view that glides went after a pointer
+   * landed on it, and after that pointer left. The size of the drawing a frame after a press on zoom, and at rest,
+   * over its size before. Last, how far it went on when let go while it moved in a frame its page loaded lazily. */
+  glide: { on: number; rested: number; stopped: number[]; eased: number[]; late: number }
+  /** The same for a reader who asked for less motion: how far a floor let go while it moved went on, and the size
+   * of the drawing a frame after it was sent to twice its size, over its size before. */
+  calm: { on: number; eased: number; motion: boolean; grew: number }
+  /**
+   * Motion on a story of four actors whose first step is a message between two. With the clock of the drawing held
+   * at a moment, the size of the drawing over its size fitted, and where the two actors are in the stage, each way
+   * from 0 to 1: before the message leaves, halfway, and once the step is over. How far the drawing went, in pixels,
+   * when the reader pressed the stage and the clock went on. How an actor with no part in the step is
+   * drawn under Motion, and after it. Whether the control says it is on, off, and on again in the story mounted
+   * next in the same element. And once it is off: whether the whole drawing is back.
+   */
+  film: {
+    close: Shot
+    halfway: Shot
+    group: Shot
+    taken: number
+    rest: string[]
+    pressed: (string | null)[]
+    whole: boolean
+    /** How well each of the two signs of the control is seen, the camera then the square: while on, and once off. */
+    sign: string[][]
+    /**
+     * How Back and Next are painted, as picture, what moves it and how solid: Next at the first step while Motion
+     * is on, Back at the last one while it is on, and Back again once it is off.
+     */
+    lit: string[]
+    /**
+     * The control itself, in a player wide enough for its name: whether its name is seen, how wide it is when it is
+     * not, and whether its band fills it or is a line around it. Before a press, while on, and once off.
+     */
+    band: (string | number | boolean)[][]
+    /**
+     * The second step of a funnel, where three actors each send a message to a fourth, together. With the clock of
+     * the drawing held at the start of the step, where each of the three and the one they send to is in the stage,
+     * each way from 0 to 1.
+     */
+    together: number[][]
+    /**
+     * In a frame its page loaded lazily, the first step of that funnel, chosen while the camera held the second: the
+     * width of the part of the drawing on screen three frames later, over its width before.
+     */
+    late: number
+    /**
+     * A step of two messages one after the other, between two pairs of actors far apart. With the clock held while
+     * the first is on its way, as it lands and the second leaves, and while the second is on its way: the size of
+     * the drawing over its size fitted, and where the four are in the stage, each way from 0 to 1.
+     */
+    apart: { size: number; at: number[][] }[]
+    /**
+     * Who is lit, with the clock of the drawing held at the moment itself: the ids of the shapes and the names marked,
+     * sorted. In the second step of the story, of three rounds: in the first, as the camera turns from the second to
+     * the third, in the third, while it draws back to everyone in the step, and after. Then in the step of two flows
+     * apart: in the first, as the camera turns, in the second.
+     */
+    shone: string[][]
+    /**
+     * How the first round of that step of three is drawn: the width of the contour of the API, lit, and of the log,
+     * which plays in another round; whether their names are on the ink; whether the shadow of the API is in the colour
+     * of its shape; and how solid the browser is, which has no part, and its name. With the clock alone, while a mouse
+     * is over the log, and once it has left.
+     */
+    looks: { rim: string[]; inked: boolean[]; glow: boolean; rest: string[] }[]
+    /** How large the shadow of the API is, lit: close, and on a stage from far, where the names are left out. */
+    glows: string[]
+    /**
+     * One message whose ends are further apart than a narrow stage shows, with the clock held where the camera is at a
+     * half, at two thirds and at nine tenths of its way: whether who gets it is whole in the stage, its shape and its
+     * name, and whether who sends it is.
+     */
+    ahead: boolean[][]
+  }
+  /**
+   * A film: the same story, mounted by a page that asks for one, in a frame under the window. Whether Motion is on.
+   * Whether its clock is stopped: out of the window, in it, out again, in again; then held by its page, out of the
+   * window and in it again, and let go. And the step on screen each time the clock is set past the end of a step and
+   * its rest: three times, then once more after a press on the scene. Whether the scene takes the pointer: while the
+   * film plays, and once it was pressed. Then a film only to watch, with no controls, once pressed and given the
+   * keyboard: whether it is still a film, and whether its scene still takes no pointer.
+   */
+  plays: { motion: string | null; held: (string | null)[]; steps: number[]; scene: string[]; watch: string[] }
+  /**
+   * The flat view of the story of Motion, as `mount` draws a story asked for flat. The words of a label through the
+   * zooms of a canvas the width of a phone, each beside the pixels of 12 units of the drawing there; the shots of
+   * Motion before the first message leaves, halfway, and once the step is over; and the step on screen each time the
+   * clock of a film of it is set past the end of a step and its rest. Whether the tile of an actor, which takes the
+   * pointer for the whole of its picture, takes it: in that film while it plays, and on a map that is no film.
+   */
+  flat: { tall: number[][]; film: Shot[]; plays: number[]; tile: string[] }
+  /**
+   * Motion on the release of the issue that asked for a message to a zone, at its second step, on the floor and then
+   * flat. With the clock of the drawing held as the release lands, where the end of its route, a point of the edge of
+   * production, is in the stage, each way from 0 to 1; and once the step is over, whether the whole plate of
+   * production and its title are in the stage. And how solid the mark of a zone that answers is at each of the two.
+   */
+  edge: { lands: number[]; whole: boolean[]; answered: string[] }[]
+  /**
+   * A pointer that hovers over an actor of a story of four, with every link in sight, on the floor and then flat.
+   * What the stage marks, each time: after a finger landed on the actor, with a mouse over it, once the step was
+   * drawn again under it, while the mouse drags it to another cell, and once the mouse has left. And with the mouse
+   * over it, how the browser draws what is marked: the patch and the words of its name beside the ink and the paper,
+   * the width of its contour, a route that ends on it, one that does not, and the actor that stands aside. Flat,
+   * whether a press between the lines of an icon lands on its actor.
+   */
+  hover: {
+    marks: Lit[]
+    drawn: { name: boolean[]; rim: string; routes: string[]; aside: string }
+    hollow: boolean | null
+  }[]
+  /**
+   * The last step of the order of the README, where a message and its answer run under the label of the first, as a
+   * canvas: whether everything that runs along a route is written after the shapes and before every label. Then, with
+   * the clock of the drawing set at every twentieth of a second of the step, with the whole drawing in sight and
+   * again once the reader has zoomed in and the labels have other places: how many times a dot had its middle under a
+   * label, how many of those the patch of that label was not sheer, the labels whose patch was sheer though no dot
+   * ever came near them, and the most times one patch went from solid to sheer.
+   */
+  under: { order: boolean; scans: { under: number; missed: number; stray: string[]; turns: number }[] }
+  /**
+   * A flat map of ten actors in three zones, the request through a cluster of the samples, in a scene as
+   * wide as the editor gives it beside the source: with the whole of it in sight, zoomed out, and zoomed in. How
+   * many times as large as the drawing has them its labels are written, the pixels of their words, how many pairs
+   * of names lie over each other, how many names lie over a picture, whether the stage is `far`, and how many names
+   * the browser leaves out.
+   */
+  tidy: number[][]
+  /**
+   * Actors that come and go from one step to another, in the same story. Those that grow at the first drawing, at
+   * the next step, and when that step is played again; how many names come with them, and how far the point they
+   * grow from is from the foot of the shape, in units. Going back: how many shrink, how many actors the scene
+   * then counts, and how many are left once they have shrunk.
+   */
+  pop: { came: string[][]; names: number; off: number; left: number[] }
+  /**
+   * A zone that comes at the second step, with its one actor, inside a zone there from the first: the private subnet
+   * of the sign-in, and its Lambda. Every animation of the stage is held at moments of the change of step.
+   */
+  plates: {
+    /** At the first drawing: how many plates and titles of zones, and how many parts are new. */
+    first: number[]
+    /**
+     * At the next step, for the plate, its title, the Lambda and its name: whether each is new, and how many turns it
+     * waits. Then how many parts of zones are new.
+     */
+    marked: string[]
+    /** At each moment: its second, how large the plate is, how solid its title, how large the Lambda, how solid its name. */
+    came: number[][]
+    /** How far the middle of the plate is, as it grows, from where it ends: in pixels. */
+    off: number
+    /**
+     * How many parts are new once the step is played again, then how many moves were told and how many parts are new
+     * once an actor was dragged.
+     */
+    again: number[]
+    /** Stepping back: how many plates shrink, how many actors, and how many turns the plate waits. */
+    leaving: number[]
+    /** At each moment: its second, how large the plate is, and how large the Lambda. */
+    left: number[][]
+    /** Once both have shrunk: how many parts still leave, how many plates there are, and whether the subnet is one. */
+    gone: number[]
+    /**
+     * Under Motion, the step again: whether the camera gave the labels their places again, and how many turns the name
+     * of the Lambda then waits.
+     */
+    waits: number[]
+    /**
+     * For a reader who asked for less motion, at the second step, then back at the first: how many parts come or leave,
+     * how many animations the stage has, and how many plates.
+     */
+    calm: number[][]
+  }
+  /**
+   * The words of a label of the story, in pixels: fitted, as close as a canvas goes, and as far, each beside the
+   * pixels of 12 units of the drawing there. Whether the drawing on the stage is still the one that was there
+   * before the zooms, and whether its labels and their lines are where a drawing made at that zoom has them. And
+   * at each of the three, for every line drawn from a label to its route: the pixels from where it ends to the
+   * middle of the nearest route that is playing, and from where it starts to the middle of its label. Then the
+   * words of the title of a zone, in a story of its own, through the same zooms, beside 12 units of its drawing, and
+   * the icon before those words, which is as tall as they are. At each of the three too, whether the stage is `far`,
+   * and how many names and details of its shapes the browser leaves out; and as far, the names it draws with a mouse
+   * over an actor, then with none.
+   */
+  labels: {
+    tall: number[][]
+    kept: boolean
+    same: boolean
+    tied: number[][][]
+    titles: number[][]
+    far: [boolean, number, number][]
+    lit: string[][]
+  }
+  /** A stage with no player. The pixels of a unit as `canvas` told them, each beside what the page says: fitted,
+   * zoomed, in a stage half as wide, then with a drawing twice as wide. */
+  scales: number[][]
+  /**
+   * The one button that runs a step, by what it says a press does: as the step plays, once pressed, once Space is
+   * pressed, once the clock of the drawing is past the end of the step, and once pressed then. Whether that last
+   * press drew the step again, from its start.
+   */
+  runs: { says: string[]; again: boolean }
+  /** The viewBox of a drawing whose canvas was waiting to write when another diagram took the element. */
+  left: string | null
+  /**
+   * The control that shows the whole drawing again, in a story and in a graph view: whether the line drawn on it
+   * is the compass, and how many pixels of it the browser draws, each way.
+   */
+  compass: [same: boolean, wide: number, tall: number][]
+  /** A pinch on the floor of a story, then one whose first finger is on an actor, and what moved meanwhile. */
+  story: Pinch
+  onActor: Pinch & { moves: number; cells: string[] }
+  /** An actor dragged by one finger while a second one lands, moves and leaves: its cell and the size of the
+   * drawing after each, and how many moves the player told of before and after the first finger left. */
+  drag: { cells: string[]; sizes: number[]; moves: number[] }
+  /** A pinch on a graph view with the first finger on a node, and the angle of the scene before and after. */
+  graph: Pinch & { moves: number; yaw: number[] }
+  /** One finger alone on a graph view still turns it: the angle before and after. */
+  turn: number[]
+  /** A graph view whose side is under its stage, in the light theme, and one whose side is beside it, in the dark. */
+  fill: { narrow: Fill; wide: Fill }
+  /** A graph view in a page, not a canvas: what cuts its drawing, and the patch and the place of its side. */
+  page: string[]
+  /**
+   * The labels of a graph view as a canvas, four blocks whose names are wider than the room between them: fitted,
+   * as close as a canvas goes, and as far, the pixels of the smallest and of the largest, how many are written and
+   * how many pairs of them lie over each other. Whether the blocks on the stage are still the ones that were there
+   * before the zooms, and whether the labels are those of a drawing made at that zoom. And in a page, which is no
+   * canvas: the size of a label, in the units of the drawing, and how many are written.
+   * Two of the blocks wear an icon. At each of the three zooms, and close up once more after the farthest, the words
+   * of the labels written with their icon, and at the three the pixels of each icon beside those of its words. Then
+   * the pixels of the icon before the name of one of them, in the panel once it is selected, beside those of that
+   * name. And the line of the polygon inside that icon, as the browser has it in the drawing: its width, its joins.
+   */
+  names: {
+    tall: number[][]
+    kept: boolean
+    same: boolean
+    page: [string, number]
+    worn: string[][]
+    icons: number[][]
+    panel: number[]
+    lines: string[]
+  }
+}
+/** What a stage marks for a pointer that hovers: who is under it, who stands aside, the names and routes it lights. */
+export type Lit = { over: string[]; aside: string[]; names: string[]; routes: number; any: boolean }
+/** A shot of Motion: how many times its fitted size the drawing is, and where two actors are in the stage. */
+export type Shot = { size: number; from: number[]; to: number[] }
+/** What was read of a graph view as a canvas, first whole, then zoomed in until its floor is larger than the widget. */
+export type Fill = {
+  /** With the whole drawing in sight: whether the patch of the side keeps clear of the stage. */
+  apart: boolean
+  /** Whether a drag turned the scene, from the side and from the padding of the widget. */
+  turns: { side: boolean; paper: boolean }
+  /** Zoomed in: whether the drawing is under a point just inside each edge of the widget, and just outside it. */
+  inside: boolean[]
+  outside: boolean[]
+  /** Whether a press on each part of the side lands on that part, and whether the drawing is under each. */
+  pressed: boolean[]
+  under: boolean[]
+  /** The patch of the side: how much of it is paper, from 0 to 1, and what it does to what shows through. */
+  paper: number
+  filter: string
+  /** Whether this browser has a pointer that hovers: the two buttons that zoom are shown only to one. */
+  hovers: boolean
+  /**
+   * The patch of the two buttons that zoom, where it is shown: how far its corner is from the bottom right corner of
+   * the widget, each way, in pixels, beside the padding of the widget, where its words end, and whether a press on the
+   * middle of the one that zooms in lands on it.
+   */
+  zoom: { corner: number[]; pad: number; pressed: boolean } | null
+}
+
+// a pointer made up here is not one the browser holds: there is nothing to capture
+Element.prototype.setPointerCapture = () => {}
+
+type Point = [x: number, y: number]
+const send = (to: Element, type: string, id: number, [x, y]: Point) =>
+  to.dispatchEvent(
+    new PointerEvent(type, {
+      pointerId: id,
+      pointerType: 'touch',
+      isPrimary: id === 1,
+      clientX: x,
+      clientY: y,
+      buttons: 1,
+      bubbles: true,
+    }),
+  )
+const middle = (of: Element): Point => {
+  const { x, y, width, height } = of.getBoundingClientRect()
+  return [x + width / 2, y + height / 2]
+}
+const far = ([ax, ay]: Point, [bx, by]: Point) => Math.hypot(ax - bx, ay - by)
+/** How many pixels a unit of the drawing takes on screen. */
+const size = (stage: Element) => stage.querySelector('svg')!.getScreenCTM()!.a
+/**
+ * Two frames. The first writes what the events before it came to; the page then lays the drawing out and says the
+ * size of a stage that changed, and the second finds all of it done.
+ */
+const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+/** One frame: it has written what the events before it came to, and nothing is laid out yet. */
+const tick = () => new Promise(requestAnimationFrame)
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
+/** Counts the times the view of a stage is written: what it gives back is how many since it was last asked. */
+function written(stage: Element) {
+  let count = 0
+  const writes = new MutationObserver((records) => {
+    count += records.length
+  })
+  writes.observe(stage, { attributes: true, subtree: true, attributeFilter: ['viewBox'] })
+  return () => {
+    // those the browser has handed over, and those it still holds
+    const all = count + writes.takeRecords().length
+    count = 0
+    return all
+  }
+}
+
+/** A canvas in a frame, the size of a phone unless told, and how many moves of a shape it told of. */
+function frame(name: string, mount: (host: HTMLElement) => void, style = 'width:360px;height:640px') {
+  const host = document.createElement('div')
+  host.style.cssText = style
+  document.body.insertAdjacentHTML('beforeend', `<h2>${name}</h2>`)
+  document.body.append(host)
+  const told = { moves: 0 }
+  host.addEventListener('tritone:move', () => told.moves++)
+  mount(host)
+  return { host, told }
+}
+
+/** Two fingers land, the first on `first` and the second lower on the stage, both move apart, both leave. */
+async function pinch(stage: HTMLElement, first: Element): Promise<Pinch> {
+  const svg = stage.querySelector('svg')!
+  const count = written(stage)
+  const { x, y, width, height } = stage.getBoundingClientRect()
+  const a = middle(first)
+  const b: Point = [x + width * 0.8, y + height * 0.8]
+  const touch = getComputedStyle(stage).touchAction
+  const before = size(stage)
+  send(first, 'pointerdown', 1, a)
+  send(stage, 'pointerdown', 2, b)
+  const pin = new DOMPoint((a[0] + b[0]) / 2, (a[1] + b[1]) / 2).matrixTransform(svg.getScreenCTM()!.inverse())
+  // far enough for the first finger to take an actor to another cell, or to turn a scene, were it heard
+  const [c, d]: Point[] = [
+    [a[0] - 90, a[1] - 50],
+    [b[0] + 70, b[1] + 110],
+  ]
+  send(stage, 'pointermove', 2, d)
+  send(stage, 'pointermove', 1, c)
+  const writes = [count()]
+  await frames()
+  writes.push(count())
+  const now = pin.matrixTransform(svg.getScreenCTM()!)
+  send(stage, 'pointerup', 2, d)
+  send(stage, 'pointerup', 1, c)
+  return {
+    touch: [touch, getComputedStyle(stage).touchAction],
+    parted: far(c, d) / far(a, b),
+    grew: size(stage) / before,
+    off: far([now.x, now.y], [(c[0] + d[0]) / 2, (c[1] + d[1]) / 2]),
+    writes,
+  }
+}
+
+const story = parseStory(`story Why checkout was slow
+
+you(laptop)[Browser]
+api(server)[API]
+db(database)[DB]
+
+step Before
+  you -> api: POST /checkout
+  api -> db: SELECT prices
+  db --> api: 4,000 rows
+  say Each checkout read the whole price list.
+
+step After
+  you -> api: POST /checkout
+  say Prices now come from a cache.
+`)
+const cells = () => story.actors.map((actor) => `${actor.id} ${actor.at ?? ''}`)
+
+const played = frame('story', (host) => mountStory(host, story, { canvas: true }))
+const floor = played.host.querySelector<HTMLElement>('.tts-stage')!
+const fit = played.host.querySelector<HTMLElement>('[data-do=fit]')!
+/** Waits for every view of the page to be at rest: until two frames have written none. */
+const moving = written(document.body)
+const still = async () => {
+  do await frames()
+  while (moving())
+}
+/**
+ * Runs `what` as in a frame its page loaded lazily, long after it put the frame in, as a lazy `<iframe>` in a closed
+ * `<details>`: there `performance.now()` counts from when the page put the frame in, here a minute before the time
+ * frames are handed counts from.
+ */
+const lazily = async <T>(what: () => Promise<T>) => {
+  const now = performance.now
+  performance.now = () => now.call(performance) + 60_000
+  try {
+    return await what()
+  } finally {
+    performance.now = now
+  }
+}
+/** Where the drawing of a stage is in the window, in pixels: what a view that moves changes. */
+const place = (stage: Element): Point => {
+  const matrix = stage.querySelector('svg')!.getScreenCTM()!
+  return [matrix.e, matrix.f]
+}
+/** A pointer drags a floor at a hand's pace, a move a frame, and lets go while it moves: where the drawing then is. */
+async function fling(stage: Element) {
+  const [x, y] = middle(stage)
+  send(stage, 'pointerdown', 1, [x, y])
+  for (let i = 1; i <= 4; i++) {
+    send(stage, 'pointermove', 1, [x + i * 12, y + i * 6])
+    await tick()
+  }
+  const from = place(stage)
+  send(stage, 'pointerup', 1, [x + 48, y + 24])
+  return from
+}
+/** How far the drawing of a stage has gone from `from`, along the way `fling` dragged it. */
+const gone = (stage: Element, from: Point) => {
+  const [x, y] = place(stage)
+  return ((x - from[0]) * 12 + (y - from[1]) * 6) / Math.hypot(12, 6)
+}
+const actor = () => floor.querySelector('[data-actor=db]')!
+
+// one finger goes up the floor and the browser takes it to scroll the page, which it says once the finger has moved
+const [fx, fy] = middle(floor)
+send(floor, 'pointerdown', 1, [fx, fy])
+send(floor, 'pointermove', 1, [fx, fy - 18])
+await frames()
+const scrolled = [getComputedStyle(floor).touchAction]
+send(floor, 'pointercancel', 1, [fx, fy - 18])
+await frames()
+scrolled.push(getComputedStyle(floor).touchAction)
+
+const onFloor = await pinch(floor, floor)
+fit.click()
+await still()
+const onActor = { ...(await pinch(floor, actor())), moves: played.told.moves, cells: cells() }
+fit.click()
+await still()
+
+// one pointer drags the view in eight moves before a frame comes, as a fast mouse sends them
+const count = written(floor)
+const grip = new DOMPoint(fx, fy).matrixTransform(floor.querySelector('svg')!.getScreenCTM()!.inverse())
+send(floor, 'pointerdown', 1, [fx, fy])
+for (let i = 1; i <= 8; i++) send(floor, 'pointermove', 1, [fx + i * 9, fy + i * 5])
+const burst = { writes: [count()], off: 0 }
+await frames()
+burst.writes.push(count())
+const led = grip.matrixTransform(floor.querySelector('svg')!.getScreenCTM()!)
+burst.off = far([led.x, led.y], [fx + 72, fy + 40])
+// the pointer rests before it leaves: a floor let go at rest stays where it was put
+await pause(150)
+const put = place(floor)
+send(floor, 'pointerup', 1, [fx + 72, fy + 40])
+await still()
+const glide: Cases['glide'] = { on: 0, rested: far(place(floor), put), stopped: [], eased: [], late: 0 }
+fit.click()
+await still()
+
+// let go while it moves, the floor goes on the same way
+const let1 = await fling(floor)
+await still()
+glide.on = gone(floor, let1)
+fit.click()
+await still()
+// and so in a frame its page loaded lazily
+glide.late = await lazily(async () => {
+  const let2 = await fling(floor)
+  await still()
+  return gone(floor, let2)
+})
+fit.click()
+await still()
+// a pointer lands two frames into a glide, then leaves without a move
+await fling(floor)
+await frames()
+const caught = place(floor)
+send(floor, 'pointerdown', 1, middle(floor))
+await still()
+glide.stopped.push(far(place(floor), caught))
+send(floor, 'pointerup', 1, middle(floor))
+await still()
+glide.stopped.push(far(place(floor), caught))
+fit.click()
+await still()
+// a press on zoom: the drawing a frame later, and at rest
+const small = size(floor)
+played.host.querySelector<HTMLElement>('[data-do=in]')!.click()
+await tick()
+glide.eased.push(size(floor) / small)
+await still()
+glide.eased.push(size(floor) / small)
+fit.click()
+await still()
+
+// A label holds its size on the screen while the drawing under it grows and shrinks: written 12 units tall, in a
+// box of 22. Twelve presses reach the closest zoom, eight the farthest.
+const sheetOfStory = floor.querySelector('svg')!
+const labels: Cases['labels'] = { tall: [], kept: false, same: false, tied: [], titles: [], far: [], lit: [] }
+/** How many of what a selector names on a stage the browser leaves out. */
+const unseen = (stage: Element, selector: string) =>
+  Array.from(stage.querySelectorAll(selector)).filter((part) => getComputedStyle(part).visibility === 'hidden').length
+/** The names the browser draws on a stage. */
+const legible = (stage: Element) =>
+  Array.from(stage.querySelectorAll('.pill.name'))
+    .filter((name) => getComputedStyle(name).visibility === 'visible')
+    .map((name) => name.textContent ?? '')
+const tall = async () => {
+  // a label that goes around another glides there, and so does its line: both are read where they stop
+  await Promise.all(floor.getAnimations({ subtree: true }).map((gliding) => gliding.finished))
+  labels.far.push([
+    floor.classList.contains('far'),
+    unseen(floor, '.pill.name'),
+    unseen(floor, '.token :is(.mark,.bezel,.display,.led)'),
+  ])
+  labels.tall.push([
+    (floor.querySelector('.pill rect:not(.drop)')!.getBoundingClientRect().height * 12) / 22,
+    floor.querySelector('svg')!.getScreenCTM()!.a * 12,
+  ])
+  const middles = Array.from(floor.querySelectorAll<SVGPathElement>('.route.now'), (way): Point => {
+    const { x, y } = way.getPointAtLength(way.getTotalLength() / 2).matrixTransform(way.getScreenCTM()!)
+    return [x, y]
+  })
+  const said = floor.querySelectorAll('.pill.message')
+  labels.tied.push(
+    Array.from(floor.querySelectorAll('.lead'), (lead, i) => {
+      // a line is the diagonal of its box: the corner nearest its label, and the one opposite
+      const { left, right, top, bottom, width, height } = lead.getBoundingClientRect()
+      const label = middle(said[i])
+      const ends = [left, right].flatMap((x) => [top, bottom].map((y): Point => [x, y]))
+      const from = ends.reduce((a, b) => (far(a, label) < far(b, label) ? a : b))
+      const to: Point = [left + right - from[0], top + bottom - from[1]]
+      return width + height ? [Math.min(...middles.map((at) => far(at, to))), far(from, label)] : []
+    }).filter((line) => line.length),
+  )
+}
+const styles = () =>
+  Array.from(floor.querySelectorAll('.lead,.pill'), (put) => put.getAttribute('style')!.split(';transition')[0]).join()
+await tall()
+for (const [button, presses] of [
+  ['in', 12],
+  ['out', 20],
+] as const) {
+  for (let i = 0; i < presses; i++) played.host.querySelector<HTMLElement>(`[data-do=${button}]`)!.click()
+  await still()
+  await tall()
+}
+// as far, a mouse over the API writes its name, and the name goes again with the mouse
+for (const [type, on] of [
+  ['pointerover', floor.querySelector('[data-actor=api]')!],
+  ['pointerleave', floor],
+] as const) {
+  on.dispatchEvent(new PointerEvent(type, { pointerType: 'mouse', isPrimary: true, bubbles: type === 'pointerover' }))
+  labels.lit.push(legible(floor))
+}
+labels.kept = floor.querySelector('svg') === sheetOfStory
+// the step played again is a drawing made at this zoom
+const moved = styles()
+played.host.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true }))
+labels.same = moved === styles() && floor.querySelector('svg') !== sheetOfStory
+fit.click()
+await still()
+// The title of a zone is a label as a name is, and holds its size on the screen as a name does, with the icon before
+// its words: one drawn in lines, as `findIcons` would find it in a pack. It fills its box, which is what the browser
+// measures of it, and its triangle is a polygon in a group that gives it its line, as a set drawn in lines writes one
+const square: FoundIcon = {
+  id: 'cases:square',
+  body: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect width="24" height="24" rx="4"/><polygon points="6 18 12 6 18 18"/></g>',
+  width: 24,
+  height: 24,
+  left: 0,
+  top: 0,
+}
+const zoned = frame('story, zones', (host) =>
+  mountStory(
+    host,
+    parseStory(
+      'story Zones\nyou(laptop)[Browser]\nzone app[Web platform] icon square in sky\n  web(server)[Next.js]\nend\nstep s\n  you -> web: GET /',
+    ),
+    { canvas: true },
+    new Map([['square', square]]),
+  ),
+).host
+const titled = zoned.querySelector<HTMLElement>('.tts-stage')!
+const title = () =>
+  labels.titles.push([
+    (titled.querySelector('.pill.zone rect:not(.drop)')!.getBoundingClientRect().height * 12) / 22,
+    size(titled) * 12,
+    titled.querySelector('.pill.zone .icon')!.getBoundingClientRect().height,
+  ])
+title()
+for (const [button, presses] of [
+  ['in', 12],
+  ['out', 20],
+] as const) {
+  for (let i = 0; i < presses; i++) zoned.querySelector<HTMLElement>(`[data-do=${button}]`)!.click()
+  await still()
+  title()
+}
+
+// One button runs the step: it pauses it, plays it on, and once the step has played all it has, plays it again
+const run = played.host.querySelector<HTMLElement>('[data-do=play]')!
+const runs: Cases['runs'] = { says: [run.getAttribute('aria-label')!], again: false }
+run.click()
+runs.says.push(run.getAttribute('aria-label')!)
+played.host.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
+runs.says.push(run.getAttribute('aria-label')!)
+const old = floor.querySelector('svg')!
+old.setCurrentTime(60)
+// it looks at the clock when the step should be over, not at every frame
+for (let tries = 0; tries < 60 && run.getAttribute('aria-label') === 'Pause'; tries++) await pause(50)
+runs.says.push(run.getAttribute('aria-label')!)
+run.click()
+runs.says.push(run.getAttribute('aria-label')!)
+runs.again = floor.querySelector('svg') !== old && floor.querySelector('svg')!.getCurrentTime() < 1
+
+// one finger takes an actor away; a second one lands, moves and leaves; the first goes on, then leaves
+const drag: Cases['drag'] = { cells: [], sizes: [], moves: [] }
+const note = async () => {
+  await frames()
+  drag.cells.push(cells().join())
+  drag.sizes.push(size(floor))
+}
+const [px, py] = middle(actor())
+await note()
+send(actor(), 'pointerdown', 1, [px, py])
+send(floor, 'pointermove', 1, [px + 60, py + 90])
+await note()
+send(floor, 'pointerdown', 2, [px - 100, py - 100])
+send(floor, 'pointermove', 2, [px - 160, py - 220])
+send(floor, 'pointerup', 2, [px - 160, py - 220])
+await note()
+drag.moves.push(played.told.moves)
+send(floor, 'pointermove', 1, [px + 120, py + 180])
+await note()
+send(floor, 'pointerup', 1, [px + 120, py + 180])
+drag.moves.push(played.told.moves)
+
+// Motion, in a frame wide enough for the scene and the narration side by side. The first step of the story is one
+// message between two of its four actors, and the clock of the drawing is held where a shot is to be read.
+const tale = parseStory(`story A film
+
+you(laptop)[Browser]
+api(server)[API]
+db(database)[DB]
+log(storage)[Log]
+
+step Ask
+  you -> api: GET /
+  say The browser asks.
+
+step Read
+  api -> db: SELECT
+  db --> api: rows
+  api -> log: line
+
+step Answer
+  api --> you: 200 OK
+`)
+// the times of that step as Motion plays it: how long it waits, and how long its message takes to cross
+const { wait, hop } = drawStory(tale, { step: 0, filmed: true }).play
+const cinema = frame(
+  'story, Motion',
+  (host) => mountStory(host, tale, { canvas: true }),
+  'width:900px;height:600px',
+).host
+const screen = () => cinema.querySelector<HTMLElement>('.tts-stage')!
+const reel = () => screen().querySelector('svg')!
+const control = () => cinema.querySelector<HTMLElement>('[data-do=motion]')!
+/** Waits for a camera whose clock stands still: until four frames have left the view of `drawing` as it was. */
+const held = async (drawing = reel) => {
+  for (let same = 0, last = ''; same < 4; ) {
+    await tick()
+    const now = drawing().getAttribute('viewBox')!
+    same = now === last ? same + 1 : 0
+    last = now
+  }
+}
+/** Where an actor is in the stage: the middle of its shape, each way, as a part of the stage. */
+const inStage = (id: string) => {
+  const [x, y] = middle(screen().querySelector(`[data-actor=${id}]`)!)
+  const box = screen().getBoundingClientRect()
+  return [(x - box.x) / box.width, (y - box.y) / box.height]
+}
+const fitted = size(screen())
+const shot = async (t: number): Promise<Shot> => {
+  reel().setCurrentTime(t)
+  await held()
+  return { size: size(screen()) / fitted, from: inStage('you'), to: inStage('api') }
+}
+const dim = () => getComputedStyle(screen().querySelector('[data-actor=log]')!).opacity
+/** Waits for every actor that grows or shrinks on the stage to have done so. */
+const over = () =>
+  Promise.all(
+    screen()
+      .getAnimations({ subtree: true })
+      .map((popping) => popping.finished),
+  )
+const first = Array.from(screen().querySelectorAll<SVGElement>('.token.in'), (token) => token.dataset.actor!)
+/** The control as it is drawn: its name, or its width with none, and whether the band is all of it. */
+const banded = () => {
+  const { width } = control().getBoundingClientRect()
+  const style = getComputedStyle(control())
+  // the inside of a line is a shadow in the colour of the paper, and a band that fills has none to see
+  return [width > 60 ? 'named' : width, style.borderTopWidth, style.boxShadow.startsWith('rgba(0, 0, 0, 0)')]
+}
+const band = [banded()]
+control().click()
+// the step is drawn again for its camera: its clock is stopped here, and set where each shot is
+reel().pauseAnimations()
+/** Waits for what a press changed slowly in the control: the sign that goes, the one that comes. */
+const settled = () =>
+  Promise.all(
+    control()
+      .getAnimations({ subtree: true })
+      .filter((change) => change instanceof CSSTransition)
+      .map((change) => change.finished),
+  )
+const signs = () => Array.from(control().querySelectorAll('svg'), (sign) => getComputedStyle(sign).opacity)
+const painted = (go: string) => {
+  const style = getComputedStyle(cinema.querySelector(`.tts-nav>[data-go="${go}"]`)!)
+  return `${style.backgroundImage.split('(')[0]} ${style.animationName} ${style.opacity}`
+}
+await settled()
+band.push(banded())
+const film: Cases['film'] = {
+  band,
+  sign: [signs()],
+  lit: [painted('1')],
+  close: await shot(0),
+  halfway: await shot(wait + hop / 2),
+  group: await shot(60),
+  taken: 0,
+  rest: [],
+  pressed: [control().getAttribute('aria-pressed')],
+  whole: false,
+  together: [],
+  late: 0,
+  apart: [],
+  shone: [],
+  looks: [],
+  glows: [],
+  ahead: [],
+}
+// the step again, and the reader presses the stage: the clock goes on, and the camera stays
+cinema.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true }))
+reel().pauseAnimations()
+await held()
+send(screen(), 'pointerdown', 1, middle(screen()))
+send(screen(), 'pointerup', 1, middle(screen()))
+const stayed = place(screen())
+reel().setCurrentTime(wait + hop * 0.99)
+await frames()
+await frames()
+film.taken = far(place(screen()), stayed)
+// the story mounted again in the element, as when its text changes: Motion is still on. At its last step, where
+// two of the four have no part, it is turned off
+mountStory(cinema, tale, { canvas: true })
+film.pressed.push(control().getAttribute('aria-pressed'))
+cinema.querySelector<HTMLElement>('[data-step="2"]')!.click()
+await over()
+film.rest.push(dim())
+film.lit.push(painted('-1'))
+control().click()
+await still()
+await settled()
+film.band.push(banded())
+film.sign.push(signs())
+film.lit.push(painted('-1'))
+film.pressed.push(control().getAttribute('aria-pressed'))
+film.rest.push(dim())
+film.whole = reel().getAttribute('viewBox') === reel().dataset.whole && !screen().hasAttribute('data-moved')
+
+// two actors come at the second step, and go when the reader steps back
+const pop: Cases['pop'] = { came: [first], names: 0, off: 0, left: [] }
+const grown = () => Array.from(screen().querySelectorAll<SVGElement>('.token.in'), (token) => token.dataset.actor!)
+cinema.querySelector<HTMLElement>('[data-step="0"]')!.click()
+await over()
+await frames()
+cinema.querySelector<HTMLElement>('[data-go="1"]')!.click()
+pop.came.push(grown().sort())
+pop.names = screen().querySelectorAll('.pill.name.in').length
+// the point a shape grows from, beside the middle of the shadow it stands on
+const comer = screen().querySelector<SVGGraphicsElement>('.token.in')!
+const [ox, oy] = comer.style.transformOrigin.split(' ').map(Number.parseFloat)
+const ground = comer.querySelector<SVGGraphicsElement>('.shadow')!.getBBox()
+pop.off = Math.hypot(ox - ground.x - ground.width / 2, oy - ground.y - ground.height / 2)
+await over()
+cinema.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true }))
+pop.came.push(grown())
+cinema.querySelector<HTMLElement>('[data-go="-1"]')!.click()
+pop.left.push(screen().querySelectorAll('.token.out').length, screen().querySelectorAll('[data-actor]').length)
+await over()
+await frames()
+pop.left.push(screen().querySelectorAll('.token').length)
+
+// The first two steps of the lead magnet funnel among the samples: three ways in, then the three send
+// to one page, together. Under Motion, at the start of the second, the camera holds all three, not the first of them
+mountStory(
+  cinema,
+  parseStory(`story A funnel
+
+traffic(team)[Blog and newsletter] at 0,0
+magnet(document)[Lead magnet page] at 0,-3
+popup(laptop)[Pop-up] at 2,-2
+upgrade(document)[Content upgrade] at 3,0
+confirm(check)[Confirmation page] at 3,-3
+
+step Three ways in
+  traffic -> magnet: landing page
+  and traffic -> popup: pop-up
+  and traffic -> upgrade: in the article
+
+step One page for all three
+  magnet -> confirm: e-mail
+  and popup -> confirm: e-mail
+  and upgrade -> confirm: e-mail
+  note confirm: a 60 s video
+  say Whoever leaves an address lands on the same page: a short personal video, and one button for the next step.
+`),
+  { canvas: true },
+)
+cinema.querySelector<HTMLElement>('[data-step="1"]')!.click()
+control().click()
+reel().pauseAnimations()
+reel().setCurrentTime(0)
+await held()
+film.together = ['magnet', 'popup', 'upgrade', 'confirm'].map((id) => inStage(id))
+// a step chosen in a frame its page loaded lazily: the camera sets off from where it was, slowly
+const was = reel().viewBox.baseVal.width
+film.late = await lazily(async () => {
+  cinema.querySelector<HTMLElement>('[data-step="0"]')!.click()
+  for (let frame = 0; frame < 3; frame++) await tick()
+  return reel().viewBox.baseVal.width / was
+})
+// off again: a camera on a clock held still never rests, and the cases after this one wait for a page at rest
+control().click()
+await still()
+
+// The second step of the story under Motion, three rounds: how the first is drawn with the clock alone, under a mouse
+// over the log, which plays in the third, and once the mouse has left; then who is lit, with the clock held at the
+// moment itself, in the first round, as the camera turns from the second to the third, in the third, while it draws
+// back, and after, where the camera rests and follows the clock no more
+mountStory(cinema, tale, { canvas: true, step: 1 })
+control().click()
+reel().pauseAnimations()
+const three = drawStory(tale, { step: 1, filmed: true }).play
+/** Who is lit: the ids of the shapes and the zones, and the words of the names. */
+const shining = () =>
+  Array.from(
+    screen().querySelectorAll<SVGElement>('.lit'),
+    (part) => part.dataset.actor ?? part.dataset.zone ?? part.textContent ?? '',
+  ).sort()
+/** The name of an actor on a stage: the names are written in the order of the shapes. */
+const nameTag = (id: string, stage = screen()) => {
+  const tokens = Array.from(stage.querySelectorAll<SVGElement>('[data-actor]'))
+  return stage.querySelectorAll('.pill.name')[tokens.findIndex((token) => token.dataset.actor === id)]
+}
+const [ink] = ['--t-ink'].map((token) => {
+  const probe = screen().appendChild(document.createElement('i'))
+  probe.style.color = `var(${token})`
+  const colour = getComputedStyle(probe).color
+  probe.remove()
+  return colour
+})
+/** How the API, the log and the browser are drawn, once the camera rests and nothing on the stage changes any more. */
+const looked = async () => {
+  await held()
+  // a change cut short by the next one, as the labels of a camera that moves are, rejects what it promised
+  const busy = () =>
+    screen()
+      .getAnimations({ subtree: true })
+      .filter((change) => change.playState === 'running')
+  for (let now = busy(); now.length; now = busy()) await Promise.allSettled(now.map((change) => change.finished))
+  const of = (selector: string) => getComputedStyle(screen().querySelector(selector)!)
+  return {
+    rim: ['api', 'log'].map((id) => of(`[data-actor=${id}] .rim *`).strokeWidth),
+    inked: ['api', 'log'].map((id) => getComputedStyle(nameTag(id).querySelector('rect:not(.drop)')!).fill === ink),
+    glow: of('[data-actor=api] .shadow').fill === of('[data-actor=api] .t').fill,
+    rest: [of('[data-actor=you]').opacity, getComputedStyle(nameTag('you')).opacity],
+  }
+}
+reel().setCurrentTime(three.wait + three.hop / 2)
+film.looks.push(await looked())
+const log = screen().querySelector('[data-actor=log]')!
+log.dispatchEvent(new PointerEvent('pointerover', { pointerType: 'mouse', bubbles: true }))
+film.looks.push(await looked())
+screen().dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }))
+film.looks.push(await looked())
+const glowing = () => getComputedStyle(screen().querySelector('[data-actor=api] .shadow')!).scale
+film.glows.push(glowing())
+// the stage as a zoom far out marks it, which nothing changes while the camera rests
+screen().classList.add('far')
+await looked()
+film.glows.push(glowing())
+screen().classList.remove('far')
+const landed = three.wait + three.hop * 3
+for (const t of [three.wait + three.hop / 2, three.wait + three.hop * 2, three.wait + three.hop * 2.5]) {
+  reel().setCurrentTime(t)
+  await frames()
+  film.shone.push(shining())
+}
+for (const t of [landed + TAIL / 2, landed + TAIL + 1]) {
+  reel().setCurrentTime(t)
+  await frames()
+  film.shone.push(shining())
+}
+control().click()
+await still()
+
+// Two messages one after the other between two pairs far apart, as two zones of a system are: under Motion the
+// camera holds the first pair, then both pairs as one lands and the other leaves, then the second pair
+const flows = parseStory(`story Two flows
+
+a(server)[Broker] at 0,0
+b(database)[Directory] at 1,0
+c(server)[Monitor] at 7,0
+d(storage)[Vault] at 8,0
+
+step Both
+  a -> b: who is she?
+  c -> d: a copy
+`)
+mountStory(cinema, flows, { canvas: true })
+const wholeOfBoth = size(screen())
+control().click()
+reel().pauseAnimations()
+for (const t of [wait + hop / 2, wait + hop, wait + hop * 1.5]) {
+  // the camera is sent to the shot of a moment later, which it is behind by: the clock is held that much before
+  reel().setCurrentTime(t - 0.45)
+  await held()
+  film.apart.push({ size: size(screen()) / wholeOfBoth, at: ['a', 'b', 'c', 'd'].map((id) => inStage(id)) })
+}
+// and who is lit, with the clock held at the moment itself: the first pair, all four as the camera turns, the second
+const pairs = drawStory(flows, { step: 0, filmed: true }).play
+for (const t of [pairs.wait + pairs.hop / 2, pairs.wait + pairs.hop, pairs.wait + pairs.hop * 1.5]) {
+  reel().setCurrentTime(t)
+  await frames()
+  film.shone.push(shining())
+}
+control().click()
+await still()
+
+// One message whose ends are further apart than a narrow stage shows: with the clock held where the camera is at a
+// half, two thirds and nine tenths of its way, whether who gets it is whole in the stage, and who sends it
+const longWay = parseStory(`story A long way
+
+a(laptop)[Sender] at 0,0
+b(database)[Receiver] at 9,0
+
+step Far
+  a -> b: a long way
+`)
+const slim = frame(
+  'story, Motion on a long way',
+  (host) => mountStory(host, longWay, { canvas: true }),
+  'width:420px;height:600px',
+).host
+const narrowStage = () => slim.querySelector<HTMLElement>('.tts-stage')!
+slim.querySelector<HTMLElement>('[data-do=motion]')!.click()
+const narrowReel = () => narrowStage().querySelector('svg')!
+narrowReel().pauseAnimations()
+const way = drawStory(longWay, { step: 0, filmed: true }).play
+/** Whether all of a part of the drawing is in the stage. */
+const inside = (part: Element) => {
+  const [box, stage] = [part.getBoundingClientRect(), narrowStage().getBoundingClientRect()]
+  return box.left >= stage.left && box.right <= stage.right && box.top >= stage.top && box.bottom <= stage.bottom
+}
+for (const part of [0.5, 2 / 3, 0.9]) {
+  // the camera is sent to the shot of a moment later, which it is behind by: the clock is held that much before
+  narrowReel().setCurrentTime(way.wait + way.hop * part - 0.45)
+  await held(narrowReel)
+  const [sender, receiver] = ['a', 'b'].map((id) => narrowStage().querySelector(`[data-actor=${id}] .rim`)!)
+  const name = nameTag('b', narrowStage()).querySelector('rect:not(.drop)')!
+  film.ahead.push([inside(receiver) && inside(name), inside(sender)])
+}
+slim.querySelector<HTMLElement>('[data-do=motion]')!.click()
+await still()
+
+// The same story flat, as `mount` draws a story asked for flat, which fetches the flat view: the camera of Motion on
+// the map, in a frame as wide as the floor's, with the clock of the drawing held where a shot is to be read. The text
+// of the story is the one the drawing was made of, written back
+const told = `story A film
+
+you(laptop)[Browser]
+api(server)[API]
+db(database)[DB]
+log(storage)[Log]
+
+step Ask
+  you -> api: GET /
+  say The browser asks.
+
+step Read
+  api -> db: SELECT
+  db --> api: rows
+  api -> log: line
+
+step Answer
+  api --> you: 200 OK
+`
+const map = frame('story, Motion, flat', () => {}, 'width:900px;height:600px').host
+await stories.mount(map, told, { canvas: true, model: 'flat' })
+const mapStage = () => map.querySelector<HTMLElement>('.tts-stage')!
+const mapReel = () => mapStage().querySelector('svg')!
+const onMap = (id: string) => {
+  const [x, y] = middle(mapStage().querySelector(`[data-actor=${id}]`)!)
+  const box = mapStage().getBoundingClientRect()
+  return [(x - box.x) / box.width, (y - box.y) / box.height]
+}
+const mapFitted = size(mapStage())
+map.querySelector<HTMLElement>('[data-do=motion]')!.click()
+mapReel().pauseAnimations()
+const mapShot = async (t: number): Promise<Shot> => {
+  mapReel().setCurrentTime(t)
+  await held(mapReel)
+  return { size: size(mapStage()) / mapFitted, from: onMap('you'), to: onMap('api') }
+}
+const flatly: Cases['flat'] = { tall: [], film: [], plays: [], tile: [] }
+for (const t of [0, wait + hop / 2, 60]) flatly.film.push(await mapShot(t))
+map.querySelector<HTMLElement>('[data-do=motion]')!.click()
+await still()
+// and its labels through the zooms of the floor's, in a frame the width of a phone
+const flatPlayed = frame('story, flat', () => {}).host
+await stories.mount(flatPlayed, told, { canvas: true, model: 'flat' })
+const flatFloor = flatPlayed.querySelector<HTMLElement>('.tts-stage')!
+const flatTall = async () => {
+  await Promise.all(flatFloor.getAnimations({ subtree: true }).map((gliding) => gliding.finished))
+  flatly.tall.push([
+    (flatFloor.querySelector('.pill rect:not(.drop)')!.getBoundingClientRect().height * 12) / 22,
+    size(flatFloor) * 12,
+  ])
+}
+await flatTall()
+for (const [button, presses] of [
+  ['in', 12],
+  ['out', 20],
+] as const) {
+  for (let i = 0; i < presses; i++) flatPlayed.querySelector<HTMLElement>(`[data-do=${button}]`)!.click()
+  await still()
+  await flatTall()
+}
+flatPlayed.querySelector<HTMLElement>('[data-do=fit]')!.click()
+await still()
+
+// Motion on a step whose message goes to a zone, the release of the issue that asked for it, on the floor and flat:
+// the clock of the drawing held as the release lands on the edge of production, then once the step is over
+const released = `story Shipping a release
+
+dev(laptop)[Developer]
+ci(service)[CI]
+
+zone prod[Production] in amber
+  web(server)[Web app]
+  db(database)[Orders DB]
+end
+
+step Push
+  dev -> ci: git push
+
+step Deploy
+  ci -> prod: deploy v2
+  prod --> ci: live
+
+step Check
+  ci -> web: GET /health
+  web --> ci: 200
+`
+const edge: Cases['edge'] = []
+for (const model of ['floor', 'flat']) {
+  const host = frame(`story, Motion, a message to a zone, ${model}`, () => {}, 'width:900px;height:600px').host
+  await stories.mount(host, released, { canvas: true, step: 1, model })
+  const stage = () => host.querySelector<HTMLElement>('.tts-stage')!
+  const drawing = () => stage().querySelector('svg')!
+  host.querySelector<HTMLElement>('[data-do=motion]')!.click()
+  drawing().pauseAnimations()
+  // where a part is in the stage, each way from 0 to 1, and whether it is all inside it
+  const inside = (part: Element) => {
+    const [box, { left, right, top, bottom }] = [stage().getBoundingClientRect(), part.getBoundingClientRect()]
+    return left >= box.left - 1 && right <= box.right + 1 && top >= box.top - 1 && bottom <= box.bottom + 1
+  }
+  // the mark of a zone that answers: on the floor its edge drawn again, flat its ring, each in a group that times it
+  const mark = () => stage().querySelector(model === 'flat' ? '.ring[rx="12"]' : '.edge')!.parentElement!
+  const seen: Cases['edge'][number] = { lands: [], whole: [], answered: [] }
+  drawing().setCurrentTime(wait + hop * 0.99)
+  await held(drawing)
+  // the end of the route of the release, which is a point of the edge of production
+  const line = stage().querySelector<SVGPathElement>('.route.now')!
+  const end = line.getPointAtLength(line.getTotalLength()).matrixTransform(drawing().getScreenCTM()!)
+  const box = stage().getBoundingClientRect()
+  seen.lands = [(end.x - box.x) / box.width, (end.y - box.y) / box.height]
+  seen.answered.push(getComputedStyle(mark()).opacity)
+  drawing().setCurrentTime(60)
+  await held(drawing)
+  seen.whole = [inside(stage().querySelector('.plate[data-zone=prod]')!), inside(stage().querySelector('.pill.zone')!)]
+  seen.answered.push(getComputedStyle(mark()).opacity)
+  edge.push(seen)
+  host.querySelector<HTMLElement>('[data-do=motion]')!.click()
+  await still()
+}
+
+// a scene written by hand, not by a model: two blocks on a floor, and the link between them
+const graph: Graph = {
+  type: 'flowchart',
+  nodes: [
+    { id: 'web', label: 'Web' },
+    { id: 'api', label: 'API' },
+  ],
+  groups: [],
+  edges: [{ from: 'web', to: 'api' }],
+}
+const blocks: Scene = {
+  items: [
+    { kind: 'slab', layer: 0, at: [0, 0, 0], size: [6, 4, 0.2], group: '' },
+    { kind: 'box', layer: 0, at: [-1.5, 0, 0.6], size: [1, 1, 1], node: 'web' },
+    { kind: 'box', layer: 0, at: [1.5, 0, 0.6], size: [1, 1, 1], node: 'api' },
+    {
+      kind: 'link',
+      layer: 0,
+      path: [
+        [-1.5, 0, 0.6],
+        [1.5, 0, 0.6],
+      ],
+      edge: 0,
+    },
+  ],
+  camera: { yaw: 30, pitch: 30 },
+  yawRange: [-180, 180],
+  pitchRange: [10, 80],
+  fog: false,
+}
+let scene: ReturnType<typeof mountScene> | undefined
+const shown = frame('graph', (host) => {
+  scene = mountScene(host, graph, blocks, { canvas: true })
+})
+const stage = shown.host.querySelector<HTMLElement>('.tritone-stage')!
+const yaw = () => scene!.view.camera.yaw
+
+const turned = [yaw()]
+const onNode = { ...(await pinch(stage, stage.querySelector('[data-id=api]')!)), moves: shown.told.moves }
+turned.push(yaw())
+
+const turn = [yaw()]
+const at = middle(stage)
+send(stage, 'pointerdown', 1, at)
+send(stage, 'pointermove', 1, [at[0] + 60, at[1]])
+send(stage, 'pointerup', 1, [at[0] + 60, at[1]])
+turn.push(yaw())
+
+// A stage with no player, 300 by 200, and a drawing 600 by 200 in it. What `canvas` tells of the pixels of a unit,
+// each time beside what the page says: fitted, zoomed, in a stage half as wide, then with a drawing twice as wide.
+let pixels = 0
+const life = new AbortController()
+/** A stage 300 by 200 with a drawing 600 by 200 in it, and no player. */
+function sheetOf(name: string) {
+  const { host } = frame(name, () => {}, 'position:relative;width:300px;height:200px')
+  host.innerHTML =
+    '<svg viewBox="0 0 600 200" style="position:absolute;inset:0;width:100%;height:100%"><rect width="600" height="200" fill="#333"/></svg>'
+  return host
+}
+const bare = sheetOf('a bare stage')
+const sheet = bare.querySelector('svg')!
+const lens = canvas(
+  bare,
+  () => true,
+  life.signal,
+  undefined,
+  (scale) => {
+    pixels = scale
+  },
+)
+const scales: number[][] = []
+const both = async () => {
+  await still()
+  scales.push([pixels, sheet.getScreenCTM()!.a])
+}
+await both()
+lens.zoom(2)
+await both()
+bare.style.width = '150px'
+await both()
+sheet.dataset.whole = '0 0 1200 200'
+lens.fit()
+await both()
+// another diagram takes the element while this canvas waits for a frame to write its view
+lens.zoom(2)
+life.abort()
+await frames()
+const left = sheet.getAttribute('viewBox')
+
+// A reader who asked for less motion: `canvas` asks the page for that when it is made. The same floor let go while
+// it moves, and the same view sent to twice its size.
+const media = window.matchMedia
+window.matchMedia = () => ({ matches: true }) as MediaQueryList
+const quiet = sheetOf('a bare stage, for a reader who asked for less motion')
+const steady = canvas(quiet, () => true, life.signal)
+window.matchMedia = media
+await frames()
+const let2 = await fling(quiet)
+await still()
+const calm = { on: gone(quiet, let2), eased: size(quiet), motion: true, grew: 0 }
+steady.zoom(2)
+await tick()
+calm.eased = size(quiet) / calm.eased
+// and the same story for that reader: no control of Motion, and an actor that comes is there at once
+window.matchMedia = () => ({ matches: true }) as MediaQueryList
+const sober = frame('story, for a reader who asked for less motion', (host) =>
+  mountStory(host, tale, { canvas: true }),
+).host
+window.matchMedia = media
+calm.motion = Boolean(sober.querySelector('[data-do=motion]'))
+sober.querySelector<HTMLElement>('[data-go="1"]')!.click()
+calm.grew = sober.querySelectorAll('.token.in,.token.out').length
+
+// The sign-in among the samples, where a zone comes after the others: the private subnet comes with its
+// Lambda at the second step, inside the zone of AWS, which is there from the first
+const signIn = parseStory(`story Signing in to a protected page
+
+you(laptop)[Browser]
+
+zone app[Web platform] in sky
+  web(server)[Next.js]
+  api(gateway)[Platform API]
+end
+
+zone aws[AWS · eu-west-1] in amber
+  cognito(lock)[Amazon Cognito]
+  zone private[Private subnet]
+    hook(chip)[Post-auth Lambda]
+  end
+end
+
+step Ask for the page
+  you -> web: GET /dashboard
+  web -> cognito: is this session valid?
+
+step Cognito runs its hook
+  cognito -> hook: post-authentication
+  hook --> cognito: claims
+  cognito --> web: a token
+`)
+const gate = frame('story, a zone that comes', (host) => mountStory(host, signIn, { canvas: true }))
+const lot = () => gate.host.querySelector<HTMLElement>('.tts-stage')!
+const subnet = () => lot().querySelector('.plate[data-zone=private]')
+const lambda = () => lot().querySelector('[data-actor=hook]')
+const words = (text: string) => () =>
+  Array.from(lot().querySelectorAll('.pill')).find((pill) => pill.textContent === text)
+const [titleOf, nameOf] = [words('Private subnet'), words('Post-auth Lambda')]
+/** Whether a part of the stage is marked as new, and how many turns it waits. */
+const marked = (part?: Element | null) =>
+  `${part?.classList.contains('in')} ${(part as SVGElement)?.style.getPropertyValue('--tts-wait')}`
+/**
+ * Every animation of the stage held at second `t` of the change of step, all from the same start, and how large each
+ * part is then, or how solid for a label: 0 when it is not on the stage.
+ */
+const when = (t: number, ...parts: (() => Element | null | undefined)[]) => {
+  for (const animation of lot().getAnimations({ subtree: true })) {
+    animation.pause()
+    animation.currentTime = t * 1000
+  }
+  return parts.map((part) => {
+    const on = part()
+    if (!on) return 0
+    const style = getComputedStyle(on)
+    return Number((on.classList.contains('pill') ? Number(style.opacity) : new DOMMatrix(style.transform).a).toFixed(2))
+  })
+}
+const middleOf = (part: Element | null) => {
+  const { x, y, width, height } = part!.getBoundingClientRect()
+  return [x + width / 2, y + height / 2]
+}
+const plates: Cases['plates'] = {
+  first: [lot().querySelectorAll('[data-zone]').length, lot().querySelectorAll('.in').length],
+  marked: [],
+  came: [],
+  off: 0,
+  again: [],
+  leaving: [],
+  left: [],
+  gone: [],
+  waits: [],
+  calm: [],
+}
+gate.host.querySelector<HTMLElement>('[data-go="1"]')!.click()
+plates.marked = [subnet(), titleOf(), lambda(), nameOf()].map(marked)
+plates.marked.push(String(lot().querySelectorAll('[data-zone].in').length))
+for (const t of [0.15, 0.3, 0.45, 0.9, 1.4]) plates.came.push([t, ...when(t, subnet, titleOf, lambda, nameOf)])
+when(0.15)
+const growingAt = middleOf(subnet())
+when(1.4)
+const grownAt = middleOf(subnet())
+plates.off = Math.hypot(growingAt[0] - grownAt[0], growingAt[1] - grownAt[1])
+for (const animation of lot().getAnimations({ subtree: true })) animation.finish()
+await frames()
+// the same step again, then an actor dragged to another cell: the stage is drawn again, with the same zones
+gate.host.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true }))
+plates.again.push(lot().querySelectorAll('.in').length)
+const browser = () => lot().querySelector('[data-actor=you]')!
+const [bx, by] = middle(browser())
+send(browser(), 'pointerdown', 1, [bx, by])
+send(lot(), 'pointermove', 1, [bx - 70, by + 40])
+send(lot(), 'pointerup', 1, [bx - 70, by + 40])
+plates.again.push(gate.told.moves, lot().querySelectorAll('.in').length)
+// and back: the Lambda shrinks, then the plate it stood on
+gate.host.querySelector<HTMLElement>('[data-go="-1"]')!.click()
+const leaving = [() => lot().querySelector('.plate.out'), () => lot().querySelector('.token.out')]
+plates.leaving = [
+  lot().querySelectorAll('.plate.out').length,
+  lot().querySelectorAll('.token.out').length,
+  Number(marked(leaving[0]()).split(' ')[1]),
+]
+for (const t of [0.45, 0.7, 1, 1.3]) plates.left.push([t, ...when(t, ...leaving)])
+await frames()
+await frames()
+plates.gone = [lot().querySelectorAll('.out').length, lot().querySelectorAll('.plate').length, subnet() ? 1 : 0]
+// Under Motion the camera zooms at every frame of a step that starts, and the labels of the canvas are given their
+// places again each time: the name of the Lambda still waits for the plate it comes on
+gate.host.querySelector<HTMLElement>('[data-do=motion]')!.click()
+gate.host.querySelector<HTMLElement>('[data-go="1"]')!.click()
+const placedFirst = nameOf()!.getAttribute('style')
+for (let i = 0; i < 12; i++) await tick()
+plates.waits = [Number(nameOf()!.getAttribute('style') !== placedFirst), Number(marked(nameOf()).split(' ')[1])]
+gate.host.querySelector<HTMLElement>('[data-do=motion]')!.click()
+await still()
+// and for a reader who asked for less motion, the plate is there at once, and gone at once
+window.matchMedia = () => ({ matches: true }) as MediaQueryList
+const quietGate = frame('story, a zone that comes, for a reader who asked for less motion', (host) =>
+  mountStory(host, signIn, { canvas: true }),
+).host
+window.matchMedia = media
+const calmly = () => {
+  const stage = quietGate.querySelector('.tts-stage')!
+  return [
+    stage.querySelectorAll('.in,.out').length,
+    stage.getAnimations({ subtree: true }).length,
+    stage.querySelectorAll('.plate').length,
+  ]
+}
+quietGate.querySelector<HTMLElement>('[data-go="1"]')!.click()
+plates.calm.push(calmly())
+quietGate.querySelector<HTMLElement>('[data-go="-1"]')!.click()
+plates.calm.push(calmly())
+
+// the same two blocks in the middle of a floor far larger than any widget, once it is looked at from close
+const field: Scene = {
+  ...blocks,
+  items: blocks.items.map((item) =>
+    item.kind === 'slab' ? { ...item, at: [-30, -30, 0], size: [60, 60, 0.2] } : item,
+  ),
+}
+
+async function fill(name: string, style: string): Promise<Fill> {
+  let view: ReturnType<typeof mountScene> | undefined
+  const { host } = frame(
+    name,
+    (host) => {
+      view = mountScene(host, graph, field, { canvas: true })
+    },
+    style,
+  )
+  // the browser only says what is under a point of the window
+  host.scrollIntoView({ block: 'center' })
+  const stage = host.querySelector<HTMLElement>('.tritone-stage')!
+  const side = host.querySelector<HTMLElement>('.tritone-side')!
+  const edge = host.getBoundingClientRect()
+  const [left, top] = middle(host)
+  /** A point on the middle of each edge of the widget, `by` pixels inside it. */
+  const edges = (by: number): Point[] => [
+    [edge.left + by, top],
+    [left, edge.top + by],
+    [edge.right - by, top],
+    [left, edge.bottom - by],
+  ]
+  const drawn = ([x, y]: Point) => document.elementsFromPoint(x, y).some((found) => found.closest('svg'))
+  /** A press that goes 60 pixels to the right, on whatever is under it: whether the scene turned. */
+  const turns = ([x, y]: Point) => {
+    const on = document.elementFromPoint(x, y)!
+    const from = view!.view.camera.yaw
+    send(on, 'pointerdown', 1, [x, y])
+    send(on, 'pointermove', 1, [x + 60, y])
+    send(on, 'pointerup', 1, [x + 60, y])
+    return view!.view.camera.yaw !== from
+  }
+
+  const [a, b] = [stage.getBoundingClientRect(), side.getBoundingClientRect()]
+  const apart = b.left >= a.right || b.top >= a.bottom
+  const turned = { side: turns(middle(side.querySelector('.tritone-hint')!)), paper: turns(edges(4)[0]) }
+
+  const closer = host.querySelector<HTMLElement>('[data-do=in]')!
+  const corner = host.querySelector('.tritone-zoom')!.getBoundingClientRect()
+  const zoom = corner.width
+    ? {
+        corner: [Math.round(edge.right - corner.right), Math.round(edge.bottom - corner.bottom)],
+        pad: Math.round(Number.parseFloat(getComputedStyle(host.querySelector('.tritone-body')!).paddingRight)),
+        pressed: document.elementFromPoint(...middle(closer)) === closer,
+      }
+    : null
+  // more presses than the closest zoom takes
+  for (let i = 0; i < 12; i++) closer.click()
+  await still()
+  const parts = [...side.querySelectorAll('.tritone-hint,button')]
+  const patch = getComputedStyle(side)
+  const paper = patch.backgroundColor.match(/[\d.]+/g) ?? []
+  return {
+    apart,
+    turns: turned,
+    inside: edges(4).map(drawn),
+    outside: edges(-4).map(([x, y]) => document.elementsFromPoint(x, y).some((found) => host.contains(found))),
+    pressed: parts.map((part) => document.elementFromPoint(...middle(part)) === part),
+    under: parts.map((part) => drawn(middle(part))),
+    paper: Number(paper[3] ?? 1),
+    filter: patch.backdropFilter,
+    hovers: matchMedia('(hover: hover)').matches,
+    zoom,
+  }
+}
+const narrow = await fill('graph, filled', 'width:360px;height:640px;--tritone-scheme:light')
+const wide = await fill('graph, filled and wide', 'width:1000px;height:600px;--tritone-scheme:dark')
+
+const plain = frame('graph, in a page', (host) => mountScene(host, graph, blocks), 'width:360px').host
+const beside = getComputedStyle(plain.querySelector('.tritone-side')!)
+const page = [getComputedStyle(plain.querySelector('svg')!).overflow, beside.backdropFilter, beside.position]
+
+// four blocks in a row, each with a name far wider than the room it has, in a canvas the width of a phone: the two at
+// the ends wear an icon, the one the zone above has
+const crowd: Graph = {
+  type: 'flowchart',
+  groups: [],
+  edges: [],
+  nodes: ['Orders', 'Billing', 'Search', 'Ledger'].map((name) => ({
+    id: name,
+    label: `${name} service`,
+    ...(name === 'Orders' || name === 'Ledger' ? { icon: 'square' } : {}),
+  })),
+}
+const row: Scene = {
+  ...blocks,
+  items: crowd.nodes.map((node, i) => ({
+    kind: 'box',
+    layer: 0,
+    at: [i - 2, 0, 0],
+    size: [0.8, 0.8, 0.8],
+    node: node.id,
+  })),
+}
+let named: ReturnType<typeof mountScene> | undefined
+const crowded = frame('graph, named', (host) => {
+  named = mountScene(host, crowd, row, { canvas: true }, undefined, new Map([['square', square]]))
+}).host
+const sheetOfNames = crowded.querySelector('svg')!
+const block = sheetOfNames.querySelector('.node')
+const names: Cases['names'] = {
+  tall: [],
+  kept: false,
+  same: false,
+  page: ['', 0],
+  worn: [],
+  icons: [],
+  panel: [],
+  lines: [],
+}
+const read = () => {
+  const texts = [...sheetOfNames.querySelectorAll('.lbl')]
+  const px = texts.map((text) => Number.parseFloat(getComputedStyle(text).fontSize) * sheetOfNames.getScreenCTM()!.a)
+  // a label is its words and the icon before them, when it has one
+  const boxes = texts.map((text) => {
+    const words = text.getBoundingClientRect()
+    const icon = text.previousElementSibling?.classList.contains('badge')
+      ? text.previousElementSibling.getBoundingClientRect()
+      : words
+    return {
+      left: icon.left,
+      right: words.right,
+      top: Math.min(icon.top, words.top),
+      bottom: Math.max(icon.bottom, words.bottom),
+    }
+  })
+  const crossed = boxes.flatMap((a, i) =>
+    boxes.slice(i + 1).filter((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom),
+  )
+  names.tall.push([Math.min(...px), Math.max(...px), texts.length, crossed.length])
+  names.worn.push(wearing())
+  for (const badge of sheetOfNames.querySelectorAll('.badge')) {
+    names.icons.push([
+      badge.querySelector('use')!.getBoundingClientRect().height,
+      Number.parseFloat(getComputedStyle(badge.nextElementSibling!).fontSize) * sheetOfNames.getScreenCTM()!.a,
+    ])
+  }
+}
+// the words each icon is written before: an icon is written nowhere else
+const wearing = () =>
+  [...sheetOfNames.querySelectorAll('.badge')].map((badge) => badge.nextElementSibling!.textContent!)
+await still()
+read()
+for (const [button, presses] of [
+  ['in', 12],
+  ['out', 20],
+] as const) {
+  for (let i = 0; i < presses; i++) crowded.querySelector<HTMLElement>(`[data-do=${button}]`)!.click()
+  await still()
+  read()
+}
+names.kept = sheetOfNames.querySelector('.node') === block
+// drawn again with nothing selected, the labels are the ones the zoom left
+const zoomed = sheetOfNames.lastElementChild!.outerHTML
+named!.select()
+names.same = zoomed === sheetOfNames.lastElementChild!.outerHTML && sheetOfNames.querySelector('.node') !== block
+// close up again, the name that was left out is back, with its icon
+for (let i = 0; i < 20; i++) crowded.querySelector<HTMLElement>('[data-do=in]')!.click()
+await still()
+names.worn.push(wearing())
+// the panel of a node that wears an icon has it before its name, used from the drawing beside it
+named!.select('Ledger')
+const selected = crowded.querySelector('.tritone-title')!
+names.panel = [
+  selected.querySelector('.tritone-icon use')?.getBoundingClientRect().height ?? 0,
+  Number.parseFloat(getComputedStyle(selected).fontSize),
+]
+// what the drawing and the panel use: the polygon as the <symbol> has it
+const { strokeWidth, strokeLinejoin } = getComputedStyle(sheetOfNames.querySelector('symbol polygon')!)
+names.lines = [strokeWidth, strokeLinejoin]
+const inPage = frame('graph, named, in a page', (host) => mountScene(host, crowd, row), 'width:360px').host
+names.page = [getComputedStyle(inPage.querySelector('.lbl')!).fontSize, inPage.querySelectorAll('.lbl').length]
+
+const compass = [played.host, crowded].map((host): [boolean, number, number] => {
+  const sign = host.querySelector<SVGPathElement>('[data-do=fit] path')!
+  const { width, height } = sign.getBoundingClientRect()
+  return [sign.getAttribute('d') === COMPASS, width, height]
+})
+
+// What runs along a route passes under the labels, and a label lets it through: the worker of the order reads it and
+// gets it back along a route that runs under the label of the first of the two messages
+const passing = frame(
+  'story, a dot under a label',
+  (host) =>
+    mountStory(
+      host,
+      parseStory(`story Meanwhile
+you(laptop)[You]
+api(server)[Orders API]
+db(database)[Orders DB]
+queue(queue)[Job queue]
+mailer(service)[Mailer]
+step Meanwhile
+  queue -> mailer: receipt job
+  mailer -> db: read order
+  db --> mailer: order
+  note mailer: e-mail sent
+`),
+      { canvas: true },
+    ),
+  'width:900px;height:600px',
+).host
+const under: Cases['under'] = { order: false, scans: [] }
+{
+  const stage = passing.querySelector<HTMLElement>('.tts-stage')!
+  const drawing = stage.querySelector('svg')!
+  const [dots, labels] = ['.pkt', '.lead,.pill'].map((selector) => Array.from(drawing.querySelectorAll(selector)))
+  const follows = (one: Element, other: Element) =>
+    Boolean(one.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING)
+  under.order =
+    follows(Array.from(drawing.querySelectorAll('[data-actor]')).at(-1)!, dots[0]) && follows(dots.at(-1)!, labels[0])
+  drawing.pauseAnimations()
+  const patches = Array.from(drawing.querySelectorAll<SVGElement>('.pill:not(.pop)'), (pill) => ({
+    text: pill.textContent ?? '',
+    patch: pill.querySelector(':scope>rect:not(.drop)')!,
+  }))
+  /** The step from its first second to its last: what each patch does while the dots run. */
+  const scan = async () => {
+    const seen = { under: 0, missed: 0, stray: [] as string[], turns: 0 }
+    // for each label: the least a dot came from its patch, in pixels, whether it was ever sheer, how often it turned
+    const each = patches.map(() => ({ least: Number.POSITIVE_INFINITY, sheer: false, was: false, turns: 0 }))
+    for (let t = 0; t <= 3.9; t += 0.05) {
+      drawing.setCurrentTime(t)
+      await frames()
+      // a dot is in a group that the clock shows and hides
+      const middles = dots
+        .filter((dot) => Number(getComputedStyle(dot.parentElement!).opacity) > 0.5)
+        .map((dot) => middle(dot))
+      patches.forEach(({ patch }, i) => {
+        const { left, right, top, bottom } = patch.getBoundingClientRect()
+        const far = Math.min(
+          Number.POSITIVE_INFINITY,
+          ...middles.map(([x, y]) => Math.max(left - x, x - right, top - y, y - bottom)),
+        )
+        const solid = Number(getComputedStyle(patch).opacity)
+        if (far < 0) {
+          seen.under++
+          if (solid > 0.36) seen.missed++
+        }
+        const sheer = solid < 0.99
+        if (sheer && !each[i].was) each[i].turns++
+        Object.assign(each[i], { least: Math.min(each[i].least, far), sheer: each[i].sheer || sheer, was: sheer })
+      })
+    }
+    seen.stray = patches.filter((_, i) => each[i].sheer && each[i].least > 24).map(({ text }) => text)
+    seen.turns = Math.max(...each.map(({ turns }) => turns))
+    under.scans.push(seen)
+  }
+  await scan()
+  // the reader zooms in: the labels are smaller beside the drawing, each at another place, and are told again
+  for (let i = 0; i < 2; i++) passing.querySelector<HTMLElement>('[data-do=in]')!.click()
+  await still()
+  await scan()
+  drawing.unpauseAnimations()
+}
+
+// A pointer that hovers over an actor: a mouse, which the fingers of the cases above are not. Four actors with
+// every link in sight, at the step whose message is none of the hovered one's, on the floor and then flat, where the
+// hovered one wears an icon drawn in lines
+const linked = `story Who talks to whom
+you(laptop)[Browser]
+api(server)[API] icon square
+db(database)[DB]
+log(storage)[Log]
+step Ask
+  you -> api: GET /
+  api -> db: SELECT
+step Later
+  db -> log: line
+`
+const hover: Cases['hover'] = []
+for (const projection of [undefined, flat(tools)]) {
+  const host = frame(
+    `story, a pointer over an actor, ${projection ? 'flat' : 'floor'}`,
+    () => {},
+    'width:900px;height:600px',
+  ).host
+  mountStory(
+    host,
+    parseStory(linked),
+    { canvas: true, links: true, step: 1 },
+    new Map([['square', square]]),
+    projection,
+  )
+  const stage = host.querySelector<HTMLElement>('.tts-stage')!
+  const token = (id: string) => stage.querySelector<SVGElement>(`[data-actor=${id}]`)!
+  const roam = (to: Element, type: string, pointerType: string, [x, y]: Point = middle(to)) =>
+    to.dispatchEvent(
+      new PointerEvent(type, {
+        pointerId: 5,
+        pointerType,
+        isPrimary: true,
+        clientX: x,
+        clientY: y,
+        buttons: type === 'pointerover' || type === 'pointerleave' ? 0 : 1,
+        bubbles: type !== 'pointerleave',
+      }),
+    )
+  const marked = (): Lit => {
+    const drawing = stage.querySelector('svg')!
+    const ids = (selector: string) =>
+      Array.from(drawing.querySelectorAll<SVGElement>(selector), (part) => part.dataset.actor!).sort()
+    return {
+      over: ids('.token.over'),
+      aside: ids('.token.aside'),
+      names: Array.from(drawing.querySelectorAll('.pill.name.over text'), (name) => name.textContent ?? ''),
+      routes: drawing.querySelectorAll('.route.over').length,
+      any: drawing.classList.contains('hover'),
+    }
+  }
+  const seen: Cases['hover'][number] = { marks: [], drawn: { name: [], rim: '', routes: [], aside: '' }, hollow: null }
+  // a finger lands on the actor: it does not hover
+  roam(token('api'), 'pointerover', 'touch')
+  seen.marks.push(marked())
+  // a mouse comes over it. Whoever stands aside fades a moment later: read once nothing on the stage changes any more
+  roam(token('api'), 'pointerover', 'mouse')
+  seen.marks.push(marked())
+  await Promise.all(stage.getAnimations({ subtree: true }).map((fading) => fading.finished))
+  const look = (selector: string) => getComputedStyle(stage.querySelector(selector)!)
+  const [ink, paper] = ['--t-ink', '--t-paper'].map((token) => {
+    const probe = stage.appendChild(document.createElement('i'))
+    probe.style.color = `var(${token})`
+    const colour = getComputedStyle(probe).color
+    probe.remove()
+    return colour
+  })
+  seen.drawn = {
+    name: [look('.pill.name.over rect:not(.drop)').fill === ink, look('.pill.name.over text').fill === paper],
+    rim: stage.querySelector('.token.over .rim *') ? look('.token.over .rim *').strokeWidth : '',
+    routes: [look('.route.over'), look('.route:not(.over,.now)')].map((line) => `${line.opacity} ${line.strokeWidth}`),
+    aside: look('.token.aside').opacity,
+  }
+  // flat, the middle of its tile is between the lines of its icon: what is there is still a part of the actor
+  // The browser only says what is under a point of its window: the frame is brought into it for that
+  if (projection) {
+    host.scrollIntoView({ block: 'center' })
+    const [x, y] = middle(token('api'))
+    seen.hollow = document.elementFromPoint(x, y)?.closest('[data-actor]') === token('api')
+    scrollTo(0, 0)
+  }
+  // the step is played again: the drawing under the pointer is a new one, and is marked as the one before
+  host.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true }))
+  seen.marks.push(marked())
+  // The mouse takes the actor to the cell at its right, which draws the stage again, and the stage, which holds the
+  // pointer meanwhile, is what the browser then says the pointer is over: the actor stays lit until it is let go
+  const from = middle(token('api'))
+  const to: Point = [
+    from[0] + middle(token('log'))[0] - middle(token('db'))[0],
+    from[1] + middle(token('log'))[1] - middle(token('db'))[1],
+  ]
+  roam(token('api'), 'pointerdown', 'mouse', from)
+  roam(stage, 'pointermove', 'mouse', to)
+  roam(stage, 'pointerover', 'mouse', to)
+  seen.marks.push(marked())
+  roam(stage, 'pointerup', 'mouse', to)
+  await still()
+  // and it leaves the stage
+  roam(stage, 'pointerleave', 'mouse')
+  seen.marks.push(marked())
+  hover.push(seen)
+}
+
+// The labels of a flat map as its drawing has room for them, and through a zoom out: ten actors in three zones, as
+// the request through a cluster of the samples, in a scene 600 pixels wide
+const atlas = frame('story, flat, a map from far', () => {}, 'width:600px;height:640px').host
+mountStory(
+  atlas,
+  parseStory(`story A request through a cluster
+you(user)[Visitor]
+zone cluster[Cluster] in sky
+  ing(gateway)[Ingress]
+  zone shop[Namespace: shop]
+    svc(service)[Service]
+    web1(server)[Pod 1]
+    web2(server)[Pod 2]
+    cm(document)[ConfigMap]
+  end
+  zone data[Namespace: data] in lilac
+    dbsvc(service)[DB service]
+    sts(database)[StatefulSet]
+    pvc(storage)[Volume claim]
+  end
+end
+step In
+  you -> ing: GET shop.example.com
+  ing -> svc: route /
+`),
+  { canvas: true },
+  undefined,
+  flat(tools),
+)
+atlas.querySelector<HTMLElement>('[data-do=bare]')!.click()
+await still()
+const tidy: Cases['tidy'] = []
+const tidied = () => {
+  const stage = atlas.querySelector<HTMLElement>('.tts-stage')!
+  const boxes = (selector: string) =>
+    Array.from(stage.querySelectorAll(selector), (part) => part.getBoundingClientRect())
+  const over = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+  const [names, pictures] = [boxes('.pill.name rect:not(.drop)'), boxes('[data-actor] > g, [data-actor] > use')]
+  tidy.push([
+    Number(stage.querySelector<SVGElement>('.pill')!.style.scale),
+    (names[0].height * 12) / 22,
+    names.flatMap((name, i) => names.slice(i + 1).filter((other) => over(name, other))).length,
+    names.flatMap((name) => pictures.filter((picture) => over(name, picture))).length,
+    Number(stage.classList.contains('far')),
+    unseen(stage, '.pill.name'),
+  ])
+}
+tidied()
+for (const [button, presses] of [
+  ['out', 6],
+  ['in', 14],
+] as const) {
+  for (let i = 0; i < presses; i++) atlas.querySelector<HTMLElement>(`[data-do=${button}]`)!.click()
+  await still()
+  await Promise.all(
+    atlas
+      .querySelector('.tts-stage')!
+      .getAnimations({ subtree: true })
+      .map((gliding) => gliding.finished),
+  )
+  tidied()
+}
+
+// A film: the same story, mounted as one by a page that asks for it, last of all, so that no other case waits for
+// a page at rest while it plays. A film plays in the window, and its frame is under it.
+let screening: ReturnType<typeof mountStory> | undefined
+const movie = frame(
+  'story, a film',
+  (host) => {
+    screening = mountStory(host, tale, { canvas: true, play: true })
+  },
+  'width:900px;height:600px',
+).host
+const showing = () => Number(movie.querySelector<HTMLElement>('[aria-current=step]')!.dataset.step)
+const stopped = () => String(movie.querySelector('[data-do=play]')!.getAttribute('aria-label') === 'Play')
+/** Brings the film into the window, or takes it out, and waits for the window to have told it. */
+const bring = async (into: boolean) => {
+  if (into) movie.scrollIntoView({ block: 'center' })
+  else scrollTo(0, 0)
+  await frames()
+  await pause(100)
+}
+const set = () => movie.querySelector<SVGSVGElement>('.tts-stage svg')!
+const taking = () => getComputedStyle(movie.querySelector('.tts-stage')!).pointerEvents
+/**
+ * Sets the clock of the step past its end and its rest, and waits for another step to be on screen, or for a camera
+ * that has been at rest on this one for half a second: the step then.
+ */
+const ended = async () => {
+  const from = showing()
+  set().setCurrentTime(60)
+  for (let same = 0, last = ''; same < 30 && showing() === from; ) {
+    await tick()
+    const now = set().getAttribute('viewBox')!
+    same = now === last ? same + 1 : 0
+    last = now
+  }
+  return showing()
+}
+await bring(false)
+const plays: Cases['plays'] = {
+  motion: movie.querySelector('[data-do=motion]')!.getAttribute('aria-pressed'),
+  held: [stopped()],
+  steps: [],
+  scene: [taking()],
+  watch: [],
+}
+await bring(true)
+plays.held.push(stopped())
+for (let step = 0; step < 3; step++) plays.steps.push(await ended())
+await bring(false)
+plays.held.push(stopped())
+await bring(true)
+plays.held.push(stopped())
+// its page holds it, as with a button of its own: it stays held out of the window and in it again, and plays on once
+// the page lets it go
+screening!.hold(true)
+plays.held.push(stopped())
+await bring(false)
+await bring(true)
+plays.held.push(stopped())
+screening!.hold(false)
+plays.held.push(stopped())
+// a press where the scene is, which lands on what is under it, and the story is the reader's: the step stays
+;(document.elementFromPoint(...middle(movie.querySelector('.tts-stage')!)) as HTMLElement).click()
+plays.steps.push(await ended())
+plays.scene.push(taking())
+
+// A film only to watch, with no controls: a press where its scene is and the keyboard take nothing from it
+const watched = frame(
+  'story, a film only to watch',
+  (host) => mountStory(host, tale, { canvas: true, play: true, controls: false }),
+  'width:900px;height:600px',
+).host
+watched.scrollIntoView({ block: 'center' })
+await frames()
+;(document.elementFromPoint(...middle(watched.querySelector('.tts-stage')!)) as HTMLElement).click()
+watched.focus()
+await frames()
+plays.watch = [
+  String(watched.classList.contains('tritone-film')),
+  getComputedStyle(watched.querySelector('.tts-stage')!).pointerEvents,
+]
+
+// A film of the flat view, last: the map plays on from step to step as the floor does, on the same clock
+const flatMovie = frame('story, a film, flat', () => {}, 'width:900px;height:600px').host
+await stories.mount(flatMovie, told, { canvas: true, play: true, model: 'flat' })
+flatMovie.scrollIntoView({ block: 'center' })
+await frames()
+await pause(100)
+const flatShowing = () => Number(flatMovie.querySelector<HTMLElement>('[aria-current=step]')!.dataset.step)
+// the square that takes the pointer for a tile: of the film, which leaves the page its scroll, and of the map above
+flatly.tile = [flatMovie, map].map((host) => getComputedStyle(host.querySelector('[data-actor] > rect')!).pointerEvents)
+for (let step = 0; step < 3; step++) {
+  const from = flatShowing()
+  const reel = flatMovie.querySelector<SVGSVGElement>('.tts-stage svg')!
+  reel.setCurrentTime(60)
+  for (let same = 0, last = ''; same < 30 && flatShowing() === from; ) {
+    await tick()
+    const now = reel.getAttribute('viewBox')!
+    same = now === last ? same + 1 : 0
+    last = now
+  }
+  flatly.plays.push(flatShowing())
+}
+
+// The row of a story of 35 steps, more than it has room for: left on the page for the test, which presses real keys
+// and a real mouse on it once it has read these cases. Made-up keys move no keyboard and press no button
+const many = Array.from({ length: 35 }, (_, i) => `\nstep Call ${i + 1}\n  you -> api: call ${i + 1}\n`)
+const thirtyFive = parseStory(`story 35 steps\nyou(laptop)[Browser]\napi(server)[API]\n${many.join('')}`)
+const keyed = frame(
+  'story, a row of 35 steps, under real keys',
+  (host) => mountStory(host, thirtyFive, { canvas: true }),
+  'width:560px;height:640px',
+)
+keyed.host.id = 'row'
+
+// A story of two flows, left on the page for the test too: it opens and closes the list of its flows with real keys, a
+// real mouse and a finger. The list is the browser's popover, which made-up keys neither walk nor close
+const shop = parseStory(`story A shop
+customer(user)[Customer]
+web(laptop)[Web shop]
+orders(server)[Orders]
+bank(bank)[Bank]
+
+flow An order is placed
+subtitle From the basket to the receipt.
+step She pays
+  customer -> web: pay
+step The bank answers
+  orders -> bank: charge the card
+
+flow An order is refunded
+step He asks for his money
+  customer -> web: refund
+step The money goes back
+  orders -> bank: give it back`)
+const flowing = frame('story, two flows, under real keys, a mouse and a finger', (host) =>
+  mountStory(host, shop, { canvas: true }),
+)
+flowing.host.id = 'flows'
+
+// The map of a graph, handed to the player as the model `flat` hands it, left on the page for the test too: it picks a
+// node and lets it go with a real mouse, a finger and real keys, and drags one. Made-up keys move no keyboard. The page
+// keeps how many moves it was told of where the test reads it
+const platform: Graph = {
+  type: 'flowchart-v2',
+  nodes: [
+    { id: 'customer', label: 'Customer' },
+    { id: 'web', label: 'Web shop', group: 'cloud', in: 'shop' },
+    { id: 'cart', label: 'Cart', group: 'cloud', in: 'shop', note: 'Keeps a basket for a day.' },
+    { id: 'cache', label: 'Cache', group: 'cloud' },
+    { id: 'bank', label: 'Bank' },
+  ],
+  groups: [{ id: 'cloud', label: 'Cloud' }],
+  inner: [{ id: 'shop', label: 'Shop', in: 'cloud' }],
+  edges: [
+    { from: 'customer', to: 'web', label: 'opens' },
+    { from: 'web', to: 'cart', label: 'basket' },
+    { from: 'cart', to: 'cache', label: 'reads' },
+    { from: 'web', to: 'bank', label: 'pays' },
+  ],
+}
+const picking = frame(
+  'a map of a graph, under a real mouse, a finger and real keys',
+  (host) =>
+    mountStory(
+      host,
+      mapOf(platform, new Map()),
+      { canvas: true, model: 'flat' },
+      new Map(),
+      flat(tools),
+      sideOf(platform, new Map(), true),
+    ),
+  'width:560px;height:640px',
+)
+picking.host.id = 'pick'
+picking.host.addEventListener('tritone:move', () => {
+  picking.host.dataset.moves = String(picking.told.moves)
+})
+
+const cases: Cases = {
+  hover,
+  under,
+  tidy,
+  plays,
+  flat: flatly,
+  edge,
+  runs,
+  compass,
+  scrolled,
+  burst,
+  glide,
+  calm,
+  labels,
+  film,
+  pop,
+  plates,
+  scales,
+  left,
+  story: onFloor,
+  onActor,
+  drag,
+  graph: { ...onNode, yaw: turned },
+  names,
+  turn,
+  fill: { narrow, wide },
+  page,
+}
+
+// the test reads the measures from the page as a browser prints it
+const out = document.createElement('script')
+out.type = 'application/json'
+out.id = 'cases'
+out.textContent = JSON.stringify(cases)
+document.body.append(out)

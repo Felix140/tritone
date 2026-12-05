@@ -1,0 +1,13 @@
+{
+  // the declarations of what is published: `npm.ts` runs this, and leads each import of them to its file
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rootDir": "src",
+    "outDir": "dist/npm/dist"
+  },
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts", "src/**/*.cases.ts"]
+}

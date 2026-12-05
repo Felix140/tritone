@@ -1,0 +1,22 @@
+name: Feature request
+description: A new actor kind, a statement of the language, a model, a place to embed
+labels: [enhancement, triage]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to show or do?
+      description: The diagram or the situation, before any solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you have in mind
+      description: If it touches the language, write the text you would like to be able to type.
+  - type: checkboxes
+    id: plugin
+    attributes:
+      label: Could it be a plugin?
+      options:
+        - label: This could live outside the core, through registerKind, registerIcons, registerModel or registerDiagram

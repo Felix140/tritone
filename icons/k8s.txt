@@ -1,0 +1,45 @@
+# k8s: the objects of Kubernetes, from the Kubernetes Icons Set (@iconify-json/k8s), in the pack `k8s`.
+#
+# A line is an icon: its name in the set, then the other names it answers to, here the names of Eraser's list. A name
+# is lower case letters, digits and hyphens, and is in one pack of the kit only: where the set's name is that of a
+# general sign, the icon goes by another, written before the set's with `=`. After a change:
+# pnpm run icons
+
+api-server k8s-api
+cloud-controller-manager k8s-c-c-m
+clusterrole k8s-c-role
+clusterrolebinding k8s-crb
+configmap k8s-cm
+controller-manager k8s-c-m
+cronjob k8s-cronjob
+customresourcedefinition k8s-crd
+daemonset k8s-ds
+deployment k8s-deploy
+endpoints k8s-ep
+etcd-cluster k8s-etcd
+group k8s-group
+horizontalpodautoscaler k8s-hpa
+ingress k8s-ing
+job k8s-job
+kube-proxy k8s-k-proxy
+kubelet k8s-kubelet
+limitrange k8s-limits
+namespace k8s-ns
+networkpolicy k8s-netpol
+persistentvolume k8s-pv
+persistentvolumeclaim k8s-pvc
+pod k8s-pod
+podsecuritypolicy k8s-psp
+replicaset k8s-rs
+resourcequota k8s-quota
+role k8s-role
+rolebinding k8s-rb
+scheduler k8s-sched
+secret k8s-secret
+service k8s-svc
+serviceaccount k8s-sa
+statefulset k8s-sts
+storageclass k8s-sc
+k8s-user=user
+volume k8s-vol
+worker-node k8s-node

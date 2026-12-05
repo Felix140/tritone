@@ -1,0 +1,59 @@
+story What this lease asks of you
+subtitle Twelve pages, read as the three moments they are about.
+legend money[Money] in amber
+legend paper[Paperwork] in lilac
+
+lease(document)[The lease] at 0,0
+you(user)[You] in sky at 1,0
+landlord(user)[Landlord] in coral at 2,-1
+deposit(money)[Deposit] at 1,-2
+report(check)[Handover report] at 2,1
+fee(warning)[Late fee] at 0,-1
+
+flow Moving in
+subtitle Clauses 3 and 5.
+
+step Sign
+  you <-> landlord as paper: sign
+  you -> deposit as money: 2 months' rent
+  note deposit: clause 3: held
+  say You both sign. Clause 3: you pay a deposit of two months of rent, which the landlord holds and may not spend.
+
+step The first report
+  landlord -> report as paper: state of the flat
+  you -> report as paper: check it, sign it
+  say Clause 5 asks for a report of the flat as you found it. Every mark that is not on it can be charged to you later.
+  idea Read the report more carefully than the lease.
+
+flow Every month
+subtitle Clause 4.
+
+step Rent, by the 5th
+  you -> landlord as money: rent
+  say Rent is due on the 5th of every month.
+  set Rent = 900 EUR
+
+step After the 10th
+  you -> fee as money: +5%
+  note fee: clause 4
+  say Clause 4 adds five per cent to what is still unpaid after the 10th. It is owed with no reminder.
+  set A late month = 945 EUR
+
+flow Leaving
+subtitle Clauses 11 and 3.
+
+step Give notice
+  you -> landlord as paper: 3 months' notice
+  say Clause 11: you may leave at any time, with three months of notice in writing.
+  set Notice = 3 months
+
+step The second report
+  landlord -> report as paper: second report
+  note report: compared
+  say On the last day the flat is looked at again, against the report you signed when you moved in.
+
+step The deposit comes back
+  deposit --> you as money: less any damage
+  note deposit: within 30 days
+  say What the second report shows and the first did not is taken from the deposit. The rest comes back within thirty days.
+  idea Three clauses hold the money: 3, 4 and 5. The other nine pages are rarely opened again.

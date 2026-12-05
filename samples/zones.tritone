@@ -1,0 +1,36 @@
+story Signing in to a protected page
+subtitle The browser never talks to AWS: the web server does.
+legend -> request
+legend --> response
+
+you(laptop)[Browser]
+
+zone app[Web platform] in sky
+  web(server)[Next.js] icon nextjs
+  api(gateway)[Platform API]
+end
+
+zone aws[AWS · eu-west-1] icon aws in amber
+  cognito(lock)[Amazon Cognito]
+  zone private[Private subnet]
+    hook(chip)[Post-auth Lambda]
+  end
+end
+
+step Ask for the page
+  you -> web: GET /dashboard
+  web -> cognito: is this session valid?
+  say The page needs a signed-in user. The web server asks Cognito, in AWS, about the cookie it was sent.
+
+step Cognito runs its hook
+  cognito -> hook: post-authentication
+  hook --> cognito: claims
+  cognito --> web: a token
+  say The hook runs in the private subnet. Nothing outside AWS can call it.
+
+step The page loads its data
+  web -> api: Bearer token
+  api --> web: the data
+  web --> you: the page
+  say The web server shows the token to its own API, which answers with the data the page needs.
+  idea Each zone is an environment. What crosses the edge of one is a message, and nothing else.

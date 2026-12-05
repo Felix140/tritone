@@ -1,0 +1,141 @@
+# Releasing
+
+For the maintainers of Tritone: how a version is made and reaches npm, what the repository and the npm account need
+for it, and how the first one is published. A contributor needs none of this:
+[CONTRIBUTING.md](CONTRIBUTING.md#versions-and-releases) says how the title of a pull request becomes a version.
+
+## What a release is
+
+A release is a pull request from `dev` to `main`, titled `chore: release` and merged with a **merge commit**, not a
+squash: `main` has to receive every commit of `dev` under its own title. When `main` moves, the job `release` of
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs after the checks have passed on that commit:
+
+1. It builds what npm gets from the commit it checked out: `pnpm run build:npm` writes `dist/npm`.
+2. `semantic-release` reads the titles merged since the last tag and works out the version. When none of them asks
+   for one, it stops there: no tag, no package, no notes.
+3. It asks npm and GitHub whether it may publish, before it changes anything. Then it writes the version into the
+   manifest of `dist/npm`, tags the commit `v<version>`, publishes that folder to npm, and writes the notes on the
+   Releases page, one line for each pull request, with a comment on each of them and on the issues they closed.
+
+Nothing is published from a laptop, and nothing from the folder of the package itself: its `package.json` is
+`private`, and exports the source. The version in it is not the one of a release, which is the tag's.
+
+The rules are in [`.releaserc.js`](.releaserc.js). The one line of `releaseRules` there keeps a change that breaks
+at a minor version: it goes when it is time for 1.0.
+
+An urgent fix is a pull request from `main` to `main`, squashed. It is released at once, then comes back with a
+pull request from `main` to `dev`, merged with a merge commit as well: the same commit, not a copy of it.
+
+## Where the count starts
+
+`semantic-release` counts from the last tag of the form `v<version>` that `main` holds, and with no tag at all its
+first version would be 1.0.0. So the first commit of the repository carries the tag `v0.0.1`, the version npm
+already has under the name `tritone`: a page that holds the name, with no code. From there the first `feat` merged
+makes 0.1.0, the first real version, and a `fix` alone would make 0.0.2.
+
+```bash
+git tag v0.0.1 "$(git rev-list --max-parents=0 HEAD)"
+```
+
+```bash
+git push origin v0.0.1
+```
+
+Tags are the release's own. Do not make one by hand after that first one, and do not delete the tag of a version
+npm has: the next release would count again from the one before it, and publish a version npm refuses.
+
+The push that makes `main` releases nothing: the job `release` does not run when the branch is created, since
+nothing is merged after that first tag yet. So the repository can be made, and its checks seen to pass, before
+npm is set up.
+
+## The repository, once
+
+- **Branches.** `dev` is the default branch. `main` and `dev` take changes through pull requests only, and ask for
+  the checks `title` and `check` before a merge. Squash merging and merge commits are both allowed: the first for a
+  pull request to `dev`, the second for a release.
+- **Actions.** The default permission of the token of a workflow is read: each job of the workflows says what more
+  it needs. The job `release` is the only one that may write to the repository and the only one that asks for
+  `id-token`, the proof npm takes in place of a token; a pull request from a fork runs `title` and `check`, which
+  hold no secret.
+- **Labels.** Run the workflow **Labels** once by hand (**Actions**, **Labels**, **Run workflow**): it writes the list
+  of [`.github/labels.json`](.github/labels.json) to the repository. After that a change to the list reaches the
+  repository when it is merged, and a pull request is given its labels by itself.
+- **Security.** Private vulnerability reporting is turned on in the settings of the repository:
+  [SECURITY.md](SECURITY.md) sends reports there.
+- **The manifest.** `repository` and `bugs` in `package.json` name this repository, to the letter and the case: npm
+  holds a package a workflow publishes to the repository its manifest names, and `pnpm run build:npm` carries both
+  fields into what is published.
+
+## npm, once
+
+The package `tritone` exists on npm, owned by the account that holds the name. Publishing uses npm's
+[trusted publishing](https://docs.npmjs.com/trusted-publishers): the registry takes the word of GitHub that a run of
+this repository's workflow is asking, so there is no token to make, to store or to rotate. The steps below were read
+on that page in December 2026; read it again before you follow them, since the form has changed more than once.
+
+1. On npmjs.com, signed in as an owner of the package with two-factor authentication on, open the package, then
+   **Settings**, and find **Trusted Publisher**. Choose **GitHub Actions**.
+2. Fill in **Organization or user** and **Repository** with the owner and the name of this repository, and
+   **Workflow filename** with `ci.yml`: the name of the file alone, with its extension, and no path. Leave
+   **Environment name** empty. Every field is read to the letter and the case, and npm does not check them when the
+   form is saved: a mistake shows at the first publish.
+3. Under **Allowed actions**, allow `npm publish`. A publisher made today allows `npm stage publish` only unless
+   this is chosen, and the release publishes with `npm publish`.
+4. Publish within two days: a publisher that has not published by then expires, and has to be deleted and made
+   again. So do this when the first release is ready to merge, not before.
+5. After the first version has gone out this way, in **Settings**, **Publishing access**, choose **Require
+   two-factor authentication and disallow tokens**, and revoke any token made for the package before.
+
+It needs a runner hosted by GitHub, npm 11.5.1 or later and Node 22.14 or later: the workflow runs on
+`ubuntu-latest` with Node 24, and the release tool carries its own npm, 11.21. Because the repository and the
+package are public, npm also records where each version was built, its provenance, with nothing to ask for.
+
+## The first release
+
+It is the one explicit step a maintainer takes, from this repository:
+
+1. The repository and npm are set up as above, and the first commit carries `v0.0.1`.
+2. `dev` holds at least one change whose title starts with `feat`, since the last tag. Setting `repository` and
+   `bugs` in `package.json` is such a change when it is titled for what it gives a user:
+   `feat: publish Tritone on npm`.
+3. Open the pull request from `dev` to `main`, `chore: release`, and merge it with a merge commit.
+4. Watch the job `release`. When it is done: the Releases page has v0.1.0 with its notes, and `npm view tritone`
+   says 0.1.0, with a provenance that names this repository and the commit.
+5. Install it somewhere empty, `npm install tritone`, and draw a story, as the README shows.
+
+## When a release stops half-way
+
+The job tags the commit, then publishes to npm, then writes the notes. Look at what it left, in that order:
+
+- **No tag.** It stopped before it changed anything, most often because npm or GitHub refused it: read the log,
+  put the cause right, and run the job again.
+- **A tag, and no version on npm** (`npm view tritone versions` does not list it). A second run would find the
+  tag and release nothing, so take away the tag npm never got, put the cause right, and run the job again:
+
+  ```bash
+  git push origin --delete v0.1.0
+  ```
+
+- **A tag and a version on npm, and no notes.** The version is out. Write its release by hand, from the tag, on
+  the Releases page, with **Generate release notes**; do not run the job again.
+
+A version on npm is never taken back and never written again: a mistake in one is fixed by the next.
+
+## Rehearsing
+
+Every pull request rehearses the release, with no credential. `release.test.ts` writes the notes of a made-up
+release with the same tools, has `semantic-release` work out a version in a repository made for it, from a first
+commit tagged `v0.0.1`, and reads the workflow for which job may publish. `npm.test.ts` packs `dist/npm` as
+`npm publish` would, installs the archive in an empty project and uses it. To see what a version would hold:
+
+```bash
+pnpm run build:npm
+```
+
+```bash
+npm pack --dry-run ./dist/npm
+```
+
+The two tools that write the notes are a pair: `semantic-release` brings the writer, and
+`conventional-changelog-conventionalcommits` is the preset it reads. A preset newer than the writer stops the
+release after the merge: move them together, and `release.test.ts` says whether they still fit.

@@ -1,0 +1,48 @@
+story A social post, from an idea to its numbers
+subtitle What an agency does between a client's goal and a post that works.
+legend brief[A brief] in lilac
+legend work[Work to approve] in amber
+legend data[Numbers]
+legend -> a hand-off
+
+client(company)[The client]
+pillars(book)[Content pillars]
+writer(user)[Copywriter] at 0,-2
+designer(user)[Designer] at 2,0
+review(check)[Approval] at 2,-2
+planner(clock)[Scheduler]  at 2,-3
+feed(phone)[The feed] at 3,-3
+numbers(chart)[Analytics] at 3,-4
+
+step Start from the pillars
+  client -> pillars: goals, audience
+  note pillars: 3 to 5 themes
+  say Every post belongs to one of a few themes the client stands for. An idea that fits none is not posted.
+
+step One brief, two crafts
+  pillars -> writer as brief: one theme
+  and pillars -> designer as brief: one theme
+  say Words and picture are made at the same time, from the same brief.
+
+step Both meet at approval
+  writer -> review as work: caption
+  and designer -> review as work: visual
+  say One person signs off, and knows what to check.
+
+step Approved, or back
+  if review -> planner: approved ✅
+  else review -> writer: changes
+  say A post that is not right goes back with a reason. Approval is where most calendars stall: keep it to one round.
+  idea Decide who approves before the first post, not after the tenth.
+
+step Out at the right hour
+  planner -> feed: posted
+  pop feed: 🚀
+  say Posts are queued in batches, for the hours when the audience is there.
+
+step The numbers come back
+  feed -> numbers as data: reach, saves
+  numbers -> pillars as data: what worked
+  pop pillars: 💡
+  say What worked decides the next brief.
+  idea Without this step you publish. With it you learn.

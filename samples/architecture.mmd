@@ -1,0 +1,21 @@
+architecture-beta
+  group account(cloud)[Production account in the main region]
+  group network(internet)[Public network behind a web application firewall] in account
+  group services(server)[Application services behind the gateway] in account
+  group storage(database)[Storage that outlives a deployment] in account
+
+  service gateway(internet)[Gateway that authenticates every request] in network
+  service identity(server)[Customer identity and access management] in services
+  service orders(server)[Order intake and fulfilment service] in services
+  service billing(server)[Billing and invoice reconciliation] in services
+  service ledger(database)[Ledger database with point in time recovery] in storage
+  service archive(disk)[Archive of documents kept for ten years] in storage
+
+  gateway:B --> T:identity
+  gateway:R --> L:orders
+  orders:R --> L:billing
+  orders:B --> T:ledger
+  billing:B --> T:archive
+
+  %% @gateway: The only public way in. A name this long has to fit a label, a panel and a legend.
+  %% @ledger: The one source of truth for money: restored to any minute of the last five weeks.

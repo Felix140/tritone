@@ -1,0 +1,41 @@
+story A site on its busiest day
+subtitle Ten times the usual visitors, and nothing falls over: each part takes its share.
+legend -> request
+legend --> response
+
+people(crowd)[Visitors]
+edge(cdn)[CDN]
+wall(firewall)[Firewall]
+lb(balancer)[Load balancer]
+web(fleet)[Web servers]
+cache(cache)[Cache]
+db(database)[Database]
+jobs(queue)[Job queue]
+
+step Most of it never arrives
+  people -> edge: 50,000 pages/min
+  edge --> people: static files
+  say Nine requests in ten are for files that do not change. The CDN answers them from its copy.
+  set Reaching the site = 10%
+
+step What gets through is checked
+  people -> wall: the other tenth
+  wall -> lb: clean traffic
+  note wall: bots dropped
+  say The firewall drops what is not a visitor. What is left goes to the load balancer.
+
+step Shared out
+  lb -> web: one each
+  say No server gets the crowd. The balancer hands each request to the server that is least busy.
+  set Per server = 280 req/s
+
+step Read from memory
+  web -> cache: a product page
+  cache --> web: hit
+  say A product page is the same for everyone, so it comes from the cache and the database is left alone.
+
+step Written later
+  web -> db: the order
+  web -> jobs: send the receipt
+  say Only an order must be written at once. The e-mail waits in a queue, so the visitor does not.
+  idea A site survives a crowd by answering most of it before it reaches a server.

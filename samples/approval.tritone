@@ -1,0 +1,55 @@
+story Who signs a purchase
+subtitle The amount decides the path. Each colour is a department.
+
+eng(team)[Engineering] in sky
+lead(user)[Head of Engineering] in sky
+buy(team)[Procurement] in amber
+supplier(company)[Supplier] in sand
+fin(team)[Finance] in mint
+cfo(user)[CFO] in mint
+
+flow A purchase of 3,000 EUR
+subtitle Under 5,000: one signature, the same day.
+
+step Ask
+  eng -> lead: laptops, 3,000
+  lead --> eng: approved
+  note lead: signs up to 5,000
+  say The team asks its own head. The amount is under what she may sign alone, so her yes is the only one needed.
+  set Signatures = 1
+
+step Order
+  eng -> supplier: purchase order
+  supplier --> eng: confirmed
+  say The team orders from a supplier that is already on the list. Nobody else hears of it before the invoice.
+  set Days = 1
+
+flow A purchase of 12,000 EUR
+subtitle Above 10,000: three departments, four signatures.
+
+step Ask
+  eng -> lead: servers, 12,000
+  lead --> eng: approved
+  note lead: signs up to 5,000
+  say The team asks its own head first. She agrees, but the amount is above what she may sign alone.
+  set Signatures = 1
+
+step Compare
+  lead -> buy: the request
+  buy <-> supplier: three quotes
+  say Procurement does not decide whether to buy. It decides from whom, and at what price.
+  set Signatures = 2
+
+step Check the budget
+  buy -> fin: quote: 11,400
+  fin -> cfo: above 10,000
+  cfo --> fin: signed
+  note fin: budget has room
+  say Finance checks that the money is in this year's budget. Above 10,000 EUR the CFO signs too.
+  set Signatures = 4
+
+step Order
+  fin --> buy: go ahead
+  buy -> supplier: purchase order
+  set Days = 9
+  idea Every colour the request crosses adds days. What sends it there is a threshold, so the thresholds are what to tune.

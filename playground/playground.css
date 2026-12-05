@@ -1,0 +1,123 @@
+/*
+ * The page of the playground: the colours and the fonts of the system, and no design system. It lays out a text and
+ * one or two scenes, and styles no diagram: a diagram brings its own theme, and follows the reader's light or dark.
+ * Nothing here moves.
+ */
+:root {
+  color-scheme: light dark;
+  font: 15px / 1.4 system-ui, sans-serif;
+  --line: color-mix(in srgb, CanvasText 20%, transparent);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  background: Canvas;
+  color: CanvasText;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+h1 {
+  margin: 0 auto 0 0;
+  font-size: 1rem;
+}
+
+select,
+textarea {
+  font: inherit;
+}
+
+/* one column: the text, then each scene with a height of its own */
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 16px;
+  min-height: 0;
+}
+
+.source,
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+textarea {
+  width: 100%;
+  min-height: 240px;
+  padding: 10px;
+  resize: vertical;
+  font: 13px / 1.5 ui-monospace, monospace;
+  tab-size: 2;
+  white-space: pre;
+}
+
+/* a canvas fills the height its element has, and what does not fit, the panel of a node, scrolls inside it */
+.scene {
+  height: 70vh;
+  min-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--line);
+}
+
+.error {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid currentColor;
+  color: light-dark(#a3001f, #ff9d9d);
+  font: 13px / 1.5 ui-monospace, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* side by side: the text, then a column for each scene. The page is the window, and only the text scrolls */
+@media (min-width: 900px) {
+  body {
+    height: 100vh;
+  }
+
+  main {
+    grid-template-columns: minmax(280px, 2fr);
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 3fr);
+  }
+
+  .source,
+  .preview {
+    min-height: 0;
+  }
+
+  textarea,
+  .scene {
+    flex: 1;
+    min-height: 0;
+  }
+
+  textarea {
+    resize: none;
+  }
+
+  .scene {
+    height: auto;
+  }
+}

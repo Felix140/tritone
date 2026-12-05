@@ -1,0 +1,283 @@
+# Graph views: Mermaid in 3D
+
+Any text that is not a [story](language.md) is read as **Mermaid**, and drawn in space by a **model**, or flat as
+a map by the model [`flat`](#drawn-flat). The text is plain Mermaid, so the same file still renders as a normal 2D
+diagram wherever Mermaid does.
+
+Mermaid must be loaded on the page first: version **12.3.0**. It is pinned because the one way to a flowchart
+Mermaid has already parsed is a function it marks internal, which a later version may change.
+
+## Mermaid types read
+
+### `flowchart` / `graph`
+
+| In Mermaid | In Tritone |
+| --- | --- |
+| Node `api[Orders API]` | A node, labelled with the text (the id when there is none) |
+| Node `user@{ icon: "lucide:user", label: "Customer" }` | A node with that [icon](#icons) before its label |
+| `subgraph app[Application] … end` | A group |
+| A subgraph inside a subgraph | A [group in a group](#a-group-in-a-group) |
+| Edge `a --> b`, `a -->|text| b` | An edge from `a` to `b`, with its label |
+| Edge `a <--> b` | An edge from `a` to `b` that goes both ways: [drawn flat](#drawn-flat) it runs both ways, and the other models draw it as any edge |
+| An edge that starts or ends on a subgraph | Dropped |
+| HTML in labels (`<br/>`) | Removed: 3D labels are plain text |
+| Node shape, `form`, `img`, `style`, `classDef`, direction, `click` | Ignored |
+
+### `architecture-beta`
+
+| In Mermaid | In Tritone |
+| --- | --- |
+| `service api(server)[Orders API] in app` | A node in group `app`, with the [icon](#icons) `server` before its label |
+| `group app(server)[Application]` | A group, with its icon before its name |
+| `group vpc(cloud)[VPC] in app` | A [group in a group](#a-group-in-a-group) |
+| `a:R --> L:b` | An edge from `a` to `b` |
+| `a:R <-- L:b` | An edge from `b` to `a` |
+| `a:R <--> L:b` | An edge from `a` to `b` that goes both ways, as `a <--> b` in a flowchart |
+| `junction`, and the edges through it | Dropped |
+| Sides, `align` | Ignored |
+
+### `sankey-beta` / `sankey`
+
+| In Mermaid | In Tritone |
+| --- | --- |
+| A name, `Revenue` | A node: the name is its label, and its id too |
+| A row, `Revenue,Operations,7000` | An edge from `Revenue` to `Operations` that carries 7000 |
+| Groups | The text has none, so one is made for each name an amount leaves, and a name where an amount ends joins the group of the name that sends it the most. A group is a colour: a split and what it splits into share one |
+| The `sankey` configuration: colours, alignment, `showValues` | Ignored |
+
+The amounts are what this type adds. Select a node, in any model, and its panel says its amount and its share of
+what enters the diagram, and each of its links says its own amount and its share of the node it leaves:
+`Infrastructure` is `2,000 · 20% of Revenue`, and its link from `Operations` is `2,000 · 28.6% of Operations`. The
+amount of a node is the larger of what comes in and what goes out. The [`sankey`](models.md#sankey) model draws
+them: a block as long as its amount, a band as wide as its own.
+
+Any other Mermaid diagram type is refused with a message that names it.
+
+## A group in a group
+
+An environment inside an environment, a VPC in an AWS account or a team in a department, is a subgraph written
+inside another, or a group `in` another:
+
+```text
+flowchart TB
+  subgraph aws[AWS account]
+    cognito[Cognito]
+    subgraph vpc[VPC]
+      api[Orders API]
+      db[(Orders DB)]
+    end
+  end
+  web[Web app] --> api
+  api --> db
+  api --> cognito
+```
+
+- In [`planes`](models.md#planes) the VPC is a tile on the plane of the AWS account, under `api` and `db` and no
+  other block: thinner than the plane, more of its colour, with an edge of its own. It takes a rectangle of the
+  grid of the plane: its name, a label, in the first cell, and its nodes in the others, in the order written.
+  `cognito` stands beside the tile, on the plane.
+- A group in that one is one with it: `planes` draws one level of tiles, and the nodes of a subnet in the VPC
+  stand on the tile of the VPC.
+- The other nine models draw a node in its outermost group, as they did before a group in a group was read.
+- In every model the panel of a node says the way to it: `AWS account › VPC` for `api`, and
+  `AWS account › VPC › Private subnet` for a node in a subnet of the VPC.
+- An inner group has the colour of the outermost group it is in, and the legend names the outermost groups only.
+
+## Icons
+
+Mermaid gives a node an icon by its name, and so does Tritone: the name in the parentheses of a service or a group
+of `architecture-beta`, and `icon` in what a node of a flowchart is given between `@{` and `}`.
+
+```text
+architecture-beta
+  group aws(cloud)[AWS]
+  service fn(logos:aws-lambda)[Resize function] in aws
+  service db(database)[Orders DB] in aws
+  fn:R --> L:db
+```
+
+```text
+flowchart LR
+  user@{ icon: "lucide:user", label: "Customer" } --> api[Orders API]
+```
+
+- The name is looked for in the [packs of icons](plugins.md#icon-packs) the page registered with
+  `registerIcons`: `logos:aws-lambda` in the pack `logos` alone, and a bare name in every pack, in the order they
+  were registered. A pack is in the format Mermaid's `registerIconPacks` takes, but Mermaid keeps its packs to
+  itself: a page that registered `logos` for Mermaid registers the same pack with Tritone.
+- `architecture-beta` has five names of its own, which need no pack in Mermaid: `cloud`, `database`, `disk`,
+  `internet` and `server`. Tritone looks for them as for any bare name, so they are the general icons of those names
+  in the first pack that has one: the `general` pack of Tritone's [kit](icons.md) has all five.
+- The `tech` pack of the kit has the prefix `logos`, and draws `logos:postgresql` as the whole set does. It leaves
+  out the icons of the products of AWS: `logos:aws-lambda` needs the whole set, or a pack of the page's own.
+- A name no pack has draws nothing and breaks nothing: the node is the block it was, and the text is drawn as one
+  with no icon, to the byte.
+- The icon of a node is the first thing of its [label](#labels), upright, as tall as its words and before them, in
+  every model and at any angle. Select the node, and its panel has the icon before its name.
+- The icon of a group lies on its floor before the title of the group, as the words of the title do. The name of a
+  [group in a group](#a-group-in-a-group) is a label, and has the icon of its group before it as a node's has.
+- One drawn in lines, in `currentColor`, takes the colour of the words it stands before. A mark keeps its own
+  colours, on a plate light in both themes: a dark one is not lost on a dark roof.
+- Each icon is written once in a drawing and used from there, so a picture carries its icons and asks no other
+  address for one.
+
+## Notes
+
+A Mermaid comment that starts with `@` and a node id fills the panel of that node:
+
+```text
+%% @api: Owns the order lifecycle. Validates input and writes to PostgreSQL.
+%% @api: Never calls the worker directly.
+```
+
+Several lines for one node become several paragraphs. Mermaid skips `%%` lines, so the file stays valid Mermaid.
+
+The id is everything up to the first colon. The id of a sankey node is its name, so it may hold spaces:
+`%% @Set aside: Kept for a bad year.`
+
+## Moved nodes
+
+A model places every node. In a [canvas](embedding.md#the-canvas) a reader can take a node somewhere else: a drag
+that starts on a node moves it, one that starts anywhere else turns the scene. Where the node went is one more
+comment, which the live editor writes for you:
+
+```text
+%% @worker at 3.75,-1.5,0 in planes
+```
+
+- The three numbers are how far the node is from the place its model gave it, along `x`, `y` and `z`, in the
+  units of the [scene](#writing-a-model). They are not a position: add a node to the graph, and the moved ones
+  keep their distance from wherever the model now puts them.
+- `in planes` names the model. Another model puts the node somewhere else, so each model has its own lines and
+  ignores the others'.
+- Where a model has a floor (`planes`, `city`, `ring`, `stages`, `lanes`, `sankey`, `matrix`) a node slides on it
+  and keeps its height, and the floor reaches under it. The tile of a [group in a group](#a-group-in-a-group) is a
+  floor too: a node taken off it takes it along, as it takes its plane. Where a model has none (`nodes`, `tree`,
+  `dominators`) the node moves in the plane of the screen: turn the scene to move it in depth.
+- A link follows its two ends. The model is not asked again, so a long move can leave a link passing where the
+  model would not have drawn it.
+- A node dragged back to its place loses its line.
+- On the map of [`flat`](#drawn-flat) a node stands on a cell, and its line says which: `%% @api at 3,2,0 in flat`
+  is the cell in column 3 and row 2 of the map, counted from 0, as `at col,row` of a story, and a 0 for the third
+  number. That is a place, not a distance: it is the same cell whatever the rest of the map does. A node dropped on
+  a cell of a group it is not in goes back where it was, and the button that puts the nodes back takes their lines
+  out. When you add nodes after dragging one, the map places them in free cells and keeps the saved positions.
+  Two nodes explicitly assigned the same cell produce an error naming both.
+- Only nodes move. A bar of `matrix` stands for the links of two groups: it stays where it is, and a drag that
+  starts on it turns the scene.
+
+## Labels
+
+A node has its label on its roof, or under it when it is a sphere, cut at 22 characters. A bar has the number of
+its links on its roof. The label of a link is written for the links of what is selected, and for no other. The
+[icon](#icons) of a node is a part of its label: it stands before the words, as tall as they are, and the label is
+centred on its roof with both.
+
+In a page and as an image a label is a part of the drawing: 13.5 units tall, and as large as the page makes the
+drawing. A graph of many nodes in a narrow column then has labels nobody reads.
+
+In a [canvas](embedding.md#the-canvas) a label is a size on the screen: its words are read at 11 pixels at least
+and 14 at most, at every zoom and in a place of any width. Labels larger than the drawing has them need room the
+drawing did not leave, so they make room for each other:
+
+- They are taken from the nearest shape to the farthest, and each stays at its place when no label taken before
+  it lies there.
+- One in the way has two more places, both against its own shape: a row over its roof or a row under it, and for
+  a sphere over it, or a row further under it.
+- With none of the three free it is left out, until a zoom, a turn or a selection gives it room. A label further
+  from its shape than that reads as another one's.
+- The room a label makes is for its words and its icon, and the icon is the size of the words on the screen. A
+  label left out takes its icon with it, and brings it back with it.
+- What is selected comes first, then the nodes it is linked to and the labels of those links. These are always
+  written, even where another label lies.
+
+A label that is left out is still the name of its node for a screen reader and for a pointer that rests on it, and
+selecting the node writes it. The name of a group lies on its floor and is a part of the drawing at every size:
+the legend says it too. The name of a [group in a group](#a-group-in-a-group), which no legend says, is a label
+like a node's, in the colour of its group: a size on the screen in a canvas, taken with the names of the nodes
+and never put first by a selection.
+
+## Drawn flat
+
+The model `flat` draws the graph as a map: the same drawing as a story drawn [flat](language.md#the-flat-view),
+handed the graph. Nothing of it turns: it is seen from straight above, and a reader zooms and moves around it.
+
+| In the graph | On the map |
+| --- | --- |
+| A node | A picture over its name: its [icon](#icons), or the shape of a service. It stands with the nodes of the innermost group it is in |
+| A group, and a [group in a group](#a-group-in-a-group) | A plate with its title, a group in a group a plate inside it. Each is in a colour: an outer group the one it has in the other models, a group in a group the next in turn, and never the colour of the group around it |
+| An edge | A route along the lines of the map, which passes over no other node, with a stream along it: small dots, one after the other, that run the way the edge goes for as long as the map is on screen. The route, its tip and its dots are in the colour of the group the edge leaves, the one its first node stands in directly, and coral from a node in no group: a node reached from three groups is reached in three colours. Every edge streams at once: nothing moves under `prefers-reduced-motion` |
+| An edge that goes both ways, `a <--> b` | Two routes side by side, one each way, each with its tip and its stream, and never in one colour: between two nodes of one group the way back is mint, or coral beside mint |
+| Two edges between the same two nodes | The same way, one route. One each way, two routes side by side, as an edge that goes both ways |
+| The label of an edge, a [note](#notes), the amounts of a sankey | Not on the map: the side beside it says them for the node that is selected, as the panel of the other models does |
+| An edge from a node to itself | Left out: it has no route to run along |
+| An edge that starts or ends on a subgraph | Dropped, as in every model |
+
+- A press on a node, or `Enter` or `Space` on it, selects it: the node and its links are lit, every other node
+  stands back, and the side says the way to its group, its note and its links, each a button that leads to the node
+  at its other end. A second press, a press on the floor or `Esc` lets it go. Every node is a button, which Tab
+  reaches. A drag ending where it began still counts as a drag. When Escape closes the panel from one of its links,
+  focus returns to the selected node.
+- In a [canvas](embedding.md#the-canvas) a drag moves a node to another cell: see [moved nodes](#moved-nodes).
+- In a Sankey map a source node and its group share a name. The ring marks the node and its links reach its tile.
+- A map holds what a story drawn flat [holds](language.md#what-one-story-holds): with the whole of it in sight, up
+  to 40 nodes on a wide screen. A larger one is drawn whole, its names too small to read until a zoom brings them
+  to a size to read. `advise` says nothing of Mermaid text.
+- Its labels are those of a story drawn flat: a name under each picture, kept to its cell.
+
+## Models
+
+A model decides where everything goes. There are eleven: ten in space, `planes`, `nodes`, `city`, `tree`, `ring`,
+`stages`, `lanes`, `dominators`, `sankey` and `matrix`, and [`flat`](#drawn-flat), the map. A diagram that names
+none gets `planes`. [Models](models.md) says what each one is for, shows each one live, and lists the ways to
+choose one. A page that offers the choice asks the library for the names, `modelNames()`, and gets these eleven
+in this order, with the ones it [registered](plugins.md#models) after them: no model is fetched to say its name.
+
+## Writing a model
+
+A model is a pure function from a `Graph` to a `Scene`. Both types are in `src/diagrams/graph/types.ts` of the
+package, which is the source of truth.
+
+A graph has its `nodes`, its `edges` and its `groups`: the outermost groups, in the order written. The `group` of
+a node is the outermost group it is in, whatever groups it is in inside that one, so a model that knows one level
+of grouping reads these and nothing more. A [group in a group](#a-group-in-a-group) is said beside them: `inner`,
+on the graph, lists the groups inside another, in the order written and each after the one it is in, with `in`,
+the group it is in; `in`, on a node, is the inner group the node stands in directly. Both are there only when the
+text has a group in a group, so a graph with none is the value it was before. An edge the text says goes both
+ways, `a <--> b`, has `both`, there only when it does: a model may draw it another way, and none of the built-in
+ones in space does. A node and a group may have an
+`icon`: the name of the [icon](#icons) the text gives it, there only when the text gives one. The renderer draws it
+before the label of the node and the name of the group: a model places them as it would with none.
+
+A scene is a list of primitives in a space where `x` points right, `y` towards the viewer and `z` up, centred on
+the `z` axis:
+
+| Primitive | Fields | Drawn as |
+| --- | --- | --- |
+| `slab` | `at` (lowest corner), `size`, `group` | A thin plane, with the group's name lying in front. With the `id` of an inner group it is a tile, in the colour of the outermost group, and its name a label a unit in from its back left corner: leave that room free |
+| `box` | `at` (lowest corner), `size`, `node` | A selectable block, label on its roof |
+| `ball` | `at` (centre), `r`, `node` | A selectable sphere, label below |
+| `bar` | `at` (lowest corner), `size`, `group`, `edges`, `label` | A selectable column in the colour of the group, with the number of its `edges` on its roof |
+| `link` | `path` (2, 3 or 4 points), `edge`, `width` if it is a band | A line, a quadratic or a cubic curve, with an arrowhead and moving packets. With a `width`, a band |
+
+Primitives are drawn in ascending `layer`; inside a layer, from far to near. Use `layer` for what you know covers
+what. The camera fields (`camera`, `yawRange`, `pitchRange`) set the opening view and how far it may turn; `fog`
+fades what is far away.
+
+A `box` or a `ball` is one node. A `bar` stands for links instead: `edges` are the places in `graph.edges` of the
+ones it counts, and `label` says what they have in common, as in `Checkout to Accounts`. A reader who selects it
+sees those links light up and reads them in the panel, under that label. Every node still needs a `box` or a
+`ball` of its own: a link is drawn between two of them.
+
+A link with a `width` is a **band**, for an edge that carries an amount: the `value` of a `GraphEdge`, there when
+the text gives one. In space a width has a direction, so `width` is the way from one side of the band to the other:
+`[0, 2, 0]` is a band 2 wide along `y`, lying flat. The `path` is its middle. A band is filled in the colour of the
+group its edge leaves, it has no arrowhead, and its packets run along its middle. Everything else about it is a
+link: it lights up with its nodes, and it follows them when they are moved.
+
+A model does not have to know that nodes can be [moved](#moved-nodes): the moves are applied to the scene it
+returns. Give a link's `path` its first point at the edge's `from` and its last at its `to`, and it will follow them.
+A slab reaches under every node that stood on it: one whose underside is at its top, with its middle on it. `planes`
+sinks a tile into its plane, its top as high as the plane's, so that its blocks stand on both.
+
+Register a model from outside with `tritone.registerModel(name, model)`: see [plugins](plugins.md#models).

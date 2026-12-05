@@ -1,0 +1,14 @@
+flowchart LR
+  write[Write the change] --> open[Open a pull request]
+  open --> checks{Checks}
+  checks -->|fail| fix[Fix it]
+  fix --> checks
+  checks -->|pass| review[Review]
+  review -->|changes asked| fix
+  review -->|approved| merge[Merge]
+  merge --> release[Release]
+  release -->|a bug is found| write
+
+  %% @checks: Lint, types, tests and a build, run again on every push.
+  %% @fix: A fix goes through the checks again: a change may go round this loop more than once.
+  %% @release: What users get. A bug found there starts the whole way again.

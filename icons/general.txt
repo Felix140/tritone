@@ -1,0 +1,269 @@
+# general: signs drawn in lines, from Lucide (@iconify-json/lucide), in the pack `lucide`.
+#
+# A line is an icon: its name in the set, then the other names it answers to. Lucide's own other names for it come
+# with it. A name is lower case letters, digits and hyphens, and is in one pack of the kit only. Each kind of actor
+# has its flat picture here, and so do the five names `architecture-beta` has of its own: cloud, database, disk,
+# internet and server. After a change: pnpm run icons
+
+# people
+user
+users
+user-plus
+user-check
+user-x
+user-cog
+user-lock
+circle-user
+contact
+id-card
+person-standing
+handshake
+
+# devices
+laptop
+monitor
+smartphone
+tablet
+printer
+keyboard
+cpu
+microchip
+memory-stick
+hard-drive disk
+server
+router
+wifi
+qr-code
+scan-barcode
+
+# files
+file
+file-text
+file-code
+file-check
+file-lock
+file-search
+files
+folder
+folder-open
+archive
+clipboard
+clipboard-check
+book
+book-open
+
+# money
+banknote
+coins
+credit-card
+wallet
+piggy-bank
+receipt
+dollar-sign
+landmark
+hand-coins
+tag
+
+# trade
+shopping-cart
+shopping-bag
+store
+package
+package-check
+truck
+warehouse
+factory
+gift
+
+# time
+clock
+alarm-clock
+timer
+hourglass
+calendar
+calendar-check
+calendar-clock
+rotate-ccw-clock
+refresh-cw
+
+# security
+lock
+lock-open
+key
+key-round
+shield
+shield-check
+shield-exclamation-point
+fingerprint-pattern
+scan-face
+eye
+eye-off
+badge-check
+vault
+ban
+
+# places
+house
+building
+building-complex
+hotel
+school
+hospital
+map
+map-pin
+compass
+globe internet
+earth
+
+# states
+check
+circle-check
+circle-x
+circle-exclamation-point
+triangle-exclamation-point
+info
+circle-question-mark
+x
+plus
+minus
+thumbs-up
+thumbs-down
+star
+heart
+flag
+award
+trophy
+bell
+zap
+flame
+sparkles
+
+# arrows
+arrow-right
+arrow-left
+arrow-up
+arrow-down
+arrow-right-left
+arrow-up-down
+arrow-up-right
+rotate-cw
+chevron-right
+send
+download
+upload
+log-in
+log-out
+external-link
+merge
+split
+
+# systems
+cloud
+cloud-upload
+cloud-download
+database
+database-zap
+network
+container
+boxes
+box
+layers
+workflow
+waypoints
+webhook
+
+# messages
+mail
+inbox
+message-square
+message-circle
+phone
+phone-call
+megaphone
+at-sign
+
+# software
+bot
+brain
+code
+terminal
+braces
+bug
+git-branch
+git-pull-request
+git-merge
+cog
+settings
+wrench
+puzzle
+blocks
+component
+list-checks
+gauge
+activity
+chart-column
+chart-line
+chart-pie
+trending-up
+table
+funnel
+search
+link
+trash
+
+# transport
+car
+bus
+plane
+ship
+rocket
+forklift
+
+# rules
+scale
+gavel
+stamp
+signature
+
+# work
+lightbulb
+target
+crown
+graduation-cap
+briefcase
+
+# networks
+ethernet-port
+cable
+radio-tower
+antenna
+satellite-dish
+signal
+globe-lock
+cctv
+camera
+video
+tv
+radio
+mic
+headset
+
+# energy and industry
+atom
+radiation
+thermometer
+droplets
+wind
+fan
+utility-pole
+plug-zap
+power
+circuit-board
+siren
+hard-hat
+
+# health
+stethoscope
+heart-pulse
+bed
+ambulance

@@ -1,0 +1,45 @@
+story A marketing funnel, stage by stage
+subtitle Where a stranger meets you, and what to count at each stage.
+
+people(team)[Strangers]
+ads(phone)[Search and ads]
+blog(document)[Blog and pages]
+reviews(chart)[Reviews]
+proof(book)[Case studies]
+checkout(store)[Checkout]
+
+step Discovery
+  people -> ads: search, scroll
+  note ads: new visitors
+  say They do not know you yet. They meet you in a search result, a web ad or a social ad.
+  idea Count new unique visitors, ad clicks and search rankings.
+  set Visitors = 10,000
+
+step Interest
+  ads -> blog: a click
+  note blog: time on site
+  say An article or a landing page answers the question they came with.
+  idea Count page views and the time they stay.
+  set Readers = 2,400
+
+step Appraisal
+  blog -> reviews: is it any good?
+  note reviews: 3rd party rank
+  say They compare: review pages, and the websites of your competitors.
+  idea Count backlinks, rankings and what third parties say of you.
+  set Comparing = 600
+
+step Confirmation
+  reviews -> proof: proof, please
+  note proof: repeat visits
+  say Case studies and pages written to convert turn a maybe into a plan.
+  idea Count repeat visitors and returning clickthroughs.
+  set Returning = 240
+
+step Conversion
+  if proof -> checkout: ready 👍
+  else proof -> ads: not yet
+  pop checkout: 💰
+  say Who is ready buys. Who is not yet sees you again, in an ad that remembers them.
+  idea A funnel leaks at every stage. Measure each one, and fix the widest leak first.
+  set Customers = 120

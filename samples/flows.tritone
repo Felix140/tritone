@@ -1,0 +1,50 @@
+story A shop, and what goes through it
+subtitle One map, three flows: choose one under the title.
+legend -> request
+legend --> response
+
+customer(user)[Customer]
+zone shop[Shop]
+  web(laptop)[Web shop]
+  orders(service)[Orders]
+  db(database)[Orders DB]
+end
+bank(bank)[Bank]
+
+flow An order is placed
+subtitle From the basket to the receipt.
+
+step She pays
+  customer -> web: pay
+  web -> orders: place the order
+  say She presses Pay. The web shop hands the basket to the orders service, which owns it from now on.
+
+step The bank answers
+  orders -> bank: charge the card
+  bank --> orders: paid
+  orders -> db: save the order
+  say The card is charged before the order is saved: an order the shop keeps is one it has been paid for.
+  set Orders = 1
+
+flow An order is refunded
+subtitle The same parts, the other way.
+
+step He asks for his money
+  customer -> web: refund
+  web -> orders: cancel the order
+  say Weeks later, for a parcel that never came. The same web shop takes it to the same service.
+
+step The money goes back
+  orders -> bank: give it back
+  orders -> db: mark it refunded
+  say Nothing is deleted: the order stays, marked refunded, so the books still add up.
+  set Refunds = 1
+
+flow Every night
+subtitle Nobody waits for this one.
+
+step The day is counted
+  orders -> db: the day's orders
+  db --> orders: 212 orders
+  orders -> bank: settle the day
+  say At midnight the service counts what was sold and settles with the bank. No customer takes part: the flow starts without one.

@@ -1,0 +1,51 @@
+name: Labels
+
+# The labels of the repository are the list in .github/labels.json, and a pull request is given its own from its
+# title and its files: CONTRIBUTING.md says what each one means. Both jobs run .github/labels.ts, with a Bun of
+# their own and no install: the version `devEngines` of package.json names, which labels.test.ts holds them to.
+on:
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened] # edited: a title that changed is another type
+  push:
+    branches: [dev]
+    paths: [.github/labels.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    # the list changed: write it to the repository
+    if: github.event_name != 'pull_request_target'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write # a label is made and changed through the issues of a repository
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.9
+      - run: bun .github/labels.ts sync
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  pull-request:
+    # The event runs with the right to write, also for a pull request from a fork, so nothing of the pull request
+    # is run: the checkout is the base branch, and the script reads the title and the names of the files only.
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.9
+      - run: bun .github/labels.ts pull-request "$NUMBER"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}

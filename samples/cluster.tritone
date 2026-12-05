@@ -1,0 +1,44 @@
+story A request through a Kubernetes cluster
+subtitle From the address a visitor types to the pod that answers.
+legend -> request
+legend --> response
+
+you(user)[Visitor]
+
+zone cluster[Cluster] icon kubernetes in sky
+  ing(k8s-ing)[Ingress]
+  zone shop[Namespace: shop]
+    svc(k8s-svc)[Service]
+    web1(pod)[Pod 1]
+    web2(pod)[Pod 2]
+    cm(k8s-cm)[ConfigMap]
+  end
+  zone data[Namespace: data] in lilac
+    dbsvc(k8s-svc)[DB service]
+    sts(k8s-sts)[StatefulSet]
+    pvc(k8s-pvc)[Volume claim]
+  end
+end
+
+step In through the ingress
+  you -> ing: GET shop.example.com
+  ing -> svc: route /
+  say The ingress is the one door of the cluster. It reads the host and the path, and picks a service.
+
+step A service, not a pod
+  svc -> web2: one of two pods
+  cm -> web2: settings
+  say A service is a stable name in front of pods that come and go. It sends each request to one that is ready.
+  idea Nothing calls a pod by its address. Pods are replaced, and the name stays.
+
+step Across namespaces
+  web2 -> dbsvc: SELECT cart
+  dbsvc -> sts: the primary
+  sts -> pvc: read
+  say The pod asks the database by its service name, in another namespace. The data lives on a volume, not in a pod.
+
+step The answer
+  pvc --> sts: rows
+  sts --> web2: rows
+  web2 --> you: the page
+  say The answer goes back the way it came. The visitor never learns which pod answered.

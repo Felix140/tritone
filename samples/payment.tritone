@@ -1,0 +1,66 @@
+story Where 100 EUR goes when you pay by card
+subtitle A yes in two seconds, the money a day later, and a way back. The amounts are an example.
+legend -> request
+legend --> response
+
+you(user)[You] in sky
+issuer(bank)[Your bank] in sky
+network(cloud)[Card network] in sand
+acquirer(bank)[Shop's bank] in coral
+shop(store)[Shop] in coral
+
+flow The yes, in two seconds
+subtitle Nothing is paid yet: the banks only promise.
+
+step Tap
+  you -> shop: tap, 100 EUR
+  shop -> acquirer: may I charge 100?
+  acquirer -> network: authorise 100
+  network -> issuer: authorise 100
+  say The terminal asks the shop's bank, which asks the card network, which finds your bank. One colour is your side, the other the shop's.
+
+step Yes
+  issuer --> network: approved
+  network --> acquirer: approved
+  acquirer --> shop: approved
+  note issuer: 100 EUR on hold
+  say Your bank checks the balance and puts 100 EUR on hold. The answer goes back the way the question came.
+  set Time = 2 s
+  idea Nothing has been paid yet. A yes is a promise between banks.
+
+flow The money, a day later
+subtitle Each one in the middle keeps its part.
+
+step Settle
+  issuer -> network: 99.70
+  network -> acquirer: 99.60
+  acquirer -> shop: 98.50
+  say That night the banks settle. Each one in the middle keeps its part and passes the rest on.
+  set Time = 1 day
+  set Shop receives = 98.50 EUR
+
+step Who kept what
+  note issuer: kept 0.30
+  note network: kept 0.10
+  note acquirer: kept 1.10
+  say The 1.50 EUR that never arrived is the price of the yes: your bank took the risk, the network carried the message, the shop's bank paid out.
+  idea The shop pays for the card, not you. That is why a small shop asks for a minimum.
+
+flow A chargeback, weeks later
+subtitle The parcel never came, and you ask your bank.
+
+step You dispute it
+  you -> issuer: it never came
+  issuer -> network: dispute 100
+  network -> acquirer: dispute 100
+  acquirer -> shop: prove delivery
+  say You do not ask the shop: you ask your bank, and the question takes the road the payment took.
+
+step The shop cannot prove it
+  shop --> acquirer: no proof
+  acquirer -> network: 100 back
+  network -> issuer: 100 back
+  issuer --> you: 100 EUR
+  say With no proof of delivery the shop loses. The money goes back along the road it came, and the shop pays a fee on top.
+  set Shop pays = 115 EUR
+  idea A card is also a way to get your money back. That, too, is paid for by the 1.50.
