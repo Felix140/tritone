@@ -1,0 +1,37 @@
+story From a pull request to npm
+subtitle Nobody writes a version number: the titles of the pull requests do.
+
+you(user)[You] at 0,1
+
+zone repo[The repository] in sky
+  dev(storage)[dev] at 0,-1
+  main(flag)[main] at 0,-2
+  ci(check)[CI] at 1,-2
+end
+
+npm(package)[npm] at 1,-4
+notes(document)[Release notes] at 3,-2
+
+step A pull request to dev
+  you -> dev: feat(story): add a zone
+  dev -> ci: title, check
+  ci --> dev: both pass
+  say Its title is a Conventional Commit that says what changes for a user. CI reads the title, then lints, checks the types, tests and builds.
+
+step One commit
+  note dev: squashed
+  say The pull request is squashed into one commit on dev, named after its title. That name is all a release reads of it.
+
+step A release
+  dev -> main: chore: release
+  say A maintainer opens a pull request from dev to main and merges it with a merge commit, so main gets every commit of dev under its own title.
+
+step The version
+  main -> ci: main moved
+  note ci: feat → minor
+  say The job release reads the titles merged since the last tag. A fix is a patch, a feat a minor version, and docs or chore none at all.
+
+step Out
+  ci -> npm: tritone@0.2.0
+  and ci -> notes: a line for each title
+  say It builds what npm gets, tags the commit, and publishes with the word of GitHub in place of a token. Nothing is published from a laptop.

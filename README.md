@@ -32,12 +32,12 @@ step Save the order
 
 | | |
 | --- | --- |
-| **Stories** | Tritone's own language: actors, steps, messages, narration, metrics. An actor is one of 40 kinds, for software and for what is not: a database, a load balancer, a crowd of users, a company, a bank, a parcel, the rule of a contract. Each is a solid shape, in the full colour of its kind. Its colour is that of its kind, or the one you give it. Actors may live in zones, the environments drawn on the floor around them: a cloud, a network, a company, one inside another. A legend over the scene says what travels: what each arrow does, and up to four things of the story's own, a brief, a parcel, money, each with a colour and a shape. [Language reference](docs/language.md) |
-| **A flat view** | The same story drawn as a map, the floor seen from straight above: every actor and every zone in sight from the first frame, and the flow lighting its way through them, with every link of the map in sight at a press. Asked for as a model is, `flat`. [The flat view](docs/language.md#the-flat-view) |
+| **Stories** | Tritone's own language: actors, steps, messages, narration, metrics. An actor is one of 40 kinds, for software and for what is not: a database, a crowd of users, a bank, a parcel, the rule of a contract. Actors may live in zones, the environments drawn on the floor around them, and a legend says what travels along the arrows. [Language reference](docs/language.md) |
+| **A flat view** | The same story as a map, the floor seen from straight above: everyone in sight from the first frame, and the flow lighting its way through. Asked for as a model is, `flat`. [The flat view](docs/language.md#the-flat-view) |
 | **Mermaid in 3D** | Mermaid `flowchart`, `architecture-beta` and `sankey-beta` text drawn in space by ten [models](docs/models.md), or flat as a map by an eleventh, `flat`. [Graph views](docs/graph.md) |
-| **A player** | Back and Next under the scene, the steps between them, narration, one button that pauses, plays and replays, keyboard, light and dark theme, reduced motion, and a layout that fits a phone or a chat. As a canvas: zoom, move around, drag actors and nodes, put the actors back |
+| **A player** | Back and Next, the steps between them, narration, the keyboard, light and dark, reduced motion, and a layout that fits a phone or a chat. As a canvas: zoom, move around, drag actors and nodes |
 | **Embeds everywhere** | An iframe, a Markdown image that animates on its own, a custom element, or the API. [Embedding](docs/embedding.md) |
-| **Plugins** | Register your own actor kinds, packs of icons a story or a Mermaid text names, layout models and whole diagram types. A kit of three packs of open icons comes with it: [icons](docs/icons.md). [Plugins](docs/plugins.md) |
+| **Plugins** | Your own actor kinds, packs of icons, layout models and whole diagram types. A kit of three packs of open icons comes with it: [icons](docs/icons.md). [Plugins](docs/plugins.md) |
 
 A [live editor](https://live.tritonejs.com) is built on it: write on the left, watch on the right, share with a
 link. So is an MCP server, which brings the player into a conversation with Claude or ChatGPT. Neither is in this
@@ -111,31 +111,58 @@ step Read
 - **Its own language for stories, Mermaid's for graphs.** Steps, narration and timing have no place in Mermaid's
   grammar; graphs already have a good one.
 
-The reasoning is in [ARCHITECTURE.md](ARCHITECTURE.md).
+The reasoning is in [ARCHITECTURE.md](ARCHITECTURE.md), which starts with the engine told as two Tritone stories.
 
 ## Documentation
 
-| Read | For |
-| --- | --- |
-| [docs/README.md](docs/README.md) | Every component of Tritone, each with what it is for and a drawn example |
-| [docs/use-cases.md](docs/use-cases.md) | What Tritone is for, one situation at a time: the place to start, with no code needed |
-| [docs/choosing.md](docs/choosing.md) | Which diagram answers which question, how much one holds, and how to tell a subject too large for one: the page to give an agent first |
-| [docs/stories.md](docs/stories.md) | The kinds of story, each with an example and what it is good for |
-| [docs/language.md](docs/language.md) | The story language, statement by statement |
-| [docs/graph.md](docs/graph.md) | Mermaid input, node notes, moved nodes and how to write a model |
-| [docs/icons.md](docs/icons.md) | The kit of icons: how a page registers its packs, and every name |
-| [docs/models.md](docs/models.md) | The models, ten in 3D and a flat map: what each one is for, an example of each, how to choose one |
-| [docs/embedding.md](docs/embedding.md) | iframe, Markdown, image, element, API, theming, keyboard |
-| [docs/plugins.md](docs/plugins.md) | Adding kinds, icon packs, models and diagram types |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | How the library is built, why, and what it cannot do yet: for who works on it |
+Three levels: start with what Tritone is for, look a statement or a call up in the reference, and read how it is
+built only to work on it.
+
+| Level | Read | For |
+| --- | --- | --- |
+| Start | [docs/use-cases.md](docs/use-cases.md) | What Tritone is for, one situation at a time, with no code needed |
+| | [docs/choosing.md](docs/choosing.md) | Which diagram answers which question, and how much one holds: the page to give an agent first |
+| | [docs/README.md](docs/README.md) | Every component of Tritone, each with what it is for and a drawn example |
+| Reference | [docs/language.md](docs/language.md) | The story language, statement by statement |
+| | [docs/stories.md](docs/stories.md) | The kinds of story, each with an example and what it is good for |
+| | [docs/graph.md](docs/graph.md) | Mermaid input, node notes, moved nodes and how to write a model |
+| | [docs/models.md](docs/models.md) | The models, ten in 3D and a flat map: what each one is for, and how to choose one |
+| | [docs/icons.md](docs/icons.md) | The kit of icons: how a page registers its packs, and every name |
+| | [docs/embedding.md](docs/embedding.md) | iframe, Markdown, image, element, API, theming, keyboard |
+| | [docs/plugins.md](docs/plugins.md) | Adding kinds, icon packs, models and diagram types |
+| Inside | [ARCHITECTURE.md](ARCHITECTURE.md) | How the library is built, in diagrams first, then why, and what it cannot do yet |
+| | [CONTRIBUTING.md](CONTRIBUTING.md) | The setup, the playground, a first model, pull requests |
 
 The same pages are drawn, with every example playing, at [tritonejs.com/docs](https://tritonejs.com/docs/).
+
+## Develop
+
+Node.js 22 or 24 and pnpm 12 are all a checkout needs: pnpm brings the rest, Bun among it.
+
+```bash
+pnpm install
+pnpm run playground   # http://localhost:3370: a text, drawn by the code of your checkout
+pnpm test             # every test; pnpm test src/advise.test.ts runs one file
+pnpm run check        # format and lint, with Biome
+pnpm run typecheck
+pnpm run build        # the library as one file, dist/tritone.js
+```
+
+```text
+src/           the library: five entry points, shared/, and a folder per diagram type in diagrams/
+docs/          the documentation, which is also the pages of tritonejs.com/docs
+icons/         the lists and the script that write the packs of icons
+playground/    the page a change is tried on
+samples/       the texts the tests draw
+```
 
 ## Contributing
 
 Bug reports, new actor kinds, new models and documentation fixes are all welcome. Start with
 [CONTRIBUTING.md](CONTRIBUTING.md); by taking part you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
-Security problems go through [SECURITY.md](SECURITY.md), not public issues.
+Security problems go through [SECURITY.md](SECURITY.md), not public issues. An agent starts with
+[AGENTS.md](AGENTS.md), and Claude Code has two skills in [`.claude/skills`](.claude/skills): `investigate-issue`
+files an issue from a problem, and `solve-issue` starts the work on one.
 
 ## Licence
 

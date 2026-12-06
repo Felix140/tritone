@@ -3,22 +3,54 @@
 Tritone is built the way Mermaid is: a small core that knows nothing about any diagram, and **diagram types**
 that each own a kind of text from start to finish.
 
-```text
-text ──► detect ──► diagram type ──► parse ──► lay out ──► draw (SVG string) ──► player (DOM)
+```mermaid
+flowchart LR
+  text([Text]) --> detect
+  subgraph pure ["Pure: the same text gives the same SVG, in a browser or on a server"]
+    detect[Detect] --> parse[Parse] --> lay[Lay out] --> draw["Draw: an SVG string"]
+  end
+  draw --> picture([A picture that plays by itself])
+  subgraph page ["The page: the mount/ folders"]
+    player[Player]
+  end
+  draw --> player
 ```
 
-Everything up to the SVG string is pure and runs anywhere. Only the last stage touches the page. An element
-holds one mounted diagram at a time: [`host.ts`](src/shared/mount/host.ts) gives it to the player that
-mounts, and takes the listeners, the class and the attributes of the one before away. Both players show their
-scene through [`canvas.ts`](src/shared/mount/canvas.ts) when asked to: zoom and position are the viewBox
-of the drawing, so nothing is drawn again to look closer. A drawing looked at from close goes on past its stage:
-the `<svg>` of a canvas lets it out, and the player cuts it at its own edge. The view is kept as numbers and
-written once a frame: a gesture works on the numbers, and the browser lays the drawing out once, whatever came
-between two frames.
+Everything up to the SVG string is pure and runs anywhere. Only the last stage touches the page.
 
 This page is about the library, and a path in it starts at the root of the package. The live editor, the site and
 the MCP server are products built on the library, each a user of it like any other:
 [hosting](https://tritonejs.com/docs/hosting.html) says what each of them answers.
+
+## How to read this page
+
+It goes from the picture to the detail. Stop where you have what you came for.
+
+| You want | Read |
+| --- | --- |
+| How the engine works, in two minutes | [The engine, played](#the-engine-played): two stories, drawn by Tritone |
+| Where a file goes, and what holds it there | [How the package is laid out](#how-the-package-is-laid-out) |
+| What a page loads, and when | [What a page fetches](#what-a-page-fetches) |
+| What each stage takes and gives | [The two built-in diagram types](#the-two-built-in-diagram-types) |
+| Why something is the way it is | [Decisions](#decisions): a table to look a row up in, not to read through |
+| What it cannot do yet | [Known limits](#known-limits), by part |
+
+Every Mermaid block of this page is a flowchart: paste one in [the playground](CONTRIBUTING.md#the-playground),
+and Tritone draws it in space.
+
+## The engine, played
+
+A story first: Tritone's own language, from the text to a picture and to a player.
+
+![Six steps: the text is recognised, read, placed, timed on one clock, then drawn as a picture or played in a page](.github/assets/engine-story.svg)
+
+Then Mermaid text, which is fetched for and drawn by other code, and read by Mermaid itself.
+
+![Six steps: the graph type takes the text, fetches its pipeline and a model, Mermaid reads the text, a model places it, it is drawn and mounted, and a drag is written back](.github/assets/engine-graph.svg)
+
+Each picture is one SVG file that `render` wrote from the text beside it,
+[`engine-story.tritone`](.github/assets/engine-story.tritone) and
+[`engine-graph.tritone`](.github/assets/engine-graph.tritone): open one in the playground to step through it.
 
 ## How the package is laid out
 
@@ -86,10 +118,45 @@ way to escape a text, a kind that is not in the file of its family, a pack that 
 that imports a file of the package, a flat view that imports the library or that a statement reaches, and a
 diagram that reaches into another past its `index.ts` and its `types.ts`.
 
+```mermaid
+flowchart TD
+  subgraph entries [The five entry points]
+    index[index.ts]
+    server[server.ts]
+    advise[advise.ts]
+    highlight[highlight.ts]
+    markdown[markdown-it.ts]
+  end
+  subgraph diagrams [diagrams/]
+    story[story/]
+    graphs[graph/]
+  end
+  shared[shared/]
+  index --> story
+  index --> graphs
+  graphs -->|"its index.ts and its types.ts, nothing else"| story
+  server -->|"the parser and the renderer, no player"| story
+  advise -->|"the parser"| story
+  highlight -->|"detect.ts"| story
+  story --> shared
+  graphs --> shared
+  server --> shared
+  highlight --> shared
+  markdown --> shared
+```
+
 ## The core
 
 [`index.ts`](src/index.ts) holds a list of diagram types and asks each in turn whether a text
 is its own. The first to say yes draws it. That is the whole dispatch.
+
+In the page, an element holds one mounted diagram at a time: [`host.ts`](src/shared/mount/host.ts) gives it to the
+player that mounts, and takes the listeners, the class and the attributes of the one before away. Both players show
+their scene through [`canvas.ts`](src/shared/mount/canvas.ts) when asked to: zoom and position are the viewBox of
+the drawing, so nothing is drawn again to look closer. A drawing looked at from close goes on past its stage: the
+`<svg>` of a canvas lets it out, and the player cuts it at its own edge. The view is kept as numbers and written
+once a frame: a gesture works on the numbers, and the browser lays the drawing out once, whatever came between two
+frames.
 
 | In Tritone | In Mermaid |
 | --- | --- |
@@ -112,6 +179,23 @@ Mermaid text and its drawing, and each model on its own. They are fetched side b
 needs them, and what can be said of a text without them (it is empty, Mermaid is not loaded, the model is unknown)
 is said before anything is fetched. A graph drawn `flat` fetches the pipeline and the flat view of stories, and no
 model.
+
+```mermaid
+flowchart LR
+  subgraph now [With the page]
+    index["tritone: the API, the story diagram, the names of the models"]
+  end
+  subgraph later ["With import(), the first time a text needs it"]
+    flat[The flat view]
+    pipeline[The graph pipeline]
+    model[One model]
+    pack[A pack of icons]
+  end
+  index -.->|"a story or a graph asked flat"| flat
+  index -.->|"the first Mermaid text"| pipeline
+  index -.->|"the first text drawn in it"| model
+  index -.->|"the first icon a text names"| pack
+```
 
 | Piece | Fetched | Weight |
 | --- | --- | --- |
@@ -147,6 +231,22 @@ drawing carries, which an image needs. The image endpoint reaches the flat view 
 ## The two built-in diagram types
 
 ### `story`: [`diagrams/story/`](src/diagrams/story)
+
+A story has two drawings, the floor and the flat map, and one of everything else: one clock, one way to choose a
+route, one way to place a label, one player.
+
+```mermaid
+flowchart LR
+  text([Story text]) --> parser["language/"] --> story{{Story}}
+  story --> floor["The floor: layout.ts, render/renderer.ts"]
+  story -.->|"asked flat, fetched"| flat["The flat view: flat/"]
+  tools["render/tools.ts: the clock, the routes, the labels, the kinds"] --- floor
+  tools -.-|"handed, never imported"| flat
+  floor --> projection{{"A Projection: the ground, then a step over it"}}
+  flat --> projection
+  projection --> picture(["render: the whole clock, in a loop"])
+  projection --> player["mount/player.ts: one step of the clock"]
+```
 
 | Stage | Where | In | Out |
 | --- | --- | --- | --- |
@@ -197,6 +297,18 @@ picture it fills the frame and fades at its edges, and in a canvas, which shows 
 far past it.
 
 ### `graph`: [`diagrams/graph/`](src/diagrams/graph)
+
+A graph is placed by a model and drawn by its own renderer, or, asked `flat`, made a story of one step and drawn
+and played as stories are.
+
+```mermaid
+flowchart LR
+  text([Mermaid text]) --> mermaid[["Mermaid, the page's own"]] --> sources["sources/"] --> graphs{{Graph}}
+  graphs --> model["models/: one file a model"] --> scene{{Scene}} --> shift["shift.ts"] --> render["render/"] --> widget["mount/widget.ts"]
+  text --> notes["sources/notes.ts: notes, moved nodes"] --> shift
+  graphs -.->|"asked flat"| map["map.ts"] --> one{{"A Story of one step"}} --> stories["The flat view and the player of stories"]
+  widget -.->|"a drag is a line, written by arrange"| text
+```
 
 | Stage | Where | In | Out |
 | --- | --- | --- | --- |
