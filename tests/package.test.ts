@@ -1,18 +1,19 @@
 /**
  * How the package is laid out, held to "How the package is laid out" in ARCHITECTURE.md and to the rules of
- * AGENTS.md: the entry points alone at the top, the page only in the `mount/` folders, one `esc`, and a kind in
- * the file of its family. A file put in the wrong folder, or a stage that reaches into the page, fails here.
+ * AGENTS.md: the entry points alone at the top, a test beside the file it is named after, the page only in the
+ * `mount/` folders, one `esc`, and a kind in the file of its family. A file put in the wrong folder, a test named
+ * after nothing, or a stage that reaches into the page, fails here.
  */
 import { expect, test } from 'bun:test'
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { people } from './diagrams/story/kinds/people'
-import { places } from './diagrams/story/kinds/places'
-import { rules } from './diagrams/story/kinds/rules'
-import { software } from './diagrams/story/kinds/software'
-import { things } from './diagrams/story/kinds/things'
+import { basename, dirname, join } from 'node:path'
+import { people } from '../src/diagrams/story/kinds/people'
+import { places } from '../src/diagrams/story/kinds/places'
+import { rules } from '../src/diagrams/story/kinds/rules'
+import { software } from '../src/diagrams/story/kinds/software'
+import { things } from '../src/diagrams/story/kinds/things'
 
-const SRC = import.meta.dir
+const SRC = join(import.meta.dir, '../src')
 const transpiler = new Bun.Transpiler({ loader: 'ts' })
 // the files of the library, the tests and the pages they open aside
 const files = [...new Bun.Glob('**/*.ts').scanSync(SRC)].filter((file) => !/\.(test|cases)\.ts$/.test(file)).sort()
@@ -43,6 +44,20 @@ test('the top of src holds the entry points the package exports, and nothing els
   expect(files.filter((file) => !file.includes('/'))).toEqual(entries.filter((entry) => !entry.includes('/')).sort())
   const packs = [...new Bun.Glob('icons/*.json').scanSync(SRC)]
   expect(entries.filter((entry) => entry.includes('/')).sort()).toEqual(packs.sort())
+})
+
+test('a test stands beside the file it is named after, or is named after its folder, and no test is at the root', () => {
+  const beside = (file: string, name: string) => existsSync(join(SRC, dirname(file), name))
+  // `layout.test.ts` is beside `layout.ts`, and `models/models.test.ts` holds every file of `models/` to one thing
+  const named = (file: string, name = basename(file, '.test.ts')) =>
+    beside(file, `${name}.ts`) || basename(dirname(file)) === name
+  // the one still named after no file: its cases are those of `index.ts`, `server.ts` and `markdown-it.ts`
+  expect([...new Bun.Glob('**/*.test.ts').scanSync(SRC)].filter((file) => !named(file))).toEqual(['api.test.ts'])
+  // the page a test opens in a browser is beside that test, under its name
+  const cases = [...new Bun.Glob('**/*.cases.ts').scanSync(SRC)]
+  expect(cases.filter((file) => !beside(file, `${basename(file, '.cases.ts')}.test.ts`))).toEqual([])
+  // and a test of no file, which holds the repository to a rule or uses the package as npm gets it, is in `tests/`
+  expect([...new Bun.Glob('*.test.ts').scanSync(join(SRC, '..'))]).toEqual([])
 })
 
 // the page, the clock and chance: what makes a drawing depend on where and when it is drawn

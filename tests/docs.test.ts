@@ -5,8 +5,8 @@
  * library has no site, and reads them here.
  */
 import { expect, test } from 'bun:test'
-import { advise, BEST, MOST, WHOLE } from './advise'
-import { detect, render } from './index'
+import { advise, BEST, MOST, WHOLE } from '../src/advise'
+import { detect, render } from '../src/index'
 
 const ROOT = `${import.meta.dir}/..`
 const names = [...new Bun.Glob('*.md').scanSync(`${ROOT}/docs`)].map((file) => `docs/${file}`).sort()
