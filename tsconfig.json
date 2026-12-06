@@ -11,5 +11,5 @@
     "types": ["bun"],
     "resolveJsonModule": true
   },
-  "include": ["src", "icons", "samples", "playground", "*.ts", ".github/*.ts"]
+  "include": ["src", "tests", "icons", "samples", "playground", "*.ts", ".github/*.ts"]
 }

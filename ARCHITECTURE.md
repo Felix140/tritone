@@ -108,15 +108,16 @@ Three rules follow from it:
   `story/kinds/` (`software`, `people`, `places`, `things` and `rules`, the families of the
   [overview](docs/README.md#actors)), a model in `graph/models/`, a reader of a Mermaid type in `graph/sources/`. What
   several of them use stands apart: `kinds/shapes.ts`, `models/shared/`. An icon of the kit is a line in the list of
-  its pack, in `icons/`.
+  its pack, in `icons/`. A file has its test beside it, under its name, and a test of no one file is in `tests/`:
+  [a file and its test](CONTRIBUTING.md#a-file-and-its-test).
 - The apps import the five entry points, and the packs of the kit by their names, and nothing else, so a file can
   move inside the package and no user of it notices.
 
-[`package.test.ts`](src/package.test.ts) holds the three: it fails a file outside the `mount/`
+[`package.test.ts`](tests/package.test.ts) holds the three: it fails a file outside the `mount/`
 folders that touches the page, the clock or chance, an image endpoint or a highlighter that takes a player, a second
-way to escape a text, a kind that is not in the file of its family, a pack that is no entry of the package, an app
-that imports a file of the package, a flat view that imports the library or that a statement reaches, and a
-diagram that reaches into another past its `index.ts` and its `types.ts`.
+way to escape a text, a kind that is not in the file of its family, a test named after no file beside it, a pack
+that is no entry of the package, an app that imports a file of the package, a flat view that imports the library or
+that a statement reaches, and a diagram that reaches into another past its `index.ts` and its `types.ts`.
 
 ```mermaid
 flowchart TD
@@ -211,7 +212,7 @@ flowchart LR
 
 The weights are minified and compressed with gzip, measured in December 2026 with Bun 1.3.9, each piece built on
 its own, as a bundler that splits code builds them. `pnpm run build` does not split: its one file holds every
-piece, 59.4 kB, and is the `dist/tritone.js` the package carries. [`size.test.ts`](src/size.test.ts) builds every one of them and fails when a
+piece, 59.4 kB, and is the `dist/tritone.js` the package carries. [`size.test.ts`](tests/size.test.ts) builds every one of them and fails when a
 piece is more than 3% over the weight written there, so a model imported with a statement, or the whole library
 pulled into the highlighter, does not go unnoticed. It also fails when this page,
 [embedding](docs/embedding.md#what-a-page-loads) or the README gives a piece another weight than the one written there.

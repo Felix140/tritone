@@ -15,7 +15,7 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-const ROOT = import.meta.dir
+const ROOT = join(import.meta.dir, '..')
 // the rules of a release are JavaScript, for a RegExp they hold: read by their path, and given their type here
 type Plugin = string | [name: string, options: object]
 const config: { plugins: Plugin[]; [option: string]: unknown } = (await import(join(ROOT, '.releaserc.js'))).default

@@ -173,7 +173,7 @@ const scan = new Bun.Transpiler({ loader: 'js' })
 /** `file` built as an entry: the bytes a page fetches with it, and how many files it may fetch later. */
 async function build(file: string) {
   const { outputs } = await Bun.build({
-    entrypoints: [`${import.meta.dir}/${file}`],
+    entrypoints: [`${import.meta.dir}/../src/${file}`],
     target: 'browser',
     minify: true,
     splitting: true,
