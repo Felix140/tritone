@@ -2,6 +2,23 @@
 
 Thank you for wanting to help. This page is everything you need for a first contribution to the library.
 
+## The short version
+
+```bash
+pnpm install
+pnpm run playground   # try the change in a real canvas, at http://localhost:3370
+pnpm run check && pnpm run typecheck && pnpm test && pnpm run build
+```
+
+1. Branch from `dev`, and name the branch after the change: `fix/focus-after-rotation`.
+2. Put a test next to the code, and say the same thing in the page that describes it: `AGENTS.md` has the table of
+   which change touches which document.
+3. Open a pull request to `dev`. Its title is a Conventional Commit that says what changes for a user:
+   `fix(graph): keep focus after a rotation`. It becomes the line in the release notes, and decides the version.
+
+The rest of this page is the detail of each step, to look up when you reach it.
+[ARCHITECTURE.md](ARCHITECTURE.md) says how the library is built, in diagrams first.
+
 ## Ways to help
 
 - **Report a bug.** The most useful report is the smallest diagram text that shows the problem.
@@ -217,6 +234,13 @@ The title is also the line a user reads in the release notes, so it says what ch
 to the code. A change that breaks the language or the API has a `!` before the colon:
 `feat(story)!: rename area to zone`. The commits inside a pull request are yours to name as you like.
 
+The way of a change, from your pull request to npm, as a story:
+
+![Five steps: a pull request to dev is checked and squashed, a release merges dev into main, CI works out the version from the titles and publishes to npm with its notes](.github/assets/release.svg)
+
+It is drawn from [`release.tritone`](.github/assets/release.tritone);
+[versions and releases](#versions-and-releases) has the rules.
+
 ## Issues and labels
 
 An issue is one problem or one idea. Open it from a template: each one asks for what a maintainer needs to act on
@@ -256,6 +280,10 @@ the rules above: `labels.test.ts` checks them.
 
 A problem with the live editor, the site or the MCP server, and not with what the library draws, is theirs: say so
 in the issue, and a maintainer takes it where it belongs.
+
+With [Claude Code](https://claude.com/claude-code), two skills of the repository follow these rules, in
+[`.claude/skills`](.claude/skills): `/investigate-issue` finds the cause of a problem and files the issue, with
+your word before anything is sent, and `/solve-issue <number>` takes an issue to a branch and to the work on it.
 
 ## Where things live
 

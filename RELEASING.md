@@ -50,18 +50,31 @@ npm is set up.
 
 ## The repository, once
 
-- **Branches.** `dev` is the default branch. `main` and `dev` take changes through pull requests only, and ask for
-  the checks `title` and `check` before a merge. Squash merging and merge commits are both allowed: the first for a
-  pull request to `dev`, the second for a release.
+- **Branches.** `dev` is the default branch. A ruleset holds `main` and `dev`: changes through pull requests only,
+  with no approval asked for, since GitHub lets nobody approve a pull request of their own; the checks `title` and
+  `check` before a merge; no force push, and no deletion. An administrator passes the rules inside a pull request
+  only, never with a push. `main` is not asked for a linear history: a release reaches it as a merge commit.
+- **Merging.** Squash merging and merge commits are allowed, the first for a pull request to `dev`, the second for
+  a release. Rebase merging is turned off: it would bring commits under titles of their own to `dev`, and the
+  release reads every title.
+- **Tags.** A ruleset holds the tags `v*`: none is deleted or moved, but by an administrator, for the one case of
+  [a release that stops half-way](#when-a-release-stops-half-way).
 - **Actions.** The default permission of the token of a workflow is read: each job of the workflows says what more
   it needs. The job `release` is the only one that may write to the repository and the only one that asks for
   `id-token`, the proof npm takes in place of a token; a pull request from a fork runs `title` and `check`, which
-  hold no secret.
+  hold no secret, and waits for a maintainer to approve the run when it comes from outside. Every Action is pinned
+  to a commit, with its version in a comment beside it, since its author can move a tag: the repository allows the
+  Actions of GitHub and the three others the workflows name, and
+  [`.github/dependabot.yml`](.github/dependabot.yml) opens a pull request when one has a new release. It moves
+  nothing else: Mermaid and the pair of the release are held to tests and pages, and a person moves them.
 - **Labels.** Run the workflow **Labels** once by hand (**Actions**, **Labels**, **Run workflow**): it writes the list
   of [`.github/labels.json`](.github/labels.json) to the repository. After that a change to the list reaches the
   repository when it is merged, and a pull request is given its labels by itself.
 - **Security.** Private vulnerability reporting is turned on in the settings of the repository:
-  [SECURITY.md](SECURITY.md) sends reports there.
+  [SECURITY.md](SECURITY.md) sends reports there, and so does the [Code of Conduct](CODE_OF_CONDUCT.md). With it,
+  the alerts and the security updates of Dependabot, secret scanning with push protection, and CodeQL in its
+  default setup, which reads the TypeScript and the workflows. A free private repository is refused all of these
+  and the rulesets: they are set the day the repository opens.
 - **The manifest.** `repository` and `bugs` in `package.json` name this repository, to the letter and the case: npm
   holds a package a workflow publishes to the repository its manifest names, and `pnpm run build:npm` carries both
   fields into what is published.

@@ -12,8 +12,10 @@ pull requests, discussions, and any place where someone represents the project.
 
 ## Reporting
 
-If you see or experience behaviour that breaks this code, report it privately to the maintainers, using the
-contact address on the repository owner's GitHub profile. Do not open a public issue for it.
+If you see or experience behaviour that breaks this code, report it privately to the maintainers. Do not open a
+public issue for it: on the repository, open the **Security** tab and choose **Report a vulnerability**, the form
+[SECURITY.md](SECURITY.md) names, and say that it is a report of conduct. Only the maintainers read what is sent
+there.
 
 Reports are read by the maintainers only, are kept confidential, and are answered. Maintainers may remove
 comments, commits and contributions that break this code, and may ban contributors, temporarily or permanently.

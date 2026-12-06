@@ -1,0 +1,45 @@
+story How a story becomes a picture
+subtitle render and mount take the same road, and part at its last stage.
+
+text(document)[Your text] at 0,1
+
+zone pure[Pure: runs anywhere] in sky
+  core(gateway)[index.ts] at 0,-1
+  parser(book)[Parser] at 1,-1
+  layout(service)[Layout] at 1,-2
+  clock(clock)[Clock] at 2,-1
+  renderer(factory)[Renderer] at 2,-2
+end
+
+picture(package)[An SVG file] at 2,-4
+
+zone page[The page] in amber
+  player(browser)[Player] at 4,-2
+end
+
+step Whose text is it?
+  text -> core: story …
+  core -> parser: a story
+  say index.ts holds a list of diagram types and asks each in turn whether the text is its own. A first line that starts with story is a story. That is the whole dispatch.
+
+step Read
+  parser -> layout: Story
+  say The parser turns the lines into a Story: actors, zones and steps. A mistake stops here, and is said to the writer with its line.
+
+step Place
+  layout -> renderer: cells, plates, routes
+  say Each actor gets a cell of the floor, each zone a plate, and each pair that talks a route that passes over nobody.
+
+step One clock
+  renderer -> clock: the story
+  clock --> renderer: a start and an end
+  say Whatever appears, moves or leaves is timed on the clock of the whole story. Nothing is timed any other way.
+  idea One clock. The picture and the player are two cuts of it, so they cannot drift apart.
+
+step A picture
+  renderer -> picture: every step, in a loop
+  say render keeps the whole clock. What comes out is a string: one SVG file that plays by itself, with no script, in a browser or from a server.
+
+step Or a player
+  renderer -> player: one step
+  say mount cuts the clock to one step, and draws the next when the reader presses Next. The player is the only stage that touches the page.

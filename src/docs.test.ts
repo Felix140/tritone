@@ -83,6 +83,11 @@ test('every story a page shows is drawn, floor or flat as the page asks, and rea
       if (detect(block) === 'story') stories.push([path, model ?? '', block])
     }
   }
+  // the stories the pages at the root show as pictures, the engine and the way of a release: a text beside its picture
+  for (const file of new Bun.Glob('.github/assets/*.tritone').scanSync({ cwd: ROOT, dot: true })) {
+    stories.push([file, '', await read(file)])
+    expect([file, await Bun.file(`${ROOT}/${file.replace('.tritone', '.svg')}`).exists()]).toEqual([file, true])
+  }
   expect(stories.length).toBeGreaterThan(20)
   for (const [path, model, block] of stories) {
     // what one story holds is the same text, whichever way it is drawn

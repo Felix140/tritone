@@ -1,0 +1,43 @@
+story How Mermaid text is drawn in space
+subtitle A page of stories fetches none of this: a graph pays for what it shows.
+
+text(document)[Mermaid text] at 0,0
+mermaid(book)[Mermaid] at 2,0
+
+zone first[Comes with the page] in sky
+  index(gateway)[graph/index.ts] at 0,-2
+end
+
+zone later[Fetched when needed] in mint
+  sources(service)[sources/] at 2,-2
+  model(chip)[A model] at 2,-3
+  draw(factory)[render/] at 3,-3
+  widget(browser)[Widget] at 3,-4
+end
+
+step Nobody else claims it
+  text -> index: flowchart LR …
+  say The graph type takes every text no other type takes, so it is asked last. With the page it brings only the names of the models, and how to fetch each.
+
+step Fetched side by side
+  index -> sources: the pipeline
+  and index -> model: one model
+  say The pipeline and the one model the text is drawn in are fetched together, once. An empty text, a page with no Mermaid and an unknown model are said before anything is fetched.
+
+step Mermaid reads Mermaid
+  sources -> mermaid: the text
+  mermaid --> sources: its parsed diagram
+  say Tritone never parses Mermaid syntax. sources/ reads what the Mermaid of the page parsed, and makes a Graph of it: nodes, groups, edges.
+
+step A model places it
+  sources -> model: Graph
+  model -> draw: Scene
+  say A model is one pure function from a Graph to a Scene: boxes, floors and links in space. shift.ts then moves the nodes the text says a reader moved.
+
+step Drawn, then mounted
+  draw -> widget: SVG
+  say render/ projects the scene to a string of SVG. The widget puts it in the page, where a reader turns it, zooms, selects a node and drags one.
+
+step A drag is a line of text
+  widget -> text: where the node went
+  say What a reader moves is written back into the text, through arrange. No layout lives beside the text: the text is the only source of the picture.
