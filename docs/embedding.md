@@ -4,8 +4,8 @@ Five ways to put a diagram somewhere, from the most isolated to the most integra
 hosted Tritone: the public one at <https://live.tritonejs.com>, whose **Share** window writes the iframe of a
 diagram and the image of a story. The image has an endpoint the library lets you run on
 [a server of your own](https://tritonejs.com/docs/hosting.html#the-image-endpoint-elsewhere). The Markdown plugin can also do without a host, and
-[write an element](#2-markdown-plugin). The plugin, the element and the API are the library itself, which is not
-on npm and whose source is not public yet: until it is, a page of your own has the iframe and the image.
+[write an element](#2-markdown-plugin). The plugin, the element and the API are the library itself, the package
+`tritone` on npm: `npm install tritone`.
 
 | Where | Use |
 | --- | --- |

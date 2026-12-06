@@ -1,12 +1,28 @@
 /*
- * The page of the playground: the colours and the fonts of the system, and no design system. It lays out a text and
- * one or two scenes, and styles no diagram: a diagram brings its own theme, and follows the reader's light or dark.
- * Nothing here moves.
+ * The page of the playground: a small look of its own, and no design system. Neutral greys, the red of Tritone for
+ * what is on and for what has the keyboard, and the controls of the browser drawn here: a menu, a button, a checkbox
+ * as a switch. It lays out a text and one or two scenes, and styles no diagram: a diagram brings its own theme, and
+ * is told here which of the two the page is in. Nothing here moves.
  */
 :root {
-  color-scheme: light dark;
-  font: 15px / 1.4 system-ui, sans-serif;
-  --line: color-mix(in srgb, CanvasText 20%, transparent);
+  color-scheme: light;
+  --tritone-scheme: light;
+  --paper: light-dark(#ffffff, #111111);
+  --fill: light-dark(#f1f1f1, #222222);
+  --press: light-dark(#e2e2e2, #303030);
+  --off: light-dark(#c4c4c4, #4d4d4d);
+  --line: light-dark(#e3e3e3, #2b2b2b);
+  --ink: light-dark(#111111, #ededed);
+  --soft: light-dark(#6a6a6a, #9b9b9b);
+  --accent: #ee1d52;
+  --bad: light-dark(#b0102f, #ff8fa3);
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  font: 14px / 1.4 system-ui, sans-serif;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --tritone-scheme: dark;
 }
 
 * {
@@ -22,27 +38,143 @@ body {
   min-height: 100vh;
   display: grid;
   grid-template-rows: auto 1fr;
-  background: Canvas;
-  color: CanvasText;
+  background: var(--paper);
+  color: var(--ink);
 }
 
-header {
+/* a row of controls, which goes on to a second row where the window is narrow */
+header,
+.bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 20px;
+}
+
+header {
   padding: 10px 16px;
   border-bottom: 1px solid var(--line);
 }
 
 h1 {
   margin: 0 auto 0 0;
-  font-size: 1rem;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
-select,
-textarea {
+/* the words of a control, beside it: as tall as the control, so a finger has the whole of it */
+label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  color: var(--soft);
+  font-size: 13px;
+}
+
+/* A menu: the browser's own, which keeps its list and its keys, drawn as a surface with a sign that it opens */
+select {
+  appearance: none;
+  height: 32px;
+  padding: 0 30px 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--fill)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E")
+    no-repeat right 8px center / 14px;
+  color: var(--ink);
   font: inherit;
+  font-size: 14px;
+}
+
+/* a menu with the two buttons that take it to the choice before and after: one piece, round at its two ends */
+.pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.pick select {
+  border-radius: 8px 3px 3px 8px;
+}
+
+.pick button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: var(--fill);
+  color: var(--ink);
+}
+
+.pick button:last-child {
+  border-radius: 3px 8px 8px 3px;
+}
+
+.pick svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+select:hover,
+.pick button:hover {
+  background-color: var(--press);
+}
+
+/* A checkbox, drawn as a switch: grey and to the left when it is off, red and to the right when it is on, and then
+   its words are in the ink */
+input[type="checkbox"] {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 18px;
+  margin: 0;
+  border-radius: 9px;
+  background: var(--off);
+}
+
+input[type="checkbox"]::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+input[type="checkbox"]:checked {
+  background: var(--accent);
+}
+
+input[type="checkbox"]:checked::before {
+  left: 14px;
+}
+
+label:has(input:checked) {
+  color: var(--ink);
+}
+
+:is(select, button, input):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.took {
+  margin-left: auto;
+  color: var(--soft);
+  font: 12px / 1.5 var(--mono);
 }
 
 /* one column: the text, then each scene with a height of its own */
@@ -62,14 +194,109 @@ main {
   min-width: 0;
 }
 
-textarea {
-  width: 100%;
-  min-height: 240px;
-  padding: 10px;
+/* The text: a textarea with transparent letters over a painted copy of it, which has the numbers of the lines and
+   the mark of a mistake. The two wrap at the same places, so they share every measure below, and both keep room for
+   a scrollbar. */
+.editor {
+  --gutter: 4ch;
+  position: relative;
+  height: 240px;
+  min-height: 120px;
+  overflow: hidden;
   resize: vertical;
-  font: 13px / 1.5 ui-monospace, monospace;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: 13px / 20px var(--mono);
+}
+
+/* the caret is in here: the edge says so, since a ring around half the window would only be noise */
+.editor:focus-within {
+  border-color: var(--soft);
+}
+
+.editor pre,
+.editor textarea {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  border: 0;
+  font: inherit;
   tab-size: 2;
-  white-space: pre;
+  scrollbar-gutter: stable;
+}
+
+.editor pre {
+  padding: 8px 0;
+  overflow: hidden;
+  white-space: normal; /* the line breaks between the painted lines are not text: each line is a block */
+}
+
+.editor code {
+  display: block;
+  font: inherit;
+}
+
+.editor textarea {
+  width: 100%;
+  height: 100%;
+  padding: 8px 10px 8px calc(var(--gutter) + 12px);
+  overflow-y: auto;
+  resize: none;
+  outline: 0;
+  background: none;
+  color: transparent;
+  caret-color: var(--ink);
+}
+
+/* what is selected is written by the textarea itself, over the painted copy */
+.editor textarea::selection {
+  background: Highlight;
+  color: HighlightText;
+}
+
+.editor textarea,
+.editor .ln {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.editor .ln {
+  position: relative;
+  display: block;
+  min-height: 20px;
+  padding: 0 10px 0 calc(var(--gutter) + 12px);
+  counter-increment: line;
+}
+
+.editor .ln::before {
+  content: counter(line);
+  position: absolute;
+  left: 0;
+  width: var(--gutter);
+  color: var(--soft);
+  text-align: right;
+}
+
+.editor .bad {
+  background: color-mix(in srgb, var(--bad) 14%, transparent);
+}
+
+.editor .bad::before {
+  color: var(--bad);
+}
+
+/* the classes of the highlighter: a statement, an actor, a kind and a value, a comment. Colour alone, since a
+   heavier letter could wrap a line where the textarea does not */
+.editor .k {
+  color: light-dark(#c2123f, #ff7a98);
+}
+
+.editor .a {
+  color: light-dark(#0a7078, #69c9d0);
+}
+
+.editor :is(.d, .n, .c) {
+  color: var(--soft);
 }
 
 /* a canvas fills the height its element has, and what does not fit, the panel of a node, scrolls inside it */
@@ -78,14 +305,16 @@ textarea {
   min-height: 320px;
   overflow: auto;
   border: 1px solid var(--line);
+  border-radius: 12px;
 }
 
 .error {
   margin: 0;
   padding: 8px 10px;
-  border: 1px solid currentColor;
-  color: light-dark(#a3001f, #ff9d9d);
-  font: 13px / 1.5 ui-monospace, monospace;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bad) 10%, transparent);
+  color: var(--bad);
+  font: 12.5px / 1.5 var(--mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -107,13 +336,14 @@ textarea {
     min-height: 0;
   }
 
-  textarea,
+  .editor,
   .scene {
     flex: 1;
     min-height: 0;
   }
 
-  textarea {
+  .editor {
+    height: auto;
     resize: none;
   }
 

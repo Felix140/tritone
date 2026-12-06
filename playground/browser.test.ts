@@ -4,9 +4,16 @@
  * after a mistake in the text: only a browser with the real Mermaid says.
  *
  * The test starts the server as `pnpm run playground` starts it, opens its page in a headless Chrome, and drives it
- * over the port of the debugger, with a real mouse, real keys and a real wheel: every model on the four Mermaid texts
- * of `samples/`, then one diagram through a change of model, an edit, a mistake put right, a turn, a zoom and a
- * press on a node, a second scene with the model the page registers, and the layout in a wide window and a narrow one.
+ * over the port of the debugger, with a real mouse, real keys and a real wheel. A story first: its icons, its two
+ * views, a step kept through an edit and in the address, a mistake marked on its line, two scenes on one step, the
+ * dark theme, and the same case opened again from its address. Then every model on the four Mermaid texts of
+ * `samples/`, and one diagram through a change of model, an edit, a mistake put right, a turn, a zoom and a press on a
+ * node, a second scene with the model the page registers, and the layout in a wide window and a narrow one.
+ *
+ * It reaches the page as a later end-to-end suite will. A control is found by its role and its accessible name, as
+ * Chrome's accessibility tree says them, and one that is not there once, under one name, fails the test. A scene is
+ * found by its `data-testid`, and what it shows is read from the `data-*` of its section and from the address. The
+ * test waits for a drawing by `aria-busy` of the page's `main`, and for nothing else of the page.
  *
  * With no Chrome on the machine it is skipped: `CHROME_PATH` names one. Its Chrome keeps its profile in
  * `node_modules/.cache/tritone/chrome-playground`.
@@ -14,7 +21,8 @@
 import { expect, test } from 'bun:test'
 import { existsSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
-import { graphs } from '../samples'
+import { graphs, stories } from '../samples'
+import { unpack } from '../src/index'
 
 const ROOT = `${import.meta.dir}/..`
 const CACHE = `${ROOT}/node_modules/.cache/tritone/`
@@ -30,30 +38,74 @@ if (!chrome && process.env.CI) throw new Error('browser.test.ts: no Chrome to op
 
 /** What a scene shows: the mistake over it, how many nodes of the text it draws, and whether it draws at all. */
 type Shown = { error: string; nodes: number; drawn: boolean }
+/** What a scene says of itself on its section, and the step its player marks as the one on screen. */
+type Told = { type: string; model: string; step?: string; current?: string }
+/** The mistake under the text: whether the text is marked, what is said, and the line painted as the one it is on. */
+type Mistaken = { invalid: string; said: string; line: number }
+/** The address, the theme and the two checkboxes: what is left of a case when its page is opened again. */
+type Case = { search: string; hash: string; theme: string; paper: string; dark: boolean; two: boolean }
 /** Where two parts of the page are: left, top, right, bottom, in pixels of the window. */
 type Box = [left: number, top: number, right: number, bottom: number]
-type Layout = { window: number[]; page: number[]; source: Box; scenes: Box[] }
+/** The text and its painted copy: how wide and how tall each is, which is the same when they wrap alike. */
+type Editor = { text: number[]; copy: number[] }
+type Layout = { window: number[]; page: number[]; source: Box; scenes: Box[]; controls: Box[]; editor: Editor }
 
-// What the page is asked through `Runtime.evaluate`, defined there once: what a scene shows, a choice in a menu, a
-// node a press at its middle lands on, and where the parts of the page are
+/** Every control and every part of the page a script names, by its role and its accessible name. */
+const CONTROLS = [
+  'combobox Sample',
+  'button Previous sample',
+  'button Next sample',
+  'checkbox Dark theme',
+  'checkbox Two scenes',
+  'region Source',
+  'textbox Diagram text',
+  'region Scene',
+  'combobox Model',
+  'button Previous model',
+  'button Next model',
+  'combobox View',
+  'region Second scene',
+  'combobox Second model',
+  'button Previous second model',
+  'button Next second model',
+  'combobox Second view',
+]
+
+// What the page is asked through `Runtime.evaluate`, defined there each time it is opened: a scene, what it shows and
+// what it says of itself, the mistake under the text, what an address keeps, a node a press at its middle lands on,
+// and where the parts of the page are
 const PAGE = `
+window.scene = (i = 0) => document.querySelector('[data-testid="' + (i ? 'second-scene' : 'scene') + '"]')
 window.shown = (i = 0) => {
-  const preview = document.querySelectorAll('.preview')[i]
-  const marks = preview.querySelectorAll('.scene svg [data-id], .scene svg [data-actor]')
-  const error = preview.querySelector('.error')
+  const marks = scene(i).querySelectorAll('svg [data-id], svg [data-actor]')
+  const error = scene(i).closest('section').querySelector('[role=alert]')
   return {
     error: error.hidden ? '' : error.textContent,
     nodes: new Set(Array.from(marks, (mark) => mark.dataset.id ?? mark.dataset.actor)).size,
-    drawn: !!preview.querySelector('.scene svg'),
+    drawn: !!scene(i).querySelector('svg'),
   }
 }
-window.choose = (selector, value) => {
-  const select = document.querySelector(selector)
-  select.value = value
-  select.dispatchEvent(new Event('change', { bubbles: true }))
+window.told = (i = 0) => ({
+  ...scene(i).closest('section').dataset,
+  current: scene(i).querySelector('[aria-current="step"]')?.dataset.step,
+})
+window.mistaken = () => {
+  const text = document.querySelector('#text')
+  const said = document.getElementById(text.getAttribute('aria-errormessage'))
+  const lines = Array.from(document.querySelectorAll('[data-testid="paint"] > *'), (line) => line.matches('.bad'))
+  return { invalid: text.ariaInvalid, said: said.hidden ? '' : said.textContent, line: lines.indexOf(true) + 1 }
 }
+window.kept = () => ({
+  search: location.search,
+  hash: location.hash,
+  theme: document.documentElement.dataset.theme,
+  paper: getComputedStyle(document.body).backgroundColor,
+  dark: document.querySelector('#dark').checked,
+  two: document.querySelector('#two').checked,
+})
+// a node of either scene: the first may be zoomed past every one of its own
 window.target = () => {
-  for (const node of document.querySelectorAll('.scene svg [data-id]')) {
+  for (const node of document.querySelectorAll('[data-testid$="scene"] svg [data-id]')) {
     const box = node.getBoundingClientRect()
     const [x, y] = [box.left + box.width / 2, box.top + box.height / 2]
     if (document.elementFromPoint(x, y)?.closest('[data-id]') === node) return { id: node.dataset.id, x, y }
@@ -63,13 +115,31 @@ window.box = (element) => {
   const { left, top, right, bottom } = element.getBoundingClientRect()
   return [left, top, right, bottom].map(Math.round)
 }
-window.layout = () => ({
-  window: [innerWidth, innerHeight],
-  page: [document.documentElement.scrollWidth, document.documentElement.scrollHeight],
-  source: box(document.querySelector('#text')),
-  scenes: Array.from(document.querySelectorAll('.preview:not([hidden]) .scene'), box),
-})
-window.where = (id) => box(document.querySelector('.scene svg [data-id="' + id + '"]'))
+window.layout = () => {
+  const text = document.querySelector('#text')
+  const copy = text.previousElementSibling
+  return {
+    window: [innerWidth, innerHeight],
+    page: [document.documentElement.scrollWidth, document.documentElement.scrollHeight],
+    source: box(text),
+    scenes: [scene(0), scene(1)].filter((scene) => scene.offsetParent).map(box),
+    // what a finger presses of each control: a button, or the label around a menu or a checkbox
+    controls: Array.from(document.querySelectorAll(':is(header, .bar) :is(label, button)'))
+      .filter((control) => control.offsetParent)
+      .map(box),
+    editor: { text: [text.clientWidth, text.scrollHeight], copy: [copy.clientWidth, copy.scrollHeight] },
+  }
+}
+window.where = (id) => box(scene().querySelector('svg [data-id="' + id + '"]'))
+// the text scrolled to its end, and how far under its last painted line the bottom of the textarea then is
+window.scrolled = async () => {
+  const text = document.querySelector('#text')
+  text.scrollTop = text.scrollHeight
+  // the copy follows at the frame after the one that scrolls
+  for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame)
+  const last = document.querySelector('[data-testid="paint"]').lastElementChild
+  return Math.round(text.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom)
+}
 `
 
 async function play(browser: string) {
@@ -117,8 +187,8 @@ async function play(browser: string) {
     await new Promise((done) => socket.addEventListener('open', done))
 
     let id = 0
-    const send = (method: string, params: object = {}) =>
-      new Promise<{ result?: { value?: unknown } }>((done) => {
+    const send = <T = { result?: { value?: unknown } }>(method: string, params: object = {}) =>
+      new Promise<T>((done) => {
         const mine = ++id
         const listen = (message: MessageEvent) => {
           const answer = JSON.parse(String(message.data))
@@ -129,20 +199,64 @@ async function play(browser: string) {
         socket.addEventListener('message', listen)
         socket.send(JSON.stringify({ id: mine, method, params }))
       })
+    // a page that is being opened has nothing to ask yet, and gives no answer
     const read = async <T>(expression: string) =>
-      (await send('Runtime.evaluate', { expression, returnByValue: true })).result?.value as T
-    /** Waits for the drawing that answers the last change: the page says it is busy until then. */
-    const settled = async () => {
+      (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }))?.result?.value as T
+    const until = async (expression: string) => {
       for (let tries = 0; tries < 300; tries++) {
-        if ((await read("document.querySelector('main')?.ariaBusy")) === 'false') return
+        if (await read(expression)) return
         await Bun.sleep(50)
       }
       throw new Error(`browser.test.ts: the playground at ${address} did not finish a drawing in 15 seconds`)
     }
+    /** Waits for the drawing that answers the last change: the page says it is busy until then. */
+    const settled = () => until("document.querySelector('main')?.ariaBusy === 'false'")
+    /** Waits for a page that has just been opened, which has none of the questions yet, and gives it them. */
+    const fresh = async () => {
+      await until("typeof shown === 'undefined' && document.querySelector('main')?.ariaBusy === 'false'")
+      await read(PAGE)
+    }
     // a view a key, a wheel or a button sent somewhere gets there over a few frames
     const rest = () => Bun.sleep(500)
-    const choose = async (selector: string, value: string) => {
-      await read(`choose('${selector}', '${value}')`)
+
+    /** The parts of the page Chrome's accessibility tree gives this role and this name: `'button Next sample'`. */
+    const named = async (control: string) => {
+      const [role, name] = [control.slice(0, control.indexOf(' ')), control.slice(control.indexOf(' ') + 1)]
+      const { root } = await send<{ root: { backendNodeId: number } }>('DOM.getDocument')
+      const { nodes } = await send<{ nodes: { ignored: boolean; backendDOMNodeId: number }[] }>(
+        'Accessibility.queryAXTree',
+        { backendNodeId: root.backendNodeId, role, accessibleName: name },
+      )
+      return nodes.filter((node) => !node.ignored)
+    }
+    /** Calls a function, written as text, on the one part of the page that is this control. */
+    const ask = async <T>(control: string, body: string, ...given: unknown[]) => {
+      const found = await named(control)
+      if (found.length !== 1) throw new Error(`browser.test.ts: ${found.length} parts of the page are "${control}"`)
+      const { object } = await send<{ object: { objectId: string } }>('DOM.resolveNode', {
+        backendNodeId: found[0].backendDOMNodeId,
+      })
+      const answer = await send('Runtime.callFunctionOn', {
+        objectId: object.objectId,
+        functionDeclaration: body,
+        arguments: given.map((value) => ({ value })),
+        returnByValue: true,
+      })
+      return answer.result?.value as T
+    }
+    /** Which of the controls a script names are in the page now, each once. */
+    const reached = async () => {
+      const there: string[] = []
+      for (const control of CONTROLS) if ((await named(control)).length === 1) there.push(control)
+      return there
+    }
+    const chosen = (menu: string) => ask<string>(`combobox ${menu}`, 'function () { return this.value }')
+    const choose = async (menu: string, option: string) => {
+      await ask(
+        `combobox ${menu}`,
+        "function (option) { this.value = option; this.dispatchEvent(new Event('change', { bubbles: true })) }",
+        option,
+      )
       await settled()
     }
     const mouse = (type: string, x: number, y: number, more: object = {}) =>
@@ -151,63 +265,172 @@ async function play(browser: string) {
       await mouse('mousePressed', x, y)
       await mouse('mouseReleased', x, y)
     }
+    /** A press of the real mouse at the middle of a control, and the drawing it asks for, when it asks for one. */
+    const click = async (control: string) => {
+      const [x, y] = await ask<number[]>(
+        control,
+        'function () { const box = this.getBoundingClientRect(); return [box.left + box.width / 2, box.top + box.height / 2] }',
+      )
+      await press(x, y)
+      await settled()
+    }
     const key = async (key: string, code: number) => {
       await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code: key, windowsVirtualKeyCode: code })
       await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key, windowsVirtualKeyCode: code })
     }
+    /** Types at the end of the text, as a keyboard does, and waits for the drawing. */
+    const type = async (text: string) => {
+      await ask(
+        'textbox Diagram text',
+        'function () { this.focus(); this.setSelectionRange(this.value.length, this.value.length) }',
+      )
+      await send('Input.insertText', { text })
+      await settled()
+    }
+    const written = () => ask<string>('textbox Diagram text', 'function () { return this.value }')
+    // what has the keyboard, by the name it was given or by the words of its label, which come before it
+    const focused = () =>
+      read<string>(
+        "document.activeElement.ariaLabel ?? document.activeElement.labels?.[0]?.firstChild.textContent.trim() ?? ''",
+      )
     const sized = async (width: number, height: number, mobile: boolean) => {
       await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile })
       await rest()
     }
 
+    // a reader whose system is dark: the page opens light all the same, and says nothing in its address
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] })
     await sized(1280, 900, false)
+    await fresh()
+    const opened = { kept: await read<Case>('kept()'), reached: await reached() }
+
+    // the two buttons beside the menu of samples: before the first one is the last, and the button keeps the keyboard
+    const names = [...Object.keys(graphs), ...Object.keys(stories)]
+    await choose('Sample', names[0])
+    await click('button Previous sample')
+    const before = { sample: await chosen('Sample'), focused: await focused() }
+    await click('button Next sample')
+    const after = await chosen('Sample')
+
+    // a story with icons and two flows: on its floor, then flat, which is in the address
+    await choose('Sample', 'release')
+    const floor = {
+      told: await read<Told>('told()'),
+      icons: await read<number>("scene().querySelectorAll('svg use.icon').length"),
+      search: await read<string>('location.search'),
+    }
+    await choose('View', 'flat')
+    const flat = { told: await read<Told>('told()'), search: await read<string>('location.search') }
+    // the next step, with the keyboard, on the player
+    await read('scene().focus()')
+    await key('ArrowRight', 39)
+    const stepped = { told: await read<Told>('told()'), search: await read<string>('location.search') }
+    // a mistake typed on a last line of its own: it is said under the text and marked on that line, the story of
+    // before stays in the scene, on the step it was on
+    const slip = '\n  nobody -> ci: nothing'
+    await type(slip)
+    const slipped = {
+      mistaken: await read<Mistaken>('mistaken()'),
+      lines: (await written()).split('\n').length,
+      shown: await read<Shown>('shown()'),
+      told: await read<Told>('told()'),
+    }
+    for (const _ of slip) await key('Backspace', 8)
     await settled()
-    await read(PAGE)
-    const models = await read<string[]>(
-      "Array.from(document.querySelector('.model').options, (option) => option.value)",
+    const righted = { mistaken: await read<Mistaken>('mistaken()'), told: await read<Told>('told()') }
+    // a line of its own, which draws nothing: the text is no longer the sample's, and the address carries it
+    await type('\n%% tried in the playground')
+    // a second scene, on the floor beside the flat one: a step taken in one is the step of both
+    await click('checkbox Two scenes')
+    await choose('Second view', 'floor')
+    const both = await reached()
+    await read('scene().focus()')
+    await key('ArrowRight', 39)
+    const paired = [await read<Told>('told(0)'), await read<Told>('told(1)')]
+    await click('checkbox Dark theme')
+    const dark = {
+      kept: await read<Case>('kept()'),
+      scheme: await read<string>("getComputedStyle(scene()).getPropertyValue('--tritone-scheme')"),
+      text: await written(),
+    }
+    // Tab leaves the text for the control after it
+    await ask('textbox Diagram text', 'function () { this.focus() }')
+    await key('Tab', 9)
+    const tabbed = await focused()
+
+    // the same address opened again is the same case: nothing of it is kept anywhere else
+    await send('Page.reload')
+    await fresh()
+    const again = {
+      kept: await read<Case>('kept()'),
+      text: await written(),
+      told: [await read<Told>('told(0)'), await read<Told>('told(1)')],
+      sample: await chosen('Sample'),
+    }
+    // and the address with nothing in it is the page as it opens
+    await send('Page.navigate', { url: address })
+    await fresh()
+    const bare = await read<Case>('kept()')
+
+    const models = await ask<string[]>(
+      'combobox Model',
+      'function () { return Array.from(this.options, (option) => option.value) }',
     )
 
     // every model on every Mermaid text of the samples: a flowchart that comes back on itself, groups three deep, an
     // architecture, a sankey
     const mounts: Record<string, Record<string, Shown>> = {}
     for (const sample of Object.keys(graphs)) {
-      await choose('#sample', sample)
+      await choose('Sample', sample)
       mounts[sample] = {}
       for (const model of models) {
-        await choose('.model', model)
+        await choose('Model', model)
         mounts[sample][model] = await read<Shown>('shown()')
       }
     }
 
     // one diagram, as it is worked on: the groups three deep, in a model and then in another
-    await choose('#sample', 'nested')
-    await choose('.model', 'city')
-    const first = {
-      text: await read<string>("document.querySelector('#text').value"),
-      at: await read<Box>("where('db')"),
-    }
-    await choose('.model', 'ring')
+    await choose('Sample', 'nested')
+    await choose('Model', 'city')
+    // a zoom is of the drawing it was made in: the same text in another model, and back, is whole again
+    const width = () => read<number>("scene().querySelector('svg').viewBox.baseVal.width")
+    const middle = await read<Box>("box(scene().querySelector('.tritone-stage'))")
+    const whole = await width()
+    await mouse('mouseWheel', (middle[0] + middle[2]) / 2, (middle[1] + middle[3]) / 2, {
+      deltaX: 0,
+      deltaY: -300,
+      modifiers: 2,
+    })
+    await rest()
+    const near = await width()
+    await choose('Model', 'ring')
+    await choose('Model', 'city')
+    const framing = [whole, near, await width()]
+    const first = { text: await written(), at: await read<Box>("where('db')") }
+    await choose('Model', 'ring')
     const switched = {
-      kept: (await read<string>("document.querySelector('#text').value")) === first.text,
+      kept: (await written()) === first.text,
       moved: String(await read<Box>("where('db')")) !== String(first.at),
       shown: await read<Shown>('shown()'),
+      told: await read<Told>('told()'),
+      search: await read<string>('location.search'),
     }
+    // the model after it in the menu, with the button beside it, and back
+    await click('button Next model')
+    const next = { model: await chosen('Model'), focused: await focused(), shown: await read<Shown>('shown()') }
+    await click('button Previous model')
 
     // an edit, typed at the end of the text: one more node
-    await read(
-      "(() => { const text = document.querySelector('#text'); text.focus(); text.setSelectionRange(text.value.length, text.value.length) })()",
-    )
-    await send('Input.insertText', { text: '  extra[Extra node] --> dns\n' })
-    await settled()
+    await type('  extra[Extra node] --> dns\n')
     const edited = {
       shown: await read<Shown>('shown()'),
-      there: await read<boolean>(`!!document.querySelector('.scene svg [data-id="extra"]')`),
+      there: await read<boolean>(`!!scene().querySelector('svg [data-id="extra"]')`),
+      carried: (await unpack((await read<string>('location.hash')).slice(1))) === (await written()),
     }
     // a mistake, an arrow that leads nowhere: Mermaid says it over the scene, and the last diagram stays under it
     const mistake = '  extra -->'
-    await send('Input.insertText', { text: mistake })
-    await settled()
-    const broken = await read<Shown>('shown()')
+    await type(mistake)
+    const broken = { shown: await read<Shown>('shown()'), mistaken: await read<Mistaken>('mistaken()') }
     // put right with the keyboard, a character at a time
     for (const _ of mistake) await key('Backspace', 8)
     await settled()
@@ -219,58 +442,63 @@ async function play(browser: string) {
     await rest()
     const picked = {
       id: node.id,
-      pressed: await read<string>(`document.querySelector('.scene svg [aria-pressed="true"]')?.dataset.id`),
-      panel: await read<string>("document.querySelector('.scene .tritone-panel').textContent"),
+      pressed: await read<string>(`document.querySelector('[data-testid$="scene"] [aria-pressed="true"]')?.dataset.id`),
+      panel: await read<string>("scene().querySelector('.tritone-panel').textContent"),
     }
     // a drag on the paper turns the scene, and so do the arrow keys on its stage
-    const stage = await read<Box>("box(document.querySelector('.scene .tritone-stage'))")
-    const before = await read<Box>("where('users')")
+    const stage = await read<Box>("box(scene().querySelector('.tritone-stage'))")
+    const start = await read<Box>("where('users')")
     await mouse('mousePressed', stage[0] + 24, stage[1] + 24)
     await mouse('mouseMoved', stage[0] + 144, stage[1] + 44)
     await mouse('mouseReleased', stage[0] + 144, stage[1] + 44)
     await rest()
     const dragged = await read<Box>("where('users')")
-    await read("document.querySelector('.scene .tritone-stage').focus()")
+    await read("scene().querySelector('.tritone-stage').focus()")
     for (let turn = 0; turn < 4; turn++) await key('ArrowLeft', 37)
     await rest()
     const turned = await read<Box>("where('users')")
     // Ctrl and the wheel, which is what a pinch on a trackpad sends, zoom on the pointer
-    const wide = await read<number>("document.querySelector('.scene svg').viewBox.baseVal.width")
+    const wide = await width()
     const [x, y] = [(stage[0] + stage[2]) / 2, (stage[1] + stage[3]) / 2]
     await mouse('mouseWheel', x, y, { deltaX: 0, deltaY: -300, modifiers: 2 })
     await rest()
-    const zoomed = await read<number>("document.querySelector('.scene svg').viewBox.baseVal.width")
+    const zoomed = await width()
 
     // a second scene, in the model of the page's own, beside the first
-    const box = await read<Box>("box(document.querySelector('#compare'))")
-    await press((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
-    await settled()
+    await click('checkbox Two scenes')
     const compared = {
-      models: await read<string[]>("Array.from(document.querySelectorAll('.model'), (model) => model.value)"),
+      models: [await chosen('Model'), await chosen('Second model')],
       shown: [await read<Shown>('shown(0)'), await read<Shown>('shown(1)')],
       layout: await read<Layout>('layout()'),
+      search: await read<string>('location.search'),
     }
 
-    // the same page in the window of a phone: one column, and a node still answers a press
+    // the same page in the window of a phone: one column, the text under its painted copy to its last line, and a
+    // node still answers a press
     await sized(390, 844, true)
-    const narrow = await read<Layout>('layout()')
-    await read("document.querySelector('.scene').scrollIntoView()")
+    const narrow = { layout: await read<Layout>('layout()'), under: await read<number>('scrolled()') }
+    await read('scene().scrollIntoView()')
     const small = (await read<{ id: string; x: number; y: number }>('target()'))!
     await press(small.x, small.y)
     await rest()
     const tapped = {
       id: small.id,
-      pressed: await read<string>(`document.querySelector('.scene svg [aria-pressed="true"]')?.dataset.id`),
+      pressed: await read<string>(`document.querySelector('[data-testid$="scene"] [aria-pressed="true"]')?.dataset.id`),
     }
     return {
+      opened,
+      samples: { names, before, after },
+      story: { floor, flat, stepped, slipped, righted, both, paired, dark, tabbed, again, bare },
       models,
       mounts,
+      framing,
       switched,
+      next,
       edited,
       broken,
       mended,
       picked,
-      turns: [before, dragged, turned].map(String),
+      turns: [start, dragged, turned].map(String),
       zoom: [wide, zoomed],
       compared,
       narrow,
@@ -299,6 +527,86 @@ const LABELS: Record<string, string> = {
   replica: 'Replica',
   extra: 'Extra node',
 }
+const WHITE = 'rgb(255, 255, 255)'
+
+check('the page opens light for a reader whose system is dark, with nothing in its address', () => {
+  expect(played!.opened.kept).toEqual({ search: '', hash: '', theme: 'light', paper: WHITE, dark: false, two: false })
+  expect(played!.story.bare).toEqual(played!.opened.kept)
+})
+
+check('every control is in the accessibility tree once, under its role and its name', () => {
+  // a Mermaid text in one scene: its model, and nothing of a view or of a second scene
+  const second = (control: string) => /second/i.test(control)
+  expect(played!.opened.reached).toEqual(CONTROLS.filter((control) => !second(control) && !/ View$/.test(control)))
+  // a story in two scenes: a view each, and no model
+  expect(played!.story.both).toEqual(CONTROLS.filter((control) => !/model$/i.test(control)))
+})
+
+check(
+  'the buttons beside a menu take it to the choice before and after, around its ends, and keep the keyboard',
+  () => {
+    const { names, before, after } = played!.samples
+    expect(before).toEqual({ sample: names.at(-1)!, focused: 'Previous sample' })
+    expect(after).toBe(names[0])
+    expect(played!.next).toEqual({
+      model: 'stages',
+      focused: 'Next model',
+      shown: { error: '', nodes: 10, drawn: true },
+    })
+  },
+)
+
+check('a story is drawn with the icons it names, on its floor and flat, and says which in its address', () => {
+  const { floor, flat } = played!.story
+  expect(floor.told).toEqual({ type: 'story', model: 'floor', step: '0', current: '0' })
+  expect(floor.icons).toBeGreaterThan(0)
+  expect(floor.search).toBe('?sample=release')
+  expect(flat).toEqual({
+    told: { type: 'story', model: 'flat', step: '0', current: '0' },
+    search: '?sample=release&view=flat',
+  })
+})
+
+check('a step is kept in the address and through an edit, and a mistake of a story is marked on its line', () => {
+  const { stepped, slipped, righted } = played!.story
+  const second = { type: 'story', model: 'flat', step: '1', current: '1' }
+  expect(stepped).toEqual({ told: second, search: '?sample=release&view=flat&step=1' })
+  // under the text and on the line it names, the last one; over the scene nothing, and the story of before
+  expect(slipped.mistaken).toEqual({
+    invalid: 'true',
+    said: `Tritone: line ${slipped.lines}: "nobody" is not declared. Declare it first, like nobody(server)[Label]`,
+    line: slipped.lines,
+  })
+  expect(slipped.shown).toEqual({ error: '', nodes: 5, drawn: true })
+  expect(slipped.told).toEqual(second)
+  expect(righted).toEqual({ mistaken: { invalid: 'false', said: '', line: 0 }, told: second })
+})
+
+check('two scenes of a story are on one step, the dark theme reaches the diagram, and Tab leaves the text', () => {
+  const { paired, dark, tabbed } = played!.story
+  expect(paired).toEqual([
+    { type: 'story', model: 'flat', step: '2', current: '2' },
+    { type: 'story', model: 'floor', step: '2', current: '2' },
+  ])
+  expect(dark.kept.search).toBe('?sample=release&view=flat&scenes=2&view2=floor&step=2&theme=dark')
+  expect(dark.kept.theme).toBe('dark')
+  expect(dark.kept.paper).not.toBe(WHITE)
+  expect(dark.scheme).toBe('dark')
+  expect(tabbed).toBe('View')
+})
+
+check('an address opens the case it was written for: the text, the views, the step, the theme', () => {
+  const { dark, again, paired } = played!.story
+  // the text is in it once it is no longer the sample's
+  expect(dark.text).toBe(`${stories.release}\n%% tried in the playground`)
+  expect(dark.kept.hash).toStartWith('#~')
+  expect(again).toEqual({
+    kept: { ...dark.kept, dark: true, two: true },
+    text: dark.text,
+    told: paired,
+    sample: 'release',
+  })
+})
 
 check('the menu of models is the list the library gives, with the model the page registers after it', () => {
   // asked of a process of its own: in this one another test may have registered a model of its own
@@ -317,17 +625,29 @@ check('every model mounts on a flowchart with a loop, groups three deep, an arch
   }
 })
 
-check('another model draws the same text another way, and the text stays as it was', () => {
-  expect(played!.switched).toEqual({ kept: true, moved: true, shown: { error: '', nodes: 10, drawn: true } })
+check('another model draws the same text another way, on a framing of its own, and the text stays as it was', () => {
+  const [whole, near, back] = played!.framing
+  expect(near).toBeLessThan(whole)
+  expect(back).toBe(whole)
+  expect(played!.switched).toEqual({
+    kept: true,
+    moved: true,
+    shown: { error: '', nodes: 10, drawn: true },
+    told: { type: 'graph', model: 'ring' },
+    search: '?sample=nested&model=ring',
+  })
 })
 
 check(
   'a node typed into the text is drawn, a mistake is said over the last diagram, and a text put right draws again',
   () => {
-    expect(played!.edited).toEqual({ shown: { error: '', nodes: 11, drawn: true }, there: true })
-    // the words are Mermaid's own; what is under them is the diagram of before the mistake
-    expect(played!.broken.error).toMatch(/\S/)
-    expect({ ...played!.broken, error: '' }).toEqual({ error: '', nodes: 11, drawn: true })
+    expect(played!.edited).toEqual({ shown: { error: '', nodes: 11, drawn: true }, there: true, carried: true })
+    // the words are Mermaid's own, which names no line of the text as it is written: nothing is marked in it. What
+    // is under them is the diagram of before the mistake
+    const { shown, mistaken } = played!.broken
+    expect(shown.error).toMatch(/\S/)
+    expect({ ...shown, error: '' }).toEqual({ error: '', nodes: 11, drawn: true })
+    expect(mistaken).toEqual({ invalid: 'false', said: '', line: 0 })
     expect(played!.mended).toEqual({ error: '', nodes: 11, drawn: true })
   },
 )
@@ -347,8 +667,9 @@ check('a drag on the paper and the arrow keys each turn the scene, and Ctrl with
 })
 
 check('a second scene draws the same text in the model the page registers, beside the first in a wide window', () => {
-  const { models, shown, layout } = played!.compared
+  const { models, shown, layout, search } = played!.compared
   expect(models).toEqual(['ring', 'row'])
+  expect(search).toBe('?sample=nested&model=ring&scenes=2')
   expect(shown).toEqual([
     { error: '', nodes: 11, drawn: true },
     { error: '', nodes: 11, drawn: true },
@@ -359,11 +680,22 @@ check('a second scene draws the same text in the model the page registers, besid
   expect(first[2]).toBeLessThanOrEqual(second[0])
   expect(first[3] - first[1]).toBeGreaterThan(400)
   expect(layout.page).toEqual(layout.window)
+  // the text and the scenes start on one line, under a row of controls each, and the header is one row
+  expect(Math.abs(layout.source[1] - first[1])).toBeLessThanOrEqual(1)
+  expect(new Set(layout.controls.slice(0, 5).map(([, top]) => top)).size).toBe(1)
+  expect(layout.editor.copy).toEqual(layout.editor.text)
 })
 
 check('in the window of a phone the page is one column, each scene has a height, and a node answers a press', () => {
-  const { window, page, source, scenes } = played!.narrow
+  const { window, page, source, scenes, controls, editor } = played!.narrow.layout
   expect(page[0]).toBe(window[0])
+  // every control is whole in the window, and tall enough for a finger
+  expect(controls).toHaveLength(11)
+  for (const [left, top, right, bottom] of controls) {
+    expect(left).toBeGreaterThanOrEqual(0)
+    expect(right).toBeLessThanOrEqual(window[0])
+    expect(bottom - top).toBeGreaterThanOrEqual(32)
+  }
   expect(scenes).toHaveLength(2)
   expect(source[3]).toBeLessThanOrEqual(scenes[0][1])
   expect(scenes[0][3]).toBeLessThanOrEqual(scenes[1][1])
@@ -372,4 +704,9 @@ check('in the window of a phone the page is one column, each scene has a height,
     expect(bottom - top).toBeGreaterThanOrEqual(320)
   }
   expect(played!.tapped.pressed).toBe(played!.tapped.id)
+  // The text is taller than its box there, and its lines wrap: the painted copy is as wide and as tall, so each
+  // letter is under the one typed, and scrolled to its end the copy ends where the text does, over its padding
+  expect(editor.text[1]).toBeGreaterThan(source[3] - source[1])
+  expect(editor.copy).toEqual(editor.text)
+  expect(Math.abs(played!.narrow.under - 8)).toBeLessThanOrEqual(1)
 })

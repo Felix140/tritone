@@ -1,0 +1,12 @@
+# The Actions of the workflows are pinned to a commit, and this moves each pin to the commit of a new release.
+# Nothing else is moved by a robot: Mermaid, and the pair semantic-release and its preset, are held to tests and
+# pages that a person changes with them.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci # the title of a pull request is a Conventional Commit, and the check `title` refuses any other
+    labels: [] # labels.yml gives a pull request its labels, from its title and its files

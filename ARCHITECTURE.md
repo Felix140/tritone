@@ -3,22 +3,54 @@
 Tritone is built the way Mermaid is: a small core that knows nothing about any diagram, and **diagram types**
 that each own a kind of text from start to finish.
 
-```text
-text ──► detect ──► diagram type ──► parse ──► lay out ──► draw (SVG string) ──► player (DOM)
+```mermaid
+flowchart LR
+  text([Text]) --> detect
+  subgraph pure ["Pure: the same text gives the same SVG, in a browser or on a server"]
+    detect[Detect] --> parse[Parse] --> lay[Lay out] --> draw["Draw: an SVG string"]
+  end
+  draw --> picture([A picture that plays by itself])
+  subgraph page ["The page: the mount/ folders"]
+    player[Player]
+  end
+  draw --> player
 ```
 
-Everything up to the SVG string is pure and runs anywhere. Only the last stage touches the page. An element
-holds one mounted diagram at a time: [`host.ts`](src/shared/mount/host.ts) gives it to the player that
-mounts, and takes the listeners, the class and the attributes of the one before away. Both players show their
-scene through [`canvas.ts`](src/shared/mount/canvas.ts) when asked to: zoom and position are the viewBox
-of the drawing, so nothing is drawn again to look closer. A drawing looked at from close goes on past its stage:
-the `<svg>` of a canvas lets it out, and the player cuts it at its own edge. The view is kept as numbers and
-written once a frame: a gesture works on the numbers, and the browser lays the drawing out once, whatever came
-between two frames.
+Everything up to the SVG string is pure and runs anywhere. Only the last stage touches the page.
 
 This page is about the library, and a path in it starts at the root of the package. The live editor, the site and
 the MCP server are products built on the library, each a user of it like any other:
 [hosting](https://tritonejs.com/docs/hosting.html) says what each of them answers.
+
+## How to read this page
+
+It goes from the picture to the detail. Stop where you have what you came for.
+
+| You want | Read |
+| --- | --- |
+| How the engine works, in two minutes | [The engine, played](#the-engine-played): two stories, drawn by Tritone |
+| Where a file goes, and what holds it there | [How the package is laid out](#how-the-package-is-laid-out) |
+| What a page loads, and when | [What a page fetches](#what-a-page-fetches) |
+| What each stage takes and gives | [The two built-in diagram types](#the-two-built-in-diagram-types) |
+| Why something is the way it is | [Decisions](#decisions): a table to look a row up in, not to read through |
+| What it cannot do yet | [Known limits](#known-limits), by part |
+
+Every Mermaid block of this page is a flowchart: paste one in [the playground](CONTRIBUTING.md#the-playground),
+and Tritone draws it in space.
+
+## The engine, played
+
+A story first: Tritone's own language, from the text to a picture and to a player.
+
+![Six steps: the text is recognised, read, placed, timed on one clock, then drawn as a picture or played in a page](.github/assets/engine-story.svg)
+
+Then Mermaid text, which is fetched for and drawn by other code, and read by Mermaid itself.
+
+![Six steps: the graph type takes the text, fetches its pipeline and a model, Mermaid reads the text, a model places it, it is drawn and mounted, and a drag is written back](.github/assets/engine-graph.svg)
+
+Each picture is one SVG file that `render` wrote from the text beside it,
+[`engine-story.tritone`](.github/assets/engine-story.tritone) and
+[`engine-graph.tritone`](.github/assets/engine-graph.tritone): open one in the playground to step through it.
 
 ## How the package is laid out
 
@@ -86,10 +118,45 @@ way to escape a text, a kind that is not in the file of its family, a pack that 
 that imports a file of the package, a flat view that imports the library or that a statement reaches, and a
 diagram that reaches into another past its `index.ts` and its `types.ts`.
 
+```mermaid
+flowchart TD
+  subgraph entries [The five entry points]
+    index[index.ts]
+    server[server.ts]
+    advise[advise.ts]
+    highlight[highlight.ts]
+    markdown[markdown-it.ts]
+  end
+  subgraph diagrams [diagrams/]
+    story[story/]
+    graphs[graph/]
+  end
+  shared[shared/]
+  index --> story
+  index --> graphs
+  graphs -->|"its index.ts and its types.ts, nothing else"| story
+  server -->|"the parser and the renderer, no player"| story
+  advise -->|"the parser"| story
+  highlight -->|"detect.ts"| story
+  story --> shared
+  graphs --> shared
+  server --> shared
+  highlight --> shared
+  markdown --> shared
+```
+
 ## The core
 
 [`index.ts`](src/index.ts) holds a list of diagram types and asks each in turn whether a text
 is its own. The first to say yes draws it. That is the whole dispatch.
+
+In the page, an element holds one mounted diagram at a time: [`host.ts`](src/shared/mount/host.ts) gives it to the
+player that mounts, and takes the listeners, the class and the attributes of the one before away. Both players show
+their scene through [`canvas.ts`](src/shared/mount/canvas.ts) when asked to: zoom and position are the viewBox of
+the drawing, so nothing is drawn again to look closer. A drawing looked at from close goes on past its stage: the
+`<svg>` of a canvas lets it out, and the player cuts it at its own edge. The view is kept as numbers and written
+once a frame: a gesture works on the numbers, and the browser lays the drawing out once, whatever came between two
+frames.
 
 | In Tritone | In Mermaid |
 | --- | --- |
@@ -112,6 +179,23 @@ Mermaid text and its drawing, and each model on its own. They are fetched side b
 needs them, and what can be said of a text without them (it is empty, Mermaid is not loaded, the model is unknown)
 is said before anything is fetched. A graph drawn `flat` fetches the pipeline and the flat view of stories, and no
 model.
+
+```mermaid
+flowchart LR
+  subgraph now [With the page]
+    index["tritone: the API, the story diagram, the names of the models"]
+  end
+  subgraph later ["With import(), the first time a text needs it"]
+    flat[The flat view]
+    pipeline[The graph pipeline]
+    model[One model]
+    pack[A pack of icons]
+  end
+  index -.->|"a story or a graph asked flat"| flat
+  index -.->|"the first Mermaid text"| pipeline
+  index -.->|"the first text drawn in it"| model
+  index -.->|"the first icon a text names"| pack
+```
 
 | Piece | Fetched | Weight |
 | --- | --- | --- |
@@ -147,6 +231,22 @@ drawing carries, which an image needs. The image endpoint reaches the flat view 
 ## The two built-in diagram types
 
 ### `story`: [`diagrams/story/`](src/diagrams/story)
+
+A story has two drawings, the floor and the flat map, and one of everything else: one clock, one way to choose a
+route, one way to place a label, one player.
+
+```mermaid
+flowchart LR
+  text([Story text]) --> parser["language/"] --> story{{Story}}
+  story --> floor["The floor: layout.ts, render/renderer.ts"]
+  story -.->|"asked flat, fetched"| flat["The flat view: flat/"]
+  tools["render/tools.ts: the clock, the routes, the labels, the kinds"] --- floor
+  tools -.-|"handed, never imported"| flat
+  floor --> projection{{"A Projection: the ground, then a step over it"}}
+  flat --> projection
+  projection --> picture(["render: the whole clock, in a loop"])
+  projection --> player["mount/player.ts: one step of the clock"]
+```
 
 | Stage | Where | In | Out |
 | --- | --- | --- | --- |
@@ -197,6 +297,18 @@ picture it fills the frame and fades at its edges, and in a canvas, which shows 
 far past it.
 
 ### `graph`: [`diagrams/graph/`](src/diagrams/graph)
+
+A graph is placed by a model and drawn by its own renderer, or, asked `flat`, made a story of one step and drawn
+and played as stories are.
+
+```mermaid
+flowchart LR
+  text([Mermaid text]) --> mermaid[["Mermaid, the page's own"]] --> sources["sources/"] --> graphs{{Graph}}
+  graphs --> model["models/: one file a model"] --> scene{{Scene}} --> shift["shift.ts"] --> render["render/"] --> widget["mount/widget.ts"]
+  text --> notes["sources/notes.ts: notes, moved nodes"] --> shift
+  graphs -.->|"asked flat"| map["map.ts"] --> one{{"A Story of one step"}} --> stories["The flat view and the player of stories"]
+  widget -.->|"a drag is a line, written by arrange"| text
+```
 
 | Stage | Where | In | Out |
 | --- | --- | --- | --- |
@@ -300,7 +412,7 @@ says the rules, and `canvas.test.ts` asks a browser what is under a point of eac
 | **A page pays for what it shows** | Most pages show stories, and a page with a graph shows it in one model. So `tritone` carries the story diagram and fetches the graph pipeline and each model with `import()`, the first time a text needs them: 18.2 kB compressed for a page of stories, where one file with everything is 31.5 kB. The highlighter and the image endpoint imported that whole file and were as heavy; they now import the story code they use, 0.5 and 11.5 kB. What has to answer at once stays where it was: `detect`, `arrange`, `registerModel`. The file `pnpm run build` writes for a page with no bundler stays one file: cut into pieces by Bun, a page of stories would fetch half the bytes and draw its first story one round trip later. A test weighs every piece: see [what a page fetches](#what-a-page-fetches) |
 | **A packed address, told apart by its first sign** | An address carried its text as base64, a third longer than the text, so a story of 24 kB an agent wrote was a link of 32,416 characters, a wall in a chat that a model had to copy without one mistake, and too long for an image. Now `pack` writes `~` and the text deflated with the `deflate-raw` of the platform's `CompressionStream`, in URL-safe base64: 11,716 characters for that story, and 43 to 61% of base64 for the samples of the editor. Every browser, Node, Bun, Deno and Workers have the stream, so the library carries no inflater. `~` is in no alphabet of the two other forms and no address escapes it, in a fragment or in a path, so one reader tells the three apart and every link written before reads as it did. Not Brotli, 9% shorter on that story and not in `CompressionStream` everywhere; not a dictionary of the language's words, which the stream takes none of; not a wider alphabet than base64, which gains a twentieth and puts brackets and commas, which end a link in Markdown and in chats, in an address. A stream takes its time, so `pack` and `unpack` return a promise, and `encode` and `decode` stay for a caller that cannot wait. A person and a model cannot deflate by hand: the percent-encoded text is what they write. Deflate packs a thousand times, so `unpack` gives up past 256,000 bytes, and the image endpoint draws a story of up to 120 actors, 40 zones and 240 messages, whose cost grows much faster than its address |
 | **A diagram too long for its link is kept sealed, and never changes** | A packed address still grows with its text: 24 kB of prose packs to about 11,700 characters, whatever the encoding. A short link to a text that long has to name the text, so the text is kept somewhere, and keeping what a reader writes, with no account and no question, holds only if whoever keeps it cannot read it. So the text is sealed before it leaves the page, with AES-GCM and a key of 128 bits made for it by the Web Crypto of the platform, and the key is in the link, after the `#`, which a browser never sends; Excalidraw's links work the same way. What is kept is a byte for the version, a nonce, and the text deflated and sealed. Its name is the first 16 characters of the base64 of its SHA-256, which the store works out again from the bytes, so a diagram is written once: nobody writes over it or puts other bytes under its name, and writing needs no account. Nothing lists or deletes, so a link handed out opens for as long as the store has it. Four things are fixed here and not changed later: the form of the link, `@<name>.<key>`, 40 characters after the `#`; the two requests of the store; the bytes with their version, which a later version still reads; and that a kept diagram never changes. `@` and the dot are in no alphabet of the other forms. The picture of a kept diagram names it too, and the image endpoint reads it from the store it is handed: on Vercel at `/s/<name>` of its own origin, as the pages do, so one function speaks to Blob, and the cache of Blob answers for a name asked for before. Not a link to a file its writer keeps somewhere, which asks every writer for a host; not an account, which a platform can add later over what is kept here |
-| **A playground in the package, with no framework and no look** | A model is a pure function, and a test says whether it places every node once; it does not say whether the picture reads, turns and answers a press. Whoever changes one has to see it in a canvas, and the live editor is a product with a design system of its own, built somewhere else. So the package has a page of its own, `playground/`, which `pnpm run playground` serves: a text, the samples, a model, and the diagram mounted as any page mounts it, through the entry point. It has no framework and no look: the controls of the browser and the colours of the system, since a page that is there to show a diagram should bring nothing a diagram could be mistaken for. A second scene, with a model of its own on the same text, is one checkbox away, because a model is judged beside another. What a reader set is kept for the tab, in the session storage of the browser, so the page that loads again when a file is saved shows the same text in the same models. Mermaid is a development dependency for it, pinned to the version the pages name, and a test holds the two together. None of it is in what the package ships |
+| **A playground in the package, with no framework and a small look of its own** | A model is a pure function, and a test says whether it places every node once; it does not say whether the picture reads, turns and answers a press. Whoever changes one has to see it in a canvas, and the live editor is a product with a design system of its own, built somewhere else. So the package has a page of its own, `playground/`, which `pnpm run playground` serves: a text, the samples, a model for a Mermaid text and a view for a story, and the diagram mounted as any page mounts it, through the entry points, with the kit of icons registered as a page registers it. It has no framework, and the design system of the products is not here to take: its look is one stylesheet, neutral greys with the red of Tritone for what is on and for what has the keyboard, and little enough that nothing of it could be mistaken for a diagram. Its controls are the browser's own, a `select`, a `button`, a checkbox, drawn by that stylesheet and never built again from other elements: each keeps its role, its keys and its label, which is what a script finds it by. It had no look at first, the controls and the colours of the system as they come; a page somebody tests in all day is easier to use when a menu, its two buttons and a switch read as what they are. It paints the text with the highlighter of the package, under a plain textarea: that is where the line of a mistake is marked, and it is the only place a checkout shows what the highlighter writes. A second scene, with a model and a view of its own on the same text, is one checkbox away, because a model is judged beside another, and a story on its floor beside its flat map. What a reader set is in the address of the page and nowhere else, the text after the `#` as `pack` writes it: the page that loads again when a file is saved shows the same case, a case is a link to put in an issue, and a test opens one with no step before it. The session storage it was kept in at first gave the first of the three and neither of the others. The page is also what an end-to-end test drives, so it is written for one: every control has a role and a name of its own, a scene says what it shows in `data-*` of its region, and `aria-busy` of `main` is the one thing to wait for; "Driving it from a script" in `CONTRIBUTING.md` is the list. It opens light, as the pages of the site do, and a checkbox draws it and its diagrams dark: both themes are a press apart, whatever the system is set to. Mermaid is a development dependency for it, pinned to the version the pages name, and a test holds the two together. None of it is in what the package ships |
 | **What npm gets is built, and the checkout exports its source** | A checkout exports its TypeScript, which its tests and a bundler of the same repository read with no step between; Node does not read it, and a project that installs the package should need no tool to. So `pnpm run build:npm` writes what is published to `dist/npm`, a folder with a manifest of its own, and nothing else of the checkout goes with it: no test, no playground, no sample, no development tool. The five entries are ES modules built together and split, so that a part two of them share is one file, a pack registered with `tritone` is the one `tritone/server` draws with, and what the source fetches with `import()` is still fetched when a text needs it. The declarations are the ones TypeScript writes, a file a module, each import led to its file with the extension, which a project that resolves as Node does asks for. The one file, the packs as JSON with their notices and the pages of `docs/` go with them, and no source map: the code is minified, and its source is a repository away. [`npm.test.ts`](npm.test.ts) packs the folder, installs the archive in an empty project outside the checkout, and uses it from Node, from TypeScript and from a browser |
 | **pnpm installs, and brings the Bun that runs** | Bun runs the tests, bundles the library and serves the playground, and a checkout should ask for no more than what whoever works with JavaScript already has. So the package manager is pnpm, which `packageManager` names to the version, and Bun is a tool it brings: `devEngines.runtime` names 1.3.9, pnpm downloads that one from Bun's own releases, with its checksum in the lockfile, and puts it first on the path of every script. Everyone, and the checks of a pull request, run the same Bun, whatever a machine has. The list names Node too, with the versions the release tool runs on. npm reads `devEngines` on every command it runs in a folder, the publish of a release among them, and refuses a folder when the runtime it runs on is not in the list; it would refuse a package manager named there as well, so that one stays the older `packageManager`, which npm does not read |
 
