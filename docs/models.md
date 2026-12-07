@@ -21,7 +21,7 @@ one example you can turn with the pointer.
 | `dominators` | Bottlenecks: the nodes no path can get around | A cone tree: each node hangs under the nearest node that every way to it goes through |
 | `sankey` | Amounts: where a quantity goes, and how it splits | Columns in the order of the flow on one floor, each node a block as long as its amount, each link a band as wide as its own |
 | `matrix` | Direction: how many links go from each group to each other one, and which way | A lane and a column per group on one floor, and where they meet a bar as tall as the number of links from one to the other |
-| `flat` | Composition: what a system is made of, as a map | The flat map of stories: a plate per group, a group in a group a plate inside it, a picture over its name per node, and a stream of dots along every link, the way it goes, on routes that follow a grid |
+| `flat` | Composition: what a system is made of, as a map | The flat map of stories: a plate per group, a group in a group a plate inside it, a picture over its name per node, and every link in dashes that go the way it goes, on routes that follow a grid |
 
 A diagram that names no model gets `planes`. Every model is deterministic: the same text always gives the same
 picture. Each example on this page is live: drag it to turn it, select a node to read its links. The map of `flat`
@@ -417,8 +417,8 @@ flowchart LR
 ## flat
 
 Use it to show **what a system is made of**, as one map: every group a plate with its title, a group in a group a
-plate inside it, every node a picture over its name, and every link a route along the lines of a grid, with a
-stream of small dots that runs along it the way it goes. It is the [flat view](language.md#the-flat-view) of a story, handed the graph: the models in space
+plate inside it, every node a picture over its name, and every link a route along the lines of a grid, in dashes
+that go down it the way it goes. It is the [flat view](language.md#the-flat-view) of a story, handed the graph: the models in space
 put a large system in depth, where its links cross each other from any angle, and the map lays it out flat.
 
 Good for:
@@ -464,11 +464,12 @@ flowchart LR
 - A node with an [icon](graph.md#icons) is that icon, and one with none the shape of a service. An outer group is
   in a colour, in turn, the one it has in the other models, and a group in a group in the next, never the colour of
   the group around it.
-- Every link streams at once, for as long as the map is on screen: small dots that run along it the way it goes,
-  one after the other, so the whole map says where things go with nothing to press. A link is in the colour of the
-  group it leaves, its line, its tip and its dots: a node reached from three groups is reached in three colours,
-  and a colour leads back to where it comes from. A link written `a <--> b` is two arrows side by side, one each
-  way, in two colours. None has its label on the map: a hundred labels at once are no map.
+- Every link moves at once, for as long as the map is on screen: its line is broken in dashes that go down it the
+  way it goes, so the whole map says where things go with nothing to press. The links of the node that is selected,
+  or under a pointer, have a stream along them as well, small dots that run one after the other. A link is in the
+  colour of the group it leaves, its line, its tip and its dots: a node reached from three groups is reached in
+  three colours, and a colour leads back to where it comes from. A link written `a <--> b` is two arrows side by
+  side, one each way, in two colours. None has its label on the map: a hundred labels at once are no map.
   Select a node, with a press, `Enter` or `Space`, and the side beside the map says what the panel of the other
   models says, its note and its links, each with its label and each a button that leads to the node at its other
   end. The node and its links are lit, and every other node stands back. A second press, a press on the floor or

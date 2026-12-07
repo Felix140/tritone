@@ -78,7 +78,9 @@ const FULL = 'box-shadow:inset 0 0 0 99px #0000;color:#111'
  * the same way from the middle of its plate, with its title, and one that leaves shrinks into it. What comes waits
  * 400 ms, the time a plate takes to be nearly there, for each plate under it that comes too. A plate that leaves
  * waits 600 ms, the time a shape takes to shrink, for what stood on it, and 600 ms more than any plate in it that
- * leaves. The player says how many of those turns each waits, as `--tts-wait`.
+ * leaves. The player says how many of those turns each waits, as `--tts-wait`. The heavy line of a message that had
+ * landed, which the player marks `out` and tells it is one long, goes into its tip from its tail, as it grew, and fades
+ * as it gets there: 600 ms, as a shape that leaves.
  *
  * In a canvas the actor under a pointer that hovers stands out, which the player marks `over`: the contour of its
  * shape is nearly twice as heavy, and its name is written in the paper on the ink, as no other name is. The routes
@@ -252,9 +254,12 @@ ${TONES.map((tone) => `.tts-legend .k-${tone}{--k:var(--t-${tone})}`).join('')}
 .tts-stage .pill.in{animation:tts-name .5s calc(var(--tts-wait,0) * .4s + .3s) backwards}
 .tts-stage .token.out{animation:tts-out .6s ease-in-out forwards;pointer-events:none}
 .tts-stage .plate.out{animation:tts-out .6s calc(var(--tts-wait) * .6s) ease-in-out forwards}
+.tts-stage .route.out{stroke-dasharray:1 2;animation:tts-undraw .6s ease-in-out forwards}
+.tts-stage.paused :is(.in,.out){animation-play-state:paused}
 @keyframes tts-in{0%{transform:scale(0);opacity:0}25%{opacity:1}42%{transform:scale(1.14)}64%{transform:scale(.95)}82%{transform:scale(1.03)}}
 @keyframes tts-name{from{opacity:0}}
 @keyframes tts-out{35%{transform:scale(1.12);opacity:1}to{transform:scale(0);opacity:0}}
+@keyframes tts-undraw{60%{opacity:1}to{stroke-dashoffset:-1;opacity:0}}
 .tritone-motion .tts-stage :is(.token,.pill.name).rest{opacity:.35}
 .tts-stage :is(.token.over,svg:not(.hover) .token.lit) .rim *{stroke-width:9}
 .tts-stage :is(.pill.name.over,svg:not(.hover) .pill.name.lit) rect{fill:var(--t-ink);fill-opacity:1}

@@ -233,9 +233,14 @@ export type Mapped = {
   /** Whether the drawing plays for ever, and whether it is drawn with every link. */
   loops: boolean
   links: boolean
-  /** The class of each stream of the drawing, and how many of them stand out while Cart, the first node picked, is. */
+  /**
+   * The class of each stream of the drawing, and how many of them are in sight before a node is picked and while Cart,
+   * the first node picked, is.
+   */
   streams: string[]
-  over: number
+  over: number[]
+  /** How many lines of a route are in sight, and the dashes the first of them is broken in: a thin route is in none. */
+  lines: [number, string]
   /** Each actor as a screen reader has it: its role, its name and whether it is pressed, then whether Tab reaches it. */
   actors: string[]
   /**
@@ -1385,7 +1390,11 @@ for (const mode of ['page', 'canvas'] as const) {
     // the keyboard is nowhere yet: it may still be in the case before, which is put away
     ;(document.activeElement as HTMLElement | null)?.blur()
     const said = [read()]
-    let over = 0
+    const sight = (selector: string) =>
+      Array.from(host.querySelectorAll(`.tts-stage ${selector}`)).filter((one) =>
+        one.checkVisibility({ visibilityProperty: true }),
+      )
+    const over = [sight('.pkt.stream').length]
     for (const [i, step] of [
       () => press(actor('cart')),
       () => host.querySelector<HTMLElement>('.tts-side [data-id="cache"]')!.click(),
@@ -1399,7 +1408,7 @@ for (const mode of ['page', 'canvas'] as const) {
       step()
       said.push(read())
       // the streams of the links of the first node picked, which stand out with them
-      if (!i) over = host.querySelectorAll('.tts-stage .pkt.stream.over').length
+      if (!i) over.push(sight('.pkt.stream').length)
     }
     const svg = host.querySelector('.tts-stage svg')!
     mapped.push({
@@ -1425,6 +1434,7 @@ for (const mode of ['page', 'canvas'] as const) {
         one.getAttribute('class')!.replace(' over', ''),
       ).sort(),
       over,
+      lines: [sight('.route').length, getComputedStyle(sight('.route')[0]).strokeDasharray],
       actors: Array.from(
         host.querySelectorAll<SVGElement>('.tts-stage [data-actor]'),
         (one) =>

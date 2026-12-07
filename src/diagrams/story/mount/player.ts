@@ -2,7 +2,7 @@ import { BEST } from '../../../advise'
 import type { Options } from '../../../shared/diagram'
 import { esc } from '../../../shared/escape'
 import type { FoundIcon } from '../../../shared/icons'
-import { COMPASS, canvas } from '../../../shared/mount/canvas'
+import { canvas, EXPAND } from '../../../shared/mount/canvas'
 import { claim } from '../../../shared/mount/host'
 import { CELL, moveActor } from '../layout'
 import { lit, shot, TAIL } from '../render/camera'
@@ -31,9 +31,9 @@ const EYE =
   'M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12zM12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6z'
 const FILM = 'M3 7h11v10H3zM14 10.5l7-3.5v10l-7-3.5'
 const STOP = 'M7.5 7.5h9v9h-9z'
-// three parts and the two lines that tie them: the whole wiring
-const LINKS =
-  'M21 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM9 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4'
+// three plates of the floor one over the other, as icon sets draw `layers`: every step of the story at once. Three
+// parts and two lines read as a link to share, which this is not
+const LINKS = 'M12 3 3 7.5l9 4.5 9-4.5zM3 12l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5'
 /**
  * What a frame leaves of the way between the camera of Motion and where it is sent, and between that and the shot
  * of the moment: the camera follows the shots twice removed, so it sets off slowly, and arrives slowly. It is about
@@ -254,7 +254,7 @@ export function mountStory(
   // nothing moves from one flow to the next. Each flow of the list is a button with its letter, its title, its
   // subtitle and how many steps it has.
   host.innerHTML = `<div class="tts-body">
-<div class="tts-ctl">${options.canvas ? `${motion && !handed ? `<button type="button" class="tts-btn tts-motion" data-do="motion" aria-label="Motion"><i>${sign(FILM)}${sign(STOP)}</i><span>Motion</span></button>` : ''}<button type="button" class="tts-btn" data-do="bare"></button>${round('data-do="fit"', 'Show the whole diagram', COMPASS)}${round('data-do="reset" hidden', 'Put the actors back', 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11')}` : ''}<button type="button" class="tts-btn" data-do="play"${handed && !motion ? ' hidden' : ''}></button></div>
+<div class="tts-ctl">${options.canvas ? `${motion && !handed ? `<button type="button" class="tts-btn tts-motion" data-do="motion" aria-label="Motion"><i>${sign(FILM)}${sign(STOP)}</i><span>Motion</span></button>` : ''}<button type="button" class="tts-btn" data-do="bare"></button>${round('data-do="fit"', 'Show the whole diagram', EXPAND)}${round('data-do="reset" hidden', 'Put the actors back', 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11')}` : ''}<button type="button" class="tts-btn" data-do="play"${handed && !motion ? ' hidden' : ''}></button></div>
 ${head}
 <ul class="tts-chips" aria-label="Metrics"></ul>
 <ul class="tts-legend" aria-label="Legend">${signs.map(({ item }) => item).join('')}</ul>
@@ -356,9 +356,17 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     if (!drawing) return
     const tokens = Array.from(drawing.querySelectorAll<SVGElement>('[data-actor]'))
     const pointed = [hovered, focused, picked].find((id) => tokens.some((token) => token.dataset.actor === id))
-    const mine = new Map(ways.flatMap(({ ends, d }) => (ends.includes(pointed!) ? [[d, ends] as const] : [])))
+    // the line of a message is written the way it goes, so a route is known by its line from either end
+    const mine = new Map(
+      ways.flatMap(({ ends, d }) =>
+        ends.includes(pointed!)
+          ? [[d, ends] as const, [`M${d.slice(1).split('L').reverse().join('L')}`, ends] as const]
+          : [],
+      ),
+    )
     const linked = new Set<string>()
-    for (const route of drawing.querySelectorAll('.route')) {
+    // a line that goes into its tip is no route of the stage any more
+    for (const route of drawing.querySelectorAll('.route:not(.out)')) {
       const ends = mine.get(route.getAttribute('d')!)
       route.classList.toggle('over', Boolean(ends))
       for (const end of ends ?? []) linked.add(end)
@@ -583,6 +591,8 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
    */
   const running = (before?: number) => {
     clearTimeout(watching)
+    // what comes and what goes between two steps runs on the stylesheet's own clock: a pause holds it with the drawing's
+    stage.classList.toggle('paused', paused)
     const time = clock()
     const does = paused ? 'Play' : over() ? 'Replay this step' : 'Pause'
     if (run.title !== does) {
@@ -667,6 +677,14 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     const under = new Map(
       Array.from(stage.querySelectorAll<SVGElement>('.plate[data-zone]'), (plate) => [plate.dataset.zone, plate]),
     )
+    // and the heavy lines of messages that had landed, whole, with their tips: not one still growing, not one that
+    // already goes into its tip, which goes with the drawing it is in, and not the way a condition does not take,
+    // which is broken in dashes of its own
+    const landed = motion
+      ? Array.from(stage.querySelectorAll<SVGPathElement>('.route.now:not(.no,.way,.out)')).filter(
+          (line) => !line.childElementCount && line.checkVisibility({ opacityProperty: true }),
+        )
+      : []
     draw(motion)
     running()
     // From one step to another, an actor that comes grows out of its place on the floor, a little past its size
@@ -674,8 +692,9 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     // A zone that comes grows the same way from the middle of its plate, with its title, before what stands on it:
     // what comes waits a turn for each plate under it that comes too, so an outer zone grows first, and the turns
     // are its `--tts-wait`. One that leaves shrinks into the middle of its plate once what stood on it has shrunk, a
-    // zone in it first. Nothing of it at the first drawing, or when the same zones and actors are drawn again, or for
-    // less motion.
+    // zone in it first. The line of a message that had landed goes into its tip, as the line of a message of the step
+    // grows out of its tail on the clock of the drawing. Nothing of it at the first drawing, or for less motion; and of
+    // the actors and the zones nothing when the same ones are drawn again.
     if (motion && before.size) {
       const drawing = stage.querySelector('svg')!
       const foot = (id: string) =>
@@ -730,6 +749,17 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
         plate.addEventListener('animationend', () => plate.remove(), { once: true })
         floor.after(plate)
         floor = plate
+      }
+      // A line that had landed goes into its tip, from its tail, as it grew, and is gone: under the shapes, as every
+      // line is. A message that goes runs from who sends it to who gets it, so its line does too
+      let shapes = drawing.querySelector('.token')
+      while (shapes && shapes.parentNode !== drawing) shapes = shapes.parentElement
+      for (const line of landed) {
+        line.setAttribute('pathLength', '1')
+        line.classList.add('out')
+        line.addEventListener('animationend', () => line.remove(), { once: true })
+        if (shapes) shapes.before(line)
+        else drawing.append(line)
       }
     }
     // a canvas is as tall as its drawing asks at the width it has: the stylesheet reads the shape of the drawing
@@ -908,13 +938,27 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     },
     on,
   )
+  // In a canvas an actor follows the pointer from cell to cell. Its place is a statement of the story (`at col,row`),
+  // so whoever holds the text is told where every actor now stands: see `tell`.
+  // shortcut: pointer only; from the keyboard a place is written in the text.
+  // On a large flat map the rows and the columns it stood on since it was pressed stay whole until it is let go,
+  // `kept`: the map opens where the actor comes and never closes under the pointer.
+  let moving: { id: string; dx: number; dy: number; moved: boolean; kept: number[][] } | undefined
+  // A pointer that hovers lights the actor it is over: see `light`. In a canvas, and on a map that is handed in in a
+  // page too, where its links say whom a node talks to. A finger does not hover, and an actor that is being dragged
+  // stays lit, wherever the stage says the pointer is while it holds it.
+  const hover = (event?: PointerEvent) => {
+    if (moving || event?.pointerType === 'touch') return
+    const id = (event?.target as Element | undefined)?.closest<SVGElement>('[data-actor]')?.dataset.actor
+    if (id === hovered) return
+    hovered = id
+    light()
+  }
+  if (view || handed) {
+    stage.addEventListener('pointerover', hover, on)
+    stage.addEventListener('pointerleave', () => hover(), on)
+  }
   if (view) {
-    // An actor follows the pointer from cell to cell. Its place is a statement of the story (`at col,row`), so
-    // whoever holds the text is told where every actor now stands: see `tell`.
-    // shortcut: pointer only; from the keyboard a place is written in the text.
-    // On a large flat map the rows and the columns it stood on since it was pressed stay whole until it is let go,
-    // `kept`: the map opens where the actor comes and never closes under the pointer.
-    let moving: { id: string; dx: number; dy: number; moved: boolean; kept: number[][] } | undefined
     // a pointer or the wheel on the stage takes the view from the camera of Motion
     for (const type of ['pointerdown', 'wheel']) {
       stage.addEventListener(
@@ -925,17 +969,6 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
         { ...on, passive: true },
       )
     }
-    // A pointer that hovers lights the actor it is over: see `light`. A finger does not hover, and an actor that is
-    // being dragged stays lit, wherever the stage says the pointer is while it holds it.
-    const hover = (event?: PointerEvent) => {
-      if (moving || event?.pointerType === 'touch') return
-      const id = (event?.target as Element | undefined)?.closest<SVGElement>('[data-actor]')?.dataset.actor
-      if (id === hovered) return
-      hovered = id
-      light()
-    }
-    stage.addEventListener('pointerover', hover, on)
-    stage.addEventListener('pointerleave', () => hover(), on)
     stage.addEventListener(
       'pointerdown',
       (event) => {

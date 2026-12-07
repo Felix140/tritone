@@ -1066,7 +1066,8 @@ test('renderer: what runs along a route passes under every label, and the patch 
     const [a, b] = [when[i - 1], when[i]]
     return solid[i - 1] + ((solid[i] - solid[i - 1]) * (part - a)) / (b - a || 1)
   }
-  // A dot, and where it is at each hundredth of its way: the points of its route on the drawing, as its line has them
+  // A dot, and where it is at each hundredth of its way: the points of its line on the drawing, which goes the way its
+  // message goes
   const hop = 1.3
   const route = /<path class="route now" d="M([^"]+)"[^>]*\/>/g
   const lines = Array.from(body.matchAll(route), ([, d]) => d.split('L').map((point) => point.split(',').map(Number)))
@@ -1075,7 +1076,7 @@ test('renderer: what runs along a route passes under every label, and the patch 
   let [under, near] = [0, 0]
   for (const [message, line] of [
     [1, lines[1]],
-    [2, [...lines[2]].reverse()],
+    [2, lines[2]],
   ] as const) {
     for (let hundredth = 0; hundredth <= 100; hundredth++) {
       const dot = along(line, hundredth / 100)
@@ -1094,8 +1095,8 @@ test('renderer: what runs along a route passes under every label, and the patch 
   expect([at(hop / 2), when[2] * span > hop, when[3] * span < 3 * hop, at(3 * hop)]).toEqual([1, true, true, 1])
   expect((when[2] - when[1]) * span).toBeCloseTo(0.25, 2)
   expect((when[4] - when[3]) * span).toBeCloseTo(Math.min(0.25, span - when[3] * span), 2)
-  // the same route is used both ways: the answer runs it back
-  expect(lines[2]).toEqual(lines[1])
+  // the same route is used both ways: the line of the answer is that of the request, from its other end
+  expect(lines[2]).toEqual([...lines[1]].reverse())
   // A step drawn as it ends has nothing that runs, and no label that lets anything through; a picture of every step
   // in a loop has the same label sheer, at the seconds of that step in the loop
   expect(written(drawStory(told, { step: k, motion: false }).body).filter(({ values }) => values)).toEqual([])
@@ -1224,7 +1225,9 @@ step s
   expect(body.match(/<path class="pkt (yes|no)" d="M0-7 7 0 0 7-7 0z">/g)).toHaveLength(2)
   expect(body.match(/<circle class="pkt goes"/g)).toHaveLength(2)
   expect(body.match(/<path class="route now no"/g)).toHaveLength(1)
-  expect(body.match(/<path class="route now"/g)).toHaveLength(3)
+  // the three others grow from who sends them, then are whole, with their tip
+  expect(body.match(/<path class="route now" d="[^"]+" pathLength="1"/g)).toHaveLength(3)
+  expect(body.match(/<path class="route now" d="[^"]+" marker-end=/g)).toHaveLength(3)
   expect(body).toMatch(/<g class="pill message yes" [^>]+>.*?<text y="4">go<\/text>/)
   expect(body).toMatch(/<g class="pill message no" [^>]+>.*?<text y="4">back<\/text>/)
   // What springs up is written large, with no box, in a group that grows past its size and back from the moment
@@ -1279,6 +1282,62 @@ test('renderer: no line is drawn over an actor, and a filmed step has more secon
     [10, 5],
     [10, 10],
   ])
+})
+
+test('renderer: the line of a message grows from who sends it under what runs along it, and has its tip once that lands', () => {
+  const told = parseStory(`story x
+a(server)[A]
+b(server)[B]
+step s
+  a -> b: ask
+  b --> a: answer
+  a <-> b: open
+  if a -> b: yes
+  else b -> a: no`)
+  const { body } = drawStory(told, { step: 0 })
+  // the way each dot runs, and the seconds it runs in, in the order of the messages
+  const runs = Array.from(body.matchAll(/keyPoints="0;0;1;1" keyTimes="([^"]+)" path="M([^"]+)"/g), ([, when, d]) => [
+    d,
+    when,
+  ])
+  expect(runs).toHaveLength(5)
+  // Every line but the way a condition does not take grows along the way its dot runs, at the same seconds: a dash as
+  // long as the line, which starts a line behind it and ends where the line starts
+  const grows = Array.from(
+    body.matchAll(
+      /<path class="route now" d="M([^"]+)" pathLength="1" stroke-dasharray="1 2"><animate attributeName="stroke-dashoffset" [^>]*keyTimes="([^"]+)" values="1;1;0;0"\/><\/path>/g,
+    ),
+    ([, d, when]) => [d, when],
+  )
+  expect(grows).toEqual(runs.slice(0, 4))
+  // the answer goes back along the line of the request
+  expect(runs[1][0].split('L')).toEqual(runs[0][0].split('L').reverse())
+  // Then each is whole, with its tip where it lands, and with one at both ends for what goes both ways: from the moment
+  // its dot lands, or a hundredth of a hop before where the step ends with it
+  const whole = Array.from(
+    body.matchAll(
+      /keyTimes="0;([\d.]+);[^"]*"\/><path class="route now" d="M([^"]+)"((?: marker-\w+="url\(#tritone-tip\)")+)\/>/g,
+    ),
+    ([, comes, d, tips]) => ({ comes: Number(comes), d, tips: tips.match(/marker-\w+/g) }),
+  )
+  expect(whole.map(({ d, tips }) => [d, tips])).toEqual([
+    [runs[0][0], ['marker-end']],
+    [runs[1][0], ['marker-end']],
+    [runs[2][0], ['marker-start', 'marker-end']],
+    [runs[3][0], ['marker-end']],
+  ])
+  const lands = runs.map(([, when]) => Number(when.split(';')[2]))
+  const span = Number(/dur="([\d.]+)s"/.exec(body)![1])
+  expect(whole.slice(0, 3).map(({ comes }) => comes)).toEqual(lands.slice(0, 3))
+  expect(lands[3]).toBe(1)
+  expect(whole[3].comes).toBeCloseTo(1 - 1.3 / 100 / span, 4)
+  // The broken line comes into sight over the seconds its dot runs, instead, with its tip where it lands
+  expect(body).toContain(
+    `<animate attributeName="opacity" dur="${span.toFixed(2)}s" fill="freeze" keyTimes="${runs[4][1]}" values="0;0;1;1"/><path class="route now no" d="M${runs[4][0]}" marker-end="url(#tritone-tip)"/>`,
+  )
+  // A picture with no motion has each line whole, from the start of its round, and nothing that grows
+  const still = drawStory(told, { step: 0, motion: false }).body
+  expect([still.includes('pathLength'), still.match(/<path class="route now/g)?.length]).toEqual([false, 5])
 })
 
 test('renderer: the frame is as wide as what is drawn in it, and no wider', () => {
@@ -1808,11 +1867,13 @@ test('renderer: a route turns along a curve, and its middle and what runs along 
     d,
     points: d.split('L').map((point) => point.split(',').map(Number)),
   }))
-  // two routes, each drawn faint and once more for the message that plays on it
+  // two routes, each drawn faint, and twice more for the message that plays on it: as it grows, then whole
   expect(ways.map((way) => [way.now, way.points.length])).toEqual([
     [false, 11],
     [false, 2],
     [true, 11],
+    [true, 11],
+    [true, 2],
     [true, 2],
   ])
   const bent = ways[0].points

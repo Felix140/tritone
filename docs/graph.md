@@ -206,18 +206,18 @@ handed the graph. Nothing of it turns: it is seen from straight above, and a rea
 | --- | --- |
 | A node | A picture over its name: its [icon](#icons), or the shape of a service. It stands with the nodes of the innermost group it is in |
 | A group, and a [group in a group](#a-group-in-a-group) | A plate with its title, a group in a group a plate inside it. Each is in a colour: an outer group the one it has in the other models, a group in a group the next in turn, and never the colour of the group around it |
-| An edge | A route along the lines of the map, which passes over no other node, with a stream along it: small dots, one after the other, that run the way the edge goes for as long as the map is on screen. The route, its tip and its dots are in the colour of the group the edge leaves, the one its first node stands in directly, and coral from a node in no group: a node reached from three groups is reached in three colours. Every edge streams at once: nothing moves under `prefers-reduced-motion` |
-| An edge that goes both ways, `a <--> b` | Two routes side by side, one each way, each with its tip and its stream, and never in one colour: between two nodes of one group the way back is mint, or coral beside mint |
+| An edge | A route along the lines of the map, which passes over no other node, drawn in dashes that go down it the way the edge goes for as long as the map is on screen. The node that is selected, or under a pointer, has a stream along each of its links as well: small dots, one after the other, that run the way the link goes. The route, its tip and its dots are in the colour of the group the edge leaves, the one its first node stands in directly, and coral from a node in no group: a node reached from three groups is reached in three colours. Every edge moves at once: nothing moves under `prefers-reduced-motion`, in the player and in an image of the map |
+| An edge that goes both ways, `a <--> b` | Two routes side by side, one each way, each with its tip, its dashes and its stream, and never in one colour: between two nodes of one group the way back is mint, or coral beside mint |
 | Two edges between the same two nodes | The same way, one route. One each way, two routes side by side, as an edge that goes both ways |
 | The label of an edge, a [note](#notes), the amounts of a sankey | Not on the map: the side beside it says them for the node that is selected, as the panel of the other models does |
 | An edge from a node to itself | Left out: it has no route to run along |
 | An edge that starts or ends on a subgraph | Dropped, as in every model |
 
 - A press on a node, or `Enter` or `Space` on it, selects it: the node and its links are lit, every other node
-  stands back, and the side says the way to its group, its note and its links, each a button that leads to the node
-  at its other end. A second press, a press on the floor or `Esc` lets it go. Every node is a button, which Tab
-  reaches. A drag ending where it began still counts as a drag. When Escape closes the panel from one of its links,
-  focus returns to the selected node.
+  stands back, and a stream of dots runs along each of its links. The side says the way to its group, its note and
+  its links, each a button that leads to the node at its other end. A second press, a press on the floor or `Esc`
+  lets it go. Every node is a button, which Tab reaches. A drag ending where it began still counts as a drag. When
+  Escape closes the panel from one of its links, focus returns to the selected node.
 - In a [canvas](embedding.md#the-canvas) a drag moves a node to another cell: see [moved nodes](#moved-nodes).
 - In a Sankey map a source node and its group share a name. The ring marks the node and its links reach its tile.
 - A map holds what a story drawn flat [holds](language.md#what-one-story-holds): with the whole of it in sight, up

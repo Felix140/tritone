@@ -10,10 +10,12 @@ const NUDGE: Record<string, [x: number, y: number] | undefined> = {
 }
 
 /**
- * The sign on the control that shows the whole drawing again, in a square of 24: a compass, which is what finds
- * the way back. One line, for the two players to draw as they draw their other signs.
+ * The sign on the control that shows the whole drawing again, in a square of 24: four arrows that point out from the
+ * middle to the corners, the sign of a view that takes in all there is, which icon sets call `maximize` or
+ * `arrows-maximize`. One line, for the two players to draw as they draw their other signs.
  */
-export const COMPASS = 'M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19zM15.9 8.1l-1.9 5.9-5.9 1.9 1.9-5.9z'
+export const EXPAND =
+  'M8 4.4 3 3l1.4 5M3 3l6.5 6.5M16 4.4 21 3l-1.4 5M21 3l-6.5 6.5M8 19.6 3 21l1.4-5M3 21l6.5-6.5M16 19.6 21 21l-1.4-5M21 21l-6.5-6.5'
 
 /**
  * A scene the reader moves around in. `stage` holds the `<svg>`, and the part of the drawing on screen is its
