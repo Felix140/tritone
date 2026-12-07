@@ -125,8 +125,8 @@ export type Cases = {
     glows: string[]
     /**
      * One message whose ends are further apart than a narrow stage shows, with the clock held where the camera is at a
-     * half, at two thirds and at nine tenths of its way: whether who gets it is whole in the stage, its shape and its
-     * name, and whether who sends it is.
+     * half, at two thirds and at nine tenths of its seconds: whether who gets it is whole in the stage, its shape and
+     * its name, and whether who sends it is.
      */
     ahead: boolean[][]
   }
@@ -199,6 +199,13 @@ export type Cases = {
    * and with a key then a button: how many lines left, how many of those are still in the page, and how many leave.
    */
   undrawn: { whole: number; left: string[]; held: boolean[]; gone: number; again: number[][] }
+  /**
+   * The three messages of the second step of a story, on the floor and flat, in a page, with the clock of the drawing
+   * held at a twentieth, a quarter, a half, three quarters and nineteen twentieths of the seconds of each: how many
+   * times it was held, the most pixels the middle of a dot was from the head of the line that grows under it, and the
+   * most the part of its way that head had gone was from `eased` of the part of its seconds.
+   */
+  eased: { held: number; gap: number; off: number }
   /**
    * A zone that comes at the second step, with its one actor, inside a zone there from the first: the private subnet
    * of the sign-in, and its Lambda. Every animation of the stage is held at moments of the change of step.
@@ -918,6 +925,32 @@ for (const key of [false, true]) {
 }
 await over()
 
+// The second step of the story, on the floor and flat, with the clock of its drawing held at moments of the seconds of
+// each of its messages: the dot beside the head of its line, and how far along its way that head is
+const eased: Cases['eased'] = { held: 0, gap: 0, off: 0 }
+for (const projection of [undefined, flat(tools)]) {
+  const { host } = frame(`story, its dots held, ${projection ? 'flat' : 'floor'}`, () => {}, 'width:600px')
+  mountStory(host, tale, { step: 1 }, new Map(), projection)
+  const drawing = host.querySelector<SVGSVGElement>('.tts-stage svg')!
+  drawing.pauseAnimations()
+  for (const motion of drawing.querySelectorAll('animateMotion')) {
+    const line = drawing.querySelector<SVGPathElement>(`.route[pathLength="1"][d="${motion.getAttribute('path')}"]`)!
+    const seconds = Number.parseFloat(motion.getAttribute('dur')!)
+    const [, a, b] = motion.getAttribute('keyTimes')!.split(';').map(Number)
+    for (const part of [0.05, 0.25, 0.5, 0.75, 0.95]) {
+      drawing.setCurrentTime((a + (b - a) * part) * seconds)
+      await frames()
+      // the line is a dash as long as itself, which starts that far behind it and slides up to its start
+      const gone = 1 - Number.parseFloat(getComputedStyle(line).strokeDashoffset)
+      const head = line.getPointAtLength(gone * line.getTotalLength()).matrixTransform(line.getScreenCTM()!)
+      const [x, y] = middle(motion.parentElement!)
+      eased.gap = Math.max(eased.gap, Math.hypot(head.x - x, head.y - y))
+      eased.off = Math.max(eased.off, Math.abs(gone - part * part * (3 - 2 * part)))
+      eased.held++
+    }
+  }
+}
+
 // The first two steps of the lead magnet funnel among the samples: three ways in, then the three send
 // to one page, together. Under Motion, at the start of the second, the camera holds all three, not the first of them
 mountStory(
@@ -1066,7 +1099,7 @@ control().click()
 await still()
 
 // One message whose ends are further apart than a narrow stage shows: with the clock held where the camera is at a
-// half, two thirds and nine tenths of its way, whether who gets it is whole in the stage, and who sends it
+// half, two thirds and nine tenths of its seconds, whether who gets it is whole in the stage, and who sends it
 const longWay = parseStory(`story A long way
 
 a(laptop)[Sender] at 0,0
@@ -2115,6 +2148,7 @@ const cases: Cases = {
   film,
   pop,
   undrawn,
+  eased,
   plates,
   scales,
   left,

@@ -396,11 +396,11 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#5-api), and all a story needs | 39.0 kB |
+| `tritone` | The [API](#5-api), and all a story needs | 39.1 kB |
 | `tritone/highlight` | `highlight` | 0.7 kB |
 | `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 5.2 kB |
 | `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.5 kB |
-| `tritone/server` | `handleSvg`, which answers for a [Markdown image](#3-markdown-image), `iconsOf`, the [icons a story names](plugins.md#icon-packs) as packs that hold nothing else, and `handleStore`, the store of the [diagrams kept sealed](#a-diagram-kept-sealed): stories only | 23.7 kB |
+| `tritone/server` | `handleSvg`, which answers for a [Markdown image](#3-markdown-image), `iconsOf`, the [icons a story names](plugins.md#icon-packs) as packs that hold nothing else, and `handleStore`, the store of the [diagrams kept sealed](#a-diagram-kept-sealed): stories only | 23.8 kB |
 
 `tritone` does not carry the code that draws Mermaid text. `render` and `mount` fetch it with `import()` the first
 time a text is not a story: the graph pipeline once, 13.5 kB, and the model the text is drawn in, 0.8 to 1.5 kB
@@ -432,7 +432,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-42.2 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+42.3 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 
@@ -659,8 +659,8 @@ Motion turns the view of the canvas into a camera, which holds who plays in the 
    ends on.
 2. While the message is on its way the camera rests: what runs along the route is what moves, and neither end of it
    is ever out of sight.
-3. From one message to the next the camera turns, from a quarter of the way before the first lands to a quarter
-   after the next has left. Where the two share an actor, a message and its answer or a chain, it moves straight
+3. From one message to the next the camera turns, from a quarter of its seconds before the first lands to a
+   quarter after the next has left. Where the two share an actor, a message and its answer or a chain, it moves straight
    from one shot to the other, with that actor in sight all the way. Where they are two flows in two parts of the
    drawing, it first opens to hold both, which it does as one lands and the other leaves, then closes on the
    second: it does not cross a floor where nothing plays.
@@ -680,8 +680,9 @@ A shot holds both ends of a message as long as the scene shows that much with a 
 still read at 11 pixels: about 1,000 units across in a scene 920 pixels wide, and 390 in a phone's. A message whose
 two ends are further apart than that, across a large map on a phone, is the one the camera goes with: the shot is
 as much as the scene shows, starts on who sends the message and keeps it in the middle up to the middle of its way,
-then goes ahead of it, and rests on who gets it, whole with its name, while the message still has a third of its
-way to go. The reader sees where it goes before it lands.
+then goes ahead of it, as fast as the message goes there, and rests on who gets it, whole with its name, while the
+message still has a third of its seconds to go, about a quarter of its way, since it slows down to land. The reader
+sees where it goes before it lands.
 
 The camera never jumps: it sets off slowly and arrives slowly, and since it would be half a second behind the shots
 it follows, it is sent to the shot of half a second later. It follows the clock the messages run on, so **Pause**

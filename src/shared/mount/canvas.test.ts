@@ -613,8 +613,8 @@ check('Motion: who plays in the round on the clock is lit, with its name, and a 
 })
 
 check('Motion: the camera goes ahead of a long message, and rests on who gets it before it lands', () => {
-  // at half its way the camera is on the message, between the two; at two thirds it rests on who gets it, whole with
-  // its name, and still at nine tenths; who sends it is out of the stage by then
+  // halfway through its seconds the camera is on the message, between the two; at two thirds it rests on who gets it,
+  // whole with its name, and still at nine tenths; who sends it is out of the stage by then
   expect(cases!.film.ahead).toEqual([
     [false, false],
     [true, false],
@@ -908,6 +908,15 @@ check('a reader who moves on and straight back takes the lines that go into thei
     [3, 0, 0],
     [3, 0, 0],
   ])
+})
+
+check('a dot sets off slowly, is fastest halfway and slows down to land, the head of its line under it', () => {
+  const { held, gap, off } = cases!.eased
+  // three messages, on the floor and flat, at five moments of the seconds of each
+  expect(held).toBe(30)
+  expect(gap).toBeLessThan(0.5)
+  // the head is as far along its way as `eased` says: at one speed it would be up to 0.09 off
+  expect(off).toBeLessThan(0.01)
 })
 
 check('a zone that comes grows from the middle of its plate before its actor, and shrinks after it going back', () => {

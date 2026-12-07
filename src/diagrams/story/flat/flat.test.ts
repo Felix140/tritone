@@ -13,7 +13,7 @@ import * as layout from '../layout'
 import { CELL, misplaced, moveActor, plates, route } from '../layout'
 import { shot } from '../render/camera'
 import { UNIT } from '../render/project'
-import { along, drawStory, renderStory } from '../render/renderer'
+import { along, drawStory, eased, renderStory } from '../render/renderer'
 import { tools } from '../render/tools'
 import { type Story, WHOLE } from '../types'
 import { placeFlat } from './layout'
@@ -707,11 +707,11 @@ test('Motion on a map: the shot of a round holds whoever sends and whoever gets 
           expect([...said, t, shot(play, t)]).toEqual([...said, t, still])
         }
         for (const box of ends.flatMap(held)) expect([...said, box, inside(still, box)]).toEqual([...said, box, true])
-        // What runs along a route is in the shot at every tenth of its way, the turns included, where the stage shows
-        // the round whole, and where it is as wide as a window or as a phone. There the camera goes with a message
-        // whose ends are further apart than it shows: it is in the shot up to the middle of its way, then the camera
-        // goes ahead of it, and from two thirds of the way who gets it is in the shot, its picture and its name, and
-        // so is the message at nine tenths
+        // What runs along a route is in the shot at every tenth of its seconds, the turns included, where the stage
+        // shows the round whole, and where it is as wide as a window or as a phone. There the camera goes with a
+        // message whose ends are further apart than it shows: it is in the shot up to the middle of its way, then the
+        // camera goes ahead of it, and from two thirds of its seconds who gets it is in the shot, its picture and its
+        // name, and so is the message at nine tenths
         for (const room of [undefined, [1008, 728], [390, 480]]) {
           const followed =
             room && play.hops[r].length === 1 && [0, 1].some((axis) => play.holds[r][axis + 2] > room[axis])
@@ -719,7 +719,7 @@ test('Motion on a map: the shot of a round holds whoever sends and whoever gets 
             const seen = shot(play, start + (hop * tenth) / 10 - (tenth === 10 ? 1e-6 : 0), room)
             if (followed && tenth > 5 && tenth < 9) continue
             for (const way of play.hops[r]) {
-              const [x, y] = along(way, tenth / 10)
+              const [x, y] = along(way, eased(tenth / 10))
               expect([...said, room, tenth, inside(seen, { left: x, right: x, top: y, bottom: y })]).toEqual([
                 ...said,
                 room,

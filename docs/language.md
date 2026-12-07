@@ -755,10 +755,12 @@ it, has none, and shows the signs of the entries with nothing that says what the
   `and` or `else` plays with the one before it, in the same 1.3 seconds.
 - What runs along a route is a dot, a ring for what two sides do together, and a diamond for the two ways out of
   a condition, in the colours of [the legend](#the-legend), which says what each is, or the sign of the entry of the
-  legend the message carries, at the same seconds. The last to land stays where it landed until the step ends.
-- The line of a message grows behind what runs along it, from who sends it, and has its tip as that lands: at the
-  end where the message arrives, and at both for what two sides do together. The way a condition does not take is
-  a broken line, which comes into sight over those seconds instead.
+  legend the message carries, at the same seconds. It sets off slowly, is fastest halfway and slows down to land.
+  The last to land stays where it landed until the step ends.
+- The line of a message grows behind what runs along it, from who sends it, at the same pace, so its head is under
+  what runs all the way, and has its tip as that lands: at the end where the message arrives, and at both for what
+  two sides do together. The way a condition does not take is a broken line, which comes into sight over those
+  seconds instead.
 - In a story with entries of its own the legend follows the steps: what the step on screen carries stands out, and
   every other entry and arrow is at rest.
 - What `pop` writes springs up in half a second, past its size and back, and the step lasts 0.9 seconds longer
@@ -832,7 +834,8 @@ it, has none, and shows the signs of the entries with nothing that says what the
   for as long as the dot is under it, and solid before and after, while its words stay as they are, over the dot.
   The patch does not come and go at every edge. It is sheer from a little before the dot touches the label, a few
   pixels, to a little after it has left, so a dot that runs along a side of a label or turns beside it changes it
-  once; and the answer that comes back under a label within half the time a message takes finds it sheer still.
+  once; and the answer that comes back under a label within two thirds of the time a message takes finds it sheer
+  still, as it does when the message left the label in about the last quarter of its way.
   It fades there and back in a quarter of a second. As an image a story does the same, on the same clock.
 - A label that had to go far from its route is tied to it: a thin line from the label to the middle of the route,
   drawn under every label. Far is more than a row and a half of labels between its box and that middle. One row
@@ -976,7 +979,7 @@ another: each is named on the line that declares what has to move.
 - Under Motion a shot holds both ends of a message where the scene shows that much with a label of the drawing's
   own size still read at 11 pixels. A message whose two ends are further apart than that, across a large map on a
   phone, is the one the camera goes with, from who sends it to who gets it, on whom it rests while the message
-  still has a third of its way to go: the two are never in sight together. Several messages that play together are
+  still has a third of its seconds to go, about a quarter of its way: the two are never in sight together. Several messages that play together are
   always held whole, however far apart, and may be small. A message takes the same two seconds whatever the length
   of its route.
 - Who is lit under Motion goes by the round: a step whose messages all play together lights all of them at once,
