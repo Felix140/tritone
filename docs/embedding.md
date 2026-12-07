@@ -659,8 +659,8 @@ Motion turns the view of the canvas into a camera, which holds who plays in the 
    ends on.
 2. While the message is on its way the camera rests: what runs along the route is what moves, and neither end of it
    is ever out of sight.
-3. From one message to the next the camera turns, from a quarter of the way before the first lands to a quarter
-   after the next has left. Where the two share an actor, a message and its answer or a chain, it moves straight
+3. From one message to the next the camera turns, from a quarter of its seconds before the first lands to a
+   quarter after the next has left. Where the two share an actor, a message and its answer or a chain, it moves straight
    from one shot to the other, with that actor in sight all the way. Where they are two flows in two parts of the
    drawing, it first opens to hold both, which it does as one lands and the other leaves, then closes on the
    second: it does not cross a floor where nothing plays.
@@ -680,8 +680,9 @@ A shot holds both ends of a message as long as the scene shows that much with a 
 still read at 11 pixels: about 1,000 units across in a scene 920 pixels wide, and 390 in a phone's. A message whose
 two ends are further apart than that, across a large map on a phone, is the one the camera goes with: the shot is
 as much as the scene shows, starts on who sends the message and keeps it in the middle up to the middle of its way,
-then goes ahead of it, and rests on who gets it, whole with its name, while the message still has a third of its
-way to go. The reader sees where it goes before it lands.
+then goes ahead of it, as fast as the message goes there, and rests on who gets it, whole with its name, while the
+message still has a third of its seconds to go, about a quarter of its way, since it slows down to land. The reader
+sees where it goes before it lands.
 
 The camera never jumps: it sets off slowly and arrives slowly, and since it would be half a second behind the shots
 it follows, it is sent to the shot of half a second later. It follows the clock the messages run on, so **Pause**

@@ -125,8 +125,8 @@ export type Cases = {
     glows: string[]
     /**
      * One message whose ends are further apart than a narrow stage shows, with the clock held where the camera is at a
-     * half, at two thirds and at nine tenths of its way: whether who gets it is whole in the stage, its shape and its
-     * name, and whether who sends it is.
+     * half, at two thirds and at nine tenths of its seconds: whether who gets it is whole in the stage, its shape and
+     * its name, and whether who sends it is.
      */
     ahead: boolean[][]
   }
@@ -1066,7 +1066,7 @@ control().click()
 await still()
 
 // One message whose ends are further apart than a narrow stage shows: with the clock held where the camera is at a
-// half, two thirds and nine tenths of its way, whether who gets it is whole in the stage, and who sends it
+// half, two thirds and nine tenths of its seconds, whether who gets it is whole in the stage, and who sends it
 const longWay = parseStory(`story A long way
 
 a(laptop)[Sender] at 0,0

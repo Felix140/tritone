@@ -171,6 +171,14 @@ export function along<P extends number[]>(path: P[], part: number): P {
   return path[path.length - 1]
 }
 
+/**
+ * How far along its way what runs along a route is, from 0 to 1, once it is `part` of its seconds on it: it sets off
+ * slowly, is fastest halfway, half again as fast as at one speed, and slows down to land. The line that grows under it
+ * goes on the same curve, and SMIL draws both from one spline (see `playing`): a cubic Bézier whose handles are at a
+ * third and two thirds of the time, so that time is its own parameter and the curve is this polynomial.
+ */
+export const eased = (part: number) => part * part * (3 - 2 * part)
+
 /** Puts a point of the floor on a drawing: `iso` for the floor seen at an angle, another for one seen from above. */
 type At = (u: number, v: number) => number[]
 /** Points of the floor where a drawing puts them with `at`, as a path writes a line through them. */
@@ -402,10 +410,11 @@ const DRIFT = 12
  * stays where it landed until the step ends, as it did when the step ended with it.
  *
  * The heavy line goes from who sends the message to who gets it, with its tip at who gets it, and at both ends for
- * what goes both ways. It grows from its tail to its head under what runs along it, at the same seconds, and has its
- * tip once that lands: a line told it is one long, `pathLength`, drawn as a dash as long as itself whose start the
- * clock slides to the start of the line. A broken line has dashes of its own, so the way a condition does not take
- * comes into sight over those seconds instead. With no motion every line is there whole, from the start of its round.
+ * what goes both ways. It grows from its tail to its head under what runs along it, at the same seconds and on the
+ * same curve, `eased`, so its head is under what runs at every moment, and has its tip once that lands: a line told it
+ * is one long, `pathLength`, drawn as a dash as long as itself whose start the clock slides to the start of the line.
+ * A broken line has dashes of its own, so the way a condition does not take comes into sight over those seconds
+ * instead. With no motion every line is there whole, from the start of its round.
  *
  * As a `stream`, the step is a map, and each line is that of its route, in the colour of its message, its `tone`: the
  * class of a colour of the theme, as an actor has one, `way`. It is broken in dashes that go down it the way it goes,
@@ -459,18 +468,19 @@ export function playing(
         return
       }
       const times = `keyTimes="0;${share(a).toFixed(4)};${share(b).toFixed(4)};1"`
-      const keys = `${timing} ${times}`
+      // the dot and the line that grows under it, on one curve, `eased`, from the second it leaves to the one it lands
+      const eases = `${timing} calcMode="spline" keySplines="0 0 1 1;.3333 0 .6667 1;0 0 1 1"`
       // the whole line comes as the dot lands, or a moment before where its step ends with it: a drawing writes
       // nothing that would come at its very end
       lines +=
         m.kind === 'no'
-          ? within(a, ends[i], `<g><animate attributeName="opacity" ${keys} values="0;0;1;1"/>${heavy}</g>`)
+          ? within(a, ends[i], `<g><animate attributeName="opacity" ${timing} ${times} values="0;0;1;1"/>${heavy}</g>`)
           : within(
               a,
               b,
-              `<path class="route now" d="${d}" pathLength="1" stroke-dasharray="1 2"><animate attributeName="stroke-dashoffset" ${keys} values="1;1;0;0"/></path>`,
+              `<path class="route now" d="${d}" pathLength="1" stroke-dasharray="1 2"><animate attributeName="stroke-dashoffset" ${eases} ${times} values="1;1;0;0"/></path>`,
             ) + within(Math.min(b, ends[i] - hop / 100), ends[i], heavy)
-      const move = `<animateMotion ${timing} calcMode="linear" keyPoints="0;0;1;1" ${times} path="${d}"/>`
+      const move = `<animateMotion ${eases} keyPoints="0;0;1;1" ${times} path="${d}"/>`
       // the place of the entry it carries among the story's, which is the place of its shape: an entry is told by
       // its colour and its shape, never by its id, which is the writer's and no class
       const carried = entries.findIndex(({ id }) => id === m.carries)
@@ -504,8 +514,8 @@ const NEARBY = 6
 const SHEER = 0.35
 const SOFTEN = 0.25
 /**
- * How many moments of its way a dot is looked at, to say when it is under a label: a dot on the longest route of a
- * large map goes on by less than the box of a label is tall between two of them.
+ * How many points of its way, evenly apart, a dot is looked at, to say when it is under a label: on the longest route
+ * of a large map two of them are less than the box of a label is tall apart.
  */
 const FINE = 96
 
@@ -522,15 +532,20 @@ const FINE = 96
  * of the label, from a little before it touched it to a little after it has left, so one that runs along an edge or
  * takes a turn beside the label does not make the patch come and go. One that only passes that near, and never over
  * the label, changes nothing: a dot that lands beside the name of an actor leaves the name as it is. And the patch
- * does not come back for a moment: where a dot leaves a label and one is under it again within half the time a
- * message takes to cross, the answer to a message on its way back, the patch stays sheer between the two. The last
- * dot to land stays under the label it landed under until its step ends.
+ * does not come back for a moment: where a dot leaves a label and one is under it again within two thirds of the time
+ * a message takes to cross, the patch stays sheer between the two. That is the answer to a message on its way back,
+ * from a label the message left in about the last quarter of its way: the message slows down to land and the answer
+ * sets off slowly, so the two are that far apart in seconds, and never far on the drawing. The last dot to land stays
+ * under the label it landed under until its step ends.
  */
 export function crossed(labels: Label[], size: number, time: Clock, routes: Map<string, Route>, at: At) {
   const { steps, starts, ends, wait, hop, rounds, motion, from, to, share, landed } = time
   if (!motion) return []
-  // each message that plays in the drawing: where its dot is at each of `FINE` moments of its way and at its end, the
-  // second it leaves, and the one it goes at
+  // the part of its seconds a dot has run once it is at each of `FINE` points of its way and at its end: `eased`,
+  // the other way round
+  const passed = Array.from({ length: FINE + 1 }, (_, k) => 0.5 - Math.sin(Math.asin(1 - (2 * k) / FINE) / 3))
+  // each message that plays in the drawing: where its dot is at each of those points, the second it leaves, and the
+  // one it goes at
   const runs = steps.flatMap((step, i) =>
     step.messages.flatMap((m, j) => {
       const a = starts[i] + wait + rounds[i][j] * hop
@@ -545,26 +560,26 @@ export function crossed(labels: Label[], size: number, time: Clock, routes: Map<
     if (label.cls === 'pop') return undefined
     const [left, right, top, bottom] = boxOf(label).map((side) => side * size)
     const near = DOT + NEARBY * size
-    // The seconds a dot stays near the label, each time one comes that near, from one moment of its way to the next,
-    // or to the second it goes at where its way ends: kept where the dot was over the label at one of those moments
+    // The seconds a dot stays near the label, each time one comes that near, from one point of its way to the next,
+    // or to the second it goes at where its way ends: kept where the dot was over the label at one of those points
     const under = runs.flatMap(({ dots, a, gone }) => {
       const times: number[][] = []
       dots.forEach(([x, y], k) => {
         const far = Math.max(left - x, x - right, top - y, y - bottom)
         if (far > near) return
-        const [until, over, last] = [k < FINE ? a + ((k + 1) / FINE) * hop : gone, Number(far <= OVER), times.at(-1)]
+        const [until, over, last] = [k < FINE ? a + passed[k + 1] * hop : gone, Number(far <= OVER), times.at(-1)]
         if (last?.[2] === k - 1) times[times.length - 1] = [last[0], until, k, last[3] || over]
-        else times.push([a + (k / FINE) * hop, until, k, over])
+        else times.push([a + passed[k] * hop, until, k, over])
       })
       return times.filter((time) => time[3])
     })
-    // on screen with the label, and one stretch of seconds where two are less than half a crossing apart
+    // on screen with the label, and one stretch of seconds where two are less than two thirds of a crossing apart
     const spans: number[][] = []
     for (const [since, until] of under.sort((one, other) => one[0] - other[0])) {
       const [s, e] = [Math.max(since, label.a, from), Math.min(until, label.b, to)]
       const last = spans[spans.length - 1]
       if (s >= e) continue
-      if (last && s - last[1] < hop / 2) last[1] = Math.max(last[1], e)
+      if (last && s - last[1] < (hop * 2) / 3) last[1] = Math.max(last[1], e)
       else spans.push([s, e])
     }
     if (!spans.length) return undefined

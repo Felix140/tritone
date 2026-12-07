@@ -613,8 +613,8 @@ check('Motion: who plays in the round on the clock is lit, with its name, and a 
 })
 
 check('Motion: the camera goes ahead of a long message, and rests on who gets it before it lands', () => {
-  // at half its way the camera is on the message, between the two; at two thirds it rests on who gets it, whole with
-  // its name, and still at nine tenths; who sends it is out of the stage by then
+  // halfway through its seconds the camera is on the message, between the two; at two thirds it rests on who gets it,
+  // whole with its name, and still at nine tenths; who sends it is out of the stage by then
   expect(cases!.film.ahead).toEqual([
     [false, false],
     [true, false],
