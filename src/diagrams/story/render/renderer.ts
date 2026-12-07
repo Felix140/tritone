@@ -1140,7 +1140,8 @@ export function renderStory(story: Story, view: StoryView = {}, drawing = drawSt
   // the rules of the plates come with the zones, those of a plate that answers with a message to a zone, those of
   // icons with icons, that of the entries of the legend with a message that carries one, and those of every link at
   // once and of a stream with a view that asks for it: a story with none of them is drawn as it was before there were
-  // any
+  // any. Those two name the drawing that carries them, by a class of its own, since a drawing in a page is one of
+  // several, and a rule of one would be a rule of all
   const aims = story.steps.some((step) => taking(step).some((id) => story.zones.some((zone) => zone.id === id)))
   const carries = story.steps.some((step) => step.messages.some((m) => m.carries))
   const css =
@@ -1151,7 +1152,7 @@ export function renderStory(story: Story, view: StoryView = {}, drawing = drawSt
     (carries ? entryCss : '') +
     (view.links ? linksCss : '') +
     (view.stream ? streamCss : '')
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="tritone-story-scene${view.links ? ' links' : ''}" viewBox="${viewBox}" width="${width}" height="${height}" role="img" aria-label="${esc(story.title)}"><style>${css}</style>${paper}${body}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="tritone-story-scene${view.links ? ' links' : ''}${view.stream ? ' streams' : ''}" viewBox="${viewBox}" width="${width}" height="${height}" role="img" aria-label="${esc(story.title)}"><style>${css}</style>${paper}${body}</svg>`
 }
 
 /**

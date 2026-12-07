@@ -591,6 +591,8 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
    */
   const running = (before?: number) => {
     clearTimeout(watching)
+    // what comes and what goes between two steps runs on the stylesheet's own clock: a pause holds it with the drawing's
+    stage.classList.toggle('paused', paused)
     const time = clock()
     const does = paused ? 'Play' : over() ? 'Replay this step' : 'Pause'
     if (run.title !== does) {
@@ -675,10 +677,11 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     const under = new Map(
       Array.from(stage.querySelectorAll<SVGElement>('.plate[data-zone]'), (plate) => [plate.dataset.zone, plate]),
     )
-    // and the heavy lines of messages that had landed, whole, with their tips: not one still growing, and not the way
-    // a condition does not take, which is broken in dashes of its own
+    // and the heavy lines of messages that had landed, whole, with their tips: not one still growing, not one that
+    // already goes into its tip, which goes with the drawing it is in, and not the way a condition does not take,
+    // which is broken in dashes of its own
     const landed = motion
-      ? Array.from(stage.querySelectorAll<SVGPathElement>('.route.now:not(.no,.way)')).filter(
+      ? Array.from(stage.querySelectorAll<SVGPathElement>('.route.now:not(.no,.way,.out)')).filter(
           (line) => !line.childElementCount && line.checkVisibility({ opacityProperty: true }),
         )
       : []
@@ -935,13 +938,27 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     },
     on,
   )
+  // In a canvas an actor follows the pointer from cell to cell. Its place is a statement of the story (`at col,row`),
+  // so whoever holds the text is told where every actor now stands: see `tell`.
+  // shortcut: pointer only; from the keyboard a place is written in the text.
+  // On a large flat map the rows and the columns it stood on since it was pressed stay whole until it is let go,
+  // `kept`: the map opens where the actor comes and never closes under the pointer.
+  let moving: { id: string; dx: number; dy: number; moved: boolean; kept: number[][] } | undefined
+  // A pointer that hovers lights the actor it is over: see `light`. In a canvas, and on a map that is handed in in a
+  // page too, where its links say whom a node talks to. A finger does not hover, and an actor that is being dragged
+  // stays lit, wherever the stage says the pointer is while it holds it.
+  const hover = (event?: PointerEvent) => {
+    if (moving || event?.pointerType === 'touch') return
+    const id = (event?.target as Element | undefined)?.closest<SVGElement>('[data-actor]')?.dataset.actor
+    if (id === hovered) return
+    hovered = id
+    light()
+  }
+  if (view || handed) {
+    stage.addEventListener('pointerover', hover, on)
+    stage.addEventListener('pointerleave', () => hover(), on)
+  }
   if (view) {
-    // An actor follows the pointer from cell to cell. Its place is a statement of the story (`at col,row`), so
-    // whoever holds the text is told where every actor now stands: see `tell`.
-    // shortcut: pointer only; from the keyboard a place is written in the text.
-    // On a large flat map the rows and the columns it stood on since it was pressed stay whole until it is let go,
-    // `kept`: the map opens where the actor comes and never closes under the pointer.
-    let moving: { id: string; dx: number; dy: number; moved: boolean; kept: number[][] } | undefined
     // a pointer or the wheel on the stage takes the view from the camera of Motion
     for (const type of ['pointerdown', 'wheel']) {
       stage.addEventListener(
@@ -952,17 +969,6 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
         { ...on, passive: true },
       )
     }
-    // A pointer that hovers lights the actor it is over: see `light`. A finger does not hover, and an actor that is
-    // being dragged stays lit, wherever the stage says the pointer is while it holds it.
-    const hover = (event?: PointerEvent) => {
-      if (moving || event?.pointerType === 'touch') return
-      const id = (event?.target as Element | undefined)?.closest<SVGElement>('[data-actor]')?.dataset.actor
-      if (id === hovered) return
-      hovered = id
-      light()
-    }
-    stage.addEventListener('pointerover', hover, on)
-    stage.addEventListener('pointerleave', () => hover(), on)
     stage.addEventListener(
       'pointerdown',
       (event) => {

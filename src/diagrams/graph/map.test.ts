@@ -153,7 +153,7 @@ test('a stream: one along each link in its colour, two side by side for a link b
     7,
   ])
   const still = { ...view, motion: false }
-  expect(renderStory(map, still, flat.draw(map, still))).not.toMatch(/class="pkt|stroke-dashoffset/)
+  expect(renderStory(map, still, flat.draw(map, still))).not.toMatch(/class="pkt|attributeName="stroke-dashoffset"/)
 })
 
 test('an outer group has the colour its place gives it in every model, in turn', () => {

@@ -255,6 +255,7 @@ ${TONES.map((tone) => `.tts-legend .k-${tone}{--k:var(--t-${tone})}`).join('')}
 .tts-stage .token.out{animation:tts-out .6s ease-in-out forwards;pointer-events:none}
 .tts-stage .plate.out{animation:tts-out .6s calc(var(--tts-wait) * .6s) ease-in-out forwards}
 .tts-stage .route.out{stroke-dasharray:1 2;animation:tts-undraw .6s ease-in-out forwards}
+.tts-stage.paused :is(.in,.out){animation-play-state:paused}
 @keyframes tts-in{0%{transform:scale(0);opacity:0}25%{opacity:1}42%{transform:scale(1.14)}64%{transform:scale(.95)}82%{transform:scale(1.03)}}
 @keyframes tts-name{from{opacity:0}}
 @keyframes tts-out{35%{transform:scale(1.12);opacity:1}to{transform:scale(0);opacity:0}}

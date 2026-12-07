@@ -82,7 +82,7 @@ const measured: Record<string, number> = {
   // line, and the row of steps under a canvas stopped at a width of its own; 38501 before the line of a message grew
   // from its tail under what runs along it and went into its tip at the next step, the links of a map were dashes
   // that go the way they go, with dots along those of the node lit, and two controls had new signs
-  'index.ts': 38958,
+  'index.ts': 39037,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   'highlight.ts': 655,
@@ -119,7 +119,7 @@ const measured: Record<string, number> = {
   // before a shape was a solid thing, with round edges, a line of light and a soft shadow, and the kinds were 40;
   // 23356 before a stream had the colour of where it comes from, which an image of a story never shows; 23458 before
   // the line of a message grew from its tail under what runs along it, which an image draws too
-  'server.ts': 23666,
+  'server.ts': 23730,
   // what `index.ts` fetches the first time a story is asked flat: the layout and the drawing of the flat view. What it
   // shares with the floor, the clock, the routes, the labels and the kinds, it is handed by the page that fetched it,
   // and imports none of: this is all a page fetches for it, and a page of stories on the floor the files it did.

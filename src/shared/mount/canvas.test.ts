@@ -11,7 +11,8 @@
  * And the keyboard on the row of steps of a story too long for it, under real keys and a real mouse, the list of the
  * flows of a story under real keys, a real mouse and a finger, and the map of a graph, whose nodes a real mouse, a
  * finger and real keys pick and let go: those a page makes up move no keyboard, press no button and close no popover,
- * so these go over the port of the debugger the page is read from.
+ * so these go over the port of the debugger the page is read from. So does a real mouse that hovers a map, in a canvas
+ * and in a page, and the preference for less motion the map is read under, which a page cannot make up either.
  *
  * The page they played stays in `node_modules/.cache/tritone/canvas.html`.
  */
@@ -322,7 +323,68 @@ async function picks({ send, read, key }: Driver): Promise<Picks> {
   return { mouse, keys, finger, drag: await state(), roundTrip, activated, escapeFocus, paused, storyLayout }
 }
 
-async function play(browser: string): Promise<Cases & { keys: Keys; lists: Lists; picks: Picks }> {
+/**
+ * A real mouse on the map as a canvas and on the map in a page: how many streams run after a press on Cart, with the
+ * pointer then over the Bank, and then away from the map.
+ */
+async function hovers({ send, read }: Driver): Promise<number[][]> {
+  const seen: number[][] = []
+  for (const map of ['pick', 'paged']) {
+    await read(`document.getElementById('${map}').scrollIntoView({ block: 'center' })`)
+    // where the keyboard is wins over what is picked, and where a press leaves it is the browser's
+    await read('document.activeElement?.blur()')
+    const streams = () =>
+      read<number>(
+        `[...document.querySelectorAll('#${map} .tts-stage .pkt.stream')].filter((stream) => getComputedStyle(stream).visibility === 'visible').length`,
+      )
+    const [x, y] = await read<number[]>(
+      `(({ x, y, width, height }) => [x + width / 2, y + height / 2])(document.querySelector('#${map} [data-actor=cart]').getBoundingClientRect())`,
+    )
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 })
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 })
+    const counts = [await streams()]
+    const [bx, by] = await read<number[]>(
+      `(({ x, y, width, height }) => [x + width / 2, y + height / 2])(document.querySelector('#${map} [data-actor=bank]').getBoundingClientRect())`,
+    )
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: bx, y: by })
+    counts.push(await streams())
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 2, y: 2 })
+    counts.push(await streams())
+    seen.push(counts)
+  }
+  return seen
+}
+
+/**
+ * The dashes of a link of the map in a page and of its stream, each read at two moments of the clock of its drawing,
+ * for a reader who asked for no less motion and then for one who asked for less.
+ */
+async function quiet({ send, read }: Driver): Promise<string[][]> {
+  const seen: string[][] = []
+  for (const value of ['no-preference', 'reduce']) {
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value }] })
+    const offsets: string[] = []
+    for (const part of ['.route.way', '.pkt.stream']) {
+      for (const t of [0.2, 0.8]) {
+        await read(
+          `(() => { const svg = document.querySelector('#paged .tts-stage svg'); svg.pauseAnimations(); svg.setCurrentTime(${t}) })()`,
+        )
+        await Bun.sleep(100)
+        offsets.push(
+          await read<string>(`getComputedStyle(document.querySelector('#paged .tts-stage ${part}')).strokeDashoffset`),
+        )
+      }
+    }
+    seen.push(offsets)
+  }
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: '' }] })
+  return seen
+}
+
+async function play(
+  browser: string,
+): Promise<Cases & { keys: Keys; lists: Lists; picks: Picks; hovers: number[][]; quiet: string[][] }> {
   // A module: the page waits for a frame after its fingers moved, and only a module may wait where it stands. Built
   // by `bun build` in a process of its own: inside `bun test`, Bun 1.3.9 loses files of the package as it bundles
   // this page, and says it cannot resolve them
@@ -388,9 +450,10 @@ async function play(browser: string): Promise<Cases & { keys: Keys; lists: Lists
       const cases = JSON.parse(answer).result?.result?.value
       if (cases) {
         const drive = driver(socket)
-        // the map before the list of the flows, which leaves the window a phone's
-        const [row, map] = [await keys(drive), await picks(drive)]
-        return { ...JSON.parse(cases), keys: row, picks: map, lists: await lists(drive) }
+        // the maps before the list of the flows, which leaves the window a phone's
+        const [row, map, still] = [await keys(drive), await picks(drive), await quiet(drive)]
+        const lit = await hovers(drive)
+        return { ...JSON.parse(cases), keys: row, picks: map, quiet: still, hovers: lit, lists: await lists(drive) }
       }
       await Bun.sleep(100)
     }
@@ -620,6 +683,27 @@ check('a graph panel on the page leaves the controls and margins of a story with
   expect(after).toEqual(before)
 })
 
+check('on a map a pointer that hovers a node shows its streams, in a canvas and in a page, then the one picked', () => {
+  // Cart, picked, talks to two nodes; the Bank under the pointer to one; and with the pointer gone, Cart again
+  expect(cases!.hovers).toEqual([
+    [2, 1, 2],
+    [2, 1, 2],
+  ])
+})
+
+check('the rules of a map name its own drawing: a story beside it keeps every route it draws', () => {
+  const [all, seen] = cases!.traced
+  expect(all).toBeGreaterThan(0)
+  expect(seen).toBe(all)
+})
+
+check('the dashes of a map run, and stand still in the drawing itself for a reader who asked for less motion', () => {
+  const [moving, still] = cases!.quiet
+  // a link and its stream, each at two moments of the clock
+  expect([moving[0] !== moving[1], moving[2] !== moving[3]]).toEqual([true, true])
+  expect(still).toEqual(['0px', '0px', '0px', '0px'])
+})
+
 check(
   'on a map Tab reaches every node, the one it is on is lit, Enter and Space pick it, and Escape lets it go',
   () => {
@@ -807,6 +891,20 @@ check('the line of a message that had landed goes into its tip when the reader m
   expect(left).toEqual(['true 1 tts-undraw'])
   // then it is gone
   expect(gone).toBe(0)
+})
+
+check('a pause holds the line that goes into its tip where it is, as it holds the drawing', () => {
+  // still in the page, and where it stopped, past the time it takes to go
+  expect(cases!.undrawn.held).toEqual([true, true])
+})
+
+check('a reader who moves on and straight back takes the lines that go into their tips away with their step', () => {
+  // the three lines of the second step leave, with a button then a key, and with a key then a button: none is still
+  // in the page, and none goes again in the step the reader is back at
+  expect(cases!.undrawn.again).toEqual([
+    [3, 0, 0],
+    [3, 0, 0],
+  ])
 })
 
 check('a zone that comes grows from the middle of its plate before its actor, and shrinks after it going back', () => {

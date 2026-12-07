@@ -421,7 +421,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 59.9 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 60.0 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash
@@ -432,7 +432,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-42.1 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+42.2 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 
@@ -452,22 +452,23 @@ it is a narrow player.
 
 The controls are round buttons with a sign on them. Each says what it does to a screen reader, and to a pointer
 that waits on it: [Motion](#motion), [the scene alone](#the-scene-alone), the whole diagram and, once an actor was
-dragged, put the actors back, in a [canvas](#the-canvas); and one that runs the step: it pauses it, plays it on,
-and once the step has played all it has, plays it again, and its sign and its name say which a press does. They
-are one row, the first thing in the player, in its top right corner, and they stay there whatever else is shown:
-a press on the one that puts the words away moves none of them, and the pointer is still on it. A frame narrower
-than a phone has the room for all of them. In a canvas the two that zoom, **−** and **+**, stand apart and low,
-as on a map, at the right edge the controls end at: on the line of **Back** and **Next**, at its end, from 720px,
-and over the bottom of the scene in a narrower player or one with no **Back** and **Next**. They are there for a
-pointer that hovers: on a touch screen a pinch zooms, and they are not shown. **Back** and **Next** are the two
-larger ones, 34px wide and 44px where the pointer is a finger, at the two ends of the row of steps. That row is
-never wider than 400px, so that the two buttons are one short move of the hand apart in a wide window too, and it
-stands in the middle of the player at every width: right under the scene on a phone, where the scene and the two
-buttons a reader presses most are on screen together, and under the scene and the narration in a wide window. A
-step of the row is a button too, and leads to that step. It is a bar and nothing else, at every width, so the row
-is as low as **Back** and **Next** and the room goes to the scene: the title of a step is the name of its button,
-for a screen reader and under a pointer that waits on it, and stands beside the scene while the step is on
-screen. The steps behind the reader are darker, and the step on screen is in the ink.
+dragged, put the actors back, in a [canvas](#the-canvas); and one that runs the step: it pauses it, with what
+grows, shrinks or goes into its tip between two steps, plays it on, and once the step has played all it has, plays
+it again, and its sign and its name say which a press does. They are one row, the first thing in the player, in
+its top right corner, and they stay there whatever else is shown: a press on the one that puts the words away
+moves none of them, and the pointer is still on it. A frame narrower than a phone has the room for all of them. In
+a canvas the two that zoom, **−** and **+**, stand apart and low, as on a map, at the right edge the controls end
+at: on the line of **Back** and **Next**, at its end, from 720px, and over the bottom of the scene in a narrower
+player or one with no **Back** and **Next**. They are there for a pointer that hovers: on a touch screen a pinch
+zooms, and they are not shown. **Back** and **Next** are the two larger ones, 34px wide and 44px where the pointer
+is a finger, at the two ends of the row of steps. That row is never wider than 400px, so that the two buttons are
+one short move of the hand apart in a wide window too, and it stands in the middle of the player at every width:
+right under the scene on a phone, where the scene and the two buttons a reader presses most are on screen
+together, and under the scene and the narration in a wide window. A step of the row is a button too, and leads to
+that step. It is a bar and nothing else, at every width, so the row is as low as **Back** and **Next** and the
+room goes to the scene: the title of a step is the name of its button, for a screen reader and under a pointer
+that waits on it, and stands beside the scene while the step is on screen. The steps behind the reader are darker,
+and the step on screen is in the ink.
 
 Where the steps do not all fit, a bar of 12 pixels each with 4 between two, the row has two levels and nothing in
 it scrolls: the steps of the group the reader is in, each a bar, and for every other group one bar twice as long,
@@ -610,7 +611,8 @@ with every link in sight each can still be followed from one end to the other.
 
 ### An actor under the pointer
 
-A pointer that rests on an actor of a story, in a canvas, makes it stand out, with what it is linked to:
+A pointer that rests on an actor of a story in a canvas, or on a node of [the map of Mermaid text](graph.md#drawn-flat)
+wherever it is drawn, makes it stand out, with what it is linked to:
 
 - **The actor.** Its name is written in the paper on the ink, as no other name is, and on the floor the contour of
   its shape is nearly twice as heavy. From far, where the names are [left out](#the-canvas), its name is the one
@@ -625,8 +627,8 @@ So on a map of many parts a pointer answers the question a reader has of each: w
 map of Mermaid text its links stand out with a stream along each, small dots that run the way it goes, which no
 other link has, and every other link is faint.
 With [every link at once](#every-link-at-once) those are all its links in the story; without it, on the floor, they
-are the routes the story has reached at the step on screen. The actor stays lit while it is dragged, and nothing is
-lit any more once the pointer has left the scene.
+are the routes the story has reached at the step on screen. The actor stays lit while it is dragged, and once the
+pointer has left the scene nothing is lit any more, but the node selected on a map.
 
 It is the player's own, for a mouse or a trackpad: a finger does not hover, and lights nothing. Nothing is added to
 the drawing for it, which is the same picture as before, and a page has nothing to turn on.

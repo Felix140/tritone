@@ -792,7 +792,8 @@ it, has none, and shows the signs of the entries with nothing that says what the
   it: an outer zone first, then a zone in it, then their actors, each once the plate under it has nearly grown.
   When the reader steps back, its actors shrink first, then a zone in it, then its plate.
 - The line of a message that had landed goes into its tip when the reader goes to another step, from its tail as
-  it grew, and fades as it gets there, in a little over half a second.
+  it grew, and fades as it gets there, in a little over half a second. **Pause** holds it, as it holds what grows
+  and shrinks, and a reader who moves on again before it is gone takes it away with the step it was in.
 - In a [canvas](embedding.md#the-canvas) the player has **Motion**: a camera holds who plays. While a message
   is on its way the shot is the actor that sends it and the one that gets it, both, with the route between them
   and what it says, in the middle of the scene, and it does not move: what runs along the route is what the eye

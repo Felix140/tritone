@@ -194,9 +194,11 @@ export type Cases = {
   /**
    * The line of the message of the first step once it has landed, when the reader moves on: how many lines are whole
    * before, then each line that leaves, as whether it is under every shape, how long it is told it is and how it
-   * leaves; and how many are left once they have gone.
+   * leaves; whether one the reader paused as it left is still there, where it stopped, past the time it takes to go;
+   * how many are left once they have gone. Then the reader who moves on and straight back, with a button then a key,
+   * and with a key then a button: how many lines left, how many of those are still in the page, and how many leave.
    */
-  undrawn: { whole: number; left: string[]; gone: number }
+  undrawn: { whole: number; left: string[]; held: boolean[]; gone: number; again: number[][] }
   /**
    * A zone that comes at the second step, with its one actor, inside a zone there from the first: the private subnet
    * of the sign-in, and its Lambda. Every animation of the stage is held at moments of the change of step.
@@ -306,6 +308,11 @@ export type Cases = {
     panel: number[]
     lines: string[]
   }
+  /**
+   * A story with every link on the page of the maps of a graph, whose drawings carry rules of their own for their
+   * routes: how many routes of other steps it draws, and how many of those are in sight.
+   */
+  traced: number[]
 }
 /** What a stage marks for a pointer that hovers: who is under it, who stands aside, the names and routes it lights. */
 export type Lit = { over: string[]; aside: string[]; names: string[]; routes: number; any: boolean }
@@ -867,7 +874,7 @@ await frames()
 pop.left.push(screen().querySelectorAll('.token').length)
 
 // the step drawn again has its line whole once its clock is past its end, and the line goes when the reader moves on
-const undrawn: Cases['undrawn'] = { whole: 0, left: [], gone: 0 }
+const undrawn: Cases['undrawn'] = { whole: 0, left: [], held: [], gone: 0, again: [] }
 const outs = () => Array.from(screen().querySelectorAll<SVGPathElement>('.route.out'))
 reel().setCurrentTime(60)
 await frames()
@@ -880,9 +887,36 @@ undrawn.left = outs().map(
   (line) =>
     `${Boolean(line.compareDocumentPosition(shape) & Node.DOCUMENT_POSITION_FOLLOWING)} ${line.getAttribute('pathLength')} ${getComputedStyle(line).animationName}`,
 )
+// paused as it goes, it stays where it is well past the time it takes, and goes once the step plays on
+{
+  const going = outs()[0]
+  const button = cinema.querySelector<HTMLElement>('[data-do=play]')!
+  await pause(200)
+  button.click()
+  // an animation that is paused holds where it is at the next frame
+  await frames()
+  const stopped = getComputedStyle(going).strokeDashoffset
+  await pause(700)
+  undrawn.held = [going.isConnected, getComputedStyle(going).strokeDashoffset === stopped]
+  button.click()
+}
 await over()
 await frames()
 undrawn.gone = outs().length
+// on and straight back, before what leaves has gone: it goes with the drawing it is in, and never leaves again
+const go = (by: number, key: boolean) =>
+  key
+    ? cinema.dispatchEvent(new KeyboardEvent('keydown', { key: by > 0 ? 'ArrowRight' : 'ArrowLeft', bubbles: true }))
+    : cinema.querySelector<HTMLElement>(`[data-go="${by}"]`)!.click()
+for (const key of [false, true]) {
+  reel().setCurrentTime(60)
+  await frames()
+  go(1, key)
+  const leaving = outs()
+  go(-1, !key)
+  undrawn.again.push([leaving.length, leaving.filter((line) => line.isConnected).length, outs().length])
+}
+await over()
 
 // The first two steps of the lead magnet funnel among the samples: three ways in, then the three send
 // to one page, together. Under Motion, at the start of the second, the camera holds all three, not the first of them
@@ -2046,6 +2080,23 @@ picking.host.id = 'pick'
 picking.host.addEventListener('tritone:move', () => {
   picking.host.dataset.moves = String(picking.told.moves)
 })
+// The same map in a page, not a canvas, which a pointer that hovers lights too, left for the test; and a story with
+// every link beside the two, whose routes are its own
+frame(
+  'the map of a graph in a page, under a real mouse',
+  (host) =>
+    mountStory(
+      host,
+      mapOf(platform, new Map()),
+      { model: 'flat' },
+      new Map(),
+      flat(tools),
+      sideOf(platform, new Map()),
+    ),
+  'width:560px',
+).host.id = 'paged'
+const traced = frame('a story with every link, beside the maps', (host) => mountStory(host, tale, { links: true }), '')
+const routes = Array.from(traced.host.querySelectorAll('.tts-stage .route:not(.now)'))
 
 const cases: Cases = {
   hover,
@@ -2075,6 +2126,7 @@ const cases: Cases = {
   turn,
   fill: { narrow, wide },
   page,
+  traced: [routes.length, routes.filter((route) => getComputedStyle(route).visibility === 'visible').length],
 }
 
 // the test reads the measures from the page as a browser prints it

@@ -289,7 +289,18 @@ test('models: a name fetches its own model, a registered one is drawn, an unknow
     // flat is no model of a scene: the graph drawn as the flat map of stories, every link in the ink, in a loop
     const { svg: map, type } = await render(text, { model: 'flat' })
     expect(type).toBe('graph')
-    expect(map).toStartWith('<svg xmlns="http://www.w3.org/2000/svg" class="tritone-story-scene links"')
+    expect(map).toStartWith('<svg xmlns="http://www.w3.org/2000/svg" class="tritone-story-scene links streams"')
+    // the rules of its streams name this drawing alone, so a story beside it in a page keeps every route it shows; and
+    // a reader who asked for less motion sees its dashes still, which an image, whose animations play whatever the
+    // reader asked, does by a rule that weighs more than they do
+    const rules = map.slice(map.indexOf('<style>'), map.indexOf('</style>'))
+    expect(rules).toContain('.tritone-story-scene.streams .route:not(.now){visibility:hidden}')
+    expect(rules).not.toMatch(/\.tritone-story-scene [^{]*\.(stream|way)\b/)
+    expect(rules).not.toContain('.tritone-story-scene marker path{fill:context-stroke}')
+    expect(map).toMatch(/<animate attributeName="stroke-dashoffset"[^>]*repeatCount="indefinite"/)
+    expect(rules).toContain(
+      '@media (prefers-reduced-motion:reduce){.tritone-story-scene.streams :is(.stream,.way){stroke-dashoffset:0!important}}',
+    )
     expect(map.match(/data-actor=/g)).toHaveLength(4)
     expect(map).toContain('repeatCount="indefinite"')
     expect(map).toContain('<rect class="paper"')
