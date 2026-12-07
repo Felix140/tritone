@@ -29,7 +29,7 @@ ul.tritone-links span{color:var(--s-muted);font-size:13px}`
  *
  * As a canvas the drawing is fitted in its stage, as in a page, but a drawing the reader has zoomed or moved goes
  * on past the stage to the edges of the widget, which is all that cuts it, and a press or the wheel anywhere on
- * that paper is one on the stage. The side (the panel, the legend, the button with the compass) then lies over the
+ * that paper is one on the stage. The side (the panel, the legend, the button with the four arrows) then lies over the
  * drawing, on a patch of paper that lets it through, blurred, so the words read whatever passes under them. The
  * patch reaches a little past the side, as far as its button hangs out, and takes no room: every part is where it
  * is in a page.

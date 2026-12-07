@@ -1,7 +1,7 @@
 import type { Options } from '../../../shared/diagram'
 import { esc } from '../../../shared/escape'
 import type { FoundIcon } from '../../../shared/icons'
-import { COMPASS, canvas } from '../../../shared/mount/canvas'
+import { canvas, EXPAND } from '../../../shared/mount/canvas'
 import { claim } from '../../../shared/mount/host'
 import { UNIT, unproject } from '../render/project'
 import { drawScene, renderSvg, tone } from '../render/svg'
@@ -66,7 +66,7 @@ export function mountScene(
   let size = 1 // how many times as large as the drawing has them the labels of a canvas are: see `sized`
   const seen = () => ({ camera, selected, motion, labels: options.canvas ? size : undefined, icons })
   let drawing = drawScene(graph, scene, seen())
-  host.innerHTML = `<div class="tritone-body"><div class="tritone-stage" tabindex="0" role="group" aria-label="3D diagram. Drag or use the arrow keys to rotate.">${renderSvg(graph, scene, seen(), drawing)}</div><div class="tritone-side"><div class="tritone-panel" aria-live="polite"></div><ul class="tritone-legend">${legend}</ul>${options.canvas ? `<div class="tritone-ctl"><button type="button" data-do="fit" aria-label="Show the whole diagram" title="Show the whole diagram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${COMPASS}"/></svg></button></div>` : ''}</div>${options.canvas ? '<div class="tritone-zoom"><button type="button" data-do="out" aria-label="Zoom out">−</button><button type="button" data-do="in" aria-label="Zoom in">+</button></div>' : ''}</div>`
+  host.innerHTML = `<div class="tritone-body"><div class="tritone-stage" tabindex="0" role="group" aria-label="3D diagram. Drag or use the arrow keys to rotate.">${renderSvg(graph, scene, seen(), drawing)}</div><div class="tritone-side"><div class="tritone-panel" aria-live="polite"></div><ul class="tritone-legend">${legend}</ul>${options.canvas ? `<div class="tritone-ctl"><button type="button" data-do="fit" aria-label="Show the whole diagram" title="Show the whole diagram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${EXPAND}"/></svg></button></div>` : ''}</div>${options.canvas ? '<div class="tritone-zoom"><button type="button" data-do="out" aria-label="Zoom out">−</button><button type="button" data-do="in" aria-label="Zoom in">+</button></div>' : ''}</div>`
   const stage = host.querySelector<HTMLElement>('.tritone-stage')!
   const svg = stage.querySelector('svg')!
   const side = host.querySelector<HTMLElement>('.tritone-side')!

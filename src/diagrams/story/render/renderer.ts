@@ -50,9 +50,11 @@ export interface StoryView {
    */
   links?: boolean
   /**
-   * What runs along a route is a stream: small dots one after the other, the way its message goes, for as long as the
-   * step is on screen, where it is otherwise one dot that crosses once. For a map with no steps to follow, whose links
-   * all run at once: the model `flat` of a graph asks for it. A message that goes both ways streams both ways.
+   * The step is a map, whose links all run at once: the line of each is broken in dashes that go down it the way its
+   * message goes, for as long as the step is on screen, and what runs along it is a stream, small dots one after the
+   * other, where it is otherwise one dot that crosses once. A drawing hides the streams, and a player shows those of
+   * the actor it lights. For a map with no steps to follow: the model `flat` of a graph asks for it. A message that
+   * goes both ways streams both ways.
    */
   stream?: boolean
 }
@@ -337,14 +339,15 @@ export function paths(
   return { routes, seen, walks }
 }
 
-/** The line of a route on the drawing, with its tips: `at` puts its points there. */
-export const line = (r: Route, cls: string, at: At) =>
-  `<path class="route${cls}" d="M${through(r.path, at)}"${r.forth ? ' marker-end="url(#tritone-tip)"' : ''}${r.back ? ' marker-start="url(#tritone-tip)"' : ''}/>`
+/** The line of a route on the drawing, with its tips: `at` puts its points there, and `inner` is an animation of it. */
+export const line = (r: Route, cls: string, at: At, inner = '') =>
+  `<path class="route${cls}" d="M${through(r.path, at)}"${r.forth ? ' marker-end="url(#tritone-tip)"' : ''}${r.back ? ' marker-start="url(#tritone-tip)"' : ''}${inner ? `>${inner}</path>` : '/>'}`
 
 /**
  * The routes of a drawing as a player knows them on its stage: the two ends of each, an actor or a zone, and its line
- * as `line` writes it, `d`. A route says nothing of its ends in its markup, where an id would be one more thing of the
- * writer's to escape: a player that lights the links of an actor finds them by their lines.
+ * as `line` writes it, `d`, which the line of a message on it is too, or from its other end. A route says nothing of
+ * its ends in its markup, where an id would be one more thing of the writer's to escape: a player that lights the
+ * links of an actor finds them by their lines.
  */
 export const wiring = (routes: Map<string, Route>, at: At) =>
   Array.from(routes, ([ends, r]) => ({ ends: ends.split('\u0000'), d: `M${through(r.path, at)}` }))
@@ -384,6 +387,12 @@ export const SHAPES = [
 /** How far apart the dots of a stream are along their route, and how far they go in a second: see `stream` of a view. */
 const BEAT = 18
 const PACE = 34
+/**
+ * How long a dash of the line of a map is with the gap after it, as `streamCss` breaks the line, and how far the
+ * dashes go down their line in a second: slower than a stream, a line that moves and not a thing that runs.
+ */
+const DASH = 12
+const DRIFT = 12
 
 /**
  * What plays on the routes, on the clock: the heavy line of each message while its step is on screen, over the
@@ -392,13 +401,21 @@ const PACE = 34
  * entry of the legend, one of `entries`, runs its shape in its colour instead, at the same seconds. The last to land
  * stays where it landed until the step ends, as it did when the step ended with it.
  *
- * As a `stream`, what runs is small dots, `BEAT` apart, one after the other for as long as the step is on screen: the
- * line of the route once more, in dashes of no length with round ends, which are dots, under them the same a little
- * wider in the ink, which is their contour, and the place the dashes start at going down the line on the clock of
- * the story, a whole number of dots in what the drawing shows, so a loop has no seam. Each way of a route has one
- * stream, however many messages go that way, in the colour of its message, its `tone`: the class of a colour of the
- * theme, as an actor has one, which the heavy line of that message has too, `way`. With none, the way its first
- * message goes is coral and the other mint, and a message that goes both ways streams both.
+ * The heavy line goes from who sends the message to who gets it, with its tip at who gets it, and at both ends for
+ * what goes both ways. It grows from its tail to its head under what runs along it, at the same seconds, and has its
+ * tip once that lands: a line told it is one long, `pathLength`, drawn as a dash as long as itself whose start the
+ * clock slides to the start of the line. A broken line has dashes of its own, so the way a condition does not take
+ * comes into sight over those seconds instead. With no motion every line is there whole, from the start of its round.
+ *
+ * As a `stream`, the step is a map, and each line is that of its route, in the colour of its message, its `tone`: the
+ * class of a colour of the theme, as an actor has one, `way`. It is broken in dashes that go down it the way it goes,
+ * `DRIFT` a second, a whole number of dashes in what the drawing shows, so a loop has no seam. What runs along it is
+ * small dots, `BEAT` apart, one after the other for as long as the step is on screen, which a drawing hides and a
+ * player shows on the links of the actor it lights (see `streamCss`): the line of the route once more, in dashes of no
+ * length with round ends, which are dots, and the place the dashes start at going down the line on the clock of the
+ * story as those of the line do. Each way of a route has one stream, however many messages go that way, in the colour
+ * of its message. With none, the way its first message goes is coral and the other mint, and a message that goes both
+ * ways streams both.
  */
 export function playing(
   time: Clock,
@@ -416,10 +433,11 @@ export function playing(
       const r = routes.get(pair(m))!
       const a = starts[i] + wait + rounds[i][j] * hop
       const b = a + hop
-      // the line of a stream is in its colour, as its dots are: an arrow of a map says where it comes from
-      const way = stream && m.tone ? ` now way k-${m.tone}` : ' now'
-      lines += within(a, ends[i], line(r, m.kind === 'no' ? ' now no' : way, at))
       if (stream) {
+        // the line of a stream is in its colour, as its dots are: an arrow of a map says where it comes from
+        const drift = Math.max(1, Math.round((span * DRIFT) / DASH)) * DASH * (m.from === r.from ? -1 : 1)
+        const dashes = motion ? `<animate attributeName="stroke-dashoffset" ${timing} values="0;${drift}"/>` : ''
+        lines += within(a, ends[i], line(r, m.tone ? ` now way k-${m.tone}` : ' now', at, dashes))
         if (!motion) return
         for (const forth of m.kind === 'both' ? [true, false] : [m.from === r.from]) {
           if (streams.has(pair(m) + forth)) continue
@@ -433,21 +451,36 @@ export function playing(
         }
         return
       }
-      if (motion && b > from && a < to) {
-        const d = `M${through(r.path, at)}`
-        const run = m.from === r.from ? '0;0;1;1' : '1;1;0;0'
-        const move = `<animateMotion ${timing} calcMode="linear" keyPoints="${run}" keyTimes="0;${share(a).toFixed(4)};${share(b).toFixed(4)};1" path="${d}"/>`
-        // the place of the entry it carries among the story's, which is the place of its shape: an entry is told by
-        // its colour and its shape, never by its id, which is the writer's and no class
-        const carried = entries.findIndex(({ id }) => id === m.carries)
-        const packet =
-          carried >= 0
-            ? `<path class="pkt k-${entries[carried].tone} ${SHAPES[carried][0]}" d="${SHAPES[carried][1]}">${move}</path>`
-            : m.kind === 'yes' || m.kind === 'no'
-              ? `<path class="pkt ${m.kind}" d="M0-7 7 0 0 7-7 0z">${move}</path>`
-              : `<circle class="pkt ${m.kind}" r="5.5">${move}</circle>`
-        packets += within(a, b === landed(i, step.messages.length) ? ends[i] : b, packet)
+      // the way of the message, from who sends it to who gets it, which its line grows along and its dot runs along
+      const d = `M${through(m.from === r.from ? r.path : [...r.path].reverse(), at)}`
+      const heavy = `<path class="route now${m.kind === 'no' ? ' no' : ''}" d="${d}"${m.kind === 'both' ? ' marker-start="url(#tritone-tip)"' : ''} marker-end="url(#tritone-tip)"/>`
+      if (!motion || b <= from || a >= to) {
+        lines += within(a, ends[i], heavy)
+        return
       }
+      const times = `keyTimes="0;${share(a).toFixed(4)};${share(b).toFixed(4)};1"`
+      const keys = `${timing} ${times}`
+      // the whole line comes as the dot lands, or a moment before where its step ends with it: a drawing writes
+      // nothing that would come at its very end
+      lines +=
+        m.kind === 'no'
+          ? within(a, ends[i], `<g><animate attributeName="opacity" ${keys} values="0;0;1;1"/>${heavy}</g>`)
+          : within(
+              a,
+              b,
+              `<path class="route now" d="${d}" pathLength="1" stroke-dasharray="1 2"><animate attributeName="stroke-dashoffset" ${keys} values="1;1;0;0"/></path>`,
+            ) + within(Math.min(b, ends[i] - hop / 100), ends[i], heavy)
+      const move = `<animateMotion ${timing} calcMode="linear" keyPoints="0;0;1;1" ${times} path="${d}"/>`
+      // the place of the entry it carries among the story's, which is the place of its shape: an entry is told by
+      // its colour and its shape, never by its id, which is the writer's and no class
+      const carried = entries.findIndex(({ id }) => id === m.carries)
+      const packet =
+        carried >= 0
+          ? `<path class="pkt k-${entries[carried].tone} ${SHAPES[carried][0]}" d="${SHAPES[carried][1]}">${move}</path>`
+          : m.kind === 'yes' || m.kind === 'no'
+            ? `<path class="pkt ${m.kind}" d="M0-7 7 0 0 7-7 0z">${move}</path>`
+            : `<circle class="pkt ${m.kind}" r="5.5">${move}</circle>`
+      packets += within(a, b === landed(i, step.messages.length) ? ends[i] : b, packet)
     })
   })
   return [lines, packets]

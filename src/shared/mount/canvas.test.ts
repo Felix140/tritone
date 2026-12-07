@@ -799,6 +799,16 @@ check('an actor that comes at a step grows out of its place, and one the reader 
   expect(left).toEqual([2, 2, 2])
 })
 
+check('the line of a message that had landed goes into its tip when the reader moves on, under the shapes', () => {
+  const { whole, left, gone } = cases!.undrawn
+  // the one message of the first step, whole once its clock is past its end
+  expect(whole).toBe(1)
+  // at the next step it is written under every shape again, told it is one long, and goes from its tail
+  expect(left).toEqual(['true 1 tts-undraw'])
+  // then it is gone
+  expect(gone).toBe(0)
+})
+
 check('a zone that comes grows from the middle of its plate before its actor, and shrinks after it going back', () => {
   const { first, marked, came, off, again, leaving, left, gone, waits, calm } = cases!.plates
   // at the first drawing the subnet is not on the stage, and nothing grows: two plates, and their two titles
@@ -949,11 +959,14 @@ check(
       // API talks to the browser and to the database: its two routes are lit, and the log, which it has no link to,
       // stands aside. The route of the step on screen, from the database to the log, is none of its own
       const lit = { over: ['api'], aside: ['log'], names: ['API'], routes: 2, any: true }
-      const [finger, mouse, again, dragged, left] = marks
+      const [finger, mouse, again, dragged, left, log] = marks
       expect([i, finger, mouse, again]).toEqual([i, none, lit, lit])
       // while it is dragged it is still the one that is lit, on the stage drawn again with it in its new cell
       expect([i, dragged.over, dragged.names, dragged.any]).toEqual([i, ['api'], ['API'], true])
       expect([i, left]).toEqual([i, none])
+      // The log has one route, to the database, and the two lines of the step on it are its own: the line and its
+      // answer, each as it grows and whole. The answer is written from the log, the way it goes, and is lit all the same
+      expect([i, log.over, log.routes]).toEqual([i, ['log'], 5])
       // its name is written in the paper on the ink; a route of its own is in the ink, heavier than a route, and any
       // other is fainter than a route is; who stands aside is as faint as an actor that stands back under Motion
       expect([i, drawn.name, drawn.routes, drawn.aside]).toEqual([i, [true, true], ['1 2.5px', '0.12 1.5px'], '0.35'])
@@ -1001,14 +1014,17 @@ check('a canvas tells the pixels of a unit as the page has them: fitted, zoomed,
   for (const [told, onPage] of scales) expect(told).toBeCloseTo(onPage, 3)
 })
 
-check('the control that shows the whole drawing again is a compass, in a story and in a graph view', () => {
-  // the same line on both, drawn about 13 pixels across in a sign of 16
-  for (const [same, wide, tall] of cases!.compass) {
-    expect(same).toBe(true)
-    expect(wide).toBeGreaterThan(11)
-    expect(tall).toBeGreaterThan(11)
-  }
-})
+check(
+  'the control that shows the whole drawing again is four arrows that point out, in a story and in a graph view',
+  () => {
+    // the same line on both, drawn about 12 pixels across in a sign of 16
+    for (const [same, wide, tall] of cases!.expand) {
+      expect(same).toBe(true)
+      expect(wide).toBeGreaterThan(11)
+      expect(tall).toBeGreaterThan(11)
+    }
+  },
+)
 
 check('a view that waits for its frame is not written on the diagram that took its element', () => {
   expect(cases!.left).toBe('0 0 1200 200')
@@ -1048,7 +1064,7 @@ check('a graph view as a canvas is cut by the edge of its widget, and by nothing
 check('the side of a graph view lies over the drawing, on a patch of paper that lets it through', () => {
   for (const name of ['narrow', 'wide'] as const) {
     const { apart, pressed, under, paper, filter } = cases!.fill[name]
-    // the hint and the button with the compass: the drawing is under each, and a press finds the part, not the drawing
+    // the hint and the button with the four arrows: the drawing is under each, and a press finds the part, not the drawing
     expect([name, under]).toEqual([name, [true, true]])
     expect([name, pressed]).toEqual([name, [true, true]])
     expect([name, paper > 0.5 && paper < 0.9]).toEqual([name, true])

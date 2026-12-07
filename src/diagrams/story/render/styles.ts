@@ -141,15 +141,19 @@ export const linksCss = `
 .tritone-story-scene.links .route:not(.now){opacity:.6}`
 
 /**
- * The rules of a stream, which a drawing carries only when its view asks for one (`stream`): the dots of a stream are
- * dashes of no length with round ends, as wide as their line, `BEAT` apart, in the colour of the theme the stream has
- * the class of, made deeper on a light paper and lighter on a dark one: a dot is a few pixels of a map, where the
- * colour of a face, which a contour sets off, would be lost. The first `stroke` is for a browser that works out no
- * colour from another. The line the dots run along, `way`, is in the same colour, thinner than the line of a message
- * of a story, and so is its tip, where a browser gives a tip the colour of its line.
+ * The rules of a stream, which a drawing carries only when its view asks for one (`stream`): the line a stream runs
+ * along, `way`, is in the colour of the theme it has the class of, made deeper on a light paper and lighter on a dark
+ * one, since a line is a few pixels of a map, where the colour of a face, which a contour sets off, would be lost. The
+ * first `stroke` is for a browser that works out no colour from another. It is thinner than the line of a message of
+ * a story, and broken: a dash and a gap are `DASH` long, which the renderer slides down the line. Its tip has its
+ * colour, where a browser gives a tip the colour of its line. The thin line of each route is left out, since a way
+ * lies on every one and would show it through its gaps. The dots of a stream are dashes of no length with round ends,
+ * as wide as their line, `BEAT` apart, in the same colour: a drawing hides them, and a player shows those of the
+ * actor it lights, which it marks `over`.
  */
 export const streamCss = `
 .tritone-story-scene :is(.stream,.way){stroke:color-mix(in srgb,var(--k) 60%,var(--t-ink));stroke:light-dark(oklch(from var(--k) calc(l - .22) calc(c*2.2) h),oklch(from var(--k) calc(l + .2) calc(c*1.6) h))}
 .tritone-story-scene .pkt.stream{fill:none;stroke-width:6;stroke-linecap:round;stroke-dasharray:0 18}
-.tritone-story-scene .route.way{stroke-width:2}
+.tritone-story-scene .pkt.stream:not(.over),.tritone-story-scene .route:not(.now){visibility:hidden}
+.tritone-story-scene .route.way{stroke-width:2;stroke-dasharray:5 7}
 .tritone-story-scene marker path{fill:context-stroke}`

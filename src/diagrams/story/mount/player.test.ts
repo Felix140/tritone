@@ -554,7 +554,22 @@ check(
     const hint = 'Select a node to read its notes and links.'
     const cart =
       'Cloud › Services › Shop | Cart | Keeps a basket for a day. | Never charges a card. | ←Web shopbasket | →Cachereads'
-    for (const { width, mode, shown, stage, side, spill, loops, links, streams, over, actors, said, moves } of mapped) {
+    for (const {
+      width,
+      mode,
+      shown,
+      stage,
+      side,
+      spill,
+      loops,
+      links,
+      streams,
+      over,
+      lines,
+      actors,
+      said,
+      moves,
+    } of mapped) {
       const label = `a map at ${width}px, ${mode}`
       // the controls, the scene and the side: the map has no title, its legend is empty and it has one step
       expect([label, shown]).toEqual([label, ['tts-ctl', 'tts-stage', 'tts-side']])
@@ -565,10 +580,12 @@ check(
       // it plays for ever, with every link
       expect([label, loops, links]).toEqual([label, true, true])
       // and a stream along each of the six, in the colour of the group it leaves, with one more for the way back of
-      // the one that goes both ways, which leaves another group. Those of the two links of a node that is picked
-      // stand out with it
+      // the one that goes both ways, which leaves another group. None is in sight until a node is picked, and then
+      // those of its two links are
       const tones = ['coral', 'coral', ...Array(5).fill('mint')].map((tone) => `pkt stream k-${tone}`)
-      expect([label, streams, over]).toEqual([label, tones, 2])
+      expect([label, streams, over]).toEqual([label, tones, [0, 2]])
+      // the line of each of the seven, broken in dashes, and no thin line of a route under them
+      expect([label, lines]).toEqual([label, [7, '5px, 7px']])
       // every node a button the keyboard reaches, which says its name and that it is not pressed
       expect([label, [...actors].sort()]).toEqual([
         label,

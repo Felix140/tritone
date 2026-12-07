@@ -756,6 +756,9 @@ it, has none, and shows the signs of the entries with nothing that says what the
 - What runs along a route is a dot, a ring for what two sides do together, and a diamond for the two ways out of
   a condition, in the colours of [the legend](#the-legend), which says what each is, or the sign of the entry of the
   legend the message carries, at the same seconds. The last to land stays where it landed until the step ends.
+- The line of a message grows behind what runs along it, from who sends it, and has its tip as that lands: at the
+  end where the message arrives, and at both for what two sides do together. The way a condition does not take is
+  a broken line, which comes into sight over those seconds instead.
 - In a story with entries of its own the legend follows the steps: what the step on screen carries stands out, and
   every other entry and arrow is at rest.
 - What `pop` writes springs up in half a second, past its size and back, and the step lasts 0.9 seconds longer
@@ -768,9 +771,10 @@ it, has none, and shows the signs of the entries with nothing that says what the
 - [Flat](#the-flat-view), every actor, every zone and every route a message will use is there from the first
   frame, and an actor and its name, and a route, are dimmed until they take part. This is the one thing the two
   views play differently: what comes on the floor lights up on the map, at the same second.
-- A route stays on the floor once a message has used it; the routes of the current step are drawn stronger: twice
-  as wide, with tips twice as large, and on a map about one and a half times. They lie on the floor as every route
-  does, under the shapes: no line is drawn over an actor.
+- A route stays on the floor once a message has used it, with a tip at each end a message reaches. The line of a
+  message of the current step is drawn stronger over it: twice as wide, with a tip twice as large where that message
+  lands, and on a map about one and a half times. They lie on the floor as every route does, under the shapes: no
+  line is drawn over an actor.
 - Between **Back** and **Next** the player has a row with a mark for each step: the steps behind the reader are
   darker, the step on screen is in the ink, and a press on a mark goes to its step. In a story of more steps than
   the row has room for, it has two levels and never scrolls: the steps of the group the reader is in, and one
@@ -787,6 +791,8 @@ it, has none, and shows the signs of the entries with nothing that says what the
 - A zone that appears grows the same way, out of the middle of its plate, with its title, before what stands on
   it: an outer zone first, then a zone in it, then their actors, each once the plate under it has nearly grown.
   When the reader steps back, its actors shrink first, then a zone in it, then its plate.
+- The line of a message that had landed goes into its tip when the reader goes to another step, from its tail as
+  it grew, and fades as it gets there, in a little over half a second.
 - In a [canvas](embedding.md#the-canvas) the player has **Motion**: a camera holds who plays. While a message
   is on its way the shot is the actor that sends it and the one that gets it, both, with the route between them
   and what it says, in the middle of the scene, and it does not move: what runs along the route is what the eye
@@ -849,9 +855,9 @@ it, has none, and shows the signs of the entries with nothing that says what the
 - In a story with [flows](#flows), up to 20 actors each flow plays as a story of its own, from an empty floor; past
   20 every flow plays on the whole map, and lights what it walks. What a step brings on and what it dims are those of
   its flow, on the floor and flat.
-- With reduced motion, each step is shown as it ends: every label, no moving packet. No actor or zone grows or
-  shrinks, and there is no Motion. A zone that took part in the step is shown answering. Flat, a step still shows
-  its rings and who is dimmed.
+- With reduced motion, each step is shown as it ends: every label and every line whole, no moving packet. No
+  actor, zone or line grows or shrinks, and there is no Motion. A zone that took part in the step is shown
+  answering. Flat, a step still shows its rings and who is dimmed.
 
 As an image ([how](embedding.md#3-markdown-image)), the story plays every step in turn and starts again, with the
 step number and title as a caption. Narration, ideas and metrics are part of the player, not of the image. A story

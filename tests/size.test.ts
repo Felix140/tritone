@@ -25,7 +25,8 @@ import { expect, test } from 'bun:test'
 // flows, and `index.ts` and the pipeline once more, once Mermaid text could be drawn flat, as the map of stories, and
 // `index.ts` on 2026-12-04, once a film could be only to watch, held by its page, and `index.ts`, `server.ts` and the
 // pipeline that day, once a map streamed along every link, and `index.ts`, `server.ts` and the flat view once more,
-// once a shape was a solid thing, with round edges, a line of light and a soft shadow, and the kinds were 40.
+// once a shape was a solid thing, with round edges, a line of light and a soft shadow, and the kinds were 40, and
+// `index.ts`, `server.ts` and the pipeline on 2026-12-07, once the line of a message grew from its tail.
 // A model is weighed with the helpers it shares with other models, and the pipeline with the 2.4 kB it shares with the
 // story player, the canvas for the most part and the drawing of an icon, so a page fetches a little less than the sum.
 const measured: Record<string, number> = {
@@ -78,8 +79,10 @@ const measured: Record<string, number> = {
   // before a box had round upright edges, a shape a line of light on the edges that face the reader and a shadow
   // that fades, and nine kinds more were drawn, a crowd among them; 38376 before a stream had the colour of where it
   // comes from, the way back of a link stood beside the way there in a colour of its own, a pointer lit a link by its
-  // line, and the row of steps under a canvas stopped at a width of its own
-  'index.ts': 38501,
+  // line, and the row of steps under a canvas stopped at a width of its own; 38501 before the line of a message grew
+  // from its tail under what runs along it and went into its tip at the next step, the links of a map were dashes
+  // that go the way they go, with dots along those of the node lit, and two controls had new signs
+  'index.ts': 38958,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   'highlight.ts': 655,
@@ -114,8 +117,9 @@ const measured: Record<string, number> = {
   // 20720 before a story could have flows, which an image draws: each with a stage of its own, or the whole map lit;
   // 21756 before a drawing could be asked for a stream along every link, which an image of a story never is; 21974
   // before a shape was a solid thing, with round edges, a line of light and a soft shadow, and the kinds were 40;
-  // 23356 before a stream had the colour of where it comes from, which an image of a story never shows
-  'server.ts': 23458,
+  // 23356 before a stream had the colour of where it comes from, which an image of a story never shows; 23458 before
+  // the line of a message grew from its tail under what runs along it, which an image draws too
+  'server.ts': 23666,
   // what `index.ts` fetches the first time a story is asked flat: the layout and the drawing of the flat view. What it
   // shares with the floor, the clock, the routes, the labels and the kinds, it is handed by the page that fetched it,
   // and imports none of: this is all a page fetches for it, and a page of stories on the floor the files it did.
@@ -145,8 +149,9 @@ const measured: Record<string, number> = {
   // the panel of a node as a function of its own, which the player of a map is handed
   // 12932 before a map checked saved cells and gave Sankey plates their own IDs; 13176 before an edge said that it
   // goes both ways, which a map streams each way and the panel of a node says; 13269 before a group in a group had a
-  // colour of its own, a link the colour of the group it leaves, and a link both ways two messages of two colours
-  'diagrams/graph/pipeline.ts': 13457,
+  // colour of its own, a link the colour of the group it leaves, and a link both ways two messages of two colours;
+  // 13457 before its control that shows everything was four arrows that point out
+  'diagrams/graph/pipeline.ts': 13474,
   // 901 before the nodes of a group in a group stood on a tile of their own, in a rectangle of the grid
   'diagrams/graph/models/planes.ts': 1376,
   'diagrams/graph/models/nodes.ts': 823,

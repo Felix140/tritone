@@ -129,6 +129,11 @@ test('a stream: one along each link in its colour, two side by side for a link b
     expect([Math.sign(+far), Math.abs(+far) % 18]).toEqual([-1, 0])
     expect(moves).toContain('attributeName="stroke-dashoffset"')
     expect(moves).toContain('repeatCount="indefinite"')
+    // and its line is broken in dashes that go down it the same way, slower, a whole number of dashes in a loop
+    const [, drift] = /^[^>]*><animate attributeName="stroke-dashoffset" [^>]*values="0;(-?\d+)"\/><\/path>/.exec(
+      svg.slice(svg.indexOf(`class="route now way k-${tone}" d="${dots}"`)),
+    )!
+    expect([Math.sign(+drift), Math.abs(+drift) % 12, Math.abs(+drift) < Math.abs(+far)]).toEqual([-1, 0, true])
   }
   // the way back runs beside the way there: the same line turned round, moved to one side, so the two never share one
   const turned = (d: string) => (d.match(/-?[\d.]+,-?[\d.]+/g) ?? []).length
@@ -148,7 +153,7 @@ test('a stream: one along each link in its colour, two side by side for a link b
     7,
   ])
   const still = { ...view, motion: false }
-  expect(renderStory(map, still, flat.draw(map, still))).not.toContain('class="pkt')
+  expect(renderStory(map, still, flat.draw(map, still))).not.toMatch(/class="pkt|stroke-dashoffset/)
 })
 
 test('an outer group has the colour its place gives it in every model, in turn', () => {
@@ -217,7 +222,7 @@ test('the map is drawn by the flat view of stories: a plate for every group, a p
   // two edges the same way between the same two nodes are one link: five routes, all in the ink, and a message on each
   expect(svg).toContain('class="tritone-story-scene links"')
   expect(svg.match(/class="route"/g)).toHaveLength(5)
-  expect(svg.match(/class="route now"/g)).toHaveLength(5)
+  expect(svg.match(/class="route now" d="[^"]+" marker/g)).toHaveLength(5)
   // and it loops: what runs along a route starts again
   expect(svg).toContain('repeatCount="indefinite"')
   expect(svg).toContain('animateMotion')
