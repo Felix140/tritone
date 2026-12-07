@@ -80,7 +80,17 @@ const FULL = 'box-shadow:inset 0 0 0 99px #0000;color:#111'
  * waits 600 ms, the time a shape takes to shrink, for what stood on it, and 600 ms more than any plate in it that
  * leaves. The player says how many of those turns each waits, as `--tts-wait`. The heavy line of a message that had
  * landed, which the player marks `out` and tells it is one long, goes into its tip from its tail, as it grew, and fades
- * as it gets there: 600 ms, as a shape that leaves.
+ * as it gets there: 600 ms, as a shape that leaves. A label the next drawing shows again glides to its new place, as an
+ * offset the player puts on it that shrinks to nothing in 400 ms. A label of a message or a note the next drawing
+ * shows from its first frame, and the last one did not, comes from nothing in 300 ms, which the player marks `in`, as
+ * it does a name and a title; one the next drawing does not show, which the player marks `out`, goes to nothing in
+ * 300 ms, the title of a zone once its plate has waited its turns. The words beside the scene, which the player marks
+ * `turned` from the second time it writes them, come in 300 ms, rising 6 pixels as they do; a value of a metric that
+ * changes, `came`, comes as a label does, and one the step gives eases into the ink in as long. The player marks none
+ * of it for a reader who asked for less motion. A pause holds what comes and goes on the stage where it is: the player
+ * marks the stage `paused`, whose rule comes after every rule that writes the `animation` of something marked `in` or
+ * `out` and is as specific as the most specific of them, since the shorthand would set it running again; the player
+ * pauses a glide itself.
  *
  * In a canvas the actor under a pointer that hovers stands out, which the player marks `over`: the contour of its
  * shape is nearly twice as heavy, and its name is written in the paper on the ink, as no other name is. The routes
@@ -244,6 +254,10 @@ ${TONES.map((tone) => `.tts-legend .k-${tone}{--k:var(--t-${tone})}`).join('')}
 .tts-idea{margin:16px 0 0;padding:2px 0 2px 14px;border-left:2px solid var(--t-ink)}
 .tts-idea small{display:block;margin-bottom:2px;font:500 10.5px/1.4 ${MONO};letter-spacing:.1em;text-transform:uppercase;color:var(--t-soft)}
 .tts-keys{margin:0;font:11px/1.4 ${MONO};color:var(--t-soft)}
+.tts-chips .came{animation:tts-fade .3s ease-out}
+.tts-side>.turned>*{animation:tts-said .3s ease-out}
+@media (prefers-reduced-motion:no-preference){.tts-chips b{transition:color .3s}}
+@keyframes tts-said{from{opacity:0;translate:0 6px}}
 @media (hover:none){.tts-keys{display:none}}
 .tritone-bare>.tts-body{display:flex}
 .tritone-bare>.tts-body>.tts-ctl{align-self:flex-end}
@@ -251,13 +265,16 @@ ${TONES.map((tone) => `.tts-legend .k-${tone}{--k:var(--t-${tone})}`).join('')}
 .tritone-watch :is(.tts-ctl,.tts-zoom,.tts-nav,.tts-keys,.tts-flow){display:none}
 .tts-stage .plate{transform-box:fill-box;transform-origin:center}
 .tts-stage :is(.token,.plate).in{animation:tts-in .9s calc(var(--tts-wait,0) * .4s) ease-in-out backwards}
-.tts-stage .pill.in{animation:tts-name .5s calc(var(--tts-wait,0) * .4s + .3s) backwards}
+.tts-stage :is(.pill,.lead).in{animation:tts-fade .3s}
+.tts-stage .pill:where(.name,.zone).in{animation:tts-fade .5s calc(var(--tts-wait,0) * .4s + .3s) backwards}
 .tts-stage .token.out{animation:tts-out .6s ease-in-out forwards;pointer-events:none}
 .tts-stage .plate.out{animation:tts-out .6s calc(var(--tts-wait) * .6s) ease-in-out forwards}
 .tts-stage .route.out{stroke-dasharray:1 2;animation:tts-undraw .6s ease-in-out forwards}
+.tts-stage :is(.pill,.lead).out{animation:tts-gone .3s calc(var(--tts-wait,0) * .6s) forwards;pointer-events:none}
 .tts-stage.paused :is(.in,.out){animation-play-state:paused}
 @keyframes tts-in{0%{transform:scale(0);opacity:0}25%{opacity:1}42%{transform:scale(1.14)}64%{transform:scale(.95)}82%{transform:scale(1.03)}}
-@keyframes tts-name{from{opacity:0}}
+@keyframes tts-fade{from{opacity:0}}
+@keyframes tts-gone{to{opacity:0}}
 @keyframes tts-out{35%{transform:scale(1.12);opacity:1}to{transform:scale(0);opacity:0}}
 @keyframes tts-undraw{60%{opacity:1}to{stroke-dashoffset:-1;opacity:0}}
 .tritone-motion .tts-stage :is(.token,.pill.name).rest{opacity:.35}
