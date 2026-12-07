@@ -288,7 +288,10 @@ async function picks({ send, read, key }: Driver): Promise<Picks> {
     await key(name, code)
     keys.push(await state())
   }
-  // A finger: a tap on Cart, then on Cart again
+  // A finger: a tap on Cart, then on Cart again, with the map on screen. Where no pointer hovers, as on the runner of a
+  // pull request, the map has no buttons to zoom, and the last Tab left it for the map after it, which the browser
+  // scrolled to
+  await read("document.getElementById('pick').scrollIntoView({ block: 'center' })")
   await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
   const finger: string[] = []
   for (const at of [await actor('cart'), await actor('cart')]) {
