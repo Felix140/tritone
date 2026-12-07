@@ -910,6 +910,15 @@ check('a reader who moves on and straight back takes the lines that go into thei
   ])
 })
 
+check('a dot sets off slowly, is fastest halfway and slows down to land, the head of its line under it', () => {
+  const { held, gap, off } = cases!.eased
+  // three messages, on the floor and flat, at five moments of the seconds of each
+  expect(held).toBe(30)
+  expect(gap).toBeLessThan(0.5)
+  // the head is as far along its way as `eased` says: at one speed it would be up to 0.09 off
+  expect(off).toBeLessThan(0.01)
+})
+
 check('a zone that comes grows from the middle of its plate before its actor, and shrinks after it going back', () => {
   const { first, marked, came, off, again, leaving, left, gone, waits, calm } = cases!.plates
   // at the first drawing the subnet is not on the stage, and nothing grows: two plates, and their two titles

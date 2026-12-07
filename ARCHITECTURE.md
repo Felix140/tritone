@@ -200,14 +200,14 @@ flowchart LR
 
 | Piece | Fetched | Weight |
 | --- | --- | --- |
-| `tritone`: the API, the story diagram, the names of the models | With the page | 39.0 kB |
+| `tritone`: the API, the story diagram, the names of the models | With the page | 39.1 kB |
 | The flat view of a story, which also draws Mermaid text as a map | The first time a story or a graph is asked flat | 5.2 kB |
 | The graph pipeline | At the first Mermaid text | 13.5 kB |
 | A model | The first time a text is drawn in it | 0.8 kB (`ring`) to 1.5 kB (`sankey`) |
 | `tritone/highlight` | By a page that shows code | 0.7 kB |
 | `tritone/advise` | By a page where a story is written: the editor, the MCP server | 5.2 kB |
 | `tritone/markdown-it` | By a Markdown renderer | 0.5 kB |
-| `tritone/server` | By a server that answers for images | 23.7 kB |
+| `tritone/server` | By a server that answers for images | 23.8 kB |
 | A pack of the [kit](docs/icons.md) | The first time a text names one of its icons | 10.6 kB (`k8s`) to 61.8 kB (`tech`) |
 
 The weights are minified and compressed with gzip, measured in December 2026 with Bun 1.3.9, each piece built on
@@ -217,7 +217,7 @@ piece is more than 3% over the weight written there, so a model imported with a 
 pulled into the highlighter, does not go unnoticed. It also fails when this page,
 [embedding](docs/embedding.md#what-a-page-loads) or the README gives a piece another weight than the one written there.
 Pieces share a little code (a model its helpers, the pipeline what it has in common with the story player), so a
-page fetches a little less than the sum: 52.2 kB for a graph in `planes`, all told, and 56.0 kB for one drawn
+page fetches a little less than the sum: 52.2 kB for a graph in `planes`, all told, and 56.1 kB for one drawn
 `flat`, which fetches the flat view in place of a model. The flat view shares much more with the floor, and imports
 none of it: it is handed it by `tritone` when it is fetched, so its 5.2 kB are all a page fetches for it, and a page
 of stories on the floor fetches the three files it did. Imported, that shared code would have left `tritone` for a
@@ -482,17 +482,18 @@ development tools, at that same version, for the playground alone: no file of `s
   ends; the amounts of a sankey are in the side, and a route has no width for them; past 40 nodes the names of the
   whole map are too small to read until a zoom, and `advise` says nothing of Mermaid text; a node is its icon or the
   shape of a service, and the shapes Mermaid gives a node are not read, as in every model.
-- **Motion**: the camera moves and zooms, and never turns the floor; a message takes the same two seconds
-  whatever the length of its route; a shot holds both ends of a message only where the stage shows that much with
-  labels to read, so across a large map on a phone the camera goes with the message, and rests on who gets it while
-  it still has a third of its way to go, and its two ends are never in sight together; messages that play together
-  are held whole however far apart, and may be small, and a shot too small for names says who plays by the glow
-  under each shape alone; who is lit goes by the round, so a step whose messages all play together lights them all
-  at once; between two rounds with no actor in common the camera opens to both, so a step of many short flows in
-  many places breathes in and out; a step is played on by itself only in a film, which a page asks for (`play`),
-  and elsewhere the reader still presses **Next**; a film held, by **Pause** or by its page, glides on for a
-  moment to the shot of the moment it was held; while it is on, the view counts as moved, so the
-  wheel and a finger on the scene belong to the scene and not to the page, but in a film that nobody pressed yet; it is a first version, to be looked at and steered.
+- **Motion**: the camera moves and zooms, and never turns the floor; a message takes the same two seconds whatever the
+  length of its route; a shot holds both ends of a message only where the stage shows that much with labels to read,
+  so across a large map on a phone the camera goes with the message, and rests on who gets it while it still has a
+  third of its seconds to go, about a quarter of its way, and its two ends are never in sight together; messages that
+  play together are held whole however far apart, and may be small, and a shot too small for names says who plays by
+  the glow under each shape alone; who is lit goes by the round, so a step whose messages all play together lights
+  them all at once; between two rounds with no actor in common the camera opens to both, so a step of many short flows
+  in many places breathes in and out; a step is played on by itself only in a film, which a page asks for (`play`),
+  and elsewhere the reader still presses **Next**; a film held, by **Pause** or by its page, glides on for a moment to
+  the shot of the moment it was held; while it is on, the view counts as moved, so the wheel and a finger on the scene
+  belong to the scene and not to the page, but in a film that nobody pressed yet; it is a first version, to be looked
+  at and steered.
 - **Canvas**: on a touch screen a finger that goes up or down a whole drawing scrolls the page, even when it
   landed on an actor or a node; an actor or a node cannot be moved from the keyboard, only written; a moved node's
   links follow it but are not laid out again, and nothing stops two nodes from being put on top of each other.

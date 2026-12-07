@@ -518,6 +518,11 @@ const SOFTEN = 0.25
  * of a large map two of them are less than the box of a label is tall apart.
  */
 const FINE = 96
+/**
+ * The part of its seconds a dot has run once it is at each of `FINE` points of its way and at its end: `eased`, the
+ * other way round. It is the same for every dot, and `crossed` is asked again at every size a label is written at.
+ */
+const PASSED = Array.from({ length: FINE + 1 }, (_, k) => 0.5 - Math.sin(Math.asin(1 - (2 * k) / FINE) / 3))
 
 /**
  * What runs along a route passes under every label, so no dot ever covers a word. A label it passes under lets it
@@ -541,9 +546,6 @@ const FINE = 96
 export function crossed(labels: Label[], size: number, time: Clock, routes: Map<string, Route>, at: At) {
   const { steps, starts, ends, wait, hop, rounds, motion, from, to, share, landed } = time
   if (!motion) return []
-  // the part of its seconds a dot has run once it is at each of `FINE` points of its way and at its end: `eased`,
-  // the other way round
-  const passed = Array.from({ length: FINE + 1 }, (_, k) => 0.5 - Math.sin(Math.asin(1 - (2 * k) / FINE) / 3))
   // each message that plays in the drawing: where its dot is at each of those points, the second it leaves, and the
   // one it goes at
   const runs = steps.flatMap((step, i) =>
@@ -567,9 +569,9 @@ export function crossed(labels: Label[], size: number, time: Clock, routes: Map<
       dots.forEach(([x, y], k) => {
         const far = Math.max(left - x, x - right, top - y, y - bottom)
         if (far > near) return
-        const [until, over, last] = [k < FINE ? a + passed[k + 1] * hop : gone, Number(far <= OVER), times.at(-1)]
+        const [until, over, last] = [k < FINE ? a + PASSED[k + 1] * hop : gone, Number(far <= OVER), times.at(-1)]
         if (last?.[2] === k - 1) times[times.length - 1] = [last[0], until, k, last[3] || over]
-        else times.push([a + passed[k] * hop, until, k, over])
+        else times.push([a + PASSED[k] * hop, until, k, over])
       })
       return times.filter((time) => time[3])
     })
