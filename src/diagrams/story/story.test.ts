@@ -157,6 +157,11 @@ test('parser: a long line is read at once, a \\r in it too, and a text with Wind
     'story x %% a title\r\na(server)[A] %% an actor\r\nb(server)\r\nstep s\r\n  a -> b: hi %% a message\r\n'
   expect(parseStory(windows)).toEqual(parseStory(windows.replaceAll('\r', '')))
   expect(arrange(windows, { a: [1, 2] })).toBe(windows.replace('[A] %%', '[A] at 1,2 %%'))
+  // and an actor is placed at once, whatever its label holds: `\s+at` was looked for from every space of it
+  const long = `story x\na(server)[x${spaces}y]`
+  const started = performance.now()
+  expect(arrange(arrange(long, { a: [1, 2] }), { a: [3, 4] })).toBe(`${long} at 3,4`)
+  expect(performance.now() - started).toBeLessThan(500)
   // a metric is named by what comes before its first =, less the spaces around it
   expect(parseStory('story x\nset Read  time  =  1 ms = fast').steps[0].set).toEqual([
     { metric: 'Read  time', value: '1 ms = fast' },
