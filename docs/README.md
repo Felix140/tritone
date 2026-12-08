@@ -495,7 +495,7 @@ A diagram lives in its own address, so it goes wherever a link, a frame or an im
 
 | Way | Use it when |
 | --- | --- |
-| A link to the live editor | The reader is in a chat or an e-mail. Nothing is stored: the text is in the address |
+| A link to the live editor | The reader is in a chat or an e-mail. The text is in the address, and a diagram too long for one is [kept sealed](embedding.md#a-diagram-kept-sealed): the link carries its key |
 | [The MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server) | The reader is in a conversation with Claude or ChatGPT: the model calls a tool with a story, and the player is drawn there |
 | [An iframe](embedding.md#1-iframe) | The page is yours: a site, a docs tool |
 | [The Markdown plugin](embedding.md#2-markdown-plugin) | Your docs are built from Markdown, and a diagram should be a code block |
@@ -542,5 +542,6 @@ A diagram lives in its own address, so it goes wherever a link, a frame or an im
 ## The fastest way in
 
 Write in the live editor: the text is on the left, the diagram plays on the right, and every mistake names its
-line. When the diagram is right, the editor hands you a link, an iframe or a Markdown image of it. Nothing is
-stored anywhere: the diagram travels inside its own address.
+line. When the diagram is right, the editor hands you a link, an iframe or a Markdown image of it. The diagram
+travels inside its own address, and one too long for that is kept by the editor, sealed, with its key in the link:
+[A diagram kept sealed](embedding.md#a-diagram-kept-sealed).

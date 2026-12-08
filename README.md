@@ -25,8 +25,9 @@ step Save the order
   set Database = 18 ms
 ```
 
-> **Status: early.** Version 0.1: the API and the language may still change.
-> What works today is listed below; what does not is in [the limits](ARCHITECTURE.md#known-limits).
+> **Status: early.** Until 1.0, the API and the language may still change.
+> What works today is listed below; what does not is in
+> [the limits](https://github.com/Felix140/tritone/blob/main/ARCHITECTURE.md#known-limits).
 
 ## What it does
 
@@ -111,7 +112,8 @@ step Read
 - **Its own language for stories, Mermaid's for graphs.** Steps, narration and timing have no place in Mermaid's
   grammar; graphs already have a good one.
 
-The reasoning is in [ARCHITECTURE.md](ARCHITECTURE.md), which starts with the engine told as two Tritone stories.
+The reasoning is in [ARCHITECTURE.md](https://github.com/Felix140/tritone/blob/main/ARCHITECTURE.md), which starts
+with the engine told as two Tritone stories.
 
 ## Documentation
 
@@ -130,8 +132,8 @@ built only to work on it.
 | | [docs/icons.md](docs/icons.md) | The kit of icons: how a page registers its packs, and every name |
 | | [docs/embedding.md](docs/embedding.md) | iframe, Markdown, image, element, API, theming, keyboard |
 | | [docs/plugins.md](docs/plugins.md) | Adding kinds, icon packs, models and diagram types |
-| Inside | [ARCHITECTURE.md](ARCHITECTURE.md) | How the library is built, in diagrams first, then why, and what it cannot do yet |
-| | [CONTRIBUTING.md](CONTRIBUTING.md) | The setup, the playground, a first model, pull requests |
+| Inside | [ARCHITECTURE.md](https://github.com/Felix140/tritone/blob/main/ARCHITECTURE.md) | How the library is built, in diagrams first, then why, and what it cannot do yet |
+| | [CONTRIBUTING.md](https://github.com/Felix140/tritone/blob/main/CONTRIBUTING.md) | The setup, the playground, a first model, pull requests |
 
 The same pages are drawn, with every example playing, at [tritonejs.com/docs](https://tritonejs.com/docs/).
 
@@ -159,15 +161,17 @@ samples/       the texts the tests draw
 ## Contributing
 
 Bug reports, new actor kinds, new models and documentation fixes are all welcome. Start with
-[CONTRIBUTING.md](CONTRIBUTING.md); by taking part you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
-Security problems go through [SECURITY.md](SECURITY.md), not public issues. An agent starts with
-[AGENTS.md](AGENTS.md), and Claude Code has two skills in [`.claude/skills`](.claude/skills): `investigate-issue`
-files an issue from a problem, and `solve-issue` starts the work on one.
+[CONTRIBUTING.md](https://github.com/Felix140/tritone/blob/main/CONTRIBUTING.md); by taking part you agree to the
+[Code of Conduct](https://github.com/Felix140/tritone/blob/main/CODE_OF_CONDUCT.md). Security problems go through
+[SECURITY.md](https://github.com/Felix140/tritone/blob/main/SECURITY.md), not public issues. An agent starts with
+[AGENTS.md](https://github.com/Felix140/tritone/blob/main/AGENTS.md), and Claude Code has two skills in
+[`.claude/skills`](https://github.com/Felix140/tritone/tree/main/.claude/skills): `investigate-issue` files an issue
+from a problem, and `solve-issue` starts the work on one.
 
 ## Licence
 
 [MIT](LICENSE). The icons of the kit are under the licences of the sets they come from, each named with
-its text in [`NOTICES.txt`](src/icons/NOTICES.txt).
+its text in [`NOTICES.txt`](https://github.com/Felix140/tritone/blob/main/src/icons/NOTICES.txt).
 
 Tritone is an independent project. It is not affiliated with Mermaid; it loads Mermaid, unmodified, to read
 Mermaid text.
