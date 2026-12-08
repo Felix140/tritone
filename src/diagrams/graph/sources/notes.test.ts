@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { parseNotes } from './notes'
+import { parseNotes, parsePlaces, writePlaces } from './notes'
 
 test('reads notes, joins the lines of one node, ignores plain comments', () => {
   const notes = parseNotes(`flowchart TB
@@ -13,4 +13,23 @@ test('reads notes, joins the lines of one node, ignores plain comments', () => {
   expect(notes.get('node-2')).toBe('Spaces around the colon.')
   expect(notes.get('Set aside')).toBe('The name of a sankey node is its id: it may hold spaces.')
   expect(notes.size).toBe(3)
+})
+
+test('a long line is read at once, and a \\r ends a line, as it does for Mermaid', () => {
+  // Each took seconds: a lazy id or note beside `[ \t]*` tried every way to share out the spaces
+  const spaces = ' '.repeat(100_000)
+  const started = performance.now()
+  expect(parseNotes(`flowchart TB\n%% @a: x${spaces}y`).get('a')).toBe(`x${spaces}y`)
+  for (const line of [`%% @a${spaces}y`, `%% @a at 1,2,3 in planes${spaces}y`]) {
+    const text = `flowchart TB\n${line}`
+    expect([parseNotes(text).size, parsePlaces(text, 'planes').size]).toEqual([0, 0])
+    expect(writePlaces(text, {}, 'planes')).toBe(`${text}\n`)
+  }
+  // the id of a place is what comes before its ` at`, less its spaces
+  expect([...parsePlaces(`%% @Set aside${spaces}at 1,2,3 in sankey`, 'sankey')]).toEqual([['Set aside', [1, 2, 3]]])
+  expect(performance.now() - started).toBeLessThan(500)
+  expect([...parseNotes('flowchart TB\r\n%% @a: One.\r\n%% @a: Two.\r%% @b: Three.\r\n')]).toEqual([
+    ['a', 'One.\nTwo.'],
+    ['b', 'Three.'],
+  ])
 })

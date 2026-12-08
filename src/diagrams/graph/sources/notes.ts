@@ -5,16 +5,22 @@
  */
 export function parseNotes(text: string): Map<string, string> {
   const notes = new Map<string, string>()
-  for (const [, id, note] of text.matchAll(/^[ \t]*%%[ \t]*@([^:\n]+?)[ \t]*:[ \t]*(.+?)[ \t]*$/gm)) {
+  // a line at a time, which a \r ends too, as it does for Mermaid, and the spaces trimmed after: a lazy id or note
+  // beside `[ \t]*` tried every way to share out a run of spaces, for seconds on a long line
+  for (const line of text.split(/\r\n?|\n/)) {
+    const [, name = '', said = ''] = /^[ \t]*%%[ \t]*@([^:]+):(.*)/s.exec(line) ?? []
+    const [id, note] = [name.trimEnd(), said.trim()]
+    if (!note) continue
     const before = notes.get(id)
     notes.set(id, before ? `${before}\n${note}` : note)
   }
   return notes
 }
 
-// `%% @api at 1.5,-2,0 in planes`: how far a node was taken from where a model put it
+// `%% @api at 1.5,-2,0 in planes`: how far a node was taken from where a model put it. The id is all that comes before
+// ` at x,y,z in model`, less its spaces: a lazy id before `[ \t]+at` tried every way to share out a run of them
 const PLACE =
-  /^[ \t]*%%[ \t]*@(.+?)[ \t]+at[ \t]+(-?[\d.]+)[ \t]*,[ \t]*(-?[\d.]+)[ \t]*,[ \t]*(-?[\d.]+)[ \t]+in[ \t]+([\w-]+)[ \t]*$/
+  /^[ \t]*%%[ \t]*@(.+)[ \t]at[ \t]+(-?[\d.]+)[ \t]*,[ \t]*(-?[\d.]+)[ \t]*,[ \t]*(-?[\d.]+)[ \t]+in[ \t]+([\w-]+)[ \t]*$/
 
 /**
  * The nodes a reader moved, written as `%% @nodeId at x,y,z in model`: how far each went from the place the model
@@ -24,7 +30,7 @@ export function parsePlaces(text: string, model: string): Map<string, [x: number
   const places = new Map<string, [number, number, number]>()
   for (const line of text.split('\n')) {
     const [, id, x, y, z, of] = PLACE.exec(line) ?? []
-    if (of === model) places.set(id, [Number(x), Number(y), Number(z)])
+    if (of === model) places.set(id.trimEnd(), [Number(x), Number(y), Number(z)])
   }
   return places
 }
