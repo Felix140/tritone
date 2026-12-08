@@ -1318,6 +1318,43 @@ step s
   expect(long).toContain(`${'🚀'.repeat(35)}…`)
 })
 
+test('renderer: the label of a message and a note come in, and what springs or plays is there at once', () => {
+  const told = parseStory(
+    'story x\nzone z[Zone]\n  a(server)[A]\nend\nb(server)[B]\nstep one\n  a -> b: ask\nstep two\n  note b: thinks\n  b --> a: done\n  pop a: 💰',
+  )
+  /** What a drawing that plays brings on screen, in its order: its class, and the seconds it takes to be solid. */
+  const comes = (body: string) => {
+    const span = Number(/dur="([\d.]+)s"/.exec(body)![1])
+    return Array.from(
+      body.matchAll(
+        /<animate attributeName="opacity" [^>]*values="0;0;1;1;[01];[01]" keyTimes="0;([\d.]+);([\d.]+);[^"]+"\/><(?:path|g|circle) class="([\w ]+)"/g,
+      ),
+      ([, from, solid, cls]) => [cls, Math.round((Number(solid) - Number(from)) * span * 10) / 10],
+    )
+  }
+  // Looping, the label of each message comes as its message sets off and the note as its step starts, in three
+  // tenths of a second; what runs, its line, a pop, which springs, and the caption of a step are there at once. A name
+  // and the title of a zone come with what they name: here, from the first frame
+  expect(comes(drawStory(told, { loop: true }).body)).toEqual([
+    ...Array(4).fill(['route now', 0]),
+    ['pkt goes', 0],
+    ['pkt returns', 0],
+    ['pill message', 0.3],
+    ['pill message', 0.3],
+    ['pill note', 0.3],
+    ['pill pop', 0],
+    ['pill caption', 0],
+    ['pill caption', 0],
+  ])
+  // A drawing of one step has its labels from its first frame to its last: they are there at once, as in a picture
+  // that plays nothing, and a player brings in what is new at a step
+  for (const step of [0, 1]) {
+    const { body } = drawStory(told, { step })
+    expect(comes(body).filter(([cls]) => cls !== 'route now' && cls !== 'pill pop')).toEqual([])
+    expect(pills(body).filter(({ cls }) => cls === 'message' || cls === 'note')).toHaveLength(step + 1)
+  }
+})
+
 test('renderer: no line is drawn over an actor, and a filmed step has more seconds on the same clock', () => {
   const told = parseStory('story x\na(server)[A]\nb(server)[B]\nstep one\n  a -> b: ask')
   const { body } = drawStory(told, { step: 0 })
@@ -1336,7 +1373,10 @@ test('renderer: no line is drawn over an actor, and a filmed step has more secon
   expect(filmed.body).toContain(`dur="${(wait + hop).toFixed(2)}s"`)
   const left = (wait / (wait + hop)).toFixed(4)
   expect(filmed.body).toContain(`keyPoints="0;0;1;1" keyTimes="0;${left};1.0000;1"`)
-  expect(filmed.body.split(`keyTimes="0;${left};${left};1.0000;1.0000;1"`).length).toBeGreaterThan(3)
+  // its line and what runs along it are there as the wait ends, and its label comes from then, in three tenths
+  expect(filmed.body.split(`keyTimes="0;${left};${left};1.0000;1.0000;1"`)).toHaveLength(3)
+  const solid = ((wait + 0.3) / (wait + hop)).toFixed(4)
+  expect(filmed.body).toContain(`keyTimes="0;${left};${solid};1.0000;1.0000;1"/><g class="pill message"`)
   // and a point along a line is counted by its length: an L of two legs has its turn halfway
   const bend = [
     [0, 0],

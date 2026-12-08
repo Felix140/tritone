@@ -27,7 +27,8 @@ import { expect, test } from 'bun:test'
 // pipeline that day, once a map streamed along every link, and `index.ts`, `server.ts` and the flat view once more,
 // once a shape was a solid thing, with round edges, a line of light and a soft shadow, and the kinds were 40, and
 // `index.ts`, `server.ts` and the pipeline on 2026-12-07, once the line of a message grew from its tail, and
-// `index.ts` and `server.ts` that day, once a message set off slowly and slowed down to land.
+// `index.ts` and `server.ts` that day, once a message set off slowly and slowed down to land, and those two on
+// 2026-12-08, once a label came on the clock and the player glided what is said again.
 // A model is weighed with the helpers it shares with other models, and the pipeline with the 2.4 kB it shares with the
 // story player, the canvas for the most part and the drawing of an icon, so a page fetches a little less than the sum.
 const measured: Record<string, number> = {
@@ -84,8 +85,10 @@ const measured: Record<string, number> = {
   // from its tail under what runs along it and went into its tip at the next step, the links of a map were dashes
   // that go the way they go, with dots along those of the node lit, and two controls had new signs; 39037 before a
   // message set off slowly and slowed down to land, the line under it on the same curve, which the labels it passes
-  // under and the camera that goes with it read too
-  'index.ts': 39120,
+  // under and the camera that goes with it read too; 39120 before the label of a message and a note came on the
+  // clock, and in the player a label the next step shows again glided to its new place, one that comes or goes faded,
+  // and the words beside the scene and a metric that changes came in
+  'index.ts': 40097,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   'highlight.ts': 655,
@@ -122,8 +125,9 @@ const measured: Record<string, number> = {
   // before a shape was a solid thing, with round edges, a line of light and a soft shadow, and the kinds were 40;
   // 23356 before a stream had the colour of where it comes from, which an image of a story never shows; 23458 before
   // the line of a message grew from its tail under what runs along it, which an image draws too; 23730 before a
-  // message set off slowly and slowed down to land, which an image draws too
-  'server.ts': 23787,
+  // message set off slowly and slowed down to land, which an image draws too; 23787 before the label of a message
+  // and a note came on the clock, which an image draws too
+  'server.ts': 23819,
   // what `index.ts` fetches the first time a story is asked flat: the layout and the drawing of the flat view. What it
   // shares with the floor, the clock, the routes, the labels and the kinds, it is handed by the page that fetched it,
   // and imports none of: this is all a page fetches for it, and a page of stories on the floor the files it did.

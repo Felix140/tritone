@@ -245,6 +245,30 @@ export type Cases = {
     calm: number[][]
   }
   /**
+   * From one step to the next of a story of its own, where the request is made again at the second step, piled on the
+   * answer. In pixels, how far the label of the request is from where it was: as the second step is drawn, once it has
+   * glided, and how far 26 units of the drawing are; then stepping back, from where it was at the second step, and once
+   * it has glided, from where it was at the first. The labels that come, a line as `lead`, how solid the answer is at
+   * moments of the change, and the animations of the words beside the scene and of the metric. Stepping back, the
+   * labels that leave, how solid the answer is at those moments, and how many are left once they have gone. How many
+   * labels come, leave or move when the step is played again. Paused as the step changes, on then back, with every
+   * clock running: how far the request is from where it was and how solid the answer is, 0.6 seconds later, then
+   * again 0.6 seconds after the step plays on, -1 once the answer is gone. And for a reader who asked for less motion,
+   * at the next step, the same count and the animations of the words and of the metric.
+   */
+  said: {
+    glided: number[]
+    came: string[]
+    comes: number[]
+    turned: string[]
+    left: string[]
+    leaves: number[]
+    gone: number
+    again: number
+    held: number[][]
+    calm: string[]
+  }
+  /**
    * The words of a label of the story, in pixels: fitted, as close as a canvas goes, and as far, each beside the
    * pixels of 12 units of the drawing there. Whether the drawing on the stage is still the one that was there
    * before the zooms, and whether its labels and their lines are where a drawing made at that zoom has them. And
@@ -1407,21 +1431,26 @@ const [titleOf, nameOf] = [words('Private subnet'), words('Post-auth Lambda')]
 const marked = (part?: Element | null) =>
   `${part?.classList.contains('in')} ${(part as SVGElement)?.style.getPropertyValue('--tts-wait')}`
 /**
- * Every animation of the stage held at second `t` of the change of step, all from the same start, and how large each
+ * Every animation of a stage held at second `t` of the change of step, all from the same start, and how large each
  * part is then, or how solid for a label: 0 when it is not on the stage.
  */
-const when = (t: number, ...parts: (() => Element | null | undefined)[]) => {
-  for (const animation of lot().getAnimations({ subtree: true })) {
-    animation.pause()
-    animation.currentTime = t * 1000
+const holding =
+  (stage: () => Element) =>
+  (t: number, ...parts: (() => Element | null | undefined)[]) => {
+    for (const animation of stage().getAnimations({ subtree: true })) {
+      animation.pause()
+      animation.currentTime = t * 1000
+    }
+    return parts.map((part) => {
+      const on = part()
+      if (!on) return 0
+      const style = getComputedStyle(on)
+      return Number(
+        (on.classList.contains('pill') ? Number(style.opacity) : new DOMMatrix(style.transform).a).toFixed(2),
+      )
+    })
   }
-  return parts.map((part) => {
-    const on = part()
-    if (!on) return 0
-    const style = getComputedStyle(on)
-    return Number((on.classList.contains('pill') ? Number(style.opacity) : new DOMMatrix(style.transform).a).toFixed(2))
-  })
-}
+const when = holding(lot)
 const middleOf = (part: Element | null) => {
   const { x, y, width, height } = part!.getBoundingClientRect()
   return [x + width / 2, y + height / 2]
@@ -1497,6 +1526,113 @@ quietGate.querySelector<HTMLElement>('[data-go="1"]')!.click()
 plates.calm.push(calmly())
 quietGate.querySelector<HTMLElement>('[data-go="-1"]')!.click()
 plates.calm.push(calmly())
+
+// From one step to the next what is said stays said: the request, made again at the second step, is piled there on
+// the answer, and its label glides to its new place; the answer comes in, and stepping back it goes and the request
+// glides back. The words beside the scene and the metric come in too. Every animation of the stage is held at moments
+// of the change of step
+const retry = parseStory(`story A retry
+
+you(laptop)[Browser]
+api(server)[API]
+
+step Ask
+  you -> api: POST /checkout
+  say The browser asks.
+  set Time = 10 ms
+
+step Again
+  api --> you: 503
+  and you -> api: POST /checkout
+  say The API is busy, and the browser asks again.
+  set Time = 900 ms
+`)
+const talk = frame(
+  'story, labels from step to step',
+  (host) => mountStory(host, retry, { canvas: true }),
+  'width:900px;height:600px',
+).host
+const desk = () => talk.querySelector<HTMLElement>('.tts-stage')!
+const hear = holding(desk)
+const pillOf = (text: string) => () =>
+  Array.from(desk().querySelectorAll('.pill')).find((pill) => pill.textContent === text)
+const [request, answer] = [pillOf('POST /checkout'), pillOf('503')]
+/** The words of the labels of a stage marked so, a line as `lead`. */
+const marking = (stage: Element, mark: string) =>
+  Array.from(stage.querySelectorAll(`:is(.pill,.lead).${mark}`), (label) => label.textContent || 'lead')
+/** How many labels of a stage come, leave or move. */
+const stirred = (stage: Element) =>
+  Array.from(stage.querySelectorAll('.pill,.lead')).filter(
+    (label) => label.matches('.in,.out') || label.getAnimations().length,
+  ).length
+/** Whether the words beside the scene and the value of the metric come in, as the names of their animations. */
+const turning = (host: Element) =>
+  [host.querySelector('.tts-side>*>*')!, host.querySelector('.tts-chips b')!].map((part) =>
+    part
+      .getAnimations()
+      .map((animation) => (animation as CSSAnimation).animationName)
+      .join(),
+  )
+const said: Cases['said'] = {
+  glided: [],
+  came: [],
+  comes: [],
+  turned: [],
+  left: [],
+  leaves: [],
+  gone: 0,
+  again: 0,
+  held: [],
+  calm: [],
+}
+const asked = middle(request()!)
+talk.querySelector<HTMLElement>('[data-go="1"]')!.click()
+said.came = marking(desk(), 'in')
+said.turned = turning(talk)
+hear(0)
+said.glided.push(far(middle(request()!), asked))
+said.comes = [0, 0.15, 0.3].map((t) => hear(t, answer)[0])
+hear(0.5)
+said.glided.push(far(middle(request()!), asked), 26 * size(desk()))
+await frames()
+const piled = middle(request()!)
+talk.querySelector<HTMLElement>('[data-go="-1"]')!.click()
+said.left = marking(desk(), 'out')
+hear(0)
+said.glided.push(far(middle(request()!), piled))
+said.leaves = [0, 0.15, 0.3].map((t) => hear(t, answer)[0])
+hear(0.5)
+said.glided.push(far(middle(request()!), asked))
+await frames()
+said.gone = desk().querySelectorAll(':is(.pill,.lead).out').length
+// the same step again: the same labels, in the same places
+talk.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true }))
+said.again = stirred(desk())
+// paused as the step changes, what glides, comes and goes stays where it was, well past the time it takes, and goes
+// on once the step plays: on, then back. Paused in the same task as the press, so no clock has moved yet
+const playing = talk.querySelector<HTMLElement>('[data-do=play]')!
+for (const by of [1, -1]) {
+  const start = middle(request()!)
+  talk.querySelector<HTMLElement>(`[data-go="${by}"]`)!.click()
+  const word = answer()!
+  const now = () => [far(middle(request()!), start), word.isConnected ? Number(getComputedStyle(word).opacity) : -1]
+  playing.click()
+  await pause(600)
+  const still = now()
+  playing.click()
+  await pause(600)
+  said.held.push([...still, ...now()].map((value) => Number(value.toFixed(1))))
+}
+// and for a reader who asked for less motion, the next step is there at once, with its words
+window.matchMedia = () => ({ matches: true }) as MediaQueryList
+const quietTalk = frame(
+  'story, labels from step to step, for a reader who asked for less motion',
+  (host) => mountStory(host, retry, { canvas: true }),
+  'width:900px;height:600px',
+).host
+window.matchMedia = media
+quietTalk.querySelector<HTMLElement>('[data-go="1"]')!.click()
+said.calm = [String(stirred(quietTalk.querySelector('.tts-stage')!)), ...turning(quietTalk)]
 
 // the same two blocks in the middle of a floor far larger than any widget, once it is looked at from close
 const field: Scene = {
@@ -2150,6 +2286,7 @@ const cases: Cases = {
   undrawn,
   eased,
   plates,
+  said,
   scales,
   left,
   story: onFloor,

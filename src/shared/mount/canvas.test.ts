@@ -961,6 +961,45 @@ check('a zone that comes grows from the middle of its plate before its actor, an
 })
 
 check(
+  'what a step says stays said: a label that stays glides, one that comes fades in, one that goes fades out, and a pause holds them',
+  () => {
+    const { glided, came, comes, turned, left, leaves, gone, again, held, calm } = cases!.said
+    const [drawn, landed, row, back, home] = glided
+    // As the second step is drawn the request is where it was, and once it has glided it is a row of labels higher,
+    // piled on the answer: 26 units of the drawing. Stepping back it is first where it was at the second step, then
+    // where it was at the first
+    expect(drawn).toBeLessThan(1)
+    expect(Math.abs(landed - row)).toBeLessThan(1)
+    expect(row).toBeGreaterThan(10)
+    expect([back < 1, home < 1]).toEqual([true, true])
+    // The answer comes in, from nothing to solid in three tenths of a second, with its line: a line is a label too, and
+    // the request, which stays, is not one that comes. The words beside the scene come in, and the value of the metric
+    expect(came.filter((label) => label !== 'lead')).toEqual(['503'])
+    expect([comes[0], comes[1] > 0 && comes[1] < 1, comes[2]]).toEqual([0, true, 1])
+    expect(turned).toEqual(['tts-said', 'tts-fade'])
+    // stepping back the answer goes, from solid to nothing in as long, and then it is gone
+    expect(left.filter((label) => label !== 'lead')).toEqual(['503'])
+    expect([leaves[0], leaves[1] > 0 && leaves[1] < 1, leaves[2]]).toEqual([1, true, 0])
+    expect(gone).toBe(0)
+    // the same step again moves no label, and for a reader who asked for less motion no label comes, goes or glides,
+    // and the words and the metric are there at once
+    expect(again).toBe(0)
+    // Paused as the step changes, nothing moves: on, the request is where it was and the answer still nothing; back,
+    // the request is where it was and the answer still solid. Once the step plays on, the request has glided its row
+    // and the answer has come, or gone
+    expect(held.map(([still, solid]) => [still < 0.5, solid])).toEqual([
+      [true, 0],
+      [true, 1],
+    ])
+    expect(held.map(([, , moved, solid]) => [Math.abs(moved - row) < 1, solid])).toEqual([
+      [true, 1],
+      [true, -1],
+    ])
+    expect(calm).toEqual(['0', '', ''])
+  },
+)
+
+check(
   'a label of a story holds its size on the screen as the reader zooms in, and shrinks with the drawing from far',
   () => {
     const { tall, kept, same, tied } = cases!.labels

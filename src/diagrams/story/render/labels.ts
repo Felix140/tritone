@@ -116,6 +116,12 @@ const lead = ({ text, dx = 0, dy = 0 }: Label, deg: string) => {
 
 /** The patch of a label nothing runs under, as its animation says it: solid from the first second to the last. */
 const SOLID = ['1;1', '0;1']
+/**
+ * The seconds the label of a message and a note take to come, from nothing to solid, from the second they are on
+ * screen: the label of a message as its message sets off, a note as its step starts. A name comes with its shape, and
+ * a title with its plate.
+ */
+const FADE = 0.3
 
 /** A place on the screen that is taken: its left, its right, its top and its bottom. */
 export type Box = [left: number, right: number, top: number, bottom: number]
@@ -183,18 +189,22 @@ export function settle(taken: Box[], label: Label, shapes?: Box[]): Label {
 }
 
 /**
- * The labels of a drawing, each on screen for its seconds of the story: first the line of each label of a message
- * that is far from its route, then every label, so that no line crosses a word. A label of the drawing's own size is
- * put where it goes by one attribute, which a picture needs; one of another size, `size`, which a player gives to
- * keep a label a size on the screen, by a `style`. What springs up grows past its size and back in half a second,
- * from the moment it comes. The title of a zone that answers a message has a patch of ink over its own, from the
- * second it answers to the end of that step. A picture with no motion shows each as it ends. `dips` is, for each
- * label something runs under, how solid its patch is through the drawing and at which parts of it: see `crossed`.
- * A picture gives the patch of such a label its animation, and no other label one. A label of a player, which has
- * a size of its own, always has it, solid all through where nothing runs under it: its player changes what the
- * animation says as the label moves, and changing one that plays leaves no frame without it, where putting one in
- * does. `dimmed` gives the second a label is dimmed until, by its place among `shown`: a name on a map, which is
- * dimmed with its actor (see `dim` of the clock).
+ * The labels of a drawing, each on screen for its seconds of the story: first the line of each label of a message that
+ * is far from its route, then every label, so that no line crosses a word. A label of the drawing's own size is put
+ * where it goes by one attribute, which a picture needs; one of another size, `size`, which a player gives to keep a
+ * label a size on the screen, by a `style`. The label of a message and a note come in `FADE` seconds, from nothing, and
+ * the line of the first with it: the words come as the dot sets off, where `settle` put them, so a reader finds them
+ * there and reads them while it runs. Words that moved in would be one more thing in motion beside the dot, and would
+ * pass over the row under them. A label on screen from the first frame of the drawing to its last is there at once, as
+ * a picture that is never played shows it: a player brings in what is new at a step (see `show` in mount/player.ts).
+ * What springs up grows past its size and back in half a second, from the moment it comes. The title of a zone that
+ * answers a message has a patch of ink over its own, from the second it answers to the end of that step. A picture with
+ * no motion shows each as it ends. `dips` is, for each label something runs under, how solid its patch is through the
+ * drawing and at which parts of it: see `crossed`. A picture gives the patch of such a label its animation, and no
+ * other label one. A label of a player, which has a size of its own, always has it, solid all through where nothing
+ * runs under it: its player changes what the animation says as the label moves, and changing one that plays leaves no
+ * frame without it, where putting one in does. `dimmed` gives the second a label is dimmed until, by its place among
+ * `shown`: a name on a map, which is dimmed with its actor (see `dim` of the clock).
  */
 export function write(
   shown: Label[],
@@ -209,7 +219,7 @@ export function write(
     shown
       .map((label) => {
         const turn = label.cls === 'message' && lead(label, size ? 'deg' : '')
-        return turn ? within(label.a, label.b, `<path class="lead" d="M0 0H1" ${at(label)}${turn}"/>`) : ''
+        return turn ? within(label.a, label.b, `<path class="lead" d="M0 0H1" ${at(label)}${turn}"/>`, FADE) : ''
       })
       .join('') +
     shown
@@ -225,7 +235,8 @@ export function write(
                 .join('')
         const dip = dips[i] ?? (size ? SOLID : undefined)
         const sheer = dip && `<animate attributeName="opacity" ${timing} values="${dip[0]}" keyTimes="${dip[1]}"/>`
-        const drawn = within(label.a, label.b, pill(label, `${at(label)}"`, spring, sheer))
+        const fade = label.cls === 'message' || label.cls === 'note' ? FADE : 0
+        const drawn = within(label.a, label.b, pill(label, `${at(label)}"`, spring, sheer), fade)
         return dimmed && drawn ? dim(dimmed(i), drawn) : drawn
       })
       .join('')
