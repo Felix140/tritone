@@ -32,6 +32,18 @@ test('a comment on a line that ends in \\r is painted as one, and a line of many
   expect(performance.now() - started).toBeLessThan(500)
 })
 
+test('a long line is read at once, a \\r or a \\u2028 in it too, and a line that ends in \\r is painted', () => {
+  // Each took seconds: a `.` stops at a \r, a \u2028 or a \u2029, and the rule then tried every way to share the spaces
+  // before it
+  const spaces = ' '.repeat(100_000)
+  const started = performance.now()
+  highlight(`story x\nnote a:${spaces}x\u2028y\nset a =${spaces}x\r\nlegend${spaces}x\ry`)
+  expect(performance.now() - started).toBeLessThan(500)
+  expect(highlight('story x\r\nset t = 1\r').split('\n')[1]).toBe(
+    '<span class="ln"><span class="k">set</span> t = <span class="n">1\r</span></span>',
+  )
+})
+
 test('an id that starts like a keyword is an actor, as the parser reads it', () => {
   expect(highlight('story x\nstep-1(server)[S]')).toContain('<span class="a">step-1</span>')
 })

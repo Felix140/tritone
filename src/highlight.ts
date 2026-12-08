@@ -2,32 +2,34 @@ import { isStory } from './diagrams/story/language/detect'
 import { esc } from './shared/escape'
 
 // One rule per statement of the story language. The groups of an expression cover the whole line, and each takes
-// the class at the same position ('' leaves it unpainted). Keep in step with docs/language.md.
+// the class at the same position ('' leaves it unpainted). Keep in step with docs/language.md. Each is `s`: a line
+// may still hold a \r, a \u2028 or a \u2029, where a `.` without it stops, and the rule would leave the line
+// unpainted, after trying every way to share the spaces before it, for seconds on a long line
 const RULES: [RegExp, string[]][] = [
-  [/^(\s*)(story|subtitle|flow|step)(?=\s|$)(.*)$/, ['', 'k', 't']],
-  [/^(\s*)(say|idea)(?=\s|$)(.*)$/, ['', 'k', '']],
-  [/^(\s*)(note|pop)(?=\s|$)(\s*)([\w-]*)(.*)$/, ['', 'k', '', 'a', '']],
-  [/^(\s*)(set)(?=\s|$)([^=]*=?\s*)(.*)$/, ['', 'k', '', 'n']],
+  [/^(\s*)(story|subtitle|flow|step)(?=\s|$)(.*)$/s, ['', 'k', 't']],
+  [/^(\s*)(say|idea)(?=\s|$)(.*)$/s, ['', 'k', '']],
+  [/^(\s*)(note|pop)(?=\s|$)(\s*)([\w-]*)(.*)$/s, ['', 'k', '', 'a', '']],
+  [/^(\s*)(set)(?=\s|$)([^=]*=?\s*)(.*)$/s, ['', 'k', '', 'n']],
   // before the messages, as the parser reads it: nothing is called legend, so `legend -> request` names an arrow, and
   // `legend brief[A brief] in lilac` is an entry, painted as a zone is
   [
-    /^(\s*)(legend)(\s+)(?!--?>|(?:if|else)(?![\w-]))([\w-]+)(\[.*\])?(?:(\s+in(?=\s|$))(\s*[\w-]*))?(.*)$/,
+    /^(\s*)(legend)(\s+)(?!--?>|(?:if|else)(?![\w-]))([\w-]+)(\[.*\])?(?:(\s+in(?=\s|$))(\s*[\w-]*))?(.*)$/s,
     ['', 'k', '', 'a', 's', 'k', 'n', ''],
   ],
-  [/^(\s*)(legend)(?=\s|$|<->|--?>)(\s*)(<->|-->>?|->>?)?((?:if|else)(?=\s))?(.*)$/, ['', 'k', '', 'o', 'k', 's']],
+  [/^(\s*)(legend)(?=\s|$|<->|--?>)(\s*)(<->|-->>?|->>?)?((?:if|else)(?=\s))?(.*)$/s, ['', 'k', '', 'o', 'k', 's']],
   // a message, and the entry of the legend it carries after `as`
   [
-    /^(\s*)(?:(and|if|else)(\s+))?([\w-]+)(\s*)(<->|-->>?|->>?)(\s*)([\w-]+)(?:(\s+as)(\s+[\w-]+))?(.*)$/,
+    /^(\s*)(?:(and|if|else)(\s+))?([\w-]+)(\s*)(<->|-->>?|->>?)(\s*)([\w-]+)(?:(\s+as)(\s+[\w-]+))?(.*)$/s,
     ['', 'k', '', 'a', '', 'o', '', 'a', 'k', 'a', ''],
   ],
   // a zone, its id painted as an actor's, and the end that closes it
   [
-    /^(\s*)(zone)(\s+)([\w-]+)(\[.*\])?(?:(\s+icon(?=\s|$))(\s*[\w:-]*))?(?:(\s+in(?=\s|$))(\s*[\w-]*))?(.*)$/,
+    /^(\s*)(zone)(\s+)([\w-]+)(\[.*\])?(?:(\s+icon(?=\s|$))(\s*[\w:-]*))?(?:(\s+in(?=\s|$))(\s*[\w-]*))?(.*)$/s,
     ['', 'k', '', 'a', 's', 'k', 'n', 'k', 'n', ''],
   ],
-  [/^(\s*)(end)(\s*)$/, ['', 'k', '']],
+  [/^(\s*)(end)(\s*)$/s, ['', 'k', '']],
   [
-    /^(\s*)([\w-]+)(?=[([])(\([\w-]+\))?(\[.*\])?(?:(\s+icon(?=\s|$))(\s*[\w:-]*))?(?:(\s+in(?=\s|$))(\s*[\w-]*))?(\s+at(?=\s|$))?(.*)$/,
+    /^(\s*)([\w-]+)(?=[([])(\([\w-]+\))?(\[.*\])?(?:(\s+icon(?=\s|$))(\s*[\w:-]*))?(?:(\s+in(?=\s|$))(\s*[\w-]*))?(\s+at(?=\s|$))?(.*)$/s,
     ['', 'a', 'd', 's', 'k', 'n', 'k', 'n', 'k', 'n'],
   ],
 ]
