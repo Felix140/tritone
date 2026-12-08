@@ -130,6 +130,39 @@ test('parser: mistakes name their line', () => {
   expect(line('story x\na(server)\npop a')).toContain('line 3: write what springs up as: pop')
 })
 
+test('parser: a long line is read at once, a \\r in it too, and a text with Windows line ends reads as with \\n alone', () => {
+  // Each took seconds: a `.` stops at a \r, a \u2028 or a \u2029, and the regex then tried every way to share the
+  // spaces before it. Each line is read, or is a mistake said on its line
+  const spaces = ' '.repeat(100_000)
+  for (const line of [
+    `!${spaces}x\ry`,
+    `set a${spaces}x`,
+    `%%${' %%'.repeat(30_000)}\r`,
+    `a -> b:${spaces}x\ry`,
+    `note a:${spaces}x\u2028y`,
+    `pop a:${spaces}x\u2029y`,
+    `legend${spaces}x\ry`,
+    `legend ->${spaces}x\ry`,
+  ]) {
+    const started = performance.now()
+    try {
+      parseStory(`story x\na(server)\nb(server)\n${line}`)
+    } catch (error) {
+      expect(error).toBeInstanceOf(TritoneError)
+    }
+    expect(performance.now() - started).toBeLessThan(500)
+  }
+  // comments included, which a \r before the end of the line kept in it
+  const windows =
+    'story x %% a title\r\na(server)[A] %% an actor\r\nb(server)\r\nstep s\r\n  a -> b: hi %% a message\r\n'
+  expect(parseStory(windows)).toEqual(parseStory(windows.replaceAll('\r', '')))
+  expect(arrange(windows, { a: [1, 2] })).toBe(windows.replace('[A] %%', '[A] at 1,2 %%'))
+  // a metric is named by what comes before its first =, less the spaces around it
+  expect(parseStory('story x\nset Read  time  =  1 ms = fast').steps[0].set).toEqual([
+    { metric: 'Read  time', value: '1 ms = fast' },
+  ])
+})
+
 test('parser: no actor and no zone is named with a word of the language, and the mistake is on its line', async () => {
   const line = (source: string) => {
     try {

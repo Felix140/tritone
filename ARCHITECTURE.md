@@ -251,7 +251,7 @@ flowchart LR
 
 | Stage | Where | In | Out |
 | --- | --- | --- | --- |
-| Detect | `language/detect.ts` | Text | Whether it is a story: its first line that is not a comment starts with `story` |
+| Detect | `language/detect.ts` | Text | Whether it is a story: its first line that is not blank or a comment starts with `story` |
 | Parse | `language/parser.ts` | Text | `Story`: actors, zones and steps |
 | Lay out | `layout.ts` | `Story` | A floor cell per actor, a plate per zone, a route per pair |
 | Lay out flat | `flat/layout.ts`, fetched | `Story` | A cell per actor in lines, as a page is read, each zone a block |

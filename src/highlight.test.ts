@@ -25,6 +25,13 @@ test('a story line is painted by statement', () => {
   expect(metric).toContain('<span class="k">set</span> Total = <span class="n">4 ms</span>')
 })
 
+test('a comment on a line that ends in \\r is painted as one, and a line of many is read at once', () => {
+  expect(highlight('story x\r\n  a(server) %% why\r').split('\n')[1]).toContain('<span class="c">%% why')
+  const started = performance.now()
+  highlight(`story x\n%%${' %%'.repeat(100_000)}\r`)
+  expect(performance.now() - started).toBeLessThan(500)
+})
+
 test('an id that starts like a keyword is an actor, as the parser reads it', () => {
   expect(highlight('story x\nstep-1(server)[S]')).toContain('<span class="a">step-1</span>')
 })

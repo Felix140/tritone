@@ -19,8 +19,13 @@ const story = 'story Hello\na(server)[A]\nb(database)[B]\nstep One\n  a -> b: hi
 test('detect: the keyword decides, comments aside; everything else is read as Mermaid', () => {
   expect(detect(story)).toBe('story')
   expect(detect('%% note\n\n  story x')).toBe('story')
+  expect(detect('%% note\r\n\r\n  story x\r\n')).toBe('story')
   expect(detect('flowchart TB\n  a --> b')).toBe('graph')
   expect(detect('storyboard')).toBe('graph')
+  // a text of blank lines is read once, not once after each of them
+  const started = performance.now()
+  expect(detect('\n'.repeat(250_000))).toBe('graph')
+  expect(performance.now() - started).toBeLessThan(500)
 })
 
 test('render: a story needs no Mermaid and no DOM; Mermaid text says what is missing', async () => {
@@ -442,6 +447,20 @@ test('svg endpoint: a packed address is the same picture, and a story past what 
   // a bomb is a mistake, said in the picture
   const bomb = await at(await pack(`story x\na(server)\n${'say aaaa\n'.repeat(40_000)}`))
   expect([bomb.status, await bomb.text()]).toEqual([400, expect.stringContaining('more than 256000 bytes') as never])
+  // a short address of many blank lines, or of a long line a regex could read in many ways, is answered at once
+  for (const text of [
+    '\n'.repeat(250_000),
+    `story x\n!${' '.repeat(250_000)}x\ry`,
+    `story x\nset a${' '.repeat(250_000)}x`,
+    `story x\na(server)\n%%${' %%'.repeat(80_000)}\r`,
+  ]) {
+    const source = await pack(text)
+    const started = performance.now()
+    const answer = await at(source)
+    expect(performance.now() - started).toBeLessThan(1000)
+    expect(source.length).toBeLessThan(1000)
+    expect(answer.status).toBe(text.includes('a(server)') ? 200 : 400)
+  }
   // What a drawing costs grows with the actors, the zones, the steps of a story and what they hold much faster than
   // with its length: past what an image draws, a story is refused before it is drawn, however short its address, and
   // the picture of the mistake says which count is past it
