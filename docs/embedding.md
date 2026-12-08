@@ -396,11 +396,11 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#5-api), and all a story needs | 38.5 kB |
+| `tritone` | The [API](#5-api), and all a story needs | 40.1 kB |
 | `tritone/highlight` | `highlight` | 0.7 kB |
 | `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 5.2 kB |
 | `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.5 kB |
-| `tritone/server` | `handleSvg`, which answers for a [Markdown image](#3-markdown-image), `iconsOf`, the [icons a story names](plugins.md#icon-packs) as packs that hold nothing else, and `handleStore`, the store of the [diagrams kept sealed](#a-diagram-kept-sealed): stories only | 23.5 kB |
+| `tritone/server` | `handleSvg`, which answers for a [Markdown image](#3-markdown-image), `iconsOf`, the [icons a story names](plugins.md#icon-packs) as packs that hold nothing else, and `handleStore`, the store of the [diagrams kept sealed](#a-diagram-kept-sealed): stories only | 23.8 kB |
 
 `tritone` does not carry the code that draws Mermaid text. `render` and `mount` fetch it with `import()` the first
 time a text is not a story: the graph pipeline once, 13.5 kB, and the model the text is drawn in, 0.8 to 1.5 kB
@@ -421,7 +421,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 59.4 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 61.0 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash
@@ -432,7 +432,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-41.6 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+43.3 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 
@@ -450,24 +450,25 @@ it is a narrow player.
 | From 720px | The narration stands beside the scene, in a column 200 to 380px wide, with the metrics above it and the controls of the scene above those, in the top right corner of the player. **Back** and **Next** are under both, in the middle of the player, with the steps as a line between them |
 | From 1230px | The title is level with the controls, beside them: the column they stand over is by then as wide as their row. Under that width the title starts a row lower |
 
-The controls are round buttons with a sign on them. Each says what it does to a screen reader, and to a pointer
-that waits on it: [Motion](#motion), [the scene alone](#the-scene-alone), the whole diagram and, once an actor was
-dragged, put the actors back, in a [canvas](#the-canvas); and one that runs the step: it pauses it, plays it on,
-and once the step has played all it has, plays it again, and its sign and its name say which a press does. They
-are one row, the first thing in the player, in its top right corner, and they stay there whatever else is shown:
-a press on the one that puts the words away moves none of them, and the pointer is still on it. A frame narrower
-than a phone has the room for all of them. In a canvas the two that zoom, **−** and **+**, stand apart and low,
-as on a map, at the right edge the controls end at: on the line of **Back** and **Next**, at its end, from 720px,
-and over the bottom of the scene in a narrower player or one with no **Back** and **Next**. They are there for a
-pointer that hovers: on a touch screen a pinch zooms, and they are not shown. **Back** and **Next** are the two
-larger ones, 34px wide and 44px where the pointer is a finger, at the two ends of the row of steps. That row is
-never wider than 400px, so that the two buttons are one short move of the hand apart in a wide window too, and it
-stands in the middle of the player at every width: right under the scene on a phone, where the scene and the two
-buttons a reader presses most are on screen together, and under the scene and the narration in a wide window. A
-step of the row is a button too, and leads to that step. It is a bar and nothing else, at every width, so the row
-is as low as **Back** and **Next** and the room goes to the scene: the title of a step is the name of its button,
-for a screen reader and under a pointer that waits on it, and stands beside the scene while the step is on
-screen. The steps behind the reader are darker, and the step on screen is in the ink.
+The controls are round buttons with a sign on them. Each says what it does to a screen reader, and to a pointer that
+waits on it: [Motion](#motion), [the scene alone](#the-scene-alone), the whole diagram and, once an actor was
+dragged, put the actors back, in a [canvas](#the-canvas); and one that runs the step: it pauses it, with what grows,
+shrinks or goes into its tip between two steps and the labels that glide, come or go, plays it on, and once the step
+has played all it has, plays it again, and its sign and its name say which a press does. They are one row, the first
+thing in the player, in its top right corner, and they stay there whatever else is shown: a press on the one that
+puts the words away moves none of them, and the pointer is still on it. A frame narrower than a phone has the room
+for all of them. In a canvas the two that zoom, **−** and **+**, stand apart and low, as on a map, at the right edge
+the controls end at: on the line of **Back** and **Next**, at its end, from 720px, and over the bottom of the scene
+in a narrower player or one with no **Back** and **Next**. They are there for a pointer that hovers: on a touch
+screen a pinch zooms, and they are not shown. **Back** and **Next** are the two larger ones, 34px wide and 44px
+where the pointer is a finger, at the two ends of the row of steps. That row is never wider than 400px, so that the
+two buttons are one short move of the hand apart in a wide window too, and it stands in the middle of the player at
+every width: right under the scene on a phone, where the scene and the two buttons a reader presses most are on
+screen together, and under the scene and the narration in a wide window. A step of the row is a button too, and
+leads to that step. It is a bar and nothing else, at every width, so the row is as low as **Back** and **Next** and
+the room goes to the scene: the title of a step is the name of its button, for a screen reader and under a pointer
+that waits on it, and stands beside the scene while the step is on screen. The steps behind the reader are darker,
+and the step on screen is in the ink.
 
 Where the steps do not all fit, a bar of 12 pixels each with 4 between two, the row has two levels and nothing in
 it scrolls: the steps of the group the reader is in, each a bar, and for every other group one bar twice as long,
@@ -483,7 +484,10 @@ What a story holds changes the layout too:
 - A story with nothing to say (a still picture) gives the whole width to its scene.
 - A long narration makes the player taller, never wider. The player is as tall as its longest step needs, at
   every step: nothing under or beside the narration moves when a step says less, and a frame that follows the
-  height of the player, as a chat's does, keeps its height from step to step.
+  height of the player, as a chat's does, keeps its height from step to step. The words of the next step come in,
+  in three tenths of a second, rising a little, and so does a metric that changes; in the scene a label the next
+  step shows again glides to its new place, and the others come and go as fast. See
+  [how a story plays](language.md#how-a-story-plays).
 - A long list of steps is in groups, as above, and a word no line can hold is broken.
 - The steps are numbered by the player. A title that starts with its own number is shown
   [without it](language.md#steps).
@@ -500,7 +504,7 @@ With `canvas: true` the scene takes the room its element has, and the reader mov
 | --- | --- |
 | Zoom | Pinch, with two fingers on a touch screen or on a trackpad, or `Ctrl` and the wheel, on the point to look at; the **−** and **+** buttons in the bottom right corner, where a pointer hovers; `+` and `-` |
 | Move the view | Drag the floor of a story; in a graph view, where a drag rotates, drag with `Shift` or the middle button. Two fingers on a touch screen take the view along as they pinch. Scroll, once the view is zoomed or moved. `Shift` and an arrow key |
-| See everything again | The button with the compass, or `0` |
+| See everything again | The button with the four arrows that point out, or `0` |
 | See the scene alone, in a story | The button with the eye: [the scene alone](#the-scene-alone) |
 | Follow a story as a film | **Motion**: [see below](#motion) |
 | See what an actor of a story is linked to | Rest a pointer on it: [an actor under the pointer](#an-actor-under-the-pointer) |
@@ -562,7 +566,7 @@ the labels are written again when their size changes. See [labels](graph.md#labe
 
 A graph view as a canvas is cut the same way. Its drawing is fitted in its scene, and once the reader has zoomed or
 moved it, it goes on to the edges of the widget, which is all that cuts it: there is no frame around the scene, and
-nothing fades. The panel of the selected node, the legend and the button with the compass then lie over the
+nothing fades. The panel of the selected node, the legend and the button with the four arrows then lie over the
 drawing, together on one patch of the paper, in the colours of the widget, and the two that zoom on a patch of their
 own in its bottom right corner, where a pointer hovers. A drag turns the scene from anywhere on that paper, the
 room around the scene included, and never from the panel.
@@ -587,11 +591,11 @@ element still says the title of the story, and the buttons of the steps still sa
 
 ### Every link at once
 
-The last button of the row of **Back** and **Next**, after **Next**, shows every link of the story at once. Pressed,
-everyone is on the stage and every route is drawn in the ink, whatever step is on screen, and the step plays over
-them, its own routes heavier: the whole wiring of a system is in sight while one flow goes through it. A second
-press gives the story back as far as it had got. The button says which of the two a press does, and whether it is
-pressed; a story in which no message travels has none.
+The last button of the row of **Back** and **Next**, after **Next**, shows every link of the story at once: its sign
+is three plates one over the other, every step at once. Pressed, everyone is on the stage and every route is drawn
+in the ink, whatever step is on screen, and the step plays over them, its own routes heavier: the whole wiring of a
+system is in sight while one flow goes through it. A second press gives the story back as far as it had got. The
+button says which of the two a press does, and whether it is pressed; a story in which no message travels has none.
 
 It is there on the floor and [flat](language.md#the-flat-view). On the floor, where an actor comes on the stage at
 the step that first mentions it, whoever had not come yet grows into its place at the first press and shrinks away
@@ -610,7 +614,8 @@ with every link in sight each can still be followed from one end to the other.
 
 ### An actor under the pointer
 
-A pointer that rests on an actor of a story, in a canvas, makes it stand out, with what it is linked to:
+A pointer that rests on an actor of a story in a canvas, or on a node of [the map of Mermaid text](graph.md#drawn-flat)
+wherever it is drawn, makes it stand out, with what it is linked to:
 
 - **The actor.** Its name is written in the paper on the ink, as no other name is, and on the floor the contour of
   its shape is nearly twice as heavy. From far, where the names are [left out](#the-canvas), its name is the one
@@ -622,10 +627,11 @@ A pointer that rests on an actor of a story, in a canvas, makes it stand out, wi
   moment after the pointer came: a pointer that only passes over an actor dims nobody. A zone is never dimmed.
 
 So on a map of many parts a pointer answers the question a reader has of each: whom does this one talk to. On the
-map of Mermaid text the streams of its links stand out with them, and every other stream is as faint as its route.
+map of Mermaid text its links stand out with a stream along each, small dots that run the way it goes, which no
+other link has, and every other link is faint.
 With [every link at once](#every-link-at-once) those are all its links in the story; without it, on the floor, they
-are the routes the story has reached at the step on screen. The actor stays lit while it is dragged, and nothing is
-lit any more once the pointer has left the scene.
+are the routes the story has reached at the step on screen. The actor stays lit while it is dragged, and once the
+pointer has left the scene nothing is lit any more, but the node selected on a map.
 
 It is the player's own, for a mouse or a trackpad: a finger does not hover, and lights nothing. Nothing is added to
 the drawing for it, which is the same picture as before, and a page has nothing to turn on.
@@ -656,8 +662,8 @@ Motion turns the view of the canvas into a camera, which holds who plays in the 
    ends on.
 2. While the message is on its way the camera rests: what runs along the route is what moves, and neither end of it
    is ever out of sight.
-3. From one message to the next the camera turns, from a quarter of the way before the first lands to a quarter
-   after the next has left. Where the two share an actor, a message and its answer or a chain, it moves straight
+3. From one message to the next the camera turns, from a quarter of its seconds before the first lands to a
+   quarter after the next has left. Where the two share an actor, a message and its answer or a chain, it moves straight
    from one shot to the other, with that actor in sight all the way. Where they are two flows in two parts of the
    drawing, it first opens to hold both, which it does as one lands and the other leaves, then closes on the
    second: it does not cross a floor where nothing plays.
@@ -677,8 +683,9 @@ A shot holds both ends of a message as long as the scene shows that much with a 
 still read at 11 pixels: about 1,000 units across in a scene 920 pixels wide, and 390 in a phone's. A message whose
 two ends are further apart than that, across a large map on a phone, is the one the camera goes with: the shot is
 as much as the scene shows, starts on who sends the message and keeps it in the middle up to the middle of its way,
-then goes ahead of it, and rests on who gets it, whole with its name, while the message still has a third of its
-way to go. The reader sees where it goes before it lands.
+then goes ahead of it, as fast as the message goes there, and rests on who gets it, whole with its name, while the
+message still has a third of its seconds to go, about a quarter of its way, since it slows down to land. The reader
+sees where it goes before it lands.
 
 The camera never jumps: it sets off slowly and arrives slowly, and since it would be half a second behind the shots
 it follows, it is sent to the shot of half a second later. It follows the clock the messages run on, so **Pause**
@@ -907,7 +914,8 @@ reads `--tritone-scheme` and `--tritone-paper` like any diagram.
   its title", which a press or `Enter` opens at its first step.
 - With `prefers-reduced-motion`, nothing moves: stories show each step as it ends, and the view of a canvas is at
   once where a button, a key or a drag sent it, and so is a label that a zoom sent to another place, with its line.
-  An actor or a zone that comes at a step is there at once, and there is no [Motion](#motion) to turn on.
+  An actor, a zone or a label that comes at a step is there at once, a label that stays is at once at its new place,
+  so are the words beside the scene, and there is no [Motion](#motion) to turn on.
 - On touch screens, a horizontal drag rotates a graph view and a vertical one scrolls the page. In a canvas two
   fingers pinch, wherever they land: the view grows about the point between them and follows it, and no actor or
   node moves with them. While the whole drawing is in sight one finger that goes up or down still scrolls the page

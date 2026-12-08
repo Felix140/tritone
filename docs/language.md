@@ -755,7 +755,12 @@ it, has none, and shows the signs of the entries with nothing that says what the
   `and` or `else` plays with the one before it, in the same 1.3 seconds.
 - What runs along a route is a dot, a ring for what two sides do together, and a diamond for the two ways out of
   a condition, in the colours of [the legend](#the-legend), which says what each is, or the sign of the entry of the
-  legend the message carries, at the same seconds. The last to land stays where it landed until the step ends.
+  legend the message carries, at the same seconds. It sets off slowly, is fastest halfway and slows down to land.
+  The last to land stays where it landed until the step ends.
+- The line of a message grows behind what runs along it, from who sends it, at the same pace, so its head is under
+  what runs all the way, and has its tip as that lands: at the end where the message arrives, and at both for what
+  two sides do together. The way a condition does not take is a broken line, which comes into sight over those
+  seconds instead.
 - In a story with entries of its own the legend follows the steps: what the step on screen carries stands out, and
   every other entry and arrow is at rest.
 - What `pop` writes springs up in half a second, past its size and back, and the step lasts 0.9 seconds longer
@@ -768,9 +773,10 @@ it, has none, and shows the signs of the entries with nothing that says what the
 - [Flat](#the-flat-view), every actor, every zone and every route a message will use is there from the first
   frame, and an actor and its name, and a route, are dimmed until they take part. This is the one thing the two
   views play differently: what comes on the floor lights up on the map, at the same second.
-- A route stays on the floor once a message has used it; the routes of the current step are drawn stronger: twice
-  as wide, with tips twice as large, and on a map about one and a half times. They lie on the floor as every route
-  does, under the shapes: no line is drawn over an actor.
+- A route stays on the floor once a message has used it, with a tip at each end a message reaches. The line of a
+  message of the current step is drawn stronger over it: twice as wide, with a tip twice as large where that message
+  lands, and on a map about one and a half times. They lie on the floor as every route does, under the shapes: no
+  line is drawn over an actor.
 - Between **Back** and **Next** the player has a row with a mark for each step: the steps behind the reader are
   darker, the step on screen is in the ink, and a press on a mark goes to its step. In a story of more steps than
   the row has room for, it has two levels and never scrolls: the steps of the group the reader is in, and one
@@ -787,6 +793,16 @@ it, has none, and shows the signs of the entries with nothing that says what the
 - A zone that appears grows the same way, out of the middle of its plate, with its title, before what stands on
   it: an outer zone first, then a zone in it, then their actors, each once the plate under it has nearly grown.
   When the reader steps back, its actors shrink first, then a zone in it, then its plate.
+- The line of a message that had landed goes into its tip when the reader goes to another step, from its tail as
+  it grew, and fades as it gets there, in a little over half a second. **Pause** holds it, as it holds what grows
+  and shrinks, and a reader who moves on again before it is gone takes it away with the step it was in.
+- A label the next step shows again, a name, the title of a zone, or a note or the label of a message said again,
+  glides to the place that step gives it in less than half a second, where it would jump. A label the next step shows
+  from its start and the last did not comes from nothing in three tenths of a second, and one it no longer shows
+  goes as fast, the title of a zone with its plate. **Pause** holds them as it holds a shape. The words beside the
+  scene come in as fast, rising a little, and so does a metric that changes. None of it when a step is played again,
+  nor where the reader has just put an actor elsewhere: the labels are then where the step puts them at once, as the
+  actors are.
 - In a [canvas](embedding.md#the-canvas) the player has **Motion**: a camera holds who plays. While a message
   is on its way the shot is the actor that sends it and the one that gets it, both, with the route between them
   and what it says, in the middle of the scene, and it does not move: what runs along the route is what the eye
@@ -820,12 +836,16 @@ it, has none, and shows the signs of the entries with nothing that says what the
   crosses a word, and several labels in one place are stacked, the first one lowest. No label, of a step, of an
   actor or of a zone, lies over the end of a route on the edge of a plate, with its tip and the dot that lands
   there: an arrow that ends on a zone is in sight at any size.
+- The label of a message comes as its message sets off, and a note as its step starts, from nothing in three tenths
+  of a second, where the eye is already going; a name and the title of a zone come with what they name. A label on
+  screen from the first frame of a step to its last is there at once, as in a picture that plays nothing.
 - What runs along a route, the dot of a message or the sign of what it carries, passes over the shapes and under
   every label: no dot ever covers a word. A label it passes under lets it through: the patch of the label is sheer
   for as long as the dot is under it, and solid before and after, while its words stay as they are, over the dot.
   The patch does not come and go at every edge. It is sheer from a little before the dot touches the label, a few
   pixels, to a little after it has left, so a dot that runs along a side of a label or turns beside it changes it
-  once; and the answer that comes back under a label within half the time a message takes finds it sheer still.
+  once; and the answer that comes back under a label within two thirds of the time a message takes finds it sheer
+  still, as it does when the message left the label in about the last quarter of its way.
   It fades there and back in a quarter of a second. As an image a story does the same, on the same clock.
 - A label that had to go far from its route is tied to it: a thin line from the label to the middle of the route,
   drawn under every label. Far is more than a row and a half of labels between its box and that middle. One row
@@ -849,9 +869,9 @@ it, has none, and shows the signs of the entries with nothing that says what the
 - In a story with [flows](#flows), up to 20 actors each flow plays as a story of its own, from an empty floor; past
   20 every flow plays on the whole map, and lights what it walks. What a step brings on and what it dims are those of
   its flow, on the floor and flat.
-- With reduced motion, each step is shown as it ends: every label, no moving packet. No actor or zone grows or
-  shrinks, and there is no Motion. A zone that took part in the step is shown answering. Flat, a step still shows
-  its rings and who is dimmed.
+- With reduced motion, each step is shown as it ends: every label and every line whole, no moving packet. No
+  actor, zone or line grows or shrinks, no label or word comes, goes or glides, and there is no Motion. A zone that took part in the step is shown
+  answering. Flat, a step still shows its rings and who is dimmed.
 
 As an image ([how](embedding.md#3-markdown-image)), the story plays every step in turn and starts again, with the
 step number and title as a caption. Narration, ideas and metrics are part of the player, not of the image. A story
@@ -969,7 +989,7 @@ another: each is named on the line that declares what has to move.
 - Under Motion a shot holds both ends of a message where the scene shows that much with a label of the drawing's
   own size still read at 11 pixels. A message whose two ends are further apart than that, across a large map on a
   phone, is the one the camera goes with, from who sends it to who gets it, on whom it rests while the message
-  still has a third of its way to go: the two are never in sight together. Several messages that play together are
+  still has a third of its seconds to go, about a quarter of its way: the two are never in sight together. Several messages that play together are
   always held whole, however far apart, and may be small. A message takes the same two seconds whatever the length
   of its route.
 - Who is lit under Motion goes by the round: a step whose messages all play together lights all of them at once,

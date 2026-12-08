@@ -50,9 +50,11 @@ export interface StoryView {
    */
   links?: boolean
   /**
-   * What runs along a route is a stream: small dots one after the other, the way its message goes, for as long as the
-   * step is on screen, where it is otherwise one dot that crosses once. For a map with no steps to follow, whose links
-   * all run at once: the model `flat` of a graph asks for it. A message that goes both ways streams both ways.
+   * The step is a map, whose links all run at once: the line of each is broken in dashes that go down it the way its
+   * message goes, for as long as the step is on screen, and what runs along it is a stream, small dots one after the
+   * other, where it is otherwise one dot that crosses once. A drawing hides the streams, and a player shows those of
+   * the actor it lights. For a map with no steps to follow: the model `flat` of a graph asks for it. A message that
+   * goes both ways streams both ways.
    */
   stream?: boolean
 }
@@ -168,6 +170,14 @@ export function along<P extends number[]>(path: P[], part: number): P {
   }
   return path[path.length - 1]
 }
+
+/**
+ * How far along its way what runs along a route is, from 0 to 1, once it is `part` of its seconds on it: it sets off
+ * slowly, is fastest halfway, half again as fast as at one speed, and slows down to land. The line that grows under it
+ * goes on the same curve, and SMIL draws both from one spline (see `playing`): a cubic Bézier whose handles are at a
+ * third and two thirds of the time, so that time is its own parameter and the curve is this polynomial.
+ */
+export const eased = (part: number) => part * part * (3 - 2 * part)
 
 /** Puts a point of the floor on a drawing: `iso` for the floor seen at an angle, another for one seen from above. */
 type At = (u: number, v: number) => number[]
@@ -337,14 +347,15 @@ export function paths(
   return { routes, seen, walks }
 }
 
-/** The line of a route on the drawing, with its tips: `at` puts its points there. */
-export const line = (r: Route, cls: string, at: At) =>
-  `<path class="route${cls}" d="M${through(r.path, at)}"${r.forth ? ' marker-end="url(#tritone-tip)"' : ''}${r.back ? ' marker-start="url(#tritone-tip)"' : ''}/>`
+/** The line of a route on the drawing, with its tips: `at` puts its points there, and `inner` is an animation of it. */
+export const line = (r: Route, cls: string, at: At, inner = '') =>
+  `<path class="route${cls}" d="M${through(r.path, at)}"${r.forth ? ' marker-end="url(#tritone-tip)"' : ''}${r.back ? ' marker-start="url(#tritone-tip)"' : ''}${inner ? `>${inner}</path>` : '/>'}`
 
 /**
  * The routes of a drawing as a player knows them on its stage: the two ends of each, an actor or a zone, and its line
- * as `line` writes it, `d`. A route says nothing of its ends in its markup, where an id would be one more thing of the
- * writer's to escape: a player that lights the links of an actor finds them by their lines.
+ * as `line` writes it, `d`, which the line of a message on it is too, or from its other end. A route says nothing of
+ * its ends in its markup, where an id would be one more thing of the writer's to escape: a player that lights the
+ * links of an actor finds them by their lines.
  */
 export const wiring = (routes: Map<string, Route>, at: At) =>
   Array.from(routes, ([ends, r]) => ({ ends: ends.split('\u0000'), d: `M${through(r.path, at)}` }))
@@ -384,6 +395,12 @@ export const SHAPES = [
 /** How far apart the dots of a stream are along their route, and how far they go in a second: see `stream` of a view. */
 const BEAT = 18
 const PACE = 34
+/**
+ * How long a dash of the line of a map is with the gap after it, as `streamCss` breaks the line, and how far the
+ * dashes go down their line in a second: slower than a stream, a line that moves and not a thing that runs.
+ */
+const DASH = 12
+const DRIFT = 12
 
 /**
  * What plays on the routes, on the clock: the heavy line of each message while its step is on screen, over the
@@ -392,13 +409,22 @@ const PACE = 34
  * entry of the legend, one of `entries`, runs its shape in its colour instead, at the same seconds. The last to land
  * stays where it landed until the step ends, as it did when the step ended with it.
  *
- * As a `stream`, what runs is small dots, `BEAT` apart, one after the other for as long as the step is on screen: the
- * line of the route once more, in dashes of no length with round ends, which are dots, under them the same a little
- * wider in the ink, which is their contour, and the place the dashes start at going down the line on the clock of
- * the story, a whole number of dots in what the drawing shows, so a loop has no seam. Each way of a route has one
- * stream, however many messages go that way, in the colour of its message, its `tone`: the class of a colour of the
- * theme, as an actor has one, which the heavy line of that message has too, `way`. With none, the way its first
- * message goes is coral and the other mint, and a message that goes both ways streams both.
+ * The heavy line goes from who sends the message to who gets it, with its tip at who gets it, and at both ends for
+ * what goes both ways. It grows from its tail to its head under what runs along it, at the same seconds and on the
+ * same curve, `eased`, so its head is under what runs at every moment, and has its tip once that lands: a line told it
+ * is one long, `pathLength`, drawn as a dash as long as itself whose start the clock slides to the start of the line.
+ * A broken line has dashes of its own, so the way a condition does not take comes into sight over those seconds
+ * instead. With no motion every line is there whole, from the start of its round.
+ *
+ * As a `stream`, the step is a map, and each line is that of its route, in the colour of its message, its `tone`: the
+ * class of a colour of the theme, as an actor has one, `way`. It is broken in dashes that go down it the way it goes,
+ * `DRIFT` a second, a whole number of dashes in what the drawing shows, so a loop has no seam. What runs along it is
+ * small dots, `BEAT` apart, one after the other for as long as the step is on screen, which a drawing hides and a
+ * player shows on the links of the actor it lights (see `streamCss`): the line of the route once more, in dashes of no
+ * length with round ends, which are dots, and the place the dashes start at going down the line on the clock of the
+ * story as those of the line do. Each way of a route has one stream, however many messages go that way, in the colour
+ * of its message. With none, the way its first message goes is coral and the other mint, and a message that goes both
+ * ways streams both.
  */
 export function playing(
   time: Clock,
@@ -416,10 +442,11 @@ export function playing(
       const r = routes.get(pair(m))!
       const a = starts[i] + wait + rounds[i][j] * hop
       const b = a + hop
-      // the line of a stream is in its colour, as its dots are: an arrow of a map says where it comes from
-      const way = stream && m.tone ? ` now way k-${m.tone}` : ' now'
-      lines += within(a, ends[i], line(r, m.kind === 'no' ? ' now no' : way, at))
       if (stream) {
+        // the line of a stream is in its colour, as its dots are: an arrow of a map says where it comes from
+        const drift = Math.max(1, Math.round((span * DRIFT) / DASH)) * DASH * (m.from === r.from ? -1 : 1)
+        const dashes = motion ? `<animate attributeName="stroke-dashoffset" ${timing} values="0;${drift}"/>` : ''
+        lines += within(a, ends[i], line(r, m.tone ? ` now way k-${m.tone}` : ' now', at, dashes))
         if (!motion) return
         for (const forth of m.kind === 'both' ? [true, false] : [m.from === r.from]) {
           if (streams.has(pair(m) + forth)) continue
@@ -433,21 +460,37 @@ export function playing(
         }
         return
       }
-      if (motion && b > from && a < to) {
-        const d = `M${through(r.path, at)}`
-        const run = m.from === r.from ? '0;0;1;1' : '1;1;0;0'
-        const move = `<animateMotion ${timing} calcMode="linear" keyPoints="${run}" keyTimes="0;${share(a).toFixed(4)};${share(b).toFixed(4)};1" path="${d}"/>`
-        // the place of the entry it carries among the story's, which is the place of its shape: an entry is told by
-        // its colour and its shape, never by its id, which is the writer's and no class
-        const carried = entries.findIndex(({ id }) => id === m.carries)
-        const packet =
-          carried >= 0
-            ? `<path class="pkt k-${entries[carried].tone} ${SHAPES[carried][0]}" d="${SHAPES[carried][1]}">${move}</path>`
-            : m.kind === 'yes' || m.kind === 'no'
-              ? `<path class="pkt ${m.kind}" d="M0-7 7 0 0 7-7 0z">${move}</path>`
-              : `<circle class="pkt ${m.kind}" r="5.5">${move}</circle>`
-        packets += within(a, b === landed(i, step.messages.length) ? ends[i] : b, packet)
+      // the way of the message, from who sends it to who gets it, which its line grows along and its dot runs along
+      const d = `M${through(m.from === r.from ? r.path : [...r.path].reverse(), at)}`
+      const heavy = `<path class="route now${m.kind === 'no' ? ' no' : ''}" d="${d}"${m.kind === 'both' ? ' marker-start="url(#tritone-tip)"' : ''} marker-end="url(#tritone-tip)"/>`
+      if (!motion || b <= from || a >= to) {
+        lines += within(a, ends[i], heavy)
+        return
       }
+      const times = `keyTimes="0;${share(a).toFixed(4)};${share(b).toFixed(4)};1"`
+      // the dot and the line that grows under it, on one curve, `eased`, from the second it leaves to the one it lands
+      const eases = `${timing} calcMode="spline" keySplines="0 0 1 1;.3333 0 .6667 1;0 0 1 1"`
+      // the whole line comes as the dot lands, or a moment before where its step ends with it: a drawing writes
+      // nothing that would come at its very end
+      lines +=
+        m.kind === 'no'
+          ? within(a, ends[i], `<g><animate attributeName="opacity" ${timing} ${times} values="0;0;1;1"/>${heavy}</g>`)
+          : within(
+              a,
+              b,
+              `<path class="route now" d="${d}" pathLength="1" stroke-dasharray="1 2"><animate attributeName="stroke-dashoffset" ${eases} ${times} values="1;1;0;0"/></path>`,
+            ) + within(Math.min(b, ends[i] - hop / 100), ends[i], heavy)
+      const move = `<animateMotion ${eases} keyPoints="0;0;1;1" ${times} path="${d}"/>`
+      // the place of the entry it carries among the story's, which is the place of its shape: an entry is told by
+      // its colour and its shape, never by its id, which is the writer's and no class
+      const carried = entries.findIndex(({ id }) => id === m.carries)
+      const packet =
+        carried >= 0
+          ? `<path class="pkt k-${entries[carried].tone} ${SHAPES[carried][0]}" d="${SHAPES[carried][1]}">${move}</path>`
+          : m.kind === 'yes' || m.kind === 'no'
+            ? `<path class="pkt ${m.kind}" d="M0-7 7 0 0 7-7 0z">${move}</path>`
+            : `<circle class="pkt ${m.kind}" r="5.5">${move}</circle>`
+      packets += within(a, b === landed(i, step.messages.length) ? ends[i] : b, packet)
     })
   })
   return [lines, packets]
@@ -471,10 +514,15 @@ const NEARBY = 6
 const SHEER = 0.35
 const SOFTEN = 0.25
 /**
- * How many moments of its way a dot is looked at, to say when it is under a label: a dot on the longest route of a
- * large map goes on by less than the box of a label is tall between two of them.
+ * How many points of its way, evenly apart, a dot is looked at, to say when it is under a label: on the longest route
+ * of a large map two of them are less than the box of a label is tall apart.
  */
 const FINE = 96
+/**
+ * The part of its seconds a dot has run once it is at each of `FINE` points of its way and at its end: `eased`, the
+ * other way round. It is the same for every dot, and `crossed` is asked again at every size a label is written at.
+ */
+const PASSED = Array.from({ length: FINE + 1 }, (_, k) => 0.5 - Math.sin(Math.asin(1 - (2 * k) / FINE) / 3))
 
 /**
  * What runs along a route passes under every label, so no dot ever covers a word. A label it passes under lets it
@@ -489,15 +537,17 @@ const FINE = 96
  * of the label, from a little before it touched it to a little after it has left, so one that runs along an edge or
  * takes a turn beside the label does not make the patch come and go. One that only passes that near, and never over
  * the label, changes nothing: a dot that lands beside the name of an actor leaves the name as it is. And the patch
- * does not come back for a moment: where a dot leaves a label and one is under it again within half the time a
- * message takes to cross, the answer to a message on its way back, the patch stays sheer between the two. The last
- * dot to land stays under the label it landed under until its step ends.
+ * does not come back for a moment: where a dot leaves a label and one is under it again within two thirds of the time
+ * a message takes to cross, the patch stays sheer between the two. That is the answer to a message on its way back,
+ * from a label the message left in about the last quarter of its way: the message slows down to land and the answer
+ * sets off slowly, so the two are that far apart in seconds, and never far on the drawing. The last dot to land stays
+ * under the label it landed under until its step ends.
  */
 export function crossed(labels: Label[], size: number, time: Clock, routes: Map<string, Route>, at: At) {
   const { steps, starts, ends, wait, hop, rounds, motion, from, to, share, landed } = time
   if (!motion) return []
-  // each message that plays in the drawing: where its dot is at each of `FINE` moments of its way and at its end, the
-  // second it leaves, and the one it goes at
+  // each message that plays in the drawing: where its dot is at each of those points, the second it leaves, and the
+  // one it goes at
   const runs = steps.flatMap((step, i) =>
     step.messages.flatMap((m, j) => {
       const a = starts[i] + wait + rounds[i][j] * hop
@@ -512,26 +562,26 @@ export function crossed(labels: Label[], size: number, time: Clock, routes: Map<
     if (label.cls === 'pop') return undefined
     const [left, right, top, bottom] = boxOf(label).map((side) => side * size)
     const near = DOT + NEARBY * size
-    // The seconds a dot stays near the label, each time one comes that near, from one moment of its way to the next,
-    // or to the second it goes at where its way ends: kept where the dot was over the label at one of those moments
+    // The seconds a dot stays near the label, each time one comes that near, from one point of its way to the next,
+    // or to the second it goes at where its way ends: kept where the dot was over the label at one of those points
     const under = runs.flatMap(({ dots, a, gone }) => {
       const times: number[][] = []
       dots.forEach(([x, y], k) => {
         const far = Math.max(left - x, x - right, top - y, y - bottom)
         if (far > near) return
-        const [until, over, last] = [k < FINE ? a + ((k + 1) / FINE) * hop : gone, Number(far <= OVER), times.at(-1)]
+        const [until, over, last] = [k < FINE ? a + PASSED[k + 1] * hop : gone, Number(far <= OVER), times.at(-1)]
         if (last?.[2] === k - 1) times[times.length - 1] = [last[0], until, k, last[3] || over]
-        else times.push([a + (k / FINE) * hop, until, k, over])
+        else times.push([a + PASSED[k] * hop, until, k, over])
       })
       return times.filter((time) => time[3])
     })
-    // on screen with the label, and one stretch of seconds where two are less than half a crossing apart
+    // on screen with the label, and one stretch of seconds where two are less than two thirds of a crossing apart
     const spans: number[][] = []
     for (const [since, until] of under.sort((one, other) => one[0] - other[0])) {
       const [s, e] = [Math.max(since, label.a, from), Math.min(until, label.b, to)]
       const last = spans[spans.length - 1]
       if (s >= e) continue
-      if (last && s - last[1] < hop / 2) last[1] = Math.max(last[1], e)
+      if (last && s - last[1] < (hop * 2) / 3) last[1] = Math.max(last[1], e)
       else spans.push([s, e])
     }
     if (!spans.length) return undefined
@@ -1107,7 +1157,8 @@ export function renderStory(story: Story, view: StoryView = {}, drawing = drawSt
   // the rules of the plates come with the zones, those of a plate that answers with a message to a zone, those of
   // icons with icons, that of the entries of the legend with a message that carries one, and those of every link at
   // once and of a stream with a view that asks for it: a story with none of them is drawn as it was before there were
-  // any
+  // any. Those two name the drawing that carries them, by a class of its own, since a drawing in a page is one of
+  // several, and a rule of one would be a rule of all
   const aims = story.steps.some((step) => taking(step).some((id) => story.zones.some((zone) => zone.id === id)))
   const carries = story.steps.some((step) => step.messages.some((m) => m.carries))
   const css =
@@ -1118,7 +1169,7 @@ export function renderStory(story: Story, view: StoryView = {}, drawing = drawSt
     (carries ? entryCss : '') +
     (view.links ? linksCss : '') +
     (view.stream ? streamCss : '')
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="tritone-story-scene${view.links ? ' links' : ''}" viewBox="${viewBox}" width="${width}" height="${height}" role="img" aria-label="${esc(story.title)}"><style>${css}</style>${paper}${body}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="tritone-story-scene${view.links ? ' links' : ''}${view.stream ? ' streams' : ''}" viewBox="${viewBox}" width="${width}" height="${height}" role="img" aria-label="${esc(story.title)}"><style>${css}</style>${paper}${body}</svg>`
 }
 
 /**

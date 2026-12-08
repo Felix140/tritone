@@ -1,4 +1,4 @@
-import { along, type Play } from './renderer'
+import { along, eased, type Play } from './renderer'
 
 /**
  * How much of the drawing a shot holds at least, in its units: one shape, with its name under it and what is said
@@ -14,16 +14,19 @@ export const TAIL = 3.2
  */
 const TURN = 0.25
 /**
- * The part of its way a message still has to go when the camera that goes with it rests on who gets it: the camera
- * keeps the message in the middle of the shot up to the middle of its way, then goes ahead of it, and is there when
- * a third of the way is left. `ahead` is where the camera is on the way when the message is `part` of it: the same
- * up to the middle, then a curve that leaves as fast as the message goes and slows down to stop at the end.
+ * The part of its seconds a message still has to go when the camera that goes with it rests on who gets it: the
+ * camera keeps the message in the middle of the shot up to the middle of its way, then goes ahead of it, and is there
+ * when a third of the seconds are left, a quarter of the way, since a message slows down to land. `ahead` is where the
+ * camera is on the way when the message is `part` of its seconds on it: where the message is (`eased`) up to the
+ * middle, then a curve that leaves as fast as the message goes there and slows down to stop at the end.
  */
 const LEFT = 1 / 3
 const ahead = (part: number) => {
   const d = 0.5 - LEFT
+  // how far the message would go in those seconds at the speed it has halfway, half again its speed on average
+  const v = 1.5 * d
   const s = Math.min(1, (part - 0.5) / d)
-  return part <= 0.5 ? part : 0.5 + d * s + (1.5 - 2 * d) * s ** 2 + (d - 1) * s ** 3
+  return part <= 0.5 ? eased(part) : 0.5 + v * s + (1.5 - 2 * v) * s ** 2 + (v - 1) * s ** 3
 }
 
 /**
@@ -41,8 +44,8 @@ const ahead = (part: number) => {
  * `room` is how much of the drawing the stage shows, across and down, with its labels still a size to read. One
  * message whose two ends are further apart than that is the one the camera goes with: the shot is as much as the
  * room, it starts on who sends the message and keeps it in the middle up to the middle of its way, then goes ahead
- * of it, and rests on who gets it while the message still has `LEFT` of its way to go: the reader sees where it goes
- * before it lands. With no `room` every round is held whole.
+ * of it, and rests on who gets it while the message still has `LEFT` of its seconds to go: the reader sees where it
+ * goes before it lands. With no `room` every round is held whole.
  *
  * From one round to the next the shot turns, from `TURN` before the first lands to `TURN` after the next has left,
  * slow at both ends. Where the two rounds share who plays, a message and its answer, a chain, it moves straight from

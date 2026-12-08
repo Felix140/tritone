@@ -15,7 +15,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
-const ROOT = import.meta.dir
+const ROOT = join(import.meta.dir, '..')
 const OUT = join(ROOT, 'dist/npm')
 const [node, npm] = ['node', 'npm'].map((name) => Bun.which(name))
 const chrome =

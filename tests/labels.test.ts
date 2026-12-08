@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { labelsFor, MANAGED } from './.github/labels'
-import labels from './.github/labels.json'
+import { labelsFor, MANAGED } from '../.github/labels'
+import labels from '../.github/labels.json'
 
 // The labels a pull request is given, held to what CONTRIBUTING.md says of them: the type from the title, the
 // areas from the files. `.github/workflows/labels.yml` runs the same function on every pull request.
@@ -53,9 +53,9 @@ test('the areas of a pull request are where its lines are, and the documentation
 
 test('the workflow of the labels runs the Bun the package names', async () => {
   // it installs nothing, so it sets up a Bun of its own: the one pnpm brings everyone else
-  const { devEngines } = await Bun.file(`${import.meta.dir}/package.json`).json()
+  const { devEngines } = await Bun.file(`${import.meta.dir}/../package.json`).json()
   const named = devEngines.runtime.find((runtime: { name: string }) => runtime.name === 'bun').version
-  const workflow = await Bun.file(`${import.meta.dir}/.github/workflows/labels.yml`).text()
+  const workflow = await Bun.file(`${import.meta.dir}/../.github/workflows/labels.yml`).text()
   const set = [...workflow.matchAll(/bun-version: (\S+)/g)].map(([, version]) => version)
   expect(set).toEqual([named, named])
 })
@@ -74,7 +74,7 @@ test('every label a pull request can be given is a label of the repository', () 
 test('the templates of an issue name labels of the repository, and a new issue waits to be looked at', async () => {
   const names = labels.map(({ name }) => name)
   for (const template of ['bug_report', 'feature_request', 'documentation']) {
-    const text = await Bun.file(`${import.meta.dir}/.github/ISSUE_TEMPLATE/${template}.yml`).text()
+    const text = await Bun.file(`${import.meta.dir}/../.github/ISSUE_TEMPLATE/${template}.yml`).text()
     const named = /^labels: \[(.+)\]$/m.exec(text)![1].split(', ')
     for (const label of named) expect([template, names.includes(label)]).toEqual([template, true])
     expect([template, named.includes('triage')]).toEqual([template, true])

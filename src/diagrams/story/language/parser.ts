@@ -14,8 +14,10 @@ export class TritoneError extends Error {
 // db(database)[Orders DB] icon postgres in coral at 2,-1. An icon is named as an id is, or as `pack:name`
 const ACTOR =
   /^([\w-]+)(?:\(([\w-]+)\))?(?:\[(.+)\])?(?:\s+icon\s+([\w-]+(?::[\w-]+)?))?(?:\s+in\s+([\w-]+))?(?:\s+at\s+(-?\d+)\s*,\s*(-?\d+))?$/
-// web -> api as order: GET /orders, and before it `and`, `if` or `else`
-const MESSAGE = /^(?:(and|if|else)\s+)?([\w-]+)\s*(<->|-->>?|->>?)\s*([\w-]+)(?:\s+as\s+([\w-]+))?(?:\s*:\s*(.+))?$/
+// web -> api as order: GET /orders, and before it `and`, `if` or `else`. `s`, as on every regex of a line that ends in
+// `.+$` or `.*$`: a line may still hold a \r, a \u2028 or a \u2029, where a `.` without it stops, and the regex would
+// then try every way to share the spaces before it, for seconds on a long line
+const MESSAGE = /^(?:(and|if|else)\s+)?([\w-]+)\s*(<->|-->>?|->>?)\s*([\w-]+)(?:\s+as\s+([\w-]+))?(?:\s*:\s*(.+))?$/s
 // brief[A brief] in lilac, after the word legend: an id, but `if` and `else`, which name an arrow
 const ENTRY = /^(?!(?:if|else)(?![\w-]))([\w-]+)(?:\[(.+)\])?(?:\s+in\s+([\w-]+))?$/
 // the colours an entry of the legend may take: those no arrow has. Coral goes, and mint comes back
@@ -60,7 +62,7 @@ export function arrange(text: string, cells: Record<string, [col: number, row: n
   return text
     .split('\n')
     .map((raw) => {
-      const end = /(^|\s)%%.*$/.exec(raw)?.index ?? raw.length
+      const end = /(^|\s)%%/.exec(raw)?.index ?? raw.length
       const code = raw.slice(0, end).trimEnd()
       const actor = ACTOR.exec(code.trim())
       const cell = actor && (actor[2] || actor[3]) ? cells[actor[1]] : undefined
@@ -93,7 +95,7 @@ export function parseStory(text: string): Story {
 
   text.split('\n').forEach((raw, index) => {
     const n = index + 1
-    const line = raw.replace(/(^|\s)%%.*$/, '').trim()
+    const line = raw.slice(0, /(^|\s)%%/.exec(raw)?.index).trim()
     if (!line) return
     const fail = (reason: string): never => {
       throw new TritoneError(n, reason)
@@ -118,7 +120,7 @@ export function parseStory(text: string): Story {
       return step
     }
 
-    const [, word, rest = ''] = /^(\S+)\s*(.*)$/.exec(line)!
+    const [, word, rest = ''] = /^(\S+)\s*(.*)$/s.exec(line)!
     if (!started) {
       if (word !== 'story') fail('a story starts with: story <title>')
       story.title = unquote(rest)
@@ -195,20 +197,21 @@ export function parseStory(text: string): Story {
         current().idea = rest
         return
       case 'note': {
-        const note = /^([\w-]+)\s*:\s*(.+)$/.exec(rest) ?? fail('write a note as: note <actor>: <text>')
+        const note = /^([\w-]+)\s*:\s*(.+)$/s.exec(rest) ?? fail('write a note as: note <actor>: <text>')
         known(note[1], 'a note is pinned on an actor')
         current().notes.push({ actor: note[1], text: note[2] })
         return
       }
       case 'pop': {
-        const pop = /^([\w-]+)\s*:\s*(.+)$/.exec(rest) ?? fail('write what springs up as: pop <actor>: <emoji>')
+        const pop = /^([\w-]+)\s*:\s*(.+)$/s.exec(rest) ?? fail('write what springs up as: pop <actor>: <emoji>')
         known(pop[1], 'what springs up stands over an actor')
         current().pops.push({ actor: pop[1], text: pop[2], after: current().messages.length })
         return
       }
       case 'set': {
-        const set = /^(.+?)\s*=\s*(.+)$/.exec(rest) ?? fail('write a metric as: set <name> = <value>')
-        current().set.push({ metric: unquote(set[1]), value: unquote(set[2]) })
+        // the name is what comes before the first =, less its spaces: `(.+?)\s*=` tried every way to share them out
+        const set = /^(.[^=]*)=\s*(.+)$/s.exec(rest) ?? fail('write a metric as: set <name> = <value>')
+        current().set.push({ metric: unquote(set[1].trimEnd()), value: unquote(set[2]) })
         return
       }
     }
@@ -216,9 +219,9 @@ export function parseStory(text: string): Story {
     // `legend -> request`, `legend if approved`: the words the legend says of an arrow, in this story. `legend
     // brief[A brief] in lilac`: an entry of the story's own, a kind of thing that travels. Read before a message, which
     // would take it for one from an actor called legend, and before an actor: nothing is called legend
-    const legend = /^legend(?=\s|$|<->|--?>)\s*(.*)$/.exec(line)
+    const legend = /^legend(?=\s|$|<->|--?>)\s*(.*)$/s.exec(line)
     if (legend) {
-      const arrow = /^(<->|-->>?|->>?|if(?=\s)|else(?=\s))\s*(.+)$/.exec(legend[1])
+      const arrow = /^(<->|-->>?|->>?|if(?=\s)|else(?=\s))\s*(.+)$/s.exec(legend[1])
       const entry = arrow ? undefined : ENTRY.exec(legend[1])
       if (!arrow && !entry)
         fail('write an entry of the legend as: legend <id>[Label] in <colour>, or legend -> <words>')

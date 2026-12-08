@@ -11,7 +11,8 @@
  * And the keyboard on the row of steps of a story too long for it, under real keys and a real mouse, the list of the
  * flows of a story under real keys, a real mouse and a finger, and the map of a graph, whose nodes a real mouse, a
  * finger and real keys pick and let go: those a page makes up move no keyboard, press no button and close no popover,
- * so these go over the port of the debugger the page is read from.
+ * so these go over the port of the debugger the page is read from. So does a real mouse that hovers a map, in a canvas
+ * and in a page, and the preference for less motion the map is read under, which a page cannot make up either.
  *
  * The page they played stays in `node_modules/.cache/tritone/canvas.html`.
  */
@@ -287,7 +288,10 @@ async function picks({ send, read, key }: Driver): Promise<Picks> {
     await key(name, code)
     keys.push(await state())
   }
-  // A finger: a tap on Cart, then on Cart again
+  // A finger: a tap on Cart, then on Cart again, with the map on screen. Where no pointer hovers, as on the runner of a
+  // pull request, the map has no buttons to zoom, and the last Tab left it for the map after it, which the browser
+  // scrolled to
+  await read("document.getElementById('pick').scrollIntoView({ block: 'center' })")
   await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
   const finger: string[] = []
   for (const at of [await actor('cart'), await actor('cart')]) {
@@ -322,7 +326,68 @@ async function picks({ send, read, key }: Driver): Promise<Picks> {
   return { mouse, keys, finger, drag: await state(), roundTrip, activated, escapeFocus, paused, storyLayout }
 }
 
-async function play(browser: string): Promise<Cases & { keys: Keys; lists: Lists; picks: Picks }> {
+/**
+ * A real mouse on the map as a canvas and on the map in a page: how many streams run after a press on Cart, with the
+ * pointer then over the Bank, and then away from the map.
+ */
+async function hovers({ send, read }: Driver): Promise<number[][]> {
+  const seen: number[][] = []
+  for (const map of ['pick', 'paged']) {
+    await read(`document.getElementById('${map}').scrollIntoView({ block: 'center' })`)
+    // where the keyboard is wins over what is picked, and where a press leaves it is the browser's
+    await read('document.activeElement?.blur()')
+    const streams = () =>
+      read<number>(
+        `[...document.querySelectorAll('#${map} .tts-stage .pkt.stream')].filter((stream) => getComputedStyle(stream).visibility === 'visible').length`,
+      )
+    const [x, y] = await read<number[]>(
+      `(({ x, y, width, height }) => [x + width / 2, y + height / 2])(document.querySelector('#${map} [data-actor=cart]').getBoundingClientRect())`,
+    )
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 })
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 })
+    const counts = [await streams()]
+    const [bx, by] = await read<number[]>(
+      `(({ x, y, width, height }) => [x + width / 2, y + height / 2])(document.querySelector('#${map} [data-actor=bank]').getBoundingClientRect())`,
+    )
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: bx, y: by })
+    counts.push(await streams())
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 2, y: 2 })
+    counts.push(await streams())
+    seen.push(counts)
+  }
+  return seen
+}
+
+/**
+ * The dashes of a link of the map in a page and of its stream, each read at two moments of the clock of its drawing,
+ * for a reader who asked for no less motion and then for one who asked for less.
+ */
+async function quiet({ send, read }: Driver): Promise<string[][]> {
+  const seen: string[][] = []
+  for (const value of ['no-preference', 'reduce']) {
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value }] })
+    const offsets: string[] = []
+    for (const part of ['.route.way', '.pkt.stream']) {
+      for (const t of [0.2, 0.8]) {
+        await read(
+          `(() => { const svg = document.querySelector('#paged .tts-stage svg'); svg.pauseAnimations(); svg.setCurrentTime(${t}) })()`,
+        )
+        await Bun.sleep(100)
+        offsets.push(
+          await read<string>(`getComputedStyle(document.querySelector('#paged .tts-stage ${part}')).strokeDashoffset`),
+        )
+      }
+    }
+    seen.push(offsets)
+  }
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: '' }] })
+  return seen
+}
+
+async function play(
+  browser: string,
+): Promise<Cases & { keys: Keys; lists: Lists; picks: Picks; hovers: number[][]; quiet: string[][] }> {
   // A module: the page waits for a frame after its fingers moved, and only a module may wait where it stands. Built
   // by `bun build` in a process of its own: inside `bun test`, Bun 1.3.9 loses files of the package as it bundles
   // this page, and says it cannot resolve them
@@ -388,9 +453,10 @@ async function play(browser: string): Promise<Cases & { keys: Keys; lists: Lists
       const cases = JSON.parse(answer).result?.result?.value
       if (cases) {
         const drive = driver(socket)
-        // the map before the list of the flows, which leaves the window a phone's
-        const [row, map] = [await keys(drive), await picks(drive)]
-        return { ...JSON.parse(cases), keys: row, picks: map, lists: await lists(drive) }
+        // the maps before the list of the flows, which leaves the window a phone's
+        const [row, map, still] = [await keys(drive), await picks(drive), await quiet(drive)]
+        const lit = await hovers(drive)
+        return { ...JSON.parse(cases), keys: row, picks: map, quiet: still, hovers: lit, lists: await lists(drive) }
       }
       await Bun.sleep(100)
     }
@@ -547,8 +613,8 @@ check('Motion: who plays in the round on the clock is lit, with its name, and a 
 })
 
 check('Motion: the camera goes ahead of a long message, and rests on who gets it before it lands', () => {
-  // at half its way the camera is on the message, between the two; at two thirds it rests on who gets it, whole with
-  // its name, and still at nine tenths; who sends it is out of the stage by then
+  // halfway through its seconds the camera is on the message, between the two; at two thirds it rests on who gets it,
+  // whole with its name, and still at nine tenths; who sends it is out of the stage by then
   expect(cases!.film.ahead).toEqual([
     [false, false],
     [true, false],
@@ -618,6 +684,27 @@ check('a map node accepts an assistive click and Escape from a panel link return
 check('a graph panel on the page leaves the controls and margins of a story with every link intact', () => {
   const [before, after] = cases!.picks.storyLayout
   expect(after).toEqual(before)
+})
+
+check('on a map a pointer that hovers a node shows its streams, in a canvas and in a page, then the one picked', () => {
+  // Cart, picked, talks to two nodes; the Bank under the pointer to one; and with the pointer gone, Cart again
+  expect(cases!.hovers).toEqual([
+    [2, 1, 2],
+    [2, 1, 2],
+  ])
+})
+
+check('the rules of a map name its own drawing: a story beside it keeps every route it draws', () => {
+  const [all, seen] = cases!.traced
+  expect(all).toBeGreaterThan(0)
+  expect(seen).toBe(all)
+})
+
+check('the dashes of a map run, and stand still in the drawing itself for a reader who asked for less motion', () => {
+  const [moving, still] = cases!.quiet
+  // a link and its stream, each at two moments of the clock
+  expect([moving[0] !== moving[1], moving[2] !== moving[3]]).toEqual([true, true])
+  expect(still).toEqual(['0px', '0px', '0px', '0px'])
 })
 
 check(
@@ -799,6 +886,39 @@ check('an actor that comes at a step grows out of its place, and one the reader 
   expect(left).toEqual([2, 2, 2])
 })
 
+check('the line of a message that had landed goes into its tip when the reader moves on, under the shapes', () => {
+  const { whole, left, gone } = cases!.undrawn
+  // the one message of the first step, whole once its clock is past its end
+  expect(whole).toBe(1)
+  // at the next step it is written under every shape again, told it is one long, and goes from its tail
+  expect(left).toEqual(['true 1 tts-undraw'])
+  // then it is gone
+  expect(gone).toBe(0)
+})
+
+check('a pause holds the line that goes into its tip where it is, as it holds the drawing', () => {
+  // still in the page, and where it stopped, past the time it takes to go
+  expect(cases!.undrawn.held).toEqual([true, true])
+})
+
+check('a reader who moves on and straight back takes the lines that go into their tips away with their step', () => {
+  // the three lines of the second step leave, with a button then a key, and with a key then a button: none is still
+  // in the page, and none goes again in the step the reader is back at
+  expect(cases!.undrawn.again).toEqual([
+    [3, 0, 0],
+    [3, 0, 0],
+  ])
+})
+
+check('a dot sets off slowly, is fastest halfway and slows down to land, the head of its line under it', () => {
+  const { held, gap, off } = cases!.eased
+  // three messages, on the floor and flat, at five moments of the seconds of each
+  expect(held).toBe(30)
+  expect(gap).toBeLessThan(0.5)
+  // the head is as far along its way as `eased` says: at one speed it would be up to 0.09 off
+  expect(off).toBeLessThan(0.01)
+})
+
 check('a zone that comes grows from the middle of its plate before its actor, and shrinks after it going back', () => {
   const { first, marked, came, off, again, leaving, left, gone, waits, calm } = cases!.plates
   // at the first drawing the subnet is not on the stage, and nothing grows: two plates, and their two titles
@@ -839,6 +959,45 @@ check('a zone that comes grows from the middle of its plate before its actor, an
     [0, 0, 2],
   ])
 })
+
+check(
+  'what a step says stays said: a label that stays glides, one that comes fades in, one that goes fades out, and a pause holds them',
+  () => {
+    const { glided, came, comes, turned, left, leaves, gone, again, held, calm } = cases!.said
+    const [drawn, landed, row, back, home] = glided
+    // As the second step is drawn the request is where it was, and once it has glided it is a row of labels higher,
+    // piled on the answer: 26 units of the drawing. Stepping back it is first where it was at the second step, then
+    // where it was at the first
+    expect(drawn).toBeLessThan(1)
+    expect(Math.abs(landed - row)).toBeLessThan(1)
+    expect(row).toBeGreaterThan(10)
+    expect([back < 1, home < 1]).toEqual([true, true])
+    // The answer comes in, from nothing to solid in three tenths of a second, with its line: a line is a label too, and
+    // the request, which stays, is not one that comes. The words beside the scene come in, and the value of the metric
+    expect(came.filter((label) => label !== 'lead')).toEqual(['503'])
+    expect([comes[0], comes[1] > 0 && comes[1] < 1, comes[2]]).toEqual([0, true, 1])
+    expect(turned).toEqual(['tts-said', 'tts-fade'])
+    // stepping back the answer goes, from solid to nothing in as long, and then it is gone
+    expect(left.filter((label) => label !== 'lead')).toEqual(['503'])
+    expect([leaves[0], leaves[1] > 0 && leaves[1] < 1, leaves[2]]).toEqual([1, true, 0])
+    expect(gone).toBe(0)
+    // the same step again moves no label, and for a reader who asked for less motion no label comes, goes or glides,
+    // and the words and the metric are there at once
+    expect(again).toBe(0)
+    // Paused as the step changes, nothing moves: on, the request is where it was and the answer still nothing; back,
+    // the request is where it was and the answer still solid. Once the step plays on, the request has glided its row
+    // and the answer has come, or gone
+    expect(held.map(([still, solid]) => [still < 0.5, solid])).toEqual([
+      [true, 0],
+      [true, 1],
+    ])
+    expect(held.map(([, , moved, solid]) => [Math.abs(moved - row) < 1, solid])).toEqual([
+      [true, 1],
+      [true, -1],
+    ])
+    expect(calm).toEqual(['0', '', ''])
+  },
+)
 
 check(
   'a label of a story holds its size on the screen as the reader zooms in, and shrinks with the drawing from far',
@@ -949,11 +1108,14 @@ check(
       // API talks to the browser and to the database: its two routes are lit, and the log, which it has no link to,
       // stands aside. The route of the step on screen, from the database to the log, is none of its own
       const lit = { over: ['api'], aside: ['log'], names: ['API'], routes: 2, any: true }
-      const [finger, mouse, again, dragged, left] = marks
+      const [finger, mouse, again, dragged, left, log] = marks
       expect([i, finger, mouse, again]).toEqual([i, none, lit, lit])
       // while it is dragged it is still the one that is lit, on the stage drawn again with it in its new cell
       expect([i, dragged.over, dragged.names, dragged.any]).toEqual([i, ['api'], ['API'], true])
       expect([i, left]).toEqual([i, none])
+      // The log has one route, to the database, and the two lines of the step on it are its own: the line and its
+      // answer, each as it grows and whole. The answer is written from the log, the way it goes, and is lit all the same
+      expect([i, log.over, log.routes]).toEqual([i, ['log'], 5])
       // its name is written in the paper on the ink; a route of its own is in the ink, heavier than a route, and any
       // other is fainter than a route is; who stands aside is as faint as an actor that stands back under Motion
       expect([i, drawn.name, drawn.routes, drawn.aside]).toEqual([i, [true, true], ['1 2.5px', '0.12 1.5px'], '0.35'])
@@ -1001,14 +1163,17 @@ check('a canvas tells the pixels of a unit as the page has them: fitted, zoomed,
   for (const [told, onPage] of scales) expect(told).toBeCloseTo(onPage, 3)
 })
 
-check('the control that shows the whole drawing again is a compass, in a story and in a graph view', () => {
-  // the same line on both, drawn about 13 pixels across in a sign of 16
-  for (const [same, wide, tall] of cases!.compass) {
-    expect(same).toBe(true)
-    expect(wide).toBeGreaterThan(11)
-    expect(tall).toBeGreaterThan(11)
-  }
-})
+check(
+  'the control that shows the whole drawing again is four arrows that point out, in a story and in a graph view',
+  () => {
+    // the same line on both, drawn about 12 pixels across in a sign of 16
+    for (const [same, wide, tall] of cases!.expand) {
+      expect(same).toBe(true)
+      expect(wide).toBeGreaterThan(11)
+      expect(tall).toBeGreaterThan(11)
+    }
+  },
+)
 
 check('a view that waits for its frame is not written on the diagram that took its element', () => {
   expect(cases!.left).toBe('0 0 1200 200')
@@ -1048,7 +1213,7 @@ check('a graph view as a canvas is cut by the edge of its widget, and by nothing
 check('the side of a graph view lies over the drawing, on a patch of paper that lets it through', () => {
   for (const name of ['narrow', 'wide'] as const) {
     const { apart, pressed, under, paper, filter } = cases!.fill[name]
-    // the hint and the button with the compass: the drawing is under each, and a press finds the part, not the drawing
+    // the hint and the button with the four arrows: the drawing is under each, and a press finds the part, not the drawing
     expect([name, under]).toEqual([name, [true, true]])
     expect([name, pressed]).toEqual([name, [true, true]])
     expect([name, paper > 0.5 && paper < 0.9]).toEqual([name, true])

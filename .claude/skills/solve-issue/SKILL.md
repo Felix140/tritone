@@ -44,8 +44,8 @@ the issue proposes one and nobody has agreed, stop and say so.
 Say the claim of the issue, the files and the lines it points at, and the fix it proposes. Then
 work as `AGENTS.md` asks:
 
-- **Show the problem first.** Draw the text of the issue, or write the test that fails, in a
-  `*.test.ts` next to the code. For anything a reader sees, the playground: `pnpm run playground`.
+- **Show the problem first.** Draw the text of the issue, or write the test that fails, in the
+  test of the file it is about, `<name>.test.ts` beside it ("A file and its test" in `CONTRIBUTING.md`). For anything a reader sees, the playground: `pnpm run playground`.
 - **Fix the cause, where it is decided.** The table "Documentation update guide" in `AGENTS.md`
   names the function and the test for each behaviour. Its rules hold: pure until the page, every
   text of a diagram through `esc`, no runtime dependency, no wrapper of a line or two.

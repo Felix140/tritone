@@ -57,15 +57,18 @@ export function clock(story: Story, view: StoryView) {
   const timing = `dur="${span.toFixed(2)}s" ${loop ? 'repeatCount="indefinite"' : 'fill="freeze"'}`
   const share = (t: number) => Math.min(1, Math.max(0, (t - from) / span))
 
-  /** `inner`, on screen from second `a` to second `b` of the story. Empty when that misses what is being drawn. */
-  const within = (a: number, b: number, inner: string) => {
+  /**
+   * `inner`, on screen from second `a` to second `b` of the story. Empty when that misses what is being drawn. It is
+   * there at once, or comes over the `fade` seconds after `a`, as a label does: never past the second it goes at.
+   */
+  const within = (a: number, b: number, inner: string, fade = 0) => {
     if (b <= from || a >= to) return ''
     const [x, y] = [share(a), share(b)]
     if (!motion || (x === 0 && y === 1)) return inner
     const after = y === 1 ? 1 : 0
     // What a loop keeps to its end (an actor, a zone, a route, the last step) is there before any animation: a viewer
     // that plays none, such as a rasteriser or a mail client, draws the last frame of the story, not an empty floor.
-    return `<g${loop && after ? '' : ' opacity="0"'}><animate attributeName="opacity" ${timing} values="0;0;1;1;${after};${after}" keyTimes="0;${x.toFixed(4)};${x.toFixed(4)};${y.toFixed(4)};${y.toFixed(4)};1"/>${inner}</g>`
+    return `<g${loop && after ? '' : ' opacity="0"'}><animate attributeName="opacity" ${timing} values="0;0;1;1;${after};${after}" keyTimes="0;${x.toFixed(4)};${Math.min(share(a + fade), y).toFixed(4)};${y.toFixed(4)};${y.toFixed(4)};1"/>${inner}</g>`
   }
 
   /**

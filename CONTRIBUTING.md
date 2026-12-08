@@ -161,7 +161,7 @@ truth. This is the way of one called `row`, from a first try to a model that com
 4. **Test it.** `src/diagrams/graph/models/models.test.ts` has the model in `all`, where every model is held to
    what any scene must do (each node once, a link for every edge between two nodes, the same text the same
    picture, nothing over anything, an empty graph), and a test of its own for what only it does.
-5. **Weigh it.** Its line in `src/size.test.ts`, in bytes, compressed: the test says the number when the line is
+5. **Weigh it.** Its line in `tests/size.test.ts`, in bytes, compressed: the test says the number when the line is
    missing or too small. A model is around 1 kB. The same test reads the lightest and the heaviest model back from
    `ARCHITECTURE.md` and `docs/embedding.md`.
 6. **Document it.** Its section in [docs/models.md](docs/models.md), with what it is good for and an example drawn
@@ -193,7 +193,7 @@ pnpm run build
 `check` formats and lints with Biome, and `build` writes the library as one file, `dist/tritone.js`.
 
 `pnpm run build:npm` writes the package as npm gets it to `dist/npm`: the entries built, their declarations for
-TypeScript, the packs of icons, the pages of `docs/` and a manifest of its own. One of the tests, `npm.test.ts`,
+TypeScript, the packs of icons, the pages of `docs/` and a manifest of its own. One of the tests, `tests/npm.test.ts`,
 packs that folder, installs the archive in an empty project outside the checkout and uses it from Node, from
 TypeScript and from a browser: it needs `node` and `npm` on the machine, and is skipped with neither. Nothing is
 published from a checkout.
@@ -201,7 +201,7 @@ published from a checkout.
 A pull request is ready when:
 
 1. The four commands pass.
-2. New behaviour has a test, in a `*.test.ts` file next to the code.
+2. New behaviour has a test, beside the file it is about: see [a file and its test](#a-file-and-its-test).
 3. Anything visible was looked at, in the light and the dark theme.
 4. The documentation that describes it says the same thing. `AGENTS.md` has a table of which change touches which
    document. A change without its documentation is not finished.
@@ -296,6 +296,9 @@ your word before anything is sent, and `/solve-issue <number>` takes an issue to
   (the shapes, a file per family), `render/`, `mount/` (the player) and `flat/` (the flat view).
 - `src/diagrams/graph/` is Mermaid in 3D: `sources/`, `models/` (a file per model), `shift.ts`, `render/`, and
   `mount/` (the widget).
+- `tests/` has the tests of no one file: how the package is laid out, what each piece weighs, the pages of `docs/`
+  held to the library, the package as npm gets it, a release rehearsed, the labels. The test of a file is beside
+  that file: see [a file and its test](#a-file-and-its-test).
 - `icons/` is the kit of icons: the list of each pack, the licence of each set it is chosen from, and the script
   that writes the packs and their notices into `src/icons/`.
 - `samples/` has the texts the tests draw: a story a file, `<name>.tritone`, each one a story that showed a mistake
@@ -311,12 +314,37 @@ A few rules keep the code small, and reviews will hold you to them:
 - Parsers, layouts, kinds, models and renderers are **pure**: no DOM, no randomness, no clock. Only the `mount/`
   folders touch the page.
 - Text that comes from a diagram is **escaped** before it reaches markup, by `esc` in `src/shared/escape.ts`.
-  `src/package.test.ts` checks both, with the rest of how the package is laid out.
+  `tests/package.test.ts` checks both, with the rest of how the package is laid out.
 - **No runtime dependencies**, and no framework.
 - The library is **weighed**: a page of stories loads no graph code, and a graph fetches its own model with
-  `import()`. `src/size.test.ts` holds each piece to a budget, and says what to do when one grows.
+  `import()`. `tests/size.test.ts` holds each piece to a budget, and says what to do when one grows.
 - Shapes take their **colour from the theme**: a kind uses the classes of its faces, and never sets a colour.
 - No wrapper functions of a line or two: write the line where it is used.
+
+### A file and its test
+
+A test is found from the name of what it holds. It is in one of three places:
+
+| What it holds | Where it is, and its name | For example |
+| --- | --- | --- |
+| One file | Beside it: `<name>.test.ts` | `src/highlight.ts` and `src/highlight.test.ts` |
+| Every file of a folder, held to the same thing | In that folder, under its name: `<folder>/<folder>.test.ts` | `src/diagrams/graph/models/models.test.ts`: every model draws each node once |
+| No one file: a rule of the repository, the package as npm gets it, a release | `tests/` | `tests/size.test.ts`, `tests/npm.test.ts` |
+
+So a new file comes with a test of its name beside it, a new case goes in the test of the file it is about, and
+the test you look for is beside the file you are reading. A test that needs a real browser builds its page from a
+file beside it, `<name>.cases.ts`, as `player.test.ts` opens `player.cases.ts`: that page is no test, and no part of
+what npm gets.
+
+`tests/package.test.ts` holds it: it fails a test of `src` named after no file beside it and not after its folder,
+a page of cases with no test of its name, and a test at the root of the repository.
+
+Some tests of a folder are older than the rule, and still hold the cases of each file of their folder:
+`src/diagrams/story/story.test.ts` has those of the parser, of the layout and of the renderer of stories, and
+`models.test.ts` those of each model. The title of a case there starts with the name of its file (`parser:`,
+`layout:`, `planes:`), and until such a test is split a case of that folder goes there, beside its like.
+`src/api.test.ts` is the one test named after no file: its cases are those of `index.ts`, `server.ts` and
+`markdown-it.ts`.
 
 ## Versions and releases
 
