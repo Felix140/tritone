@@ -33,7 +33,7 @@ const RULES: [RegExp, string[]][] = [
 ]
 
 function paintLine(line: string, story: boolean): string {
-  const comment = /(^|\s)%%.*$/.exec(line)
+  const comment = /(^|\s)%%/.exec(line)
   const end = comment ? comment.index + comment[1].length : line.length
   const code = line.slice(0, end)
   const rule = story ? RULES.find(([expression]) => expression.test(code)) : undefined
