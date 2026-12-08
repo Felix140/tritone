@@ -18,9 +18,10 @@ export function parseNotes(text: string): Map<string, string> {
 }
 
 // `%% @api at 1.5,-2,0 in planes`: how far a node was taken from where a model put it. The id is all that comes before
-// ` at x,y,z in model`, less its spaces: a lazy id before `[ \t]+at` tried every way to share out a run of them
+// ` at x,y,z in model`, less its spaces: a lazy id before `[ \t]+at` tried every way to share out a run of them. The
+// `\s*` at the end takes the \r of a Windows line end, which a line split at \n alone keeps
 const PLACE =
-  /^[ \t]*%%[ \t]*@(.+)[ \t]at[ \t]+(-?[\d.]+)[ \t]*,[ \t]*(-?[\d.]+)[ \t]*,[ \t]*(-?[\d.]+)[ \t]+in[ \t]+([\w-]+)[ \t]*$/
+  /^[ \t]*%%[ \t]*@(.+)[ \t]at[ \t]+(-?[\d.]+)[ \t]*,[ \t]*(-?[\d.]+)[ \t]*,[ \t]*(-?[\d.]+)[ \t]+in[ \t]+([\w-]+)\s*$/
 
 /**
  * The nodes a reader moved, written as `%% @nodeId at x,y,z in model`: how far each went from the place the model

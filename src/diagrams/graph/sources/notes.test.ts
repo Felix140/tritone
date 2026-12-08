@@ -32,4 +32,10 @@ test('a long line is read at once, and a \\r ends a line, as it does for Mermaid
     ['a', 'One.\nTwo.'],
     ['b', 'Three.'],
   ])
+  // and a place on a line that ends in \r\n is read, and a drag writes it again in place of the old line
+  const windows = 'flowchart TB\r\n  %% @a at 1,2,3 in planes\r\n  a --> b\r\n'
+  expect([...parsePlaces(windows, 'planes')]).toEqual([['a', [1, 2, 3]]])
+  const moved = writePlaces(windows, { a: [4, 5, 6] }, 'planes')
+  expect(moved).not.toContain('1,2,3')
+  expect([...parsePlaces(moved, 'planes')]).toEqual([['a', [4, 5, 6]]])
 })
