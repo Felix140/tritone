@@ -1,7 +1,7 @@
 import type { Diagram } from '../../shared/diagram'
 import { findIcons } from '../../shared/icons'
 import { isStory } from './language/detect'
-import { arrange, parseStory } from './language/parser'
+import { arrange, parseStory, TritoneError } from './language/parser'
 import { mountStory } from './mount/player'
 import { iconNames, isometric, renderStory } from './render/renderer'
 import { tools } from './render/tools'
@@ -38,5 +38,6 @@ export const story: Diagram = {
 }
 
 // What the graph draws its model `flat` with, the flat map of stories: how a story is seen, its picture and its player.
+// A trail is drawn with them too, and takes the icons a story names and the mistake of a text with its line.
 // Another diagram reaches the story here, and takes nothing else of it but its words, `types.ts`: see package.test.ts
-export { mountStory, renderStory }
+export { iconNames, mountStory, renderStory, TritoneError }

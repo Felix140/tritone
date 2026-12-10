@@ -698,3 +698,20 @@ test('render: a story asked for with every link is the picture with everyone on 
   expect((await render(text, { step: 0, model: 'flat' })).svg).toContain('<g opacity="0.2">')
   expect(map).not.toContain('<g opacity="0.2">')
 })
+
+test('the image endpoint draws a trail, on the floor and flat, and says its mistake on its line', async () => {
+  const trail = 'trail x\nstart here\nmilestone a[A]\n- one thing\nmilestone b[B]'
+  for (const model of ['', '?model=flat']) {
+    const image = await handleSvg(new Request(`https://d.example/svg/${encode(trail)}.svg${model}`))
+    expect([model, image.status, image.headers.get('content-type')]).toEqual([
+      model,
+      200,
+      'image/svg+xml; charset=utf-8',
+    ])
+    expect(await image.text()).toStartWith('<svg xmlns="http://www.w3.org/2000/svg" class="tritone-story-scene road"')
+  }
+  const bad = await handleSvg(new Request(`https://d.example/svg/${encode('trail x\nowner Ann')}.svg`))
+  expect(bad.status).toBe(400)
+  expect(await bad.text()).toContain('line 2')
+  expect(await iconsOf(trail)).toEqual([])
+})

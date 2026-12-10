@@ -1,0 +1,37 @@
+trail Launch the paid plan
+subtitle From a free beta to 1,000 paying teams
+
+start Free beta: 4,000 teams, no revenue
+goal 1,000 paying teams by October
+
+phase discover[Discover] in sky
+  milestone research[Research](book)
+    by March
+    - Interview 20 teams that pay for a rival
+    - Three plans and their prices
+    owner Product
+end
+
+phase build[Build] in lilac
+  milestone billing[Billing](money)
+    by May
+    - Checkout, invoices, seats per team
+    owner Engineering
+  milestone beta[Private beta](crowd)
+    by June
+    - 50 teams on the paid plan, free for a month
+    set Paying teams = 50
+    now
+end
+
+phase grow[Grow] in coral
+  milestone launch[Launch](browser)
+    by July
+    - Pricing page, launch post, a mail to the beta
+    risk Churn when the free month ends
+    set Paying teams = 300
+  milestone scale[Scale](chart)
+    by October
+    - Two case studies, a partner program
+    set Paying teams = 1,000
+end

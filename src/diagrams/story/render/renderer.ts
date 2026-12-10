@@ -2,12 +2,12 @@ import { esc } from '../../../shared/escape'
 import { type FoundIcon, own, symbols, use } from '../../../shared/icons'
 import { isKind, kindOf, PLINTH } from '../kinds'
 import { bounds, n } from '../kinds/shapes'
-import { CELL, placeActors, plates, route } from '../layout'
+import { CELL, CLEAR, placeActors, plates, route } from '../layout'
 import { type Entry, type Floor, type Message, type Step, type Story, WHOLE } from '../types'
 import { type Clock, clock } from './clock'
-import { type Box, boxOf, clip, type Label, pill, places, settle, width, write } from './labels'
+import { type Box, boxOf, clip, type Label, pill, places, settle, tall, width, write } from './labels'
 import { floorAt, iso, UNIT } from './project'
-import { answerCss, entryCss, iconCss, linksCss, ringCss, storyCss, streamCss, zoneCss } from './styles'
+import { answerCss, entryCss, iconCss, linksCss, ringCss, roadCss, storyCss, streamCss, zoneCss } from './styles'
 
 export interface StoryView {
   /** Step on screen, counted from 0. Ignored when `loop` is set. */
@@ -318,6 +318,7 @@ export function paths(
   const seen = new Map<string, number>() // actor or zone → second of the story it first takes part in
   const walks: { seen: Map<string, number>; used: Map<string, number> }[] = []
   const found: Floor[][] = []
+  const curves = new Map<number, Floor[]>() // which of `found` is the way of a road, and its points
   steps.forEach((step, i) => {
     const second = whole ? 0 : starts[i]
     walks[flow[i] ?? 0] ??= { seen: new Map(), used: new Map() }
@@ -331,7 +332,22 @@ export function paths(
       if (!routes.has(key)) {
         // the way back of a link of a map is the way there, turned round: `abreast` then puts the two side by side
         const there = m.tone ? [...routes.keys()].indexOf(`${m.to}\u0000${m.from}`) : -1
-        found.push(there < 0 ? route(placed, m.from, m.to, rects, open, clear) : [...found[there]].reverse())
+        if (m.via) {
+          // the way of a road is given, a curve as points of it: it is not searched for, moved aside or rounded, and
+          // it ends as far from its two actors as a route that was
+          const way = m.via.map(([col, row]): Floor => [col * CELL, row * CELL])
+          const [a, b] = [way[0], way[way.length - 1]]
+          const far = (p: Floor, q: Floor) => Math.hypot(q[0] - p[0], q[1] - p[1])
+          const reach = (end: Floor, towards: Floor) => (clear ? far(end, clear(end, towards)) : CLEAR)
+          const [ra, rb] = [reach(a, way[1]), reach(b, way[way.length - 2])]
+          curves.set(
+            found.length,
+            way.filter((p) => far(p, a) >= ra && far(p, b) >= rb),
+          )
+        }
+        found.push(
+          m.via ? [] : there < 0 ? route(placed, m.from, m.to, rects, open, clear) : [...found[there]].reverse(),
+        )
         routes.set(key, { path: [], from: m.from, forth: false, back: false })
       }
       if (!walk.used.has(key)) walk.used.set(key, second)
@@ -343,7 +359,10 @@ export function paths(
   const edges = [...rects.values()].map((rect) => rect.map((side) => side * CELL))
   const apart = abreast(found, edges, move)
   let at = 0
-  for (const r of routes.values()) r.path = rounded(apart[at++])
+  for (const r of routes.values()) {
+    r.path = curves.get(at) ?? rounded(apart[at])
+    at++
+  }
   return { routes, seen, walks }
 }
 
@@ -359,6 +378,41 @@ export const line = (r: Route, cls: string, at: At, inner = '') =>
  */
 export const wiring = (routes: Map<string, Route>, at: At) =>
   Array.from(routes, ([ends, r]) => ({ ends: ends.split('\u0000'), d: `M${through(r.path, at)}` }))
+
+/** How far to each side of its middle the band of a road reaches: half as wide as `roadCss` draws it. */
+const VERGE = 15
+
+/**
+ * The roads of a story that is a trail (`road` of a story): each route from the middle of the actor it leaves to the
+ * middle of the one it reaches, as points of the drawing `at` puts the floor on. A band is drawn along each, under
+ * the routes, whole from the first frame: `banded` writes them. And `verges` is the room they take, for a card to
+ * keep off: a box around each stretch, cut in pieces no longer than a band is wide, since on the floor seen at an
+ * angle a stretch goes across the drawing and the box around the whole of it would take what lies beside it.
+ */
+export const roads = (routes: Map<string, Route>, placed: Map<string, Floor>, at: At) =>
+  Array.from(routes, ([ends, r]) => {
+    const to = ends.split('\u0000').find((id) => id !== r.from)!
+    return [placed.get(r.from)!, ...r.path, placed.get(to)!].map((p) => at(p[0], p[1]))
+  })
+export const banded = (ways: number[][][]) =>
+  ways.map((way) => `<path class="band" d="M${way.map((p) => p.map(n).join(',')).join('L')}"/>`).join('')
+export const verges = (ways: number[][][], size: number) =>
+  ways.flatMap((way) =>
+    way.slice(1).flatMap((q, i) => {
+      const [p, pieces] = [way[i], Math.max(1, Math.ceil(Math.hypot(q[0] - way[i][0], q[1] - way[i][1]) / (VERGE * 2)))]
+      return Array.from({ length: pieces }, (_, k): Box => {
+        const [x0, y0, x1, y1] = [k, k + 1].flatMap((t) =>
+          [0, 1].map((axis) => p[axis] + ((q[axis] - p[axis]) * t) / pieces),
+        )
+        return [
+          Math.min(x0, x1) - VERGE,
+          Math.max(x0, x1) + VERGE,
+          Math.min(y0, y1) - VERGE,
+          Math.max(y0, y1) + VERGE,
+        ].map((value) => value / size) as Box
+      })
+    }),
+  )
 
 /** How far around the end of a route the tip of one that plays reaches, and the dot that lands there: see `TIP`. */
 const HEAD = 10
@@ -766,7 +820,7 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
   // no step is there from the first second, as in any story. Past `WHOLE` actors the story is a map, whose floor would
   // be nearly empty for a flow of a few of them: everyone is there in every flow, and whoever has not taken part in it
   // yet is dimmed, with the routes it has not used, as on a flat map. A story with no flows is one walk
-  const mapped = Boolean(story.flows) && story.actors.length > WHOLE
+  const mapped = Boolean(story.road) || (Boolean(story.flows) && story.actors.length > WHOLE)
   /** The second `id`, an actor or a zone, comes on the stage at in walk `f`. */
   const comes = (id: string, f: number) => (mapped ? 0 : (walks[f].seen.get(id) ?? (seen.has(id) ? Infinity : 0)))
   const outer = new Map(story.zones.map((zone) => [zone.id, zone.in]))
@@ -822,6 +876,9 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
   })
   const boxes = drawn.map((markup) => bounds(markup).map((value) => value * SMALL))
   const feet = story.actors.map((actor) => iso(...placed.get(actor.id)!))
+  const wires = wiring(routes, iso)
+  // the roads of a trail, which its cards keep off: see `roads`
+  const ways = story.road ? roads(routes, placed, iso) : []
 
   // The names and the titles at a size, which are on the stage at every step and are placed once for it: those of the
   // last size asked are kept
@@ -841,8 +898,20 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
     // one a canvas shows larger, would lie over the shape beside it. A name and a title are on the stage at every
     // step, and make room for where any message meets the edge of a plate: see `edges`
     const under: Box[] = steps.flatMap((step) => edges(step, routes, rects, iso, size))
+    const beside = [...shapes, ...verges(ways, size)]
     const names = story.actors.map((actor, i) => {
       const [left, right, top, bottom] = shapes[i]
+      // The card of a station of a trail stands to the right of its shape, its foot level with the foot of the shape,
+      // where the road that goes on to the lower right passes under it, and makes room for every shape, for the road
+      // and for the cards before it
+      if (actor.card) {
+        const [text, ...rows] = actor.card
+        const tone = actor.tone ?? kindOf(actor.kind, icons).tone
+        const card: Label = { x: 0, y: 0, text, rows, cls: 'name', a: 0, b: Infinity, tone }
+        const [, half] = boxOf(card)
+        // as near its shape as a name that stands by it: see `TOUCH`
+        return settle(under, { ...card, x: right + 3.75 + half, y: feet[i][1] / size - 11 - tall(card) }, beside)
+      }
       return settle(
         under,
         {
@@ -989,7 +1058,7 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
   const xs = [
     ...corners.map((c) => c[0]),
     ...lying.map(([x]) => x),
-    ...labels.flatMap(({ x, text, icon }) => [x - width(text, icon) / 2, x + width(text, icon) / 2]),
+    ...labels.flatMap((label) => boxOf(label).slice(0, 2)),
   ]
   // as an image a step is named under the scene: the frame is at least as wide as the longest of those names
   const titled = captions(time)
@@ -1001,7 +1070,12 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
     Math.min(0, ...ys, ...lying.map(([, y]) => y), ...labels.map(({ y }) => y + 17)) - 40,
     // and a label that found its place under a route keeps as much under its box. The title of a zone stands at the
     // foot of the drawing: it keeps the room to be twice as large there, as a canvas on a phone writes it
-    Math.max(0, ...ys, ...lying.map(([, y]) => y - 60), ...labels.map(({ y, cls }) => y - (cls === 'zone' ? 21 : 47))) +
+    Math.max(
+      0,
+      ...ys,
+      ...lying.map(([, y]) => y - 60),
+      ...labels.map((label) => label.y + tall(label) - (label.cls === 'zone' ? 21 : 47)),
+    ) +
       70 +
       (time.loop ? 44 : 0),
   ]
@@ -1054,7 +1128,6 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
       return [zone.id, [Math.min(left, ...xs), Math.max(right, ...xs), Math.min(top, ...ys), Math.max(bottom, ...ys)]]
     }),
   ])
-  const ways = wiring(routes, iso)
   const footing = new Map(story.actors.map((actor, i) => [actor.id, feet[i]]))
   // On a map, the ring on the floor around each actor that takes part in the step on screen, a little wider than its
   // shadow, as a flat map draws one around its picture
@@ -1103,6 +1176,7 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
       body += within(came[flow[k]].get(zone.id)!, Infinity, plate)
       body += (answers.get(zone.id) ?? []).map((at, i) => within(at, ends[i], `<path class="edge" d="${d}"/>`)).join('')
     }
+    body += banded(ways)
     for (const { key, markup } of traced) {
       const used = walk.used.get(key) ?? Number.POSITIVE_INFINITY
       body += mapped ? dim(used, markup) : within(used, Infinity, markup)
@@ -1130,7 +1204,7 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
         const laid = lay(size, only)
         return places(laid, size, time, dips(laid, size))
       },
-      ways,
+      ways: wires,
       feet: footing,
       get most() {
         return most()
@@ -1168,8 +1242,9 @@ export function renderStory(story: Story, view: StoryView = {}, drawing = drawSt
     (view.icons?.size ? iconCss : '') +
     (carries ? entryCss : '') +
     (view.links ? linksCss : '') +
-    (view.stream ? streamCss : '')
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="tritone-story-scene${view.links ? ' links' : ''}${view.stream ? ' streams' : ''}" viewBox="${viewBox}" width="${width}" height="${height}" role="img" aria-label="${esc(story.title)}"><style>${css}</style>${paper}${body}</svg>`
+    (view.stream ? streamCss : '') +
+    (story.road ? roadCss : '')
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="tritone-story-scene${view.links ? ' links' : ''}${view.stream ? ' streams' : ''}${story.road ? ' road' : ''}" viewBox="${viewBox}" width="${width}" height="${height}" role="img" aria-label="${esc(story.title)}"><style>${css}</style>${paper}${body}</svg>`
 }
 
 /**

@@ -93,6 +93,9 @@ https://your-host/embed.html?model=<model>&step=<n>&motion&play&watch&links#<sou
 - `links`: for stories only. The story opens with [every link at once](#every-link-at-once): everyone on the stage
   and every route drawn, from the first step, as a map is read. It is the option `links` of `mount`.
 
+A [trail](trail.md) takes what a story takes: `flat` as its model, and a `step`, with none of which it opens on
+the milestone marked `now`.
+
 The page shows the diagram as a [canvas](#the-canvas): it fills the frame, whatever its size, and the reader
 zooms and moves around in it. It writes no line about the keys under the scene, whose room a frame needs: the keys
 are the same, and the player says them to a screen reader in its name. It follows the reader's light or dark setting. Inside a page of the Tritone site,
@@ -277,7 +280,7 @@ shows flat, and the link around it opens the diagram on that view. Any other mod
 - It has no narration, metrics, legend or controls: those belong to the player. A story with entries of its own in
   its [legend](language.md#the-legend) runs their signs along its routes, and nothing in the picture says what they
   are: say it around the picture.
-- It works for **stories only**. Mermaid text is drawn in the browser, so it has no image form.
+- It works for **stories and [trails](trail.md)**. Mermaid text is drawn in the browser, so it has no image form.
 - The source is in the path, so unlike the iframe the server does see it, and so does a proxy that fetches the
   image for a page, as GitHub's does. Addresses are limited to 12,000 characters, which a packed one reaches with a
   story of about 25,000 characters. A picture draws a story of up to 120 actors, 40 zones, 120 steps, 240 messages,
@@ -380,7 +383,8 @@ anything between them; several stories on one floor, when a step starts with nob
 used, which can be told as stories of their own or as flows of one; one story with too many in it otherwise. Told that the story is drawn flat, with the model as its second argument, it speaks of
 more than 12 actors as of a map: one for a wide screen, which holds up to 40, and past that a graph and its
 stories. A sentence names a step by its number and a flow by its letter, and quotes nothing of the
-text, so it can be shown or handed to a model as it is. A text that is not a story gets `[]`, and one with a
+text, so it can be shown or handed to a model as it is. Of a [trail](trail.md) it says when it has more than 12 milestones, or a card more than 4 items: it counts them
+on its lines, so a mistake in one is not thrown. Any other text that is not a story gets `[]`, and a story with a
 mistake throws it, as `render` does. `BEST` and `MOST`, exported beside it, are the numbers, and `WHOLE` the number
 of actors past which a story with flows plays every flow on its whole map. The live editor
 shows the sentences under the code, and the [MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server) hands them to the model in its
@@ -396,17 +400,18 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#5-api), and all a story needs | 40.1 kB |
-| `tritone/highlight` | `highlight` | 0.7 kB |
-| `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 5.2 kB |
+| `tritone` | The [API](#5-api), and all a story needs | 41.2 kB |
+| `tritone/highlight` | `highlight` | 0.8 kB |
+| `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 5.5 kB |
 | `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.5 kB |
-| `tritone/server` | `handleSvg`, which answers for a [Markdown image](#3-markdown-image), `iconsOf`, the [icons a story names](plugins.md#icon-packs) as packs that hold nothing else, and `handleStore`, the store of the [diagrams kept sealed](#a-diagram-kept-sealed): stories only | 23.8 kB |
+| `tritone/server` | `handleSvg`, which answers for a [Markdown image](#3-markdown-image), `iconsOf`, the [icons a story names](plugins.md#icon-packs) as packs that hold nothing else, and `handleStore`, the store of the [diagrams kept sealed](#a-diagram-kept-sealed): stories and [trails](trail.md) | 24.8 kB |
 
 `tritone` does not carry the code that draws Mermaid text. `render` and `mount` fetch it with `import()` the first
 time a text is not a story: the graph pipeline once, 13.5 kB, and the model the text is drawn in, 0.8 to 1.5 kB
-each. A page of stories never asks for either, and a graph asks for its own model and no other. Nor does it carry
+each. A page of stories never asks for either, and a graph asks for its own model and no other. The parser and the layout
+of a [trail](trail.md) are fetched the same way, the trail pipeline at the first trail, 2.6 kB. Nor does it carry
 the [flat view](language.md#the-flat-view) of a story, which they fetch the first time a story or a graph is asked
-for flat, 5.2 kB: what it shares with the floor, the clock, the routes, the labels and the shapes of the kinds, it is handed
+for flat, 5.3 kB: what it shares with the floor, the clock, the routes, the labels and the shapes of the kinds, it is handed
 by the page's own copy, and a page of stories on the floor fetches the files it did. Nothing changes in
 the way they are called: both already returned a promise. `detect`, `arrange`, `encode` and `decode` answer at
 once and fetch nothing, and a model added with [`registerModel`](plugins.md#models) is there from the start.
@@ -421,7 +426,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 61.1 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 64.2 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash
@@ -432,7 +437,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-43.3 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+44.5 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 

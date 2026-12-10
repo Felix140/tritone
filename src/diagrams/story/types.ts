@@ -23,6 +23,13 @@ export interface Story {
    * story with no `flow` has none.
    */
   flows?: Flow[]
+  /**
+   * On a trail, which is drawn as a story (see `storyOf` in diagrams/trail/layout.ts): its routes are a road. Under
+   * each lies a band, from the middle of one actor to the middle of the next, and the line of the route is the broken
+   * line down its middle, with no tip. Everyone is on the stage from the first frame, and whoever has not taken part
+   * yet is dimmed, on the floor as on a flat map. The story language never writes it.
+   */
+  road?: boolean
 }
 
 /** A walk over the map of a story, which its steps take from `first` on: see `flows` of a story. */
@@ -72,6 +79,11 @@ export interface Actor {
   at?: [col: number, row: number]
   /** The zone it is declared in, the innermost of those that are open. */
   zone?: string
+  /**
+   * On a trail, the card of a station: its lines, the first its head. It is written in place of the name, beside the
+   * shape and over no road, as tall as its lines. The story language never writes it.
+   */
+  card?: string[]
 }
 
 /** An environment some actors live in, written as a block: `zone <id>[Label] in <tone>`, the actors, `end`. */
@@ -114,6 +126,12 @@ export interface Message {
    * message that comes back: a link both ways is two arrows. The story language never writes it.
    */
   tone?: string
+  /**
+   * On a road (`road` of a story), the way of its route: a curve, as points of it in cells, from the cell of its
+   * sender to the cell of its receiver. Its route is that line, and none is searched for. The story language never
+   * writes it.
+   */
+  via?: [number, number][]
 }
 
 export interface Step {

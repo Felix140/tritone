@@ -2,6 +2,7 @@ import { configureGraph, graph, modelNames, registerModel } from './diagrams/gra
 import type { MermaidLike } from './diagrams/graph/sources'
 import { story } from './diagrams/story'
 import { registerKind } from './diagrams/story/kinds'
+import { trail } from './diagrams/trail'
 import type { Diagram, Moved, Options } from './shared/diagram'
 import { registerIcons } from './shared/icons'
 
@@ -16,7 +17,7 @@ export type { Icon, IconLoader, IconPack } from './shared/icons'
 export { modelNames, registerIcons, registerKind, registerModel }
 
 // asked in order: `graph` claims everything, so it stays last
-const diagrams: Diagram[] = [story, graph]
+const diagrams: Diagram[] = [story, trail, graph]
 
 /** Adds a diagram type. It is asked before the built-in ones, so it can also take over one of their texts. */
 export function registerDiagram(diagram: Diagram) {

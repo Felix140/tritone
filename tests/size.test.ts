@@ -88,10 +88,13 @@ const measured: Record<string, number> = {
   // under and the camera that goes with it read too; 39120 before the label of a message and a note came on the
   // clock, and in the player a label the next step shows again glided to its new place, one that comes or goes faded,
   // and the words beside the scene and a metric that changes came in
-  'index.ts': 40097,
+  // 40097 before a trail was drawn with the parts of a story: the card of a station, the band of its road, and a
+  // route that goes the way it is given
+  'index.ts': 41170,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
-  'highlight.ts': 655,
+  // 655 before the statements of a trail
+  'highlight.ts': 789,
   // the story parser, and what it says of a story too large to follow. 2960 while the parser took the names of the
   // colours from the file of the shapes, and with them the other names of every kind; 2285 before zones, when the
   // parser started to ask the layout where actors stand, to say on its line an actor placed on a zone it is not in;
@@ -100,7 +103,8 @@ const measured: Record<string, number> = {
   // story could name what travels in it, and the parser said what it refuses of an entry and of what a message carries;
   // 4370 before it was told the model a story is drawn in, and said of a flat one what a map holds; 4504 before a story
   // could have flows, whose steps it counts flow by flow, and the parser said what it refuses of one
-  'advise.ts': 5214,
+  // 5214 before it counted the milestones of a trail and the items of each, on its lines
+  'advise.ts': 5528,
   'markdown-it.ts': 531, // 454 with two modes: `element`, the third, writes the text itself and has to escape it
   // 12051 before that search; 13172 before those statements, which an image draws too; 14341 before the two that
   // zoom stood at the edge of the player, and 14446 while the stylesheet of the player, which an image never shows,
@@ -127,7 +131,8 @@ const measured: Record<string, number> = {
   // the line of a message grew from its tail under what runs along it, which an image draws too; 23730 before a
   // message set off slowly and slowed down to land, which an image draws too; 23787 before the label of a message
   // and a note came on the clock, which an image draws too
-  'server.ts': 23819,
+  // 23819 before the image of a trail, with the card of a station and the band of its road
+  'server.ts': 24789,
   // what `index.ts` fetches the first time a story is asked flat: the layout and the drawing of the flat view. What it
   // shares with the floor, the clock, the routes, the labels and the kinds, it is handed by the page that fetched it,
   // and imports none of: this is all a page fetches for it, and a page of stories on the floor the files it did.
@@ -145,7 +150,11 @@ const measured: Record<string, number> = {
   // part were handed to it, shared with the floor, which lights a flow on its whole map as a map does
   // 4759 before a graph could reserve saved cells when new nodes join it; 5176 before the copy under a picture left
   // out its line of light and its gloss with its marks
-  'diagrams/story/flat/render.ts': 5200,
+  // 5200 before the cards of a trail stood in a column beside its road
+  'diagrams/story/flat/render.ts': 5298,
+  // what `index.ts` and the image endpoint fetch the first time a text is a trail: its parser and its layout, handed
+  // the mistake of a text and the colours of a story by who fetched them
+  'diagrams/trail/pipeline.ts': 2564,
   // what `index.ts` fetches later, when a text is Mermaid: the pipeline once, and the model the text is drawn in
   // 10123 before that canvas, which it is weighed with; 10606 before the labels of a canvas held their size on
   // the screen and made room for each other; 10934 before its control that shows everything was a compass; 11082
@@ -216,8 +225,8 @@ for (const [file, bytes] of Object.entries(measured)) {
     const built = await build(file)
     expect(built.bytes).toBeLessThanOrEqual(budget)
     // only `tritone` itself fetches more later, and every piece it fetches has a budget above; the image endpoint
-    // fetches one of them, the flat view, for the first picture that is asked flat
-    expect(built.later).toBe(file === 'index.ts' ? later.length : file === 'server.ts' ? 1 : 0)
+    // fetches two of them: the flat view, for the first picture that is asked flat, and the trail, for the first one
+    expect(built.later).toBe(file === 'index.ts' ? later.length : file === 'server.ts' ? 2 : 0)
   })
 }
 
@@ -258,6 +267,10 @@ test('the documents give each piece the weight written above', async () => {
     `| The flat view of a story, which also draws Mermaid text as a map | The first time a story or a graph is asked flat | ${flat} kB |`,
   )
   says(embedding, `the first time a story or a graph is asked for flat, ${flat} kB`)
+  // the parser and the layout of a trail, fetched at the first text that is one
+  const trail = kB('diagrams/trail/pipeline.ts')
+  says(architecture, `| The trail pipeline | At the first trail | ${trail} kB |`)
+  says(embedding, `the trail pipeline at the first trail, ${trail} kB`)
   // the packs of the kit: each in the table of docs/icons.md, and the lightest and the heaviest in the two pages
   const packs = Object.keys(measured)
     .filter((file) => file.startsWith('icons/'))

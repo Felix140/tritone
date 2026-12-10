@@ -8,6 +8,7 @@ import { boxOf, clip, places, settle, width, write } from './labels'
 import { UNIT } from './project'
 import {
   along,
+  banded,
   captions,
   crossed,
   edges,
@@ -18,6 +19,7 @@ import {
   pair,
   paths,
   playing,
+  roads,
   TIP,
   taking,
   wiring,
@@ -47,6 +49,8 @@ export const tools = {
   framing,
   captions,
   named,
+  roads,
+  banded,
   TIP,
   FADE,
   ringCss,

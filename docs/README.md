@@ -25,6 +25,7 @@ good for. None of these pages asks you to write code, and the words they use are
 | [Narration](#narration) | Say why a step matters, and follow a number through the story | [Steps](language.md#steps) |
 | [Flows](#flows) | Tell several things that go through one system as one story, and let the reader choose which to follow | [Flows](language.md#flows) |
 | [Flat view](#flat-view) | Show a story as a map, every part in sight, with the flow lighting its way through it | [The flat view](language.md#the-flat-view) |
+| [Trail](#trail) | Show the way to a goal, milestone by milestone, and where the team is on it | [Trails](trail.md) |
 | [Mermaid in 3D](#mermaid-in-3d) | Show what a system is made of, from Mermaid text you already have | [Graph views](graph.md) |
 | [Models](#models) | Choose the question a diagram of Mermaid text answers | [Models](models.md) |
 | [Embeds](#embeds) | Put a diagram where its reader is | [Embedding](embedding.md) |
@@ -427,6 +428,36 @@ step Load its data
   say The token opens the platform's own API, and the page is drawn.
 ```
 
+## Trail
+
+Use a trail when the point is **the way to a goal**: a roadmap, a launch, a migration. A road winds across the
+floor, each milestone is a station with a card of what it takes and when it is due, and each step of the player
+walks to the next one. It has a language of its own, a few statements under the word `trail`, and is embedded and
+played as a story is.
+
+```tritone
+trail Open the second warehouse
+start One warehouse, full at Christmas
+goal Half of the orders leave from the new one
+
+milestone lease(building)[Sign the lease]
+by February
+- A site an hour from the port
+owner Operations
+
+milestone fit(factory)[Fit it out]
+by May
+- Racks, scanners, a loading bay
+risk The racks come late
+now
+
+milestone stock(parcel)[Move the first stock]
+by June
+- The hundred products that sell most
+```
+
+[Trails](trail.md) has every statement, how a trail is drawn on the floor and flat, and how much one holds.
+
 ## Mermaid in 3D
 
 Use it when **structure** is the point, not order: what a system is made of, and what is connected to what. The
@@ -531,6 +562,7 @@ A diagram lives in its own address, so it goes wherever a link, a frame or an im
 | Choose the diagram that answers your question, and know how much it holds | [Choosing a diagram](choosing.md) |
 | See every kind of story, with an example of each | [Stories](stories.md) |
 | Write a story | [The story language](language.md) |
+| Write the way to a goal, milestone by milestone | [Trails](trail.md) |
 | Draw Mermaid text in 3D | [Graph views](graph.md) |
 | Find the name of an icon, and register the kit of icons | [Icons](icons.md) |
 | Choose how a diagram of Mermaid text is laid out | [Models](models.md) |

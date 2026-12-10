@@ -161,3 +161,19 @@ export const streamCss = `
 .tritone-story-scene.streams .route.way{stroke-width:2;stroke-dasharray:5 7}
 .tritone-story-scene.streams marker path{fill:context-stroke}
 @media (prefers-reduced-motion:reduce){.tritone-story-scene.streams :is(.stream,.way){stroke-dashoffset:0!important}}`
+
+/**
+ * The rules of a road, which a drawing carries only when its story is one (`road` of a story, a trail): a story that
+ * is none is the picture it was. The band is a shade darker than the paper, as wide as a road is beside the shapes
+ * that stand on it. The line of a route is the broken line down its middle, in the paper, with no tip, since a road is
+ * walked one way: that rule names the drawing, `road`, as a drawing of a page is one of several. The card of a station
+ * is the paper with an edge of the colour of its station, its head written in the paper on a patch of that colour
+ * mixed into the ink, as the title of a zone is, and its rows in the ink, from the left.
+ */
+export const roadCss = `
+.tritone-story-scene .band{fill:none;stroke:color-mix(in srgb,var(--t-ink) 13%,var(--t-paper));stroke-width:30;stroke-linecap:round;stroke-linejoin:round}
+.tritone-story-scene.road .route:not(.now){stroke:var(--t-paper);stroke-width:2;stroke-dasharray:7 9;opacity:1;marker:none}
+.tritone-story-scene .pill.card rect{fill:var(--t-paper);fill-opacity:1;stroke:color-mix(in srgb,var(--k) 75%,var(--t-ink));stroke-width:1}
+.tritone-story-scene .pill.card .head{fill:color-mix(in srgb,var(--k) 55%,var(--t-ink));stroke:none}
+.tritone-story-scene .pill.card text{fill:var(--t-paper)}
+.tritone-story-scene .pill.card .row{fill:var(--t-ink);font-weight:500;text-anchor:start}`

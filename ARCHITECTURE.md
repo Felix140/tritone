@@ -67,6 +67,7 @@ src/
 │   └── mount/         what the two players share in the page: host.ts, canvas.ts
 ├── diagrams/
 │   ├── story/         Tritone's own language
+│   ├── trail/         the way to a goal, read by its own parser and drawn as a story
 │   └── graph/         Mermaid text drawn in space, or as the map of a flat story
 └── icons/             the packs of the kit, each an entry of JSON, and their NOTICES.txt
 ```
@@ -188,11 +189,13 @@ flowchart LR
   end
   subgraph later ["With import(), the first time a text needs it"]
     flat[The flat view]
+    trail[The trail pipeline]
     pipeline[The graph pipeline]
     model[One model]
     pack[A pack of icons]
   end
   index -.->|"a story or a graph asked flat"| flat
+  index -.->|"the first trail"| trail
   index -.->|"the first Mermaid text"| pipeline
   index -.->|"the first text drawn in it"| model
   index -.->|"the first icon a text names"| pack
@@ -200,26 +203,27 @@ flowchart LR
 
 | Piece | Fetched | Weight |
 | --- | --- | --- |
-| `tritone`: the API, the story diagram, the names of the models | With the page | 40.1 kB |
-| The flat view of a story, which also draws Mermaid text as a map | The first time a story or a graph is asked flat | 5.2 kB |
+| `tritone`: the API, the story diagram, the names of the models | With the page | 41.2 kB |
+| The flat view of a story, which also draws Mermaid text as a map | The first time a story or a graph is asked flat | 5.3 kB |
+| The trail pipeline | At the first trail | 2.6 kB |
 | The graph pipeline | At the first Mermaid text | 13.5 kB |
 | A model | The first time a text is drawn in it | 0.8 kB (`ring`) to 1.5 kB (`sankey`) |
-| `tritone/highlight` | By a page that shows code | 0.7 kB |
-| `tritone/advise` | By a page where a story is written: the editor, the MCP server | 5.2 kB |
+| `tritone/highlight` | By a page that shows code | 0.8 kB |
+| `tritone/advise` | By a page where a story is written: the editor, the MCP server | 5.5 kB |
 | `tritone/markdown-it` | By a Markdown renderer | 0.5 kB |
-| `tritone/server` | By a server that answers for images | 23.8 kB |
+| `tritone/server` | By a server that answers for images | 24.8 kB |
 | A pack of the [kit](docs/icons.md) | The first time a text names one of its icons | 10.6 kB (`k8s`) to 61.8 kB (`tech`) |
 
 The weights are minified and compressed with gzip, measured in December 2026 with Bun 1.3.9, each piece built on
 its own, as a bundler that splits code builds them. `pnpm run build` does not split: its one file holds every
-piece, 61.1 kB, and is the `dist/tritone.js` the package carries. [`size.test.ts`](tests/size.test.ts) builds every one of them and fails when a
+piece, 64.2 kB, and is the `dist/tritone.js` the package carries. [`size.test.ts`](tests/size.test.ts) builds every one of them and fails when a
 piece is more than 3% over the weight written there, so a model imported with a statement, or the whole library
 pulled into the highlighter, does not go unnoticed. It also fails when this page,
 [embedding](docs/embedding.md#what-a-page-loads) or the README gives a piece another weight than the one written there.
 Pieces share a little code (a model its helpers, the pipeline what it has in common with the story player), so a
-page fetches a little less than the sum: 53.2 kB for a graph in `planes`, all told, and 57.0 kB for one drawn
+page fetches a little less than the sum: 54.3 kB for a graph in `planes`, all told, and 58.2 kB for one drawn
 `flat`, which fetches the flat view in place of a model. The flat view shares much more with the floor, and imports
-none of it: it is handed it by `tritone` when it is fetched, so its 5.2 kB are all a page fetches for it, and a page
+none of it: it is handed it by `tritone` when it is fetched, so its 5.3 kB are all a page fetches for it, and a page
 of stories on the floor fetches the three files it did. Imported, that shared code would have left `tritone` for a
 file of its own, and such a page would have fetched five files and a kilobyte more.
 
@@ -229,7 +233,7 @@ the second parses and draws one. Neither takes the player: its stylesheet is in 
 drawing carries, which an image needs. The image endpoint reaches the flat view as `index.ts` does: behind an
 `import()`, for the first address that asks for a picture flat, and handed the tools of the process that serves it.
 
-## The two built-in diagram types
+## The three built-in diagram types
 
 ### `story`: [`diagrams/story/`](src/diagrams/story)
 
@@ -333,10 +337,28 @@ or moved, the drawing reaches the edges of the widget, the side lies over it on 
 through, blurred, and the stage hears a press anywhere on the paper around it: `widgetCss` in `mount/styles.ts`
 says the rules, and `canvas.test.ts` asks a browser what is under a point of each.
 
+### `trail`: [`diagrams/trail/`](src/diagrams/trail)
+
+A trail has a language of its own and no drawing of its own. `language/parser.ts` reads the text a line at a time
+into a `Trail`, and `storyOf` in `layout.ts` makes a `Story` of it: a station is an actor on its cell, with the lines
+of its card (`card` of an actor), a phase is a zone, and a milestone is a step with one message, the walk from the
+station before. The story is marked `road`, and each message carries the way of its route (`via` of a message), a
+curve written as points of it in cells: along a row it sways between two lanes, and where a row ends it turns round
+to the next. Then the renderer and the player of stories do the rest, as they do for the map of a graph. Of a road,
+the story renderer draws three things it draws for nothing else: the band under the routes (`roads` and `banded`),
+the card beside a station (`pill` in `render/labels.ts`, placed by `settle` clear of the `verges` of the road), and a
+route that follows the way it is given, which `paths` neither searches for, moves aside nor rounds. The story
+language writes none of the three: a story is the same picture to the byte.
+
+The parser and the layout are one file a page fetches, [`pipeline.ts`](src/diagrams/trail/pipeline.ts), behind
+`import()` in `index.ts` of the type and in `server.ts`, and are handed the mistake of a text and the colours of a
+story by who fetched them, so they import nothing: see [what a page fetches](#what-a-page-fetches).
+
 ## Decisions
 
 | Decision | Why |
 | --- | --- |
+| **A trail is compiled into a story, and drawn with the story's parts** | A road with stations, cards and a walk from one to the next is actors, zones, labels and messages under other names. A renderer of its own would be a second clock, a second way to place a label and a second player to keep true to the first; compiled, a trail has the floor and the flat view, the picture that loops, Motion, a film, the keys and the image endpoint the day it is read. What a road needs and a story has not is small and optional: a card, a band, and a route that goes the way it is given, a curve the trail works out since a route that is searched for runs along the grid. A page of stories carries those three, about a kilobyte, and fetches the parser and the layout of a trail only for a trail |
 | **No framework** | The output is an SVG string. A framework would add a runtime to every embed and buy nothing: state is one step number. Integration with frameworks goes through a custom element, which all of them render. This holds for the library: the products built on it, the live editor and the site, have a framework each |
 | **SVG and SMIL, not canvas or WebGL** | Text stays sharp and selectable by assistive technology, themes are CSS, and the renderer has no DOM dependency, so it runs on a server. A SMIL animation plays inside an `<img>`, which is the only way to animate inside a README |
 | **A view written once a frame** | A viewBox that changes makes the browser lay the drawing out again, and a gesture that reads the page after writing it makes that happen on the spot. With one event a frame it never showed. Two fingers send two events a frame, and each moved the view and then zoomed it: four writes a frame and a layout for each, on a phone, where a pinch is the only way to zoom. A mouse that sends more events than the screen has frames did the same. So `canvas.ts` keeps the view as numbers (the part chosen, the frame of the drawing, where the stage is), a gesture works on those and asks the page only where the stage is, before anything is written, and the view is written when the browser is about to draw. Measured in Chrome on a story of five actors: a pinch went from 3.8 writes and 1.5 ms of layout a frame to one write and 0.7 ms, a drag of 240 moves a second from 3.4 writes to one. The canvas tells its player the pixels a unit takes each time they change, which nothing reads yet. A page that reads a drawing straight after a gesture finds it as it was: `canvas.test.ts` reads it a frame later, in a Chrome that stays open to draw |
@@ -546,6 +568,13 @@ development tools, at that same version, for the playground alone: no file of `s
 - **Theme**: a story shown as an image (the Markdown image, the picture in the README) cannot be told the theme
   of the page around it in Safari, which does not hand an image the page's `color-scheme`; a page that
   puts the drawing itself in its markup has no such limit.
+- **Trails**: a trail is one way, with no fork; `by` is words on a card, and the distance between two stations says
+  nothing of time; a station is not dragged, and `arrange` writes nothing for a trail; the middle line of the road
+  is drawn as far as the trail has been walked, and the walker is the dot of a message, in no colour of its
+  milestone; a phase of more than four milestones takes two rows of the floor and its plate both; on the floor the
+  cards are written as large as the room beside the stations allows, which is small in a narrow canvas, and flat they
+  keep the size the drawing has them at; `advise` counts the milestones and the items of a trail on its lines, and
+  says nothing of a mistake in it.
 - **Browsers**: needs `light-dark()`, `color-mix()`, container queries and `:has()` (2024 and later). The layout
   of the story player is measured in Chrome by the tests; in WebKit it is looked at by hand, and in Firefox not at
   all.

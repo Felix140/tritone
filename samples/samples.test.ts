@@ -4,12 +4,22 @@
  */
 import { expect, test } from 'bun:test'
 import { detect, render } from '../src/index'
-import { graphs, stories } from './index'
+import { graphs, stories, trails } from './index'
 
 test('every story of the samples is drawn, on the floor and flat', async () => {
   expect(Object.keys(stories).length).toBe(20)
   for (const [name, text] of Object.entries(stories)) {
     expect([name, detect(text)]).toEqual([name, 'story'])
+    for (const model of [undefined, 'flat']) {
+      expect([name, model, (await render(text, { model })).svg.startsWith('<svg')]).toEqual([name, model, true])
+    }
+  }
+})
+
+test('every trail of the samples is drawn, on the floor and flat', async () => {
+  expect(Object.keys(trails)).toEqual(['trail'])
+  for (const [name, text] of Object.entries(trails)) {
+    expect([name, detect(text)]).toEqual([name, 'trail'])
     for (const model of [undefined, 'flat']) {
       expect([name, model, (await render(text, { model })).svg.startsWith('<svg')]).toEqual([name, model, true])
     }

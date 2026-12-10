@@ -161,7 +161,8 @@ export function mountStory(
       runs: (m: Message) => m.kind === kind && !own.some((entry) => entry.id === m.carries),
       item: `<li class="${kind}"><i></i>${esc(clip(story.legend?.[kind] ?? LEGEND[kind], 24))}</li>`,
     })),
-  ].filter(({ runs }) => !handed && steps.some((step) => step.messages.some(runs)))
+    // a map that is handed in has no arrows of a story, and on a road one thing travels: neither has a legend
+  ].filter(({ runs }) => !handed && !story.road && steps.some((step) => step.messages.some(runs)))
   // a story that has entries of its own says with its legend what travels at each step
   const follows = steps.some((step) => step.messages.some((m) => own.some((entry) => entry.id === m.carries)))
   let at = Math.min(Math.max(options.step ?? 0, 0), Math.max(steps.length - 1, 0))

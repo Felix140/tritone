@@ -36,6 +36,7 @@ step Save the order
 | | |
 | --- | --- |
 | **Stories** | Tritone's own language: actors, steps, messages, narration, metrics. An actor is one of 40 kinds, for software and for what is not: a database, a crowd of users, a bank, a parcel, the rule of a contract. Actors may live in zones, the environments drawn on the floor around them, and a legend says what travels along the arrows. [Language reference](docs/language.md) |
+| **Trails** | The way to a goal, milestone by milestone: a road that winds across the floor, a station for each milestone with a card of what it takes, and a step that walks to each. A text that starts with `trail`. [Trails](docs/trail.md) |
 | **A flat view** | The same story as a map, the floor seen from straight above: everyone in sight from the first frame, and the flow lighting its way through. Asked for as a model is, `flat`. [The flat view](docs/language.md#the-flat-view) |
 | **Mermaid in 3D** | Mermaid `flowchart`, `architecture-beta` and `sankey-beta` text drawn in space by ten [models](docs/models.md), or flat as a map by an eleventh, `flat`. [Graph views](docs/graph.md) |
 | **A player** | Back and Next, the steps between them, narration, the keyboard, light and dark, reduced motion, and a layout that fits a phone or a chat. As a canvas: zoom, move around, drag actors and nodes |
@@ -82,10 +83,10 @@ Stories need nothing else. Mermaid text needs Mermaid 12.3.0 loaded on the page 
 `initialize({ mermaid })` when it is not the global one. [Embedding](docs/embedding.md) has every way in: an iframe,
 an image, a custom element, a Markdown plugin, the image endpoint, the API.
 
-In a project with a bundler, `tritone` is 40.1 kB for a page of stories, and the code that draws Mermaid
+In a project with a bundler, `tritone` is 41.2 kB for a page of stories, and the code that draws Mermaid
 text, each of the ten models in space and the flat view of a story, which also draws the map of Mermaid text, are
 fetched the first time a text needs them. A page with no bundler takes the library as one file, `dist/tritone.js`
-of the package, with every part inside it: 61.1 kB compressed, one request. Or as the entry `dist/index.js` with
+of the package, with every part inside it: 64.2 kB compressed, one request. Or as the entry `dist/index.js` with
 the files beside it, which fetches as a bundler's would: see
 [what a page loads](docs/embedding.md#what-a-page-loads).
 
@@ -129,6 +130,7 @@ built only to work on it.
 | | [docs/README.md](docs/README.md) | Every component of Tritone, each with what it is for and a drawn example |
 | Reference | [docs/language.md](docs/language.md) | The story language, statement by statement |
 | | [docs/stories.md](docs/stories.md) | The kinds of story, each with an example and what it is good for |
+| | [docs/trail.md](docs/trail.md) | A trail, the way to a goal milestone by milestone: its statements, how it is drawn and how it plays |
 | | [docs/graph.md](docs/graph.md) | Mermaid input, node notes, moved nodes and how to write a model |
 | | [docs/models.md](docs/models.md) | The models, ten in 3D and a flat map: what each one is for, and how to choose one |
 | | [docs/icons.md](docs/icons.md) | The kit of icons: how a page registers its packs, and every name |

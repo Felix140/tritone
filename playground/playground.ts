@@ -41,8 +41,12 @@ registerIcons({ prefix: 'lucide', loader: () => import('../src/icons/general.jso
 registerIcons({ prefix: 'logos', loader: () => import('../src/icons/tech.json') })
 registerIcons({ prefix: 'k8s', loader: () => import('../src/icons/k8s.json') })
 
-const { graphs, stories }: Record<'graphs' | 'stories', Record<string, string>> = await (await fetch('/samples')).json()
-const samples = { ...graphs, ...stories }
+const {
+  graphs,
+  stories,
+  trails,
+}: Record<'graphs' | 'stories' | 'trails', Record<string, string>> = await (await fetch('/samples')).json()
+const samples = { ...graphs, ...stories, ...trails }
 const MODELS = modelNames()
 // how a story is drawn: on its floor, or as the flat map, which is the one name of the two the library knows
 const VIEWS = ['floor', 'flat']
@@ -121,7 +125,8 @@ function draw() {
   main.ariaBusy = 'true'
   const turn = ++latest
   const { text } = state
-  const story = detect(text) === 'story'
+  // a trail is drawn as a story is, on its floor or flat
+  const story = detect(text) !== 'graph'
   // the letters of the textarea are transparent: what is typed is read in the painted copy, at once
   paint.innerHTML = highlight(text, bad)
   for (const { model, view } of previews) {
@@ -180,6 +185,7 @@ function draw() {
 for (const [label, names] of [
   ['Mermaid', Object.keys(graphs)],
   ['Stories', Object.keys(stories)],
+  ['Trails', Object.keys(trails)],
 ] as const) {
   const group = document.createElement('optgroup')
   group.label = label

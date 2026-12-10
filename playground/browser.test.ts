@@ -21,7 +21,7 @@
 import { expect, test } from 'bun:test'
 import { existsSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
-import { graphs, stories } from '../samples'
+import { graphs, stories, trails } from '../samples'
 import { unpack } from '../src/index'
 
 const ROOT = `${import.meta.dir}/..`
@@ -305,7 +305,7 @@ async function play(browser: string) {
     const opened = { kept: await read<Case>('kept()'), reached: await reached() }
 
     // the two buttons beside the menu of samples: before the first one is the last, and the button keeps the keyboard
-    const names = [...Object.keys(graphs), ...Object.keys(stories)]
+    const names = [...Object.keys(graphs), ...Object.keys(stories), ...Object.keys(trails)]
     await choose('Sample', names[0])
     await click('button Previous sample')
     const before = { sample: await chosen('Sample'), focused: await focused() }

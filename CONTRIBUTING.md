@@ -65,7 +65,7 @@ pnpm run playground
 
 This serves a page at <http://localhost:3370> (`PORT` names another port) that draws a text with the code of your
 checkout: the text to edit, the samples of `samples/` to start from, and the diagram as a canvas, which you turn,
-zoom and select the nodes of as a reader would. A Mermaid text has a **Model** to be drawn in, and a story a
+zoom and select the nodes of as a reader would. A Mermaid text has a **Model** to be drawn in, and a story or a trail a
 **View**, its floor or the flat map. The two buttons beside **Sample** and beside **Model** go to the one before
 and to the one after, around the ends of the menu: every sample, or every model, is a press each. The kit of
 icons is registered, each pack fetched the first time a text names one of its icons. Save a file of `src/` and
@@ -302,7 +302,7 @@ your word before anything is sent, and `/solve-issue <number>` takes an issue to
 - `icons/` is the kit of icons: the list of each pack, the licence of each set it is chosen from, and the script
   that writes the packs and their notices into `src/icons/`.
 - `samples/` has the texts the tests draw: a story a file, `<name>.tritone`, each one a story that showed a mistake
-  once, and four Mermaid texts to try a model on, `<name>.mmd`: a flowchart that comes back on itself, groups in
+  once, a trail, `trail.tritone`, and four Mermaid texts to try a model on, `<name>.mmd`: a flowchart that comes back on itself, groups in
   groups, an architecture with long names, a Sankey with unequal amounts.
 - `playground/` is the page `pnpm run playground` serves: its markup, its script, its stylesheet, its server and
   the model `row`.
