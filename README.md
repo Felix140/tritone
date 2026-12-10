@@ -1,5 +1,7 @@
 # Tritone
 
+[![The version of tritone on npm](https://img.shields.io/npm/v/tritone)](https://www.npmjs.com/package/tritone)
+
 Text in, animated isometric diagrams out.
 
 Tritone turns a few lines of text into a diagram that explains a system step by step: actors on an isometric
