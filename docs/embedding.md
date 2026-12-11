@@ -51,8 +51,9 @@ This is what each of them did in November 2026, and why:
 A chat that has the [MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server) draws the player itself: the site says how to add it
 to [ChatGPT](https://tritonejs.com/mcp/chatgpt.html), [Claude](https://tritonejs.com/mcp/claude.html), [Claude Code](https://tritonejs.com/mcp/claude-code.html), [Cursor and VS Code](https://tritonejs.com/mcp/editors.html) and [any other client](https://tritonejs.com/mcp/other.html). In any other, a model hands
 its reader a link. A model that can run code writes the address with `encode`, or with `pack` for one a third to
-a half as long, which is what the editor writes. One that cannot, cannot work out base64 either, let alone deflate
-a text, so the `<source>` of an address is also read when it is the text itself, percent-encoded:
+a half as long, which is what the editor writes in a browser that can deflate. A model that cannot run code cannot
+work out base64 either, let alone deflate a text, so the `<source>` of an address is also read when it is the text
+itself, percent-encoded:
 
 ```text
 https://your-host/live.html?view#story%20Hello%0Aa(laptop)%5BYou%5D%0Ab(server)%5BAPI%5D%0Astep%20Ask%0A%20%20a%20-%3E%20b:%20GET%20%2F
@@ -72,7 +73,8 @@ https://your-host/embed.html?model=<model>&step=<n>&motion&play&watch&links#<sou
 
 - `<source>`: the diagram text, in one of three forms, told apart by their first sign. `~` and the text deflated,
   in URL-safe base64 (`-` and `_`, no `=`): what `pack(text)` writes, and the editor hands out, a third to a half as
-  long as the others. The text as UTF-8 in URL-safe base64: what `encode(text)` writes, at once. Or the text itself,
+  long as the others. The text as UTF-8 in URL-safe base64: what `encode(text)` writes, at once, and what the editor
+  puts in its address and hands out in a browser that cannot deflate, as Safari before 16.4. Or the text itself,
   percent-encoded: the form [a model writes in a chat](#in-a-chat). `unpack(source)` reads all three, and
   `decode(source)` the last two, at once; `tritone` exports the four. It sits after the `#`, so it is never sent
   to the server.
@@ -115,6 +117,11 @@ The editor keeps that opening step when sharing the same text. With `view` in th
 reading: the diagram has the window, with the editor's header over it and a button to edit it. That is the **Link**
 of the Share window.
 
+Both pages say when they cannot read a link that carries its text, as a packed one that a chat or a mail cut short
+or changed, and ask for the whole link again. In a browser that cannot unpack a packed link, they say that a newer
+browser opens it. The editor then opens on its first sample, with the link left in its address until the first edit.
+A link in base64 or percent-encoded that was cut short mostly still reads: both pages open on what is left of its text.
+
 ### A diagram kept sealed
 
 A link that carries a long diagram is long itself: past `CARRIED`, 2,000 characters of `<source>`, it is a wall to
@@ -139,17 +146,18 @@ carries its text.
 The library fetches nothing: `unpack` and `decode` refuse a `<source>` that starts with `@`, and say that the editor
 it came from opens it. The editor and the embed page do: they fetch the bytes from `./s/<name>` of the domain they
 are served from, and open them with the key. The editor keeps the link in its address until the text is edited, and
-then writes the text again, packed. A name the store has not got, a key that does not open the bytes, or a store
-that does not answer is said in both pages, and the editor opens on its first sample with the link left in its
+then writes the text again. A link cut short, a name the store has not got, a key that does not open the bytes, or a
+store that does not answer is said in both pages, and the editor opens on its first sample with the link left in its
 address until the first edit, for its reader to try it again. The image endpoint reads the bytes from the store it
 is handed: see [Markdown image](#3-markdown-image).
 
-The Share window keeps a diagram when it is opened on a text whose packed `<source>` is longer than `CARRIED`: it
+The Share window keeps a diagram when it is opened on a text whose `<source>` is longer than `CARRIED`: it
 seals the text in the browser, puts the bytes at `./s/<name>`, and its **Link**, **Embed** and **Markdown image**
 name what is kept. A text is kept once, however many times the window is opened on it. An
 editor with no store, a store that does not answer, or a page with no Web Crypto, which a browser gives only to a
 secure context (HTTPS, or `localhost`), hands out the link that carries the text all the same, and the line under
-**Link** says that it could not keep it. The [MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server) on Vercel keeps a story too long
+**Link** says that it could not keep it. So does a browser that cannot deflate, since `seal` deflates too. The
+[MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server) on Vercel keeps a story too long
 for its link the same way, in the same store, and answers with a link that names it. A server keeps such diagrams
 with `handleStore(request, store)` of `tritone/server`, where `store` is whatever keeps bytes under a name,
 `{ get(name), put(name, bytes) }`. It answers two requests:
