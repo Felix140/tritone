@@ -95,6 +95,7 @@ export function parseTrail(text: string, { TritoneError, TONES }: Handed): Trail
           ...(icon && { icon }),
           ...(tone && { tone }),
           items: [],
+          tags: [],
           risks: [],
           set: [],
           say: [],
@@ -105,6 +106,9 @@ export function parseTrail(text: string, { TritoneError, TONES }: Handed): Trail
       }
       case '-':
         of().items.push(said('what it takes'))
+        return
+      case 'tag':
+        of().tags.push(said('a word or two'))
         return
       case 'by':
         if (of().by !== undefined) fail(`"${of().id}" is due once: it is already by ${of().by}`)

@@ -433,10 +433,13 @@ step Load its data
 
 ## Trail
 
-Use a trail when the point is **the way to a goal**: a roadmap, a launch, a migration. A road winds across the
-floor, each milestone is a station with a card of what it takes and when it is due, and each step of the player
-walks to the next one. It has a language of its own, a few statements under the word `trail`, and is embedded and
-played as a story is.
+Use a trail when the point is **the way to a goal**: a roadmap, a launch, a migration. A road winds from left to
+right across the floor, each milestone is a station with its shape by the road and a card of what it takes and
+when it is due, and each step of the player walks to the next one. With Motion on it is a talk: each step is a
+slide, the camera rides down the road with the walk to the station it lands at, the road comes out of a mist
+under it, and the station comes part by part, its card row by row: its badges, its title, what it takes with the
+words to keep marked, its numbers. It has a language of its own, a few statements under the word `trail`, and is
+embedded and played as a story is.
 
 ```tritone
 trail Open the second warehouse

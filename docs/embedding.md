@@ -400,18 +400,18 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#5-api), and all a story needs | 41.7 kB |
+| `tritone` | The [API](#5-api), and all a story needs | 41.3 kB |
 | `tritone/highlight` | `highlight` | 0.8 kB |
 | `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 5.7 kB |
 | `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.5 kB |
-| `tritone/server` | `handleSvg`, which answers for a [Markdown image](#3-markdown-image), `iconsOf`, the [icons a story names](plugins.md#icon-packs) as packs that hold nothing else, and `handleStore`, the store of the [diagrams kept sealed](#a-diagram-kept-sealed): stories and [trails](trail.md) | 25.1 kB |
+| `tritone/server` | `handleSvg`, which answers for a [Markdown image](#3-markdown-image), `iconsOf`, the [icons a story names](plugins.md#icon-packs) as packs that hold nothing else, and `handleStore`, the store of the [diagrams kept sealed](#a-diagram-kept-sealed): stories and [trails](trail.md) | 24.4 kB |
 
 `tritone` does not carry the code that draws Mermaid text. `render` and `mount` fetch it with `import()` the first
 time a text is not a story: the graph pipeline once, 13.5 kB, and the model the text is drawn in, 0.8 to 1.5 kB
 each. A page of stories never asks for either, and a graph asks for its own model and no other. The parser and the layout
-of a [trail](trail.md) are fetched the same way, the trail pipeline at the first trail, 2.6 kB. Nor does it carry
+of a [trail](trail.md) are fetched the same way, the trail pipeline at the first trail, 9.8 kB. Nor does it carry
 the [flat view](language.md#the-flat-view) of a story, which they fetch the first time a story or a graph is asked
-for flat, 5.3 kB: what it shares with the floor, the clock, the routes, the labels and the shapes of the kinds, it is handed
+for flat, 5.2 kB: what it shares with the floor, the clock, the routes, the labels and the shapes of the kinds, it is handed
 by the page's own copy, and a page of stories on the floor fetches the files it did. Nothing changes in
 the way they are called: both already returned a promise. `detect`, `arrange`, `encode` and `decode` answer at
 once and fetch nothing, and a model added with [`registerModel`](plugins.md#models) is there from the start.
@@ -426,7 +426,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 64.8 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 71.3 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash
@@ -437,7 +437,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-45.1 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+44.8 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 
@@ -678,6 +678,13 @@ Motion turns the view of the canvas into a camera, which holds who plays in the 
 
 Messages that leave together are one shot from the start: it holds every actor that sends one and every actor that
 gets one, in one zone or in several, however far apart, and does not move until they have landed.
+
+A [trail](trail.md) under Motion is a deck of slides, and its camera does not hold both ends of a walk: it rides
+with it. It leaves the station the walk leaves, goes down the road a little ahead of what walks, as the road comes
+out of a mist under it, and is at the station it lands at before it lands, where it rests on that station alone
+while the station comes part by part.
+From the last station it draws back to the whole way. A trail is walked at the pace it has with no camera, 1.3
+seconds, and waits for nothing before it: see [A trail as slides](trail.md#a-trail-as-slides).
 
 A step takes its time under Motion: a message is one and a half times as long on its way, about two seconds. No
 shot is closer than 200 by 180 units of the drawing, a shape with its name and what is said over it, and a stage

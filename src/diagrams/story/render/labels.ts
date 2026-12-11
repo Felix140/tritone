@@ -53,8 +53,6 @@ export type Label = {
   answers?: number[]
   /** The id of the actor a note or what springs up stands over: a camera that holds the actor holds it too. */
   over?: string
-  /** On the card of a station of a trail: its lines under its head, `text`, each as wide as it is written. */
-  rows?: string[]
   /** The runs of the text that are marked, on the label of a message and on a note: see `marked`. */
   marks?: number[][]
 }
@@ -64,12 +62,6 @@ const MARK = 7.2
 const ROW = 26
 /** How many half rows over its own place a label looks for a free one, at most: 611 units, 23 and a half rows. */
 const RISE = 47
-
-/** How far the rows of a card reach under its head: a row is 16 tall. A label that is no card has none. */
-export const tall = ({ rows }: Pick<Label, 'rows'>) => (rows?.length ?? 0) * 16
-/** How wide the box of a label is, a card as wide as its widest line. */
-const span = ({ text, icon, rows = [] }: Pick<Label, 'text' | 'icon' | 'rows'>) =>
-  Math.max(width(text, icon), ...rows.map((row) => width(row)))
 
 /** The box of a label `w` wide, as the attributes of a rect, but how far up it is: rounded, and 22 tall. */
 const boxed = (w: number) => `x="${n(-w / 2)}" width="${n(w)}" height="22" rx="11"`
@@ -84,27 +76,12 @@ const boxed = (w: number) => `x="${n(-w / 2)}" width="${n(w)}" height="22" rx="1
  * whichever monospace font a browser has, so the boxes are under them to the pixel.
  */
 export function pill(
-  {
-    text,
-    cls,
-    way,
-    tone,
-    icon,
-    zone,
-    rows,
-    marks,
-  }: Pick<Label, 'text' | 'cls' | 'way' | 'tone' | 'icon' | 'zone' | 'rows' | 'marks'>,
+  { text, cls, way, tone, icon, zone, marks }: Pick<Label, 'text' | 'cls' | 'way' | 'tone' | 'icon' | 'zone' | 'marks'>,
   place: string,
   spring = '',
   dip = '',
 ): string {
   if (cls === 'pop') return `<g class="pill pop" ${place}><g>${spring}<text y="9">${esc(text)}</text></g></g>`
-  // A card: one patch as tall as its lines, its head on a patch of the colour of its station, as the title of a zone
-  // is written, and its rows under it, each from the left
-  if (rows) {
-    const w = span({ text, rows })
-    return `<g class="pill ${cls} card k-${tone}" ${place}><rect x="${n(-w / 2)}" y="-11" width="${n(w)}" height="${22 + tall({ rows })}" rx="11"${dip ? `>${dip}</rect>` : '/>'}<rect class="head" ${boxed(w)} y="-11"/><text y="4">${esc(text)}</text>${rows.map((row, i) => `<text class="row" x="${n(11 - w / 2)}" y="${20 + i * 16}">${esc(row)}</text>`).join('')}</g>`
-  }
   const w = width(text, icon)
   const box = boxed(w)
   const patch = tone ? ` class="k-${tone}"` : ''
@@ -166,11 +143,11 @@ const FADE = 0.3
 
 /** A place on the screen that is taken: its left, its right, its top and its bottom. */
 export type Box = [left: number, right: number, top: number, bottom: number]
-export const boxOf = (label: Label): Box => [
-  label.x - span(label) / 2,
-  label.x + span(label) / 2,
-  label.y - 11,
-  label.y + 11 + tall(label),
+export const boxOf = ({ x, y, text, icon }: Label): Box => [
+  x - width(text, icon) / 2,
+  x + width(text, icon) / 2,
+  y - 11,
+  y + 11,
 ]
 
 /**
@@ -182,14 +159,11 @@ export const boxOf = (label: Label): Box => [
  * above is nearer than one below, where a name is. Two messages on one route, a note over the label of a route
  * that ends under it: each keeps a row. A name is given the shapes as well, its own among them, and never leaves
  * that one: when a shape beside it or a name before it is in the way under its shape, it goes to one side there,
- * as far as it still stands under the middle of the shape, or else over the shape. The card of a station of a trail
- * is a name with rows: it is looked a place for as the label of a message is, around the place it is given, and is as
- * tall as its rows under that place.
+ * as far as it still stands under the middle of the shape, or else over the shape.
  */
 export function settle(taken: Box[], label: Label, shapes?: Box[]): Label {
-  const half = span(label) / 2
-  const under = tall(label)
-  const tied = label.cls === 'name' && !label.rows
+  const half = width(label.text, label.icon) / 2
+  const tied = label.cls === 'name'
   // Where it looks, around its own place: `side` steps of 4 to each side, and from `sink` half rows under it to `RISE`
   // over it. The label of a message may also go a little under its route
   const side = tied ? Math.max(0, Math.floor((half - 16) / 4)) : shapes ? 48 : 0
@@ -201,7 +175,7 @@ export function settle(taken: Box[], label: Label, shapes?: Box[]): Label {
     ([left, right, top, bottom]) =>
       left < label.x + side * 4 + half + 3.5 &&
       right > label.x - side * 4 - half - 3.5 &&
-      top < label.y + (sink * ROW) / 2 + 14.5 + under &&
+      top < label.y + (sink * ROW) / 2 + 14.5 &&
       bottom > label.y - (RISE * ROW) / 2 - 14.5,
   )
   // 4 units between two boxes, as between two rows, less half of one: two places a row apart are not, to the last
@@ -209,7 +183,7 @@ export function settle(taken: Box[], label: Label, shapes?: Box[]): Label {
   const clear = (px: number, py: number) =>
     busy.every(
       ([left, right, top, bottom]) =>
-        px + half + 3.5 <= left || px - half - 3.5 >= right || py + 14.5 + under <= top || py - 14.5 >= bottom,
+        px + half + 3.5 <= left || px - half - 3.5 >= right || py + 14.5 <= top || py - 14.5 >= bottom,
     )
   let [x, y, least] = [label.x, label.y, Number.POSITIVE_INFINITY]
   // Its own place is the nearest, and most labels have it. Another looks 192 units to each side, 91 under and 611

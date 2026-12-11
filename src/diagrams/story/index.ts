@@ -41,3 +41,7 @@ export const story: Diagram = {
 // A trail is drawn with them too, and takes the icons a story names and the mistake of a text with its line.
 // Another diagram reaches the story here, and takes nothing else of it but its words, `types.ts`: see package.test.ts
 export { iconNames, mountStory, renderStory, TritoneError }
+
+export { tools }
+export type { Projection, Route, StoryView } from './render/renderer'
+export type { Tools } from './render/tools'

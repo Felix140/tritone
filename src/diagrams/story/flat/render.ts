@@ -94,12 +94,10 @@ export function groundFlat(
   placed = placeFlat(story, tools),
 ): (view?: StoryView) => Drawing {
   const { clock, paths, pair, taking, along, line, wiring, edges, playing, crossed, framing, captions, named } = tools
-  const { TIP, FADE, ringCss, roads, banded } = tools
+  const { TIP, FADE, ringCss } = tools
   const { settle, boxOf, clip, width, write, places, CELL, UNIT, plates, kindOf, bounds, n, esc, own, symbols, use } =
     tools
-  // shortcut: the cards of a trail are written as large as the drawing has them, since the stations stand as far apart
-  // as cards of that size need; give them `most` of their own once a trail is read on a canvas of a phone
-  const most = story.road ? 1 : roomOf(story, tools).most
+  const { most } = roomOf(story, tools)
   const { at, under, grid, move } = above(tools, story, asked.kept, placed)
   // Where a route ends at an actor: `CLEAR` from the middle of its tile on the way to the next point of the route,
   // the same on every side and for every picture, and `UNDER` where it comes from straight below, so its tip is
@@ -180,15 +178,6 @@ export function groundFlat(
     const under: Box[] = steps.flatMap((step) => edges(step, routes, rects, at, size))
     const names = story.actors.map((actor, i) => {
       const [left, right, top, bottom] = shapes[i]
-      // the card of a station of a trail stands to the right of every picture, from the top of its own down: the
-      // road sways down the drawing under the pictures, and the cards are a column beside it
-      if (actor.card) {
-        const [text, ...rows] = actor.card
-        const tone = actor.tone ?? kindOf(actor.kind, icons).tone
-        const card: Label = { x: 0, y: top + 11, text, rows, cls: 'name', a: 0, b: Infinity, tone }
-        const beside = Math.max(...shapes.map((box) => box[1]))
-        return settle(under, { ...card, x: beside + 3.75 + boxOf(card)[1] }, shapes)
-      }
       return settle(
         under,
         { x: (left + right) / 2, y: bottom + 11, text: clip(actor.label, 24), cls: 'name', a: 0, b: Infinity },
@@ -293,12 +282,12 @@ export function groundFlat(
   const xs = [
     ...[...boxes, ...zones.map(({ box }) => box)].flatMap((box) => box.slice(0, 2)),
     ...lying.map(([x]) => x),
-    ...labels.flatMap((label) => boxOf(label).slice(0, 2)),
+    ...labels.flatMap(({ x, text, icon }) => [x - width(text, icon) / 2, x + width(text, icon) / 2]),
   ]
   const ys = [
     ...[...boxes, ...zones.map(({ box }) => box)].flatMap((box) => box.slice(2)),
     ...lying.map(([, y]) => y),
-    ...labels.flatMap((label) => boxOf(label).slice(2)),
+    ...labels.flatMap(({ y }) => [y - 11, y + 11]),
   ]
   // a story nobody stands in yet, its first line in an editor, has a frame all the same: the corner of the floor
   if (!xs.length) {
@@ -336,8 +325,6 @@ export function groundFlat(
   // What every step draws as it is: the line of each route, dimmed until a message uses it, and for each step a ring
   // around each actor that takes part in it, and on the edge of the plate of a zone that does
   const traced = [...routes].map(([key, r]) => ({ key, markup: line(r, '', at) }))
-  // the band of each road of a trail, under its routes and whole from the first frame: see `roads`
-  const bands = story.road ? banded(roads(routes, placed, at)) : ''
   const rings = steps.map((step) =>
     [...new Set(taking(step))].map((id) => {
       const plate = zones.find(({ zone }) => zone.id === id)
@@ -398,7 +385,6 @@ export function groundFlat(
       const [left, right, top, bottom] = box
       body += `<rect class="plate${zone.tone ? ` k-${zone.tone}` : ''}" data-zone="${esc(zone.id)}" x="${n(left)}" y="${n(top)}" width="${n(right - left)}" height="${n(bottom - top)}" rx="12"/>`
     }
-    body += bands
     for (const { key, markup } of traced) body += dim(walk.used.get(key) ?? Number.POSITIVE_INFINITY, markup)
     const [lines, packets] = playing(time, routes, at, story.entries, view.stream)
     body += lines

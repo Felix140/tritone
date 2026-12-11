@@ -16,7 +16,7 @@ goal 1,000 paying teams by October
 phase discover[Discover] in sky
   milestone research(book)[Research]
   by March
-  - Interview 20 teams that pay for a rival
+  - Interview ==20 teams== that pay for a rival
   - Three plans and their prices
   owner Product
   say We learn what a team would pay for before we build a way to charge for it.
@@ -30,7 +30,8 @@ phase build[Build] in lilac
 
   milestone beta(crowd)[Private beta]
   by June
-  - 50 teams on the paid plan, free for a month
+  tag Invite only
+  - 50 teams on the paid plan, ==free for a month==
   set Paying teams = 50
   now
 end
@@ -39,13 +40,14 @@ phase grow[Grow] in coral
   milestone launch(browser)[Launch]
   by July
   - Pricing page, launch post, a mail to the beta
-  risk Churn when the free month ends
+  risk ==Churn== when the free month ends
   set Paying teams = 400
 end
 ```
 
 Each milestone is a step of the player: **Next** walks the road to the next station, and the words and the metrics
-of that milestone are shown beside the scene, as the narration of a [story](language.md) is.
+of that milestone are shown with the scene, as the narration of a [story](language.md) is. With Motion on, a trail
+is a talk: each step is [a slide](#a-trail-as-slides), and the road is what joins one to the next.
 
 ## The statements
 
@@ -58,21 +60,29 @@ of that milestone are shown beside the scene, as the narration of a [story](lang
 | `milestone <id>[Title]` | A station of the road, and a step of the player. The lines under it, up to the next milestone, say more of it |
 | `by <when>` | When the milestone is due, in your own words: `by March`, `by Q3`, `by the 12th` |
 | `- <item>` | Something the milestone takes: a line of its card |
+| `tag <text>` | A word or two on its card, under the title: a team, a size, a priority. As many as it needs, a line each |
 | `owner <who>` | Who carries it |
 | `risk <text>` | What could stop it |
-| `say <text>` | A sentence of narration, shown beside the scene at its step |
-| `set <metric> = <value>` | A number the reader follows from milestone to milestone |
+| `say <text>` | A sentence of narration, shown with the scene at its step |
+| `set <metric> = <value>` | A number the reader follows from milestone to milestone: on the card of the milestone, and among the metrics of the player |
 | `now` | Alone on its line, under a milestone: the team is here. The player opens on that step |
-| `phase <id>[Title] in <colour>` … `end` | The milestones between the two lines belong to a phase: they stand on one plate, in its colour |
+| `phase <id>[Title] in <colour>` … `end` | The milestones between the two lines belong to a phase: they carry its name and share its colour |
 | `%% <text>` | A comment, to the end of the line |
 
 An id is made of letters, digits, `_` and `-`, and names its milestone or its phase once. A title is whatever is
 between the brackets; with none, the id is the title.
 
+Words between two `==` are **marked**, as with a marker: `- Interview ==20 teams== that pay for a rival`. Mark the
+number or the two words a listener should keep, in an item, a risk or a sentence of `say`. It is the same sign as
+in [a story](language.md#marked-words), with the same rules. A title, a tag, a date, a metric and an owner are
+not marked: there the signs are written as they are.
+
 ## Milestones
 
-A milestone is drawn as a ticked box. It can be any of the [kinds](language.md#kinds) of a story instead, written
-before its title or after it, wear an [icon](language.md#icons), and take a colour of its own:
+Each milestone has its number: on its stop in a chart, on the corner of its card on the floor. Add a
+[kind](language.md#kinds) before or after its title to say the shape of its station. On the floor the shape stands
+by the road, as large as an actor of a story; in a chart it is a small picture beside the title. A milestone with
+no kind is a `check`. A milestone can also wear an [icon](language.md#icons) and take a colour of its own.
 
 ```text
 milestone billing(money)[Billing]
@@ -81,33 +91,47 @@ milestone deploy(server)[First deploy] icon aws in mint
 milestone audit[Security audit] icon shield
 ```
 
-With an icon and no kind, the icon stands at the station on a plinth. The colours are those of a story: `sky`,
-`amber`, `lilac`, `mint`, `coral`, `sand`. A milestone with no colour of its own takes the colour of its phase.
+With an icon alone, the icon is the picture of the milestone: on the floor it stands on a plinth, as the icon of an
+actor does. With both a kind and an icon, the icon is a badge on the shape. A milestone inherits its phase colour
+unless it names its own. The available colours are `sky`, `amber`, `lilac`, `mint`, `coral` and `sand`.
 
-The card of a milestone has its number and its title, with when it is due beside the title where the two fit on
-one line, then its items, its risks and its owner. A line of a card holds 28 characters: an item or a risk that is
-longer goes on to a second line, and is cut there with an ellipsis.
+A card reads from the top, and what is not a sentence is a badge:
+
+| Part | Drawn as |
+| --- | --- |
+| Its phase, when it is due, and `now` | Three badges over the title: the phase in its colour, the date in an outline, and **NOW** on the ink for the milestone the team is at |
+| Its title | The largest line of the card. On the floor it stands on a tinted tab |
+| Each `tag` | A grey pill under the title, in the order they are written |
+| What it takes | A bullet each, up to two lines. An ellipsis marks a longer item |
+| A risk | After a coral badge, **RISK**, up to three lines |
+| Each metric it sets | A chip in its colour: the number of the slide |
+| Who carries it | After a disc with their initials |
+
+The number of a milestone stands in a ring that closes as the way goes on: a third of it at the fourth milestone
+of twelve, whole at the last. Marked words have the stroke of a marker under them, on every line they reach.
 
 ## Phases
 
-A phase groups the milestones that belong together: a quarter, a team, a stage of the work. It is a
-[zone](language.md#zones) of the floor, a plate with its title, and its milestones stand on it. A phase is not
-written in a phase, and a milestone may stand in none.
+A phase groups consecutive milestones under a name, such as a quarter or a stage of the work.
+The name travels with each milestone so that a single station keeps its context when the camera moves in.
+A milestone may stand outside a phase.
 
 ## How a trail is drawn
 
-On the floor the road is a serpentine. Along a row it sways from one lane to the other, a station at each crest,
-and where the row ends it turns round to the next row, further back, which is walked the other way. A row holds
-four milestones. The milestones of a phase stay on one plate, so a phase that does not fit in what is left of a
-row starts the next one.
+**Floor** is a road on the floor of a story, and reads from left to right. The road is a slab that winds along the
+lines of the floor, far and near in turn, with a plaza at each station. The shape of a station stands behind its
+plaza. Its card is a sign with a tip towards the station, over the shape of a far station and before the plaza of a
+near one, with the number of the milestone on a disc at its corner and its title on a tinted tab. Each stretch of
+road takes the colour of the station it reaches. The goal carries the last milestone’s colour. A broken line runs
+down the middle of the road, and is whole as far as the way has been walked. A pool of light in the colour of the
+station lies on the floor where the way has got to, in a chart too. A card is 248 units wide with 18 around its
+words, a line of what it takes is written 17 units tall and its title 25, and two stations on one side of the
+road are 380 apart: their cards never touch.
 
-The road is on the floor from the first frame, as a band, and its broken middle line is drawn as far as the trail
-has been walked. Every station is in sight from the start: the ones the walk has not reached yet stand back, faint,
-and each comes forward at its step. A card stands beside its station, clear of the road, of the shapes and of the
-other cards.
-
-Asked for flat, a trail is the same road seen from straight above: it sways down the drawing, one station under
-the other, with the cards in a column to its right. This is the view for a narrow column and for a phone.
+**Flat** uses a dotted line that folds around the outside of rows of up to four stations. Each coloured
+circle leads down to its text along a short rule. The height of the tallest callout determines where the
+next row begins. In a player with a stage narrower than 520 pixels, the stations form one vertical column.
+A narrow canvas frames the current leg when changing steps. **Show the whole diagram** fits the entire column.
 
 ```tritone flat
 trail Move the shop to the new platform
@@ -137,11 +161,46 @@ image that plays by itself, the element, the API. The model `flat` is asked for 
 ## How a trail plays
 
 - A step for each milestone, in the order they are written, and one more for the goal.
-- At a step, a dot walks the road from the station before to the station of the milestone, and the line of the
-  road it has walked stays.
+- At a step, a ball rolls down the road from the station before to the station of the milestone, a dot along the
+  line of a chart, and the line of the road it has walked stays. The pool of light goes with it. The walk takes
+  1.3 seconds. Two rings spread from the station as it lands, and another marks where the way has got to.
 - The player opens on the milestone marked `now`, unless the page asks for a step. A picture, with no step,
-  plays the whole way in a loop.
-- [Motion](embedding.md#motion), [a film](embedding.md#a-film) and the keys are those of a story.
+  plays the whole way in a loop. The exported SVG includes the trail title and subtitle. With reduced motion
+  the picture holds at the milestone marked `now`, or at the first one.
+- [A film](embedding.md#a-film) and the keys are those of a story. [Motion](embedding.md#motion) has the control
+  of a story, and makes a trail a deck of slides.
+
+## A trail as slides
+
+Without Motion the whole way is on the stage, every card written: the view to open a talk with, and to end it.
+With **Motion** on, each step is a slide, on the floor and in a chart alike.
+
+1. **Next**, or the right arrow, leaves the slide on screen: its card steps back, and the walk sets off at once.
+2. The camera rides with the walk. It leaves the station as the ball does and travels down the road with it, a
+   little ahead, so the ball is in sight all the way: the talk goes from one slide to the next along the road, and
+   never cuts.
+3. The road comes out of a mist. On the floor the road is whole and in its colours as far as the ball, and fades
+   into the floor just ahead of it: no line says where the walked road ends, and the mist draws back with the
+   ball, with the pool of light under it. In a chart the stretch that is walked takes its colour as it is walked.
+   The stations ahead are their stops alone: what has not been said yet is not on the stage.
+4. The camera is at the station a moment before the ball, and rests there, on that station alone, with the card as
+   large as the stage shows it whole: on a stage of 1280 by 720 pixels the title of a card of the trail above is
+   written some 40 pixels tall and a line of it 27, and those of a card with every part some 28 and 19.
+5. As the walk lands the station comes, part by part, in about a second. Its plaza swells on the road. Its shape
+   falls onto the floor, its shadow growing under it, and gives as it lands. Two rings spread from the plaza. The
+   card opens from its tip, its number springs onto its corner as its ring closes, and its rows come one after
+   the other, each rising into place: its badges, each growing from its pill, its title, as the tab is drawn
+   across under it, its tags, each thing it takes, each risk, who carries it. The stroke of a marker is drawn
+   across the words it marks as their line lands. A metric grows from its chip: it is the number of the slide.
+
+The last step ends the talk. Sparks in every colour fly from where the way ends, every card is lit again, and
+the camera draws back, slowly at first, from the last station to the whole way: the road the talk went down, on
+one screen.
+
+**Back** plays the slide before again, and its station comes again. The cards of the stations already told stay
+on the stage, lighter. Turning Motion off brings back the whole way. All of it is on the clock of the story, as
+everything that moves in one is: **Pause** holds a slide as it is, half come, and **Replay** plays it again. Under
+`prefers-reduced-motion` there is no Motion, and nothing moves.
 
 ## What one trail holds
 
@@ -153,6 +212,9 @@ image that plays by itself, the element, the API. The model `flat` is asked for 
 Past 12 milestones a reader loses the way: keep the ones that decide it, or tell each phase as a trail of its own.
 `advise` of `tritone/advise` says so of a trail, and of a card with more than 4 items.
 
+A card with every part is a slide to stop at, not one to read at a glance: under Motion the camera shows it
+whole, so the more it holds the smaller it is written. Keep the full cards for the milestones the talk turns on.
+
 ## Mistakes
 
 A mistake is said with its line, as in a story:
@@ -161,7 +223,7 @@ A mistake is said with its line, as in a story:
 | --- | --- |
 | A line that is no statement | `cannot read "…"` |
 | The same id twice | `"beta" is declared twice` |
-| `by`, `-`, `owner`, `risk`, `say`, `set` or `now` before the first milestone | `"owner" says something of a milestone: write a milestone before it` |
+| `by`, `-`, `tag`, `owner`, `risk`, `say`, `set` or `now` before the first milestone | `"owner" says something of a milestone: write a milestone before it` |
 | A colour that is none | `"pink" is not a colour. Write one of: sky, amber, lilac, mint, coral, sand` |
 | A phase that is never closed, or opened in another | `the phase "build" is never closed. Close it with: end` |
 | `now` under two milestones | `the team is at one milestone, and it is already at "beta"` |
@@ -175,9 +237,9 @@ A mistake is said with its line, as in a story:
   between them.
 - **Stations are not dragged.** A trail places its stations itself, and nothing a reader moves is written back to
   the text.
-- **A long phase.** A phase of more than four milestones takes more than one row, and its plate is as wide as its
-  rows.
-- **The walker is the dot of a message**, in the colour of the theme and not in that of its milestone, and a trail
-  shows no legend.
-- **A small canvas.** The cards are written as large as the room between the stations allows: in a narrow canvas
-  on the floor they are small, and the flat view reads better there.
+- **A wide floor.** Each new station extends the drawing to the right. Long trails need more width in a slide.
+  The flat chart fits the same milestones into several rows.
+- **Words are measured, not read.** A card breaks its lines and sizes its badges and the strokes of its marker by
+  the widths of the letters of Arial, which a drawing cannot ask a browser for. A line with marked words is
+  written exactly that long, so the stroke is under its words in any font. A script with no width in the table,
+  an emoji among them, is counted as a wide letter.

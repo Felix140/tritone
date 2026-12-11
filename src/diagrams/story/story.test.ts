@@ -1053,6 +1053,38 @@ test('camera: a message whose ends are further apart than the stage shows is the
   expect((soon - now) / (now - ago)).toBeCloseTo(1, 2)
 })
 
+test('camera: a play that says where to ride goes from one shot to the other ahead of what walks, then on to all', () => {
+  const told = parseStory('story x\na(server)[A]\nb(server)[B]\nstep one\n  a -> b: go')
+  const { play } = drawStory(told, { step: 0 })
+  const [from, to, all] = [
+    [0, 0, 100, 80],
+    [300, 40, 120, 90],
+    [-50, -50, 600, 400],
+  ]
+  const riding = { ...play, ride: [from, to], group: to }
+  const { wait, hop } = riding
+  const round = (box: number[]) => box.map((value) => Number(value.toFixed(6)))
+  // it leaves the first shot with the message, on its curve and a little ahead of it, never by more than a sixth of
+  // the way, and is there when a sixth of the seconds is left
+  expect(round(shot(riding, 0))).toEqual(from)
+  for (let part = 0.05; part < 1; part += 0.05) {
+    const gone = (shot(riding, wait + hop * part)[0] - from[0]) / (to[0] - from[0])
+    const message = part * part * (3 - 2 * part)
+    expect(gone).toBeGreaterThan(message)
+    expect(gone - message).toBeLessThan(1 / 6)
+  }
+  for (const part of [5 / 6, 0.9, 1, 1.5, 9]) expect(round(shot(riding, wait + hop * part))).toEqual(to)
+  // told another place to end on, it goes there once the message has landed, slowly at both ends
+  const ending = { ...riding, group: all }
+  expect(round(shot(ending, wait + hop))).toEqual(to)
+  const [early, half, late] = [0.1, 0.5, 0.9].map((part) => shot(ending, wait + hop + TAIL * part)[2])
+  expect(early - to[2]).toBeLessThan((all[2] - to[2]) * 0.05)
+  expect(half).toBeCloseTo((to[2] + all[2]) / 2, 6)
+  expect(all[2] - late).toBeLessThan((all[2] - to[2]) * 0.05)
+  expect(round(shot(ending, wait + hop + TAIL))).toEqual(all)
+  expect(round(shot(ending, 99))).toEqual(all)
+})
+
 test('camera: a step with no message is one shot, and a story nobody takes part in is its whole drawing', () => {
   const told = parseStory(
     'story x\na(server)[A]\nb(server)[B]\nc(server)[C]\nd(server)[D]\nstep one\n  a -> b: ask\n  b -> c: pass it on\nstep two\n  note d: alone',

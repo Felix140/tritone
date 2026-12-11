@@ -485,6 +485,57 @@ async function play(browser: string) {
       id: small.id,
       pressed: await read<string>(`document.querySelector('[data-testid$="scene"] [aria-pressed="true"]')?.dataset.id`),
     }
+    // The trail as a presenter sees it, then in a phone canvas. Measure the actual type and its footprint in
+    // Chrome, including the registered icons. A resize keeps the step and puts the current leg in reading range.
+    await send('Page.navigate', { url: `${address}?sample=trail` })
+    await sized(1280, 900, false)
+    await fresh()
+    expect((await read<Told>('told()')).current).toBe('2')
+    const clear = `(() => {
+      const boxes = Array.from(scene().querySelectorAll('.callout'), el => el.getBoundingClientRect())
+      const collides = boxes.some((a,i) => boxes.slice(i+1).some(b =>
+        a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom))
+      return boxes.length === 7 && !collides
+    })()`
+    expect(await read<boolean>(clear)).toBe(true)
+    await choose('View', 'flat')
+    expect(await read<boolean>(clear)).toBe(true)
+    const columns = "new Set([...scene().querySelectorAll('.stop')].map(el => el.getAttribute('cx'))).size"
+    expect(await read<number>(columns)).toBeGreaterThan(1)
+    await sized(390, 844, true)
+    expect(await read<number>(columns)).toBe(1)
+    expect(await read<boolean>(clear)).toBe(true)
+    expect((await read<Told>('told()')).current).toBe('2')
+    expect(await read<number>("scene().querySelector('.detail').getScreenCTM().a * 17")).toBeGreaterThan(11)
+    await read('scene().focus()')
+    await key('ArrowLeft', 37)
+    expect((await read<Told>('told()')).current).toBe('1')
+    await sized(1280, 900, false)
+    expect(await read<number>(columns)).toBeGreaterThan(1)
+    // Under Motion a step is a slide. The stations ahead of the walk are their stops alone, and the camera rides to
+    // the station the walk lands at, until its title is far larger than in the whole drawing. The last step ends
+    // the talk: every card is lit, and the camera draws back until the title is as small as it was.
+    await choose('View', 'floor')
+    const title = `scene().querySelector('[data-actor="beta"] .subject').getBoundingClientRect().height`
+    const drawn = await read<number>(title)
+    await click('button Motion')
+    await read('scene().focus()')
+    await key('ArrowRight', 39)
+    await until("scene().querySelectorAll('.callout').length === 4")
+    expect((await read<Told>('told()')).current).toBe('2')
+    await until(`${title} > ${drawn} * 1.5`)
+    expect(await read<number>("scene().querySelectorAll('.station.rest').length")).toBe(5)
+    for (let press = 0; press < 3; press++) await key('ArrowRight', 39)
+    await until("scene().querySelector('.ribbon.whole') && scene().querySelectorAll('.spark').length === 14")
+    expect((await read<Told>('told()')).current).toBe('5')
+    await until(`${title} < ${drawn} * 1.1`)
+    expect(await read<string>("getComputedStyle(scene().querySelector('.station.rest .callout')).opacity")).toBe('1')
+    await click('button Motion')
+    expect(await read<number>("scene().querySelectorAll('.callout').length")).toBe(7)
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
+    await choose('View', 'floor')
+    expect(await read<number>("scene().querySelectorAll('animate, animateMotion, animateTransform').length")).toBe(0)
+
     return {
       opened,
       samples: { names, before, after },

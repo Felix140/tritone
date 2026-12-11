@@ -38,7 +38,7 @@ const RULES: [RegExp, string[]][] = [
 // And one per statement of the trail language, painted the same way. Keep in step with docs/trail.md
 const TRAIL: [RegExp, string[]][] = [
   [/^(\s*)(trail|subtitle|start|goal)(?=\s|$)(.*)$/s, ['', 'k', 't']],
-  [/^(\s*)(by|owner|risk|say)(?=\s|$)(.*)$/s, ['', 'k', '']],
+  [/^(\s*)(by|owner|risk|say|tag)(?=\s|$)(.*)$/s, ['', 'k', '']],
   [/^(\s*)(set)(?=\s|$)([^=]*=?\s*)(.*)$/s, ['', 'k', '', 'n']],
   [/^(\s*)(-)(.*)$/s, ['', 'o', '']],
   [/^(\s*)(now|end)(\s*)$/s, ['', 'k', '']],

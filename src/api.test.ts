@@ -708,7 +708,8 @@ test('the image endpoint draws a trail, on the floor and flat, and says its mist
       200,
       'image/svg+xml; charset=utf-8',
     ])
-    expect(await image.text()).toStartWith('<svg xmlns="http://www.w3.org/2000/svg" class="tritone-story-scene road"')
+    const { svg } = await render(trail, { model: model ? 'flat' : undefined })
+    expect(await image.text()).toBe(svg)
   }
   const bad = await handleSvg(new Request(`https://d.example/svg/${encode('trail x\nowner Ann')}.svg`))
   expect(bad.status).toBe(400)

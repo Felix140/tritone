@@ -155,9 +155,13 @@ export const playerCss = `${storyCss}
 .tts-body>.tts-legend{grid-row:3}
 .tts-body>.tts-stage{grid-row:4}
 .tts-body>.tts-side{grid-area:3/2/5}
+.tts-trail>.tts-stage{grid-column:1/-1}
+.tts-trail>.tts-side{grid-area:6/1/7/-1}
+.tritone-canvas>.tts-trail>.tts-stage::before{padding-top:clamp(180px,calc(var(--tts-shape,.5)*100%),var(--tritone-scene,540px))}
 .tts-body>.tts-zoom{grid-area:4/1/5/-1;justify-self:end}
 .tts-body>.tts-nav{grid-row:5}
 .tts-body>.tts-keys{grid-row:6}
+.tts-trail>.tts-keys{grid-row:7}
 .tts-body:has(>.tts-nav)>.tts-zoom{grid-area:5/1/6/-1;align-self:center;margin:-2px 0}
 .tritone-bare>.tts-body:has(>.tts-nav)>.tts-zoom{position:absolute;right:var(--pad);bottom:calc(var(--pad) + 1px);margin:0}
 .tritone-watch>.tts-body>.tts-head{grid-row:1/3}

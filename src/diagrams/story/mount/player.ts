@@ -257,7 +257,7 @@ export function mountStory(
   // the title of every flow, one over the other, as the narration holds every step: it is as large as the longest, and
   // nothing moves from one flow to the next. Each flow of the list is a button with its letter, its title, its
   // subtitle and how many steps it has.
-  host.innerHTML = `<div class="tts-body">
+  host.innerHTML = `<div class="tts-body${story.road ? ' tts-trail' : ''}">
 <div class="tts-ctl">${options.canvas ? `${motion && !handed ? `<button type="button" class="tts-btn tts-motion" data-do="motion" aria-label="Motion"><i>${sign(FILM)}${sign(STOP)}</i><span>Motion</span></button>` : ''}<button type="button" class="tts-btn" data-do="bare"></button>${round('data-do="fit"', 'Show the whole diagram', EXPAND)}${round('data-do="reset" hidden', 'Put the actors back', 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11')}` : ''}<button type="button" class="tts-btn" data-do="play"${handed && !motion ? ' hidden' : ''}></button></div>
 ${head}
 <ul class="tts-chips" aria-label="Metrics">${metrics.map((metric) => `<li><small>${esc(metric)}</small><b></b></li>`).join('')}</ul>
@@ -266,12 +266,14 @@ ${head}
 ${options.canvas ? `<div class="tts-zoom">${round('data-do="out"', 'Zoom out', 'M5 12h14')}${round('data-do="in"', 'Zoom in', 'M5 12h14M12 5v14')}</div>` : ''}
 ${
   steps.length > 1
-    ? `<div class="tts-nav">${round('data-go="-1"', 'Previous step', 'M19 12H5m6-6-6 6 6 6')}<nav aria-label="Steps"><ol class="tts-steps">${steps.map((step, i) => `<li><button type="button" data-step="${i}" aria-label="Step ${i + 1}${step.title ? `: ${esc(step.title)}` : ''}" title="${esc(step.title)}"></button></li>`).join('')}</ol></nav><button type="button" class="tts-btn go" data-go="1">${sign('M5 12h14m-6-6 6 6-6 6')}</button>${steps.some((step) => step.messages.length) ? `<button type="button" class="tts-btn" data-do="links">${sign(LINKS)}</button>` : ''}</div>`
+    ? `<div class="tts-nav">${round('data-go="-1"', 'Previous step', 'M19 12H5m6-6-6 6 6 6')}<nav aria-label="Steps"><ol class="tts-steps">${steps.map((step, i) => `<li><button type="button" data-step="${i}" aria-label="Step ${i + 1}${step.title ? `: ${esc(step.title)}` : ''}" title="${esc(step.title)}"></button></li>`).join('')}</ol></nav><button type="button" class="tts-btn go" data-go="1">${sign('M5 12h14m-6-6 6 6-6 6')}</button>${!story.road && steps.some((step) => step.messages.length) ? `<button type="button" class="tts-btn" data-do="links">${sign(LINKS)}</button>` : ''}</div>`
     : ''
 }
 <div class="tts-side"><div aria-live="polite"></div>${steps.length > 1 ? steps.map((step, i) => `<div aria-hidden="true">${words(step, i)}</div>`).join('') : ''}</div>
 ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step · R replay · Space pause${options.canvas ? ' · + − zoom · 0 fit' : ''}</p>` : ''}</div>`
   const stage = host.querySelector<HTMLElement>('.tts-stage')!
+  const chart = story.road && options.model === 'flat'
+  let narrow = Boolean(chart && stage.clientWidth < 520)
   const chips = host.querySelector<HTMLElement>('.tts-chips')!
   const side = host.querySelector<HTMLElement>('.tts-side')!
   const said = side.firstElementChild!
@@ -332,6 +334,8 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
    * less motion.
    */
   const sized = (scale: number, whole = scale) => {
+    // The type and its station form a single callout on a trail, and zoom together.
+    if (story.road) return
     const pixels = 12 * Math.max(scale, whole) // of a label as the drawing has it, no smaller than from the fitted view
     const now = Math.min(most, Math.min(14, Math.max(11, pixels)) / pixels)
     stage.classList.toggle('far', 12 * scale * now < FAR)
@@ -510,6 +514,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
   const draw = (moving: boolean, kept?: number[][]) => {
     const shown = {
       step: at,
+      narrow,
       loop: Boolean(handed),
       stream: Boolean(handed),
       motion: moving,
@@ -520,7 +525,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
       kept,
       links: wired,
     }
-    const of = JSON.stringify([story.actors.map((actor) => actor.at), kept, wired, cine])
+    const of = JSON.stringify([story.actors.map((actor) => actor.at), kept, wired, cine, narrow])
     if (of !== grounded) [ground, grounded] = [projection.ground(story, shown), of]
     const drawing = ground!(shown)
     place = drawing.place
@@ -658,7 +663,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
   const view = options.canvas
     ? canvas(
         stage,
-        (event) => !(event.target as Element).closest('[data-actor]'),
+        (event) => Boolean(story.road) || !(event.target as Element).closest('[data-actor]'),
         on.signal,
         Array.isArray(options.view) ? options.view : undefined,
         sized,
@@ -774,11 +779,12 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     // and the heavy lines of messages that had landed, whole, with their tips: not one still growing, not one that
     // already goes into its tip, which goes with the drawing it is in, and not the way a condition does not take,
     // which is broken in dashes of its own
-    const landed = motion
-      ? Array.from(stage.querySelectorAll<SVGPathElement>('.route.now:not(.no,.way,.out)')).filter(
-          (line) => !line.childElementCount && line.checkVisibility({ opacityProperty: true }),
-        )
-      : []
+    const landed =
+      motion && (!story.road || at < from)
+        ? Array.from(stage.querySelectorAll<SVGPathElement>('.route.now:not(.no,.way,.out)')).filter(
+            (line) => !line.childElementCount && line.checkVisibility({ opacityProperty: true }),
+          )
+        : []
     // and what is said on it, with where everyone stood, when another step is drawn: see `relabel`. A step played
     // again, or drawn again for a control or a drag, has its labels at once, as its actors are
     const [was, stood] = [motion && at !== from ? labelled() : [], feet]
@@ -853,11 +859,13 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
       // line is. A message that goes runs from who sends it to who gets it, so its line does too
       let shapes = drawing.querySelector('.token')
       while (shapes && shapes.parentNode !== drawing) shapes = shapes.parentElement
+      const journey = story.road && drawing.querySelector('.journey')
       for (const line of landed) {
         line.setAttribute('pathLength', '1')
         line.classList.add('out')
         line.addEventListener('animationend', () => line.remove(), { once: true })
-        if (shapes) shapes.before(line)
+        if (journey) journey.append(line)
+        else if (shapes) shapes.before(line)
         else drawing.append(line)
       }
     }
@@ -916,6 +924,9 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     // the view last, once the stage has the room this step leaves it: a canvas is told the size of its labels from it
     fresh = true
     view?.apply()
+    // A tall column fitted into a phone canvas would shrink its text to a few pixels. Frame the
+    // current leg when entering a step; the fit control still opens the entire chart.
+    if (narrow && !cine && (from !== at || (!before.size && !options.view))) view?.go(play.group, 0)
     fresh = false
     // once the labels have the places of the new drawing, at the size it is shown at, and where everyone stands where
     // they stood: a drawing in which an actor stands elsewhere, as a map that closes once a key moves on during a drag,
@@ -998,6 +1009,8 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
         else {
           cancelAnimationFrame(directing)
           shine([])
+          // a trail under Motion leaves out the cards ahead of its walk: its step is written again, whole
+          if (story.road) show(at)
           view?.fit()
         }
       } else if (button.dataset.do === 'links') {
@@ -1083,7 +1096,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
       'pointerdown',
       (event) => {
         const id = (event.target as Element).closest<SVGElement>('[data-actor]')?.dataset.actor
-        const spot = id === undefined ? undefined : projection.place(story).get(id)
+        const spot = id === undefined || story.road ? undefined : projection.place(story).get(id)
         if (id === undefined || !spot || event.button) return
         // the shape is taken by whatever point of it was pressed, not by the middle of its foot
         const kept = [spot.map((value) => Math.round(value / CELL))]
@@ -1141,6 +1154,34 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     cancelAnimationFrame(directing)
     clearTimeout(watching)
   })
+  if (chart) {
+    // Reflow only when the stage crosses the breakpoint. Keep the current step, its clock and a held film.
+    let resizing = 0
+    const reflow = new ResizeObserver(([entry]) => {
+      const next = entry.contentRect.width < 520
+      cancelAnimationFrame(resizing)
+      if (next === narrow) return
+      resizing = requestAnimationFrame(() => {
+        narrow = next
+        const seconds = clock()
+        draw(motion)
+        const svg = stage.querySelector('svg')!
+        svg.setCurrentTime(seconds)
+        if (paused) svg.pauseAnimations()
+        const frame = svg.viewBox.baseVal
+        stage.style.setProperty('--tts-shape', String(frame.height / frame.width))
+        if (next && !cine) view?.go(play.group, 0)
+        else view?.fit()
+        view?.apply()
+        direct()
+      })
+    })
+    reflow.observe(stage)
+    on.signal.addEventListener('abort', () => {
+      cancelAnimationFrame(resizing)
+      reflow.disconnect()
+    })
+  }
   if (rail) {
     // the row is grouped for the room it has, and again when the player grows or shrinks
     const resized = new ResizeObserver(row)

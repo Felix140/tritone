@@ -1,5 +1,6 @@
 import { esc } from '../../../shared/escape'
 import { own, symbols, use } from '../../../shared/icons'
+import { marked } from '../../../shared/marks'
 import { kindOf } from '../kinds'
 import { bounds, n } from '../kinds/shapes'
 import { CELL, misplaced, plates } from '../layout'
@@ -8,9 +9,10 @@ import { boxOf, clip, places, settle, width, write } from './labels'
 import { UNIT } from './project'
 import {
   along,
-  banded,
   captions,
   crossed,
+  DEFS,
+  eased,
   edges,
   FADE,
   framing,
@@ -19,7 +21,6 @@ import {
   pair,
   paths,
   playing,
-  roads,
   TIP,
   taking,
   wiring,
@@ -41,6 +42,7 @@ export const tools = {
   pair,
   taking,
   along,
+  eased,
   line,
   wiring,
   edges,
@@ -49,10 +51,9 @@ export const tools = {
   framing,
   captions,
   named,
-  roads,
-  banded,
   TIP,
   FADE,
+  DEFS,
   ringCss,
   // the labels
   settle,
@@ -73,5 +74,7 @@ export const tools = {
   own,
   symbols,
   use,
+  // the words a writer marked
+  marked,
 }
 export type Tools = typeof tools

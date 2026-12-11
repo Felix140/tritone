@@ -47,9 +47,9 @@ const picture = (svg: string, status = 200) =>
  * the first text that is one, and handed what they share with this file, as a page does.
  */
 async function read(text: string, flat = false) {
-  if (!isTrail(text)) return parseStory(text)
-  const { parseTrail, storyOf } = await import('./diagrams/trail/pipeline')
-  return storyOf(parseTrail(text, { TritoneError, TONES }), flat).story
+  if (!isTrail(text)) return { story: parseStory(text), projection: undefined }
+  const { readTrail } = await import('./diagrams/trail/pipeline')
+  return readTrail(text, flat, { TritoneError, TONES }, tools)
 }
 
 /**
@@ -58,11 +58,11 @@ async function read(text: string, flat = false) {
  * each, in this order, and draws the text as this process would. A text that is neither is refused as the parser of
  * stories refuses it.
  */
-export const iconsOf = async (text: string): Promise<IconPack[]> => packsOf(iconNames(await read(text)))
+export const iconsOf = async (text: string): Promise<IconPack[]> => packsOf(iconNames((await read(text)).story))
 
 /**
  * `GET …/<source>.svg` → the self-playing SVG of a story or of a trail, and with `?model=flat` after it the same
- * drawn flat, a story as a map and a trail as a line down the picture. The source is what `unpack` reads: packed, base64, or the text itself, percent-encoded. This is what lets a
+ * drawn flat, a story as a map and a trail as a chart in rows. The source is what `unpack` reads: packed, base64, or the text itself, percent-encoded. This is what lets a
  * diagram be an image: in a GitHub README, an e-mail, anywhere scripts and iframes are stripped. Written against the
  * standard Request and Response, and the `DecompressionStream` of the platform, so it runs on Bun, Deno, Cloudflare
  * Workers and Node 20.12+.
@@ -100,7 +100,7 @@ export async function handleSvg(request: Request, store?: Pick<Store, 'get'>): P
     if (!isStory(text) && !isTrail(text)) return fail(unread(text), 400)
     const flat = searchParams.get('model') === 'flat'
     // with the icons of the packs registered in the process that serves it: none, unless it registered some
-    const told = await read(text, flat)
+    const { story: told, projection } = await read(text, flat)
     const has = {
       actors: told.actors.length,
       zones: told.zones.length,
@@ -120,7 +120,7 @@ export async function handleSvg(request: Request, store?: Pick<Store, 'get'>): P
     const view = { loop: true, paper: true, icons: await findIcons(iconNames(told)) }
     // Flat when the address asks, as a page asks `render`, and on the floor for any other model. The flat view is
     // fetched for the first picture that is asked flat, and handed the tools: see `story` in diagrams/story/index.ts
-    const seen = flat ? (await import('./diagrams/story/flat/render')).flat(tools) : isometric
+    const seen = projection ?? (flat ? (await import('./diagrams/story/flat/render')).flat(tools) : isometric)
     return picture(renderStory(told, view, seen.draw(told, view)))
   } catch (error) {
     return fail(error instanceof Error ? error.message : 'Tritone: cannot read this address', 400)

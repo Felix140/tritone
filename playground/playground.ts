@@ -67,7 +67,7 @@ const state = {
   text: location.hash.length > 1 ? await unpack(location.hash.slice(1)).catch(() => samples[opened]) : samples[opened],
   models: [among('model', MODELS, USUAL.models[0]), among('model2', MODELS, USUAL.models[1])],
   views: [among('view', VIEWS, USUAL.views[0]), among('view2', VIEWS, USUAL.views[1])],
-  step: Math.max(0, Math.trunc(Number(asked.get('step'))) || 0),
+  step: asked.has('step') ? Math.max(0, Math.trunc(Number(asked.get('step'))) || 0) : undefined,
   dark: asked.get('theme') === 'dark',
   two: asked.get('scenes') === '2',
 }
@@ -108,7 +108,7 @@ function address(hash = location.hash) {
       ['scenes', state.two ? '2' : '', ''],
       ['model2', state.models[1], USUAL.models[1]],
       ['view2', state.views[1], USUAL.views[1]],
-      ['step', String(state.step), '0'],
+      ['step', String(state.step ?? ''), detect(state.text) === 'trail' || state.step === undefined ? '' : '0'],
       ['theme', state.dark ? 'dark' : '', ''],
     ]
       .filter(([, value, usual]) => value !== usual)
@@ -196,7 +196,7 @@ sample.value = state.sample
 sample.addEventListener('change', () => {
   state.sample = sample.value
   state.text = source.value = samples[sample.value]
-  state.step = 0
+  state.step = undefined
   // another diagram: it opens from its first line, on a framing of its own
   source.scrollTop = 0
   for (const preview of previews) {

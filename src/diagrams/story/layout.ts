@@ -3,7 +3,7 @@ import type { Actor, Floor, Story } from './types'
 /** Distance between two neighbouring floor cells, in grid units. */
 export const CELL = 3.1
 /** How far from an actor's centre a route starts and ends: just outside its footprint. */
-export const CLEAR = 0.95
+const CLEAR = 0.95
 
 /** How many steps one staircase reaches before another starts below it: as many actors, where no zone takes room. */
 const FLIGHT = 6

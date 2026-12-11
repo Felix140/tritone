@@ -27,6 +27,8 @@ export interface Milestone {
   by?: string
   /** What it takes, each written with `-`. */
   items: string[]
+  /** A word or two on its card, each written with `tag`: its state, its size, what kind of work it is. */
+  tags: string[]
   /** Who carries it, written with `owner`. */
   owner?: string
   /** What could stop it, each written with `risk`. */

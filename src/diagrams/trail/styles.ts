@@ -1,0 +1,52 @@
+/** The road, its stations and their typography travel inside the SVG. All inks are derived from the host theme.
+ * Keeping the colour at full strength on the road leaves the type free to carry the detail. A card under Motion that
+ * is not of the step (`rest`, which the player says) steps back, as light as one the walk has left: see `LEFT`. Not
+ * at the end of a talk (`whole`), where the camera draws back to every card. The slab of a road is a line of the
+ * floor, 34 wide there. A badge is words in the middle of a pill (`chip`): of its phase in the colour of the station,
+ * of its date an outline, of where the team is the ink, of a tag a grey, of a risk coral. What is written on the colour
+ * of a station, its number and who carries it, is the darker of the ink and the paper, which reads in both themes. */
+export const ribbonCss = `
+.tritone-story-scene.road{font-family:Arial,Helvetica,sans-serif}
+.tritone-story-scene.road :is(.station,.band,.tint){--accent:var(--k);--accent:light-dark(oklch(from var(--k) clamp(.46,calc(l - .16),.78) clamp(0,calc(c * 2.8),.21) h),oklch(from var(--k) clamp(.54,calc(l + .12),.82) clamp(0,calc(c * 1.5),.17) h))}
+.tritone-story-scene.road .band :is(.top,.side){fill:none;stroke:var(--accent);stroke-width:34;stroke-linejoin:round}
+.tritone-story-scene.road .band .side{stroke:color-mix(in srgb,var(--accent) 58%,var(--t-ink))}
+.tritone-story-scene.road .curb{fill:color-mix(in srgb,var(--accent) 58%,var(--t-ink))}
+.tritone-story-scene.road .glow{stop-color:var(--accent)}.tritone-story-scene.road .spark{fill:var(--k)}
+.tritone-story-scene.road .lane{fill:none;stroke:var(--t-paper);stroke-width:2.5;stroke-dasharray:9 10;opacity:.6}
+.tritone-story-scene.road .ahead{opacity:.3}
+.tritone-story-scene.road .stem{fill:none;stroke:var(--accent);stroke-width:1.75}
+.tritone-story-scene.road .stop{fill:var(--t-paper);stroke:var(--accent);stroke-width:4}
+.tritone-story-scene.road .number{font-size:15px;font-weight:700;fill:var(--t-ink);text-anchor:middle;font-variant-numeric:tabular-nums}
+.tritone-story-scene.road .heading,.tritone-story-scene.road .subject{fill:var(--t-ink);font-weight:700;letter-spacing:-.035em}
+.tritone-story-scene.road .heading{font-size:36px}.tritone-story-scene.road .subject{font-size:25px}
+.tritone-story-scene.road .endpoint{fill:var(--t-ink);font-weight:600;letter-spacing:-.02em;font-size:21px}
+.tritone-story-scene.road :is(.tab,.chip){fill:color-mix(in srgb,var(--k) 64%,var(--t-paper))}
+.tritone-story-scene.road .detail,.tritone-story-scene.road .subtitle{font-size:17px;fill:var(--t-ink)}
+.tritone-story-scene.road .badge{font-weight:700;font-size:12.5px;text-anchor:middle;fill:var(--t-ink)}
+.tritone-story-scene.road :is(.phase,.here,.risk){letter-spacing:.05em}.tritone-story-scene.road .risk{font-size:11.5px}
+.tritone-story-scene.road .tag{font-size:13px;font-weight:600}.tritone-story-scene.road .who{font-size:12px}
+.tritone-story-scene.road .chip.due{fill:none;stroke:var(--accent);stroke-width:1.5}
+.tritone-story-scene.road .chip.here{fill:var(--t-ink)}.tritone-story-scene.road .badge.here{fill:var(--t-paper)}
+.tritone-story-scene.road .chip.tag{fill:color-mix(in srgb,var(--t-ink) 9%,var(--t-paper))}
+.tritone-story-scene.road .chip.risk{fill:var(--t-coral)}.tritone-story-scene.road .chip.who{fill:var(--accent)}
+.tritone-story-scene.road .gauge{fill:none;stroke:var(--accent);stroke-width:3;opacity:.25}
+.tritone-story-scene.road .gauge.so{opacity:1;stroke-linecap:round}
+.tritone-story-scene.road .badge.stat{font-size:16.5px}
+.tritone-story-scene.road .credit,.tritone-story-scene.road .subtitle{fill:var(--t-soft)}.tritone-story-scene.road .credit{font-size:15.5px}
+.tritone-story-scene.road .item-dot{fill:var(--accent)}
+.tritone-story-scene.road .illustration :is(path,ellipse,circle,line,polygon){vector-effect:none;stroke-width:2}
+.tritone-story-scene.road .route.now,.tritone-story-scene.road .walked{fill:none;stroke:var(--t-paper);stroke-width:3.5;stroke-linecap:round;opacity:1;marker:none}
+.tritone-story-scene.road .pkt.goes{fill:var(--t-ink);stroke:var(--t-paper);stroke-width:2}
+.tritone-story-scene.road .glint{fill:var(--t-paper);opacity:.55}
+.tritone-story-scene.road .cast{fill:#000;opacity:.14}
+.tritone-story-scene.road .panel{fill:var(--t-paper);stroke:color-mix(in srgb,var(--t-ink) 16%,transparent);stroke-width:1.5}
+.tritone-story-scene.road .disc{fill:var(--accent)}.tritone-story-scene.road :is(.disc+.number,.badge.who){fill:light-dark(var(--t-ink),var(--t-paper))}
+.tritone-story-scene.road .terminal{fill:var(--t-ink)}
+.tritone-story-scene.road .chart .band{fill:none;stroke:var(--t-soft);opacity:.52;stroke-width:4;stroke-dasharray:0 10;stroke-linecap:round;stroke-linejoin:round}
+.tritone-story-scene.road .chart .stop{fill:var(--k);stroke:var(--t-paper);stroke-width:2}
+.tritone-story-scene.road .chart .route.now,.tritone-story-scene.road .chart .walked{stroke:var(--t-ink);stroke-width:2.5}
+.tritone-story-scene.road .chart .walked,.tritone-story-scene.road .chart .route.now:not([pathLength]){stroke-dasharray:0 10;stroke-width:4;stroke-linecap:round}
+.tritone-story-scene.road .arrival{fill:none;stroke:var(--t-ink);stroke-width:2}.tritone-story-scene.road .quiet{display:none}
+.tritone-story-scene.road g:not(.whole)>.station.rest :is(.callout,.stem){opacity:.4}
+.tritone-canvas .tritone-story-scene.road [data-actor]{cursor:grab}
+@media (prefers-reduced-motion:reduce){.tritone-story-scene.road .journey{display:none}.tritone-story-scene.road .quiet{display:inline}}`
