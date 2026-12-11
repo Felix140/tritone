@@ -2,7 +2,7 @@ import { esc } from '../../../shared/escape'
 import { own, symbols, use } from '../../../shared/icons'
 import { marked } from '../../../shared/marks'
 import { kindOf } from '../kinds'
-import { bounds, n } from '../kinds/shapes'
+import { bounds, contour, n } from '../kinds/shapes'
 import { CELL, misplaced, plates } from '../layout'
 import { clock } from './clock'
 import { boxOf, clip, places, settle, width, write } from './labels'
@@ -69,6 +69,7 @@ export const tools = {
   misplaced,
   kindOf,
   bounds,
+  contour,
   n,
   esc,
   own,

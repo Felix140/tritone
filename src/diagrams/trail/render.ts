@@ -283,7 +283,7 @@ function turn(a: Floor, b: Floor, side: number): Floor[] {
  */
 export function ribbon(trail: Trail, flat: boolean, tools: Tools): Projection {
   const { esc, n, kindOf, bounds, use, own, symbols, pair, wiring, playing, framing, clock, eased, UNIT, DEFS } = tools
-  const { marked } = tools
+  const { marked, contour } = tools
   const phases = new Map(
     trail.phases.map((phase, i) => [phase.id, { ...phase, tone: phase.tone ?? PALETTE[i % PALETTE.length] }]),
   )
@@ -453,7 +453,7 @@ export function ribbon(trail: Trail, flat: boolean, tools: Tools): Projection {
         : `<ellipse class="curb" cx="${x}" cy="${y + 5}" rx="27" ry="15.6"/><ellipse class="stop" cx="${x}" cy="${y}" rx="27" ry="15.6"/>` +
           (numbered ? '' : `<ellipse class="terminal" cx="${x}" cy="${y}" rx="8" ry="4.6"/>`)
       const shade = `<ellipse class="shadow" cy="2" rx="${n(UNIT * 1.08)}" ry="${n(UNIT * 0.62)}"/>`
-      const stand = `<g transform="scale(${SMALL})"><g class="rim">${shape.replace(/<[^>]+"(?:mark|ridge|gloss)"[^>]*>/g, '')}</g>${shape}</g>${glyph ? use(glyph, -13.5, t * SMALL + 4.5, 27) : ''}${badge ? `<circle class="back${own(badge)}" cx="${n(r * SMALL - 12)}" cy="${n(t * SMALL + 12)}" r="12"/>${use(badge, r * SMALL - 20, t * SMALL + 4, 16)}` : ''}`
+      const stand = `<g transform="scale(${SMALL})">${contour(shape)}${shape}</g>${glyph ? use(glyph, -13.5, t * SMALL + 4.5, 27) : ''}${badge ? `<circle class="back${own(badge)}" cx="${n(r * SMALL - 12)}" cy="${n(t * SMALL + 12)}" r="12"/>${use(badge, r * SMALL - 20, t * SMALL + 4, 16)}` : ''}`
       // The rows come one after the other from `first`, each in a third of a second, in the time the card has left,
       // however many they are. The tab of a title is drawn across under it, a badge and a metric grow from their
       // pill, and the stroke of a marker is drawn across its words a moment after they come.

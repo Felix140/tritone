@@ -248,7 +248,7 @@ test('the same text is the same picture, a road with its band under each walk an
   expect(once.svg).toContain('<g class="walker"><animateMotion')
   // a title is written through `esc`, in a card as anywhere
   const { svg } = await render('trail <b>x</b>\nmilestone a[<i>A</i> & B]\n- <script>alert(1)</script>')
-  expect(svg).not.toMatch(/<(b|i|script)>/)
+  for (const tag of ['<b>', '<i>', '<script>']) expect(svg).not.toContain(tag)
   const detail = [...svg.matchAll(/<text class="detail"[^>]*>(.*?)<\/text>/g)].map(([, line]) => line).join('')
   expect(detail).toBe(esc('<script>alert(1)</script>'))
   // and a story is drawn with none of it

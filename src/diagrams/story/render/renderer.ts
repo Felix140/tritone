@@ -1,7 +1,7 @@
 import { esc } from '../../../shared/escape'
 import { type FoundIcon, own, symbols, use } from '../../../shared/icons'
 import { isKind, kindOf, PLINTH } from '../kinds'
-import { bounds, n } from '../kinds/shapes'
+import { bounds, contour, n } from '../kinds/shapes'
 import { CELL, placeActors, plates, route } from '../layout'
 import { type Entry, type Floor, type Message, type Step, type Story, WHOLE } from '../types'
 import { type Clock, clock } from './clock'
@@ -1037,7 +1037,7 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
     // the shadow is the ground a shape stands on: under the middle of it, and a little wider than its foot
     const shadow = `<ellipse class="shadow" cx="${n(x)}" cy="${n(y + 2)}" rx="${n(UNIT * 1.08)}" ry="${n(UNIT * 0.62)}"/>`
     // the contour: the shape once more under itself, with a heavy line, less the marks, which are no edge of it
-    const rim = `<g class="rim">${drawn[i].replace(/<[^>]+"(?:mark|ridge|gloss)"[^>]*>/g, '')}</g>`
+    const rim = contour(drawn[i])
     // An icon is written apart from the shape, after it: neither its contour nor its box, which a label keeps clear
     // of, has anything of it. The icon a kind is the name of stands on the card of its plinth, whose top is the top of
     // the shape: 36 units wide as the screen has it, and the icon 4.5 inside its edges. The one written with `icon` is

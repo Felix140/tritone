@@ -94,7 +94,7 @@ export function groundFlat(
   placed = placeFlat(story, tools),
 ): (view?: StoryView) => Drawing {
   const { clock, paths, pair, taking, along, line, wiring, edges, playing, crossed, framing, captions, named } = tools
-  const { TIP, FADE, ringCss } = tools
+  const { TIP, FADE, ringCss, contour } = tools
   const { settle, boxOf, clip, width, write, places, CELL, UNIT, plates, kindOf, bounds, n, esc, own, symbols, use } =
     tools
   const { most } = roomOf(story, tools)
@@ -151,7 +151,7 @@ export function groundFlat(
     const [left, right, top] = bounds(shape)
     const bottom = UNIT * 0.98
     const fit = Math.min(MOST, TILE / Math.max(right - left, bottom - top))
-    const rim = `<g class="rim">${shape.replace(/<[^>]+"(?:mark|ridge|gloss)"[^>]*>/g, '')}</g>`
+    const rim = contour(shape)
     const put = `translate(${n(x - (fit * (left + right)) / 2)},${n(y - (fit * (top + bottom)) / 2)}) scale(${n(fit)})`
     return {
       markup: `<g class="token k-${actor.tone ?? kind.tone}" data-actor="${esc(actor.id)}">${hit}<g transform="${put}">${rim}${shape}</g></g>`,
