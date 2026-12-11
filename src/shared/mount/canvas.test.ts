@@ -635,12 +635,12 @@ check("Motion: the view is the reader's as soon as it is pressed, who has no par
     ['0', '1'],
     ['1', '0'],
   ])
-  // Its band is a line around it, with its name in it, until it is pressed: then the band fills it, and it is
-  // round, with the square alone
+  // Its band is a line around it, with its name in it in ink, until it is pressed: then the band fills it, and it
+  // is round, with the square alone, in white
   expect(band).toEqual([
-    ['named', '2px', false],
-    [32, '2px', true],
-    ['named', '2px', false],
+    ['named', '2px', false, 'ink'],
+    [32, '2px', true, 'rgb(255, 255, 255)'],
+    ['named', '2px', false, 'ink'],
   ])
   // While it is on, Back and Next carry its band, to say what to press: Next beats, Back is fainter and as good
   // to press. Off, they are the two buttons they were
