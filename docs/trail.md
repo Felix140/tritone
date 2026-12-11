@@ -45,7 +45,7 @@ phase grow[Grow] in coral
 end
 ```
 
-Each milestone is a step of the player: **Next** walks the road to the next station, and the words and the metrics
+Each station is a step of the player, the start first: **Next** walks the road to the next station, and the words
 of that milestone are shown with the scene, as the narration of a [story](language.md) is. With Motion on, a trail
 is a talk: each step is [a slide](#a-trail-as-slides), and the road is what joins one to the next.
 
@@ -55,7 +55,7 @@ is a talk: each step is [a slide](#a-trail-as-slides), and the road is what join
 | --- | --- |
 | `trail <title>` | The first line: the title of the trail |
 | `subtitle <text>` | A line under the title |
-| `start <text>` | Where the way starts: the first station, a house. A trail with none starts at a station named Start |
+| `start <text>` | Where the way starts: the first station, a house, and the first step of the player. A trail with none starts at a station named Start |
 | `goal <text>` | Where the way ends: the last station, a flag. Reaching it is the last step. A trail goes to one goal |
 | `milestone <id>[Title]` | A station of the road, and a step of the player. The lines under it, up to the next milestone, say more of it |
 | `by <when>` | When the milestone is due, in your own words: `by March`, `by Q3`, `by the 12th` |
@@ -64,8 +64,8 @@ is a talk: each step is [a slide](#a-trail-as-slides), and the road is what join
 | `owner <who>` | Who carries it |
 | `risk <text>` | What could stop it |
 | `say <text>` | A sentence of narration, shown with the scene at its step |
-| `set <metric> = <value>` | A number the reader follows from milestone to milestone: on the card of the milestone, and among the metrics of the player |
-| `now` | Alone on its line, under a milestone: the team is here. The player opens on that step |
+| `set <metric> = <value>` | A number the reader follows from milestone to milestone: a chip on the card of the milestone. A trail has no metrics beside its scene, as a story has: its cards say them |
+| `now` | Alone on its line, under a milestone: the team is here. The player opens on that step, and on the start where no milestone has it |
 | `phase <id>[Title] in <colour>` … `end` | The milestones between the two lines belong to a phase: they carry its name and share its colour |
 | `%% <text>` | A comment, to the end of the line |
 
@@ -127,21 +127,21 @@ down the middle of the road, with two arrows in the middle of each stretch that 
 whole as far as the way has been walked. A pool of light in the colour of the station lies on the floor where the
 way has got to, in a chart too.
 
-The floor has air. A card is 248 units wide with 18 around its words, a line of what it takes is written 17 units
-tall and its title 25. Two stations on one side of the road are 440 apart, so their cards have half a card between
-them, and the tip of a card stops 30 short of the shape or the plaza it points at.
+The floor has air. A card is 288 units wide with 24 around its words, a line of what it takes is written 17 units
+tall and its title 25. Two stations on one side of the road are 508 apart, so their cards have half a card between
+them, and the tip of a card stops 30 short of the shape or the plaza it points at. A card of a chart is 248 wide.
 
 ### From far, a map
 
 A long trail with every card written is a wall of text on a stage that shows it whole: in a scene 600 pixels wide
-a way of twelve milestones has its lines 3 pixels tall. So a canvas shows a trail the way a map is read. Where a
+a way of twelve milestones has its lines under 3 pixels tall. So a canvas shows a trail the way a map is read. Where a
 line of a card would be under 5.5 pixels the stage is far, and each station shows its **sign** in place of its
 card: the number of the milestone on a disc in its colour, and its title in large letters. What is left is what a
 reader looks for first: the road, the way it goes, the steps and their names, and where the team is.
 
 Zoom in, with the wheel, two fingers or the buttons, and the cards come back as soon as they are a size to read;
-turn Motion on, and each slide is a card, close. The way of five milestones above is far under 563 pixels, and the
-one [at its fullest](#a-trail-at-its-fullest) under 1061. An image is never far: it has every card.
+turn Motion on, and each slide is a card, close. The way of four milestones above is far under 569 pixels, and the
+one [at its fullest](#a-trail-at-its-fullest) under 1226. An image is never far: it has every card.
 
 **Flat** uses a dotted line that folds around the outside of rows of up to four stations. Each coloured
 circle leads down to its text along a short rule. The height of the tallest callout determines where the
@@ -175,20 +175,24 @@ image that plays by itself, the element, the API. The model `flat` is asked for 
 
 ## How a trail plays
 
-- A step for each milestone, in the order they are written, and one more for the goal.
-- At a step, a ball rolls down the road from the station before to the station of the milestone, a dot along the
+- A step for each station: the start, where nothing walks yet, each milestone in the order they are written, and
+  the goal.
+- At each step after the first, a ball rolls down the road from the station before to its own, a dot along the
   line of a chart, and the line of the road it has walked stays. The pool of light goes with it. The walk takes
   1.3 seconds. Two rings spread from the station as it lands, and another marks where the way has got to.
-- The player opens on the milestone marked `now`, unless the page asks for a step. A picture, with no step,
-  plays the whole way in a loop. The exported SVG includes the trail title and subtitle. With reduced motion
-  the picture holds at the milestone marked `now`, or at the first one.
+- The player opens on the milestone marked `now`, or on the start where none is, unless the page asks for a step,
+  counted from the start. A picture, with no step, plays the whole way in a loop. The exported SVG includes the
+  trail title and subtitle. With reduced motion the picture holds at the milestone marked `now`, or at the start.
+- The player of a trail shows no metrics: a number a milestone sets is a chip on its card, and the card is what a
+  step shows. From 720 pixels its title stands beside its controls, and the scene has the room.
 - [A film](embedding.md#a-film) and the keys are those of a story. [Motion](embedding.md#motion) has the control
   of a story, and makes a trail a deck of slides.
 
 ## A trail as slides
 
-Without Motion the whole way is on the stage, every card written: the view to open a talk with, and to end it.
-With **Motion** on, each step is a slide, on the floor and in a chart alike.
+Without Motion the whole way is on the stage, every card written: the view to open a talk with, and the one it
+comes back to when Motion is turned off. With **Motion** on, each step is a slide, on the floor and in a chart
+alike. The first slide is the start: the camera rests on its card, and nothing walks yet.
 
 1. **Next**, or the right arrow, leaves the slide on screen: its card steps back, and the walk sets off at once.
 2. The camera rides with the walk. It leaves the station as the ball does and travels down the road with it, a
@@ -200,7 +204,7 @@ With **Motion** on, each step is a slide, on the floor and in a chart alike.
    The stations ahead are their stops alone: what has not been said yet is not on the stage.
 4. The camera is at the station a moment before the ball, and rests there, on that station alone, with the card as
    large as the stage shows it whole: on a stage of 1280 by 720 pixels the title of a card of the trail above is
-   written some 38 pixels tall and a line of it 26, and those of a card with every part some 28 and 19.
+   written some 37 pixels tall and a line of it 25, and those of a card with every part some 28 and 19.
 5. As the walk lands the station comes, part by part, in about a second. Its plaza swells on the road. Its shape
    falls onto the floor, its shadow growing under it, and gives as it lands. Two rings spread from the plaza. The
    card opens from its tip, its number springs onto its corner as its ring closes, and its rows come one after
@@ -208,9 +212,9 @@ With **Motion** on, each step is a slide, on the floor and in a chart alike.
    across under it, its tags, each thing it takes, each risk, who carries it. The stroke of a marker is drawn
    across the words it marks as their line lands. A metric grows from its chip: it is the number of the slide.
 
-The last step ends the talk. Sparks in every colour fly from where the way ends, every card is lit again, and
-the camera draws back, slowly at first, from the last station to the whole way: the road the talk went down, on
-one screen. Where that is [far](#from-far-a-map), the cards give way to the signs as it draws back.
+The last step ends the talk. Sparks in every colour fly from where the way ends, and the camera stays on that
+station, as on any slide: the card of the goal is on screen for as long as the speaker leaves it there, and
+nothing draws back by itself.
 
 **Back** plays the slide before again, and its station comes again. The cards of the stations already told stay
 on the stage, lighter. Turning Motion off brings back the whole way. All of it is on the clock of the story, as
@@ -404,7 +408,7 @@ A mistake is said with its line, as in a story:
   between them.
 - **Stations are not dragged.** A trail places its stations itself, and nothing a reader moves is written back to
   the text.
-- **A wide floor.** Each new station extends the drawing to the right, 220 units a station. Long trails need more
+- **A wide floor.** Each new station extends the drawing to the right, 254 units a station. Long trails need more
   width in a slide. The flat chart fits the same milestones into several rows.
 - **Far is a canvas's word.** A player that is no canvas, a figure in a page, never says its stage is far, and
   writes every card at any width, as an image does. A chart has no signs: its cards stay.

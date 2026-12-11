@@ -50,7 +50,9 @@ const FULL = 'box-shadow:inset 0 0 0 99px #0000;color:#111'
  * the controls, the story (title | metrics), the scene with the narration beside it, then Back and Next
  * under both. The controls are the first row, at its end, over the narration: from `LEVEL` on that column is as
  * wide as their row and the title stands beside them, and under it the title starts a row lower, so the two never
- * meet. The row of Back and Next is never wider than `REACH`, and stands in the middle of the player at every width: on a
+ * meet. A trail (`tts-trail`) is its road: the scene has the whole width, with the narration under Back and Next,
+ * and its title is level with the controls from `BESIDE` on, since nothing stands under them but the scene. It has no
+ * metrics: what a milestone sets is on its card. The row of Back and Next is never wider than `REACH`, and stands in the middle of the player at every width: on a
  * phone it has the width of the scene, and in a wide window the two buttons are still one short move of the hand
  * apart, under the scene and the narration and not under the scene alone. At every width a
  * step of the row between them is a bar and nothing else, in the middle
@@ -157,6 +159,7 @@ export const playerCss = `${storyCss}
 .tts-body>.tts-side{grid-area:3/2/5}
 .tts-trail>.tts-stage{grid-column:1/-1}
 .tts-trail>.tts-side{grid-area:6/1/7/-1}
+.tts-trail>.tts-head{grid-row:1/3}
 .tritone-canvas>.tts-trail>.tts-stage::before{padding-top:clamp(180px,calc(var(--tts-shape,.5)*100%),var(--tritone-scene,540px))}
 .tts-body>.tts-zoom{grid-area:4/1/5/-1;justify-self:end}
 .tts-body>.tts-nav{grid-row:5}

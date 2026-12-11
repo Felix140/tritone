@@ -33,7 +33,7 @@ export interface Milestone {
   owner?: string
   /** What could stop it, each written with `risk`. */
   risks: string[]
-  /** Metric values from this milestone onwards. */
+  /** The numbers it sets, each written with `set`: a chip on its card. */
   set: { metric: string; value: string }[]
   /** Narration paragraphs. */
   say: string[]

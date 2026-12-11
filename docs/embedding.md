@@ -93,8 +93,8 @@ https://your-host/embed.html?model=<model>&step=<n>&motion&play&watch&links#<sou
 - `links`: for stories only. The story opens with [every link at once](#every-link-at-once): everyone on the stage
   and every route drawn, from the first step, as a map is read. It is the option `links` of `mount`.
 
-A [trail](trail.md) takes what a story takes: `flat` as its model, and a `step`, with none of which it opens on
-the milestone marked `now`.
+A [trail](trail.md) takes what a story takes: `flat` as its model, and a `step`, counted from its start, with
+none of which it opens on the milestone marked `now`, or on its start where none is.
 
 The page shows the diagram as a [canvas](#the-canvas): it fills the frame, whatever its size, and the reader
 zooms and moves around in it. It writes no line about the keys under the scene, whose room a frame needs: the keys
@@ -437,7 +437,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-44.8 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+44.9 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 
@@ -688,7 +688,8 @@ A [trail](trail.md) under Motion is a deck of slides, and its camera does not ho
 with it. It leaves the station the walk leaves, goes down the road a little ahead of what walks, as the road comes
 out of a mist under it, and is at the station it lands at before it lands, where it rests on that station alone
 while the station comes part by part.
-From the last station it draws back to the whole way. A trail is walked at the pace it has with no camera, 1.3
+It rests on the last station as on any other, and at the first step on the start, where nothing walks. A trail is
+walked at the pace it has with no camera, 1.3
 seconds, and waits for nothing before it: see [A trail as slides](trail.md#a-trail-as-slides).
 
 A step takes its time under Motion: a message is one and a half times as long on its way, about two seconds. No

@@ -16,7 +16,7 @@ const told = async (text: string, model?: string) => {
 
 /**
  * `trail`: the way to a goal, milestone by milestone. A road from where a team is to where it wants to be, a station
- * for each milestone with its card beside it, and a step that walks to each. It is drawn as a story (see `storyOf` in
+ * for each milestone with its card beside it, and a step for each station: the start, then one that walks to each. It is drawn as a story (see `storyOf` in
  * layout.ts), with the clock, camera and player of stories and the trail projection for its floor and flat chart.
  */
 export const trail: Diagram = {
@@ -28,7 +28,7 @@ export const trail: Diagram = {
     const view = step === undefined ? { loop: true, paper, icons, links } : { step, motion: false, paper, icons, links }
     return renderStory(story, view, projection.draw(story, view))
   },
-  // the player opens on the milestone the team is at, unless the page asks for a step
+  // the player opens on the milestone the team is at, or on the start, unless the page asks for a step
   mount: async (element, text, options) => {
     const { story, opens, projection } = await told(text, options.model)
     const icons = await findIcons(iconNames(story))

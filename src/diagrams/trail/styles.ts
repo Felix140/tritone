@@ -1,8 +1,7 @@
 /** The road, its stations and their typography travel inside the SVG. All inks are derived from the host theme.
  * Keeping the colour at full strength on the road leaves the type free to carry the detail. A card under Motion that
- * is not of the step (`rest`, which the player says) steps back, as light as one the walk has left: see `LEFT`. Not
- * at the end of a talk (`whole`), where the camera draws back to every card. The slab of a road is a line of the
- * floor, 34 wide there. A badge is words in the middle of a pill (`chip`): of its phase in the colour of the station,
+ * is not of the step (`rest`, which the player says) steps back, as light as one the walk has left: see `LEFT`. The
+ * slab of a road is a line of the floor, 34 wide there. A badge is words in the middle of a pill (`chip`): of its phase in the colour of the station,
  * of its date an outline, of where the team is the ink, of a tag a grey, of a risk coral. What is written on the colour
  * of a station, its number and who carries it, is the darker of the ink and the paper, which reads in both themes.
  * The sign of a station, its number and its title in large letters with the paper around them, is not seen: a player
@@ -54,6 +53,6 @@ export const ribbonCss = `
 .tritone-story-scene.road .chart .route.now,.tritone-story-scene.road .chart .walked{stroke:var(--t-ink);stroke-width:2.5}
 .tritone-story-scene.road .chart .walked,.tritone-story-scene.road .chart .route.now:not([pathLength]){stroke-dasharray:0 10;stroke-width:4;stroke-linecap:round}
 .tritone-story-scene.road .arrival{fill:none;stroke:var(--t-ink);stroke-width:2}.tritone-story-scene.road .quiet{display:none}
-.tritone-story-scene.road g:not(.whole)>.station.rest :is(.callout,.stem){opacity:.4}
+.tritone-story-scene.road .station.rest :is(.callout,.stem){opacity:.4}
 .tritone-canvas .tritone-story-scene.road [data-actor]{cursor:grab}
 @media (prefers-reduced-motion:reduce){.tritone-story-scene.road .journey{display:none}.tritone-story-scene.road .quiet{display:inline}}`

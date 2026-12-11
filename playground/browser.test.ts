@@ -490,7 +490,15 @@ async function play(browser: string) {
     await send('Page.navigate', { url: `${address}?sample=trail` })
     await sized(1280, 900, false)
     await fresh()
-    expect((await read<Told>('told()')).current).toBe('2')
+    expect((await read<Told>('told()')).current).toBe('3')
+    // A station is a step, the start among them, and the player shows no metrics: a card says its own. The title is
+    // level with the controls, and the scene starts under both
+    const laid = `(() => {
+      const [head, ctl, stage] = ['.tts-head', '.tts-ctl', '.tts-stage'].map(part => scene().querySelector(part).getBoundingClientRect())
+      return [scene().querySelectorAll('[data-step]').length, scene().querySelectorAll('.tts-chips li').length,
+        head.top < ctl.bottom && head.right < ctl.left && stage.top >= Math.max(head.bottom, ctl.bottom)]
+    })()`
+    expect(await read<unknown[]>(laid)).toEqual([7, 0, true])
     const clear = `(() => {
       const boxes = Array.from(scene().querySelectorAll('.callout'), el => el.getBoundingClientRect())
       const collides = boxes.some((a,i) => boxes.slice(i+1).some(b =>
@@ -505,44 +513,60 @@ async function play(browser: string) {
     await sized(390, 844, true)
     expect(await read<number>(columns)).toBe(1)
     expect(await read<boolean>(clear)).toBe(true)
-    expect((await read<Told>('told()')).current).toBe('2')
+    expect((await read<Told>('told()')).current).toBe('3')
     expect(await read<number>("scene().querySelector('.detail').getScreenCTM().a * 17")).toBeGreaterThan(11)
     await read('scene().focus()')
     await key('ArrowLeft', 37)
-    expect((await read<Told>('told()')).current).toBe('1')
+    expect((await read<Told>('told()')).current).toBe('2')
     await sized(1280, 900, false)
     expect(await read<number>(columns)).toBeGreaterThan(1)
-    // Under Motion a step is a slide. The stations ahead of the walk are their stops alone, and the camera rides to
-    // the station the walk lands at, until its title is far larger than in the whole drawing. The last step ends
-    // the talk: every card is lit, and the camera draws back until the title is as small as it was.
+    // Under Motion a step is a slide. The first is the start, where nothing walks: its card alone, and the camera on
+    // it, the drawing far larger than whole. The stations ahead of a walk are their stops alone, and the camera
+    // rides to the station the walk lands at, until its title is far larger than in the whole drawing. The last
+    // step ends the talk, and the camera stays on it: seconds after the walk has landed the title is as large, and
+    // the cards of the other stations still stand back.
     await choose('View', 'floor')
     const title = `scene().querySelector('[data-actor="beta"] .subject').getBoundingClientRect().height`
     const drawn = await read<number>(title)
+    const close = "scene().querySelector('.tts-stage svg').getScreenCTM().a"
+    const fitted = await read<number>(close)
     await click('button Motion')
-    await read('scene().focus()')
-    await key('ArrowRight', 39)
+    await click('button Step 1: Start')
+    await until(`scene().querySelectorAll('.callout').length === 1 && ${close} > ${fitted} * 1.5`)
+    expect((await read<Told>('told()')).current).toBe('0')
+    for (let press = 0; press < 3; press++) await key('ArrowRight', 39)
     await until("scene().querySelectorAll('.callout').length === 4")
-    expect((await read<Told>('told()')).current).toBe('2')
+    expect((await read<Told>('told()')).current).toBe('3')
     await until(`${title} > ${drawn} * 1.5`)
     expect(await read<number>("scene().querySelectorAll('.station.rest').length")).toBe(5)
     for (let press = 0; press < 3; press++) await key('ArrowRight', 39)
-    await until("scene().querySelector('.ribbon.whole') && scene().querySelectorAll('.spark').length === 14")
-    expect((await read<Told>('told()')).current).toBe('5')
-    await until(`${title} < ${drawn} * 1.1`)
-    expect(await read<string>("getComputedStyle(scene().querySelector('.station.rest .callout')).opacity")).toBe('1')
+    await until("scene().querySelectorAll('.spark').length === 14")
+    expect((await read<Told>('told()')).current).toBe('6')
+    await until("scene().querySelector('.tts-stage svg').getCurrentTime() > 4")
+    expect(await read<number>(title)).toBeGreaterThan(drawn * 1.5)
+    expect(await read<string>("getComputedStyle(scene().querySelector('.station.rest .callout')).opacity")).toBe('0.4')
     await click('button Motion')
     expect(await read<number>("scene().querySelectorAll('.callout').length")).toBe(7)
-    // The short trail has its cards at this width: a line of one is still read. The long one would have them too
-    // small to read, so its stage is far: each station shows its sign, its number and its title, in place of its
-    // card, and a zoom brings the cards back.
+    // In the window of a 14-inch laptop the short trail has its cards: a line of one is still read. The long one
+    // would have them too small to read, so its stage is far: each station shows its sign, its number and its title,
+    // in place of its card, and a zoom brings the cards back. The whole player is in its scene, the narration under
+    // the road to its last line, with nothing to scroll to.
     const shows = `['.callout', '.sign'].map(part => getComputedStyle(scene().querySelector('.station ' + part)).opacity).join()`
     const far = "scene().querySelector('.tts-stage').classList.contains('far')"
+    await sized(1512, 817, false)
     expect([await read<boolean>(far), await read<string>(shows)]).toEqual([false, '1,0'])
     await send('Page.navigate', { url: `${address}?sample=roadmap` })
     await fresh()
     await until(`${far} && ${shows} === '0,1'`)
     expect(await read<number>("scene().querySelectorAll('.sign').length")).toBe(14)
-    for (let press = 0; press < 3; press++) await click('button Zoom in')
+    const fits = `(() => {
+      const [side, keys] = ['.tts-side', '.tts-keys'].map(part => scene().querySelector(part).getBoundingClientRect())
+      return [scene().scrollHeight <= scene().clientHeight, Math.max(side.bottom, keys.bottom) <= innerHeight]
+    })()`
+    expect(await read<boolean[]>(fits)).toEqual([true, true])
+    // with the keys: the two buttons that zoom are not drawn where no pointer hovers
+    await read('scene().focus()')
+    for (let press = 0; press < 3; press++) await key('+', 187)
     await until(`!${far} && ${shows} === '1,0'`)
     await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
     await choose('View', 'floor')

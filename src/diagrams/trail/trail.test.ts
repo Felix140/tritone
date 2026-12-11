@@ -3,7 +3,7 @@ import { trails } from '../../../samples'
 import { detect, render } from '../../index'
 import { esc } from '../../shared/escape'
 import { TritoneError, tools } from '../story'
-import { shot, TAIL } from '../story/render/camera'
+import { shot } from '../story/render/camera'
 import { TONES } from '../story/types'
 import { parseTrail } from './language/parser'
 import { storyOf } from './layout'
@@ -95,7 +95,7 @@ test('a mistake is said on its line', () => {
   }
 })
 
-test('a milestone is a step of the story a trail is drawn as, and the trail opens where the team is', () => {
+test('a station is a step of the story a trail is drawn as, the start first, and it opens where the team is', () => {
   const { story, opens } = storyOf(read(trails.trail))
   expect(story.road).toBe(true)
   expect(story.actors.map(({ id, kind, zone }) => [id, kind, zone])).toEqual([
@@ -108,6 +108,7 @@ test('a milestone is a step of the story a trail is drawn as, and the trail open
     [':goal', 'flag', undefined],
   ])
   expect(story.steps.map(({ title }) => title)).toEqual([
+    'Start',
     'Research',
     'Billing',
     'Private beta',
@@ -115,10 +116,16 @@ test('a milestone is a step of the story a trail is drawn as, and the trail open
     'Scale',
     'Goal',
   ])
-  expect(opens).toBe(2)
-  expect(story.steps[2].set).toEqual([{ metric: 'Paying teams', value: '50' }])
+  expect(opens).toBe(3)
+  // at the start nothing walks, and the step says where the way starts
+  expect([story.steps[0].messages, story.steps[0].say]).toEqual([[], ['Free beta: 4,000 teams, no revenue']])
+  expect(story.steps.slice(1).map(({ messages }) => messages[0].to)).toEqual(story.actors.slice(1).map(({ id }) => id))
+  // what a milestone sets is on its card: the player is handed no metric
+  expect(story.steps.flatMap(({ set }) => set)).toEqual([])
   // a station springs up when the walk has landed there: the clock keeps the step on for it
-  expect(story.steps[2].pops).toEqual([{ actor: 'beta', text: 'Private beta', after: 1 }])
+  expect(story.steps[3].pops).toEqual([{ actor: 'beta', text: 'Private beta', after: 1 }])
+  // a trail that says nowhere the team is opens at its start
+  expect(storyOf(read('trail x\nmilestone a')).opens).toBe(0)
   // a trail that says no start and no goal starts all the same, and ends at its last milestone
   const bare = storyOf(read('trail x\nmilestone a\nmilestone b')).story
   expect(bare.actors.map(({ id, label }) => [id, label])).toEqual([
@@ -133,7 +140,7 @@ test('every floor segment advances to the right, with a continuous tangent at ea
     const trail = read(text)
     const { story } = storyOf(trail)
     const { ways, feet } = ribbon(trail, false, tools).draw(story, { step: 0 })
-    expect(ways).toHaveLength(story.steps.length)
+    expect(ways).toHaveLength(story.steps.length - 1)
     for (const [i, { d }] of ways.entries()) {
       const points = d
         .slice(1)
@@ -158,13 +165,14 @@ test('callouts keep clear of the whole path and one another in all three arrange
       [true, true],
     ]) {
       const { body, ways, feet } = ribbon(trail, flat, tools).draw(story, { narrow, step: 0, motion: false })
-      // on the floor a card is a panel, 18 around its words, and the road reaches 17 to each side of its middle
-      const room = flat ? 0 : 18
+      // a card is 248 wide in a chart; on the floor 288, a panel with 24 around its words, and the road reaches 17 to
+      // each side of its middle
+      const [wide, room] = flat ? [248, 0] : [288, 24]
       const cards = [
         ...body.matchAll(/class="callout" transform="translate\(([-.\d]+),([-.\d]+)\)">([\s\S]*?)<\/text><\/g>/g),
       ].map(([, x, y, copy]) => {
         const bottom = Math.max(...[...copy.matchAll(/<text [^>]*y="([.\d]+)"/g)].map((m) => Number(m[1]))) + 5
-        return [Number(x) - room, Number(x) + 248 + room, Number(y) - room, Number(y) + bottom + room]
+        return [Number(x) - room, Number(x) + wide + room, Number(y) - room, Number(y) + bottom + room]
       })
       expect(cards).toHaveLength(story.actors.length)
       for (const [i, [x, r, y, b]] of cards.entries()) {
@@ -200,7 +208,7 @@ test('the same text is the same picture, a road with its band under each walk an
   expect(once.svg).toBe(again.svg)
   expect(once.svg).toContain('class="tritone-story-scene road"')
   expect(once.svg).toContain('<animateMotion')
-  const still = (await render(trails.trail, { step: 2 })).svg
+  const still = (await render(trails.trail, { step: 3 })).svg
   expect(still).not.toContain('<animate')
   expect(still).toContain('class="arrival"')
   // A card says its phase, its date and where the team is in badges over its title, each words on a pill, its tags
@@ -224,10 +232,10 @@ test('the same text is the same picture, a road with its band under each walk an
   // the number of a milestone is in a ring closed as far as the way has got by it: three of five
   expect(still).toContain('stroke-dasharray="0.600 1"')
   // What a writer marked has the stroke of a marker under it and none of the signs: a box as wide as its words, which
-  // are written as long as the box counts on
+  // are written as long as the box counts on. Three runs, one of them broken over two rows
   expect(still).not.toContain('==')
   const strokes = [...still.matchAll(/<rect class="hl" x="([-.\d]+)" [^>]*width="([.\d]+)"/g)]
-  expect(strokes).toHaveLength(3)
+  expect(strokes).toHaveLength(4)
   expect(still).toMatch(/<rect class="hl" [^>]*>(<circle[^>]*>)?<text class="detail" [^>]*textLength="[.\d]+">/)
   expect(still).toContain('rect.hl{')
   // on the floor each walk has a slab of road, its top over its side, a shape stands by each station as in a story,
@@ -243,7 +251,7 @@ test('the same text is the same picture, a road with its band under each walk an
   const lights = [...still.matchAll(/<radialGradient id="tritone-pool-(\w+)"/g)].map(([, tone]) => tone)
   expect(lights).toEqual(['sand', 'sky', 'lilac', 'coral'])
   expect(once.svg).toContain('<ellipse class="pool" rx="190" ry="110" fill="url(#tritone-pool-sky)"><animateMotion')
-  expect(still).toContain('<ellipse class="pool" cx="660" cy="0" rx="190" ry="110" fill="url(#tritone-pool-lilac)"/>')
+  expect(still).toContain('<ellipse class="pool" cx="762" cy="0" rx="190" ry="110" fill="url(#tritone-pool-lilac)"/>')
   expect(still.match(/<g class="token" /g)).toHaveLength(7)
   expect(once.svg).toContain('<g class="walker"><animateMotion')
   // a title is written through `esc`, in a card as anywhere
@@ -275,7 +283,7 @@ test('a player is handed a sign for each station, its number and its title, whic
   const boxes = signs.map(([, x, y, inner], i) => {
     const rows = [...inner.matchAll(/class="title[^"]*" y="([.\d]+)"/g)].map(([, row]) => Number(row))
     expect(Number(x)).toBe(feet.get(story.actors[i].id)![0])
-    return [Number(x) - 192, Number(x) + 192, Number(y), Number(y) + Math.max(...rows) + 12]
+    return [Number(x) - 226, Number(x) + 226, Number(y), Number(y) + Math.max(...rows) + 12]
   })
   for (const [i, [x, r, y, b]] of boxes.entries()) {
     expect([x >= left, r <= left + width, y >= top, b <= top + height]).toEqual([true, true, true, true])
@@ -294,7 +302,7 @@ test('a player is handed a sign for each station, its number and its title, whic
         slide,
       )(slide)
       .body.match(/class="sign"/g),
-  ).toHaveLength(7)
+  ).toHaveLength(6)
 })
 
 test('marked words keep their stroke where a card breaks them in rows, and what is not closed is text', () => {
@@ -304,8 +312,8 @@ test('marked words keep their stroke where a card breaks them in rows, and what 
   }
   const rows = (body: string) => [...body.matchAll(/<text class="detail"[^>]*>([^<]*)</g)].map(([, row]) => row)
   // one run over two rows is a stroke in each, from the first marked letter of the row to its last
-  const broken = draw('We ask ==forty leads of operations== first')
-  expect(rows(broken)).toEqual(['We ask forty leads of', 'operations first'])
+  const broken = draw('We ask ==forty leads of operations teams== first')
+  expect(rows(broken)).toEqual(['We ask forty leads of operations', 'teams first'])
   const boxes = [...broken.matchAll(/<rect class="hl" x="([-.\d]+)" y="([-.\d]+)" width="([.\d]+)"/g)].map((m) =>
     m.slice(1).map(Number),
   )
@@ -333,7 +341,7 @@ test('under Motion a step is a slide: its station comes part by part on the cloc
   for (const flat of [false, true]) {
     const seen = ribbon(trail, flat, tools)
     // the walk from Billing to the private beta, filmed
-    const view = { step: 2, filmed: true, motion: true }
+    const view = { step: 3, filmed: true, motion: true }
     const { body, play, feet } = seen.ground(story, view)(view)
     // the stations up to the one the walk lands at have their card, those ahead are their stop alone, and so is
     expect(body.match(/class="callout"/g)).toHaveLength(4)
@@ -342,8 +350,8 @@ test('under Motion a step is a slide: its station comes part by part on the cloc
     // whole road is seen through a mist that is whole as far as what walks, a little ahead of it, and goes with it
     // from the station the walk leaves to the one it lands at
     expect(body.match(/class="ahead"/g) ?? []).toHaveLength(flat ? 3 : 0)
-    expect(body.includes('<g mask="url(#tritone-veil-2)"><g class="band k-sky">')).toBe(!flat)
-    const mist = body.match(/<linearGradient id="tritone-veil-2-g"[^>]*><animateTransform [^>]*values="([^"]+)"/)
+    expect(body.includes('<g mask="url(#tritone-veil-3)"><g class="band k-sky">')).toBe(!flat)
+    const mist = body.match(/<linearGradient id="tritone-veil-3-g"[^>]*><animateTransform [^>]*values="([^"]+)"/)
     expect(Boolean(mist)).toBe(!flat)
     if (mist) {
       const fronts = mist[1].split(';').map(Number)
@@ -376,13 +384,14 @@ test('under Motion a step is a slide: its station comes part by part on the cloc
     expect(rows[0]).toBeGreaterThan(1.3 / 2.2)
     expect(rows.every((at, i) => !i || at > rows[i - 1])).toBe(true)
     // its badges, its tag and its metric grow from their pill, one after the other among the rows, and the stroke of
-    // a marker is drawn across its words: on the floor the tab of the title is drawn across too
+    // a marker is drawn across its words: on the floor the tab of the title is drawn across too, and its wider card
+    // breaks the marked words over two rows, a stroke each
     const grown = [...body.matchAll(/keyTimes="0;([.\d]+);[.\d]+;[.\d]+;1" values="0;0;1.1;1;1"/g)].map(([, at]) =>
       Number(at),
     )
     expect(grown).toHaveLength(5)
     expect(grown.every((at, i) => !i || at > grown[i - 1])).toBe(true)
-    expect(body.match(/values="0 1;0 1;1 1;1 1"/g)).toHaveLength(flat ? 1 : 2)
+    expect(body.match(/values="0 1;0 1;1 1;1 1"/g)).toHaveLength(flat ? 1 : 3)
     // The stop of the station is there before the walk, as those ahead are, so the road has no end under it, and it
     // swells as the walk lands. On the floor nothing of the road is drawn from its start, and the shape of the
     // station falls onto the floor
@@ -409,29 +418,38 @@ test('under Motion a step is a slide: its station comes part by part on the cloc
     expect(round(shot(play, 99))).toBe(round(to))
     // the card of the station the walk leaves steps back as it sets off
     expect(body).toContain('values="1;1;0.4;0.4"')
-    // The last step ends the talk: sparks fly from where the way ends, no card steps back, the drawing says every
-    // card is lit, and the camera draws back from the last station to the whole way
-    const end = { step: 5, filmed: true, motion: true }
+    // The last step ends the talk: sparks fly from where the way ends, and it is a slide as any other: the card
+    // before it steps back, and the camera stays on the last station, however long the step is left on
+    const end = { step: 6, filmed: true, motion: true }
     const ending = seen.ground(story, end)(end)
     expect(ending.body.match(/class="spark k-/g)).toHaveLength(14)
-    expect(ending.body).toContain(`class="${flat ? 'chart' : 'ribbon'} whole"`)
-    expect(ending.body).not.toContain('values="1;1;0.4;0.4"')
+    expect(ending.body).toContain('values="1;1;0.4;0.4"')
     expect(body).not.toContain('class="spark')
-    expect(body).not.toContain(' whole"')
     expect(within(ending.play.ride![1], ending.feet.get(':goal')!)).toBe(true)
     expect(round(shot(ending.play, ending.play.hop))).toBe(round(ending.play.ride![1]))
-    expect(round(shot(ending.play, ending.play.hop + TAIL))).toBe(round(ending.viewBox.split(' ').map(Number)))
+    expect(round(shot(ending.play, 99))).toBe(round(ending.play.ride![1]))
+    // The first step is the start, where nothing walks: its card alone is written, with nothing that comes on the
+    // clock, no card steps back, and the camera rests on it from the first second
+    const begin = { step: 0, filmed: true, motion: true }
+    const opening = seen.ground(story, begin)(begin)
+    expect(opening.body.match(/class="callout"/g)).toHaveLength(1)
+    expect(opening.body).not.toMatch(/<animate|class="spark/)
+    expect(opening.play.ride).toBeUndefined()
+    expect(within(opening.play.group, opening.feet.get(':start')!)).toBe(true)
+    expect(within(opening.play.group, opening.feet.get('research')!)).toBe(false)
+    expect(round(shot(opening.play, 0))).toBe(round(opening.play.group))
+    expect(round(shot(opening.play, 99))).toBe(round(opening.play.group))
     // with no Motion every card is written and nothing is light, and a step that does not move has no animation: its
     // mist, under another name, rests where the walk landed
-    const whole = seen.ground(story, { step: 2 })({ step: 2 }).body
+    const whole = seen.ground(story, { step: 3 })({ step: 3 }).body
     expect(whole.match(/class="callout"/g)).toHaveLength(7)
     expect(whole).not.toMatch(/class="ahead"|tritone-veil/)
-    const held = { step: 2, filmed: true, motion: false }
+    const held = { step: 3, filmed: true, motion: false }
     const rested = seen.ground(story, held)(held).body
     expect(rested).not.toContain('<animate')
     expect(
       rested.includes(
-        `<linearGradient id="tritone-veil-2s-g" gradientUnits="userSpaceOnUse" x2="187.0" gradientTransform="translate(${feet.get('beta')![0] + 14})">`,
+        `<linearGradient id="tritone-veil-3s-g" gradientUnits="userSpaceOnUse" x2="215.9" gradientTransform="translate(${feet.get('beta')![0] + 14})">`,
       ),
     ).toBe(!flat)
   }
