@@ -287,7 +287,7 @@ check('the control of Motion is painted as no other, and says its name where the
     if (mode === 'page') expect([label, motion]).toEqual([label, undefined])
     else {
       const { w, h, named, paint } = motion!
-      // a picture of several colours that goes by, and the others are one flat colour
+      // a picture of several colours that turns, and the others are one flat colour
       expect([label, paint]).toEqual([label, ['linear-gradient', 'tts-flow']])
       expect([label, h, named, named ? w > 60 : w === 32]).toEqual([label, 32, width >= NAMED, true])
     }

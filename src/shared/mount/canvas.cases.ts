@@ -87,7 +87,8 @@ export type Cases = {
     lit: string[]
     /**
      * The control itself, in a player wide enough for its name: whether its name is seen, how wide it is when it is
-     * not, and whether its band fills it or is a line around it. Before a press, while on, and once off.
+     * not, whether its band fills it or is a line around it, and the colour of what is on it. Before a press, while
+     * on, and once off.
      */
     band: (string | number | boolean)[][]
     /**
@@ -807,12 +808,20 @@ const over = () =>
       .map((popping) => popping.finished),
   )
 const first = Array.from(screen().querySelectorAll<SVGElement>('.token.in'), (token) => token.dataset.actor!)
-/** The control as it is drawn: its name, or its width with none, and whether the band is all of it. */
+/**
+ * The control as it is drawn: its name, or its width with none, whether the band is all of it, and the colour of
+ * what is written on it, `ink` where it is the ink of the theme, which is the colour of the player.
+ */
 const banded = () => {
   const { width } = control().getBoundingClientRect()
   const style = getComputedStyle(control())
   // the inside of a line is a shadow in the colour of the paper, and a band that fills has none to see
-  return [width > 60 ? 'named' : width, style.borderTopWidth, style.boxShadow.startsWith('rgba(0, 0, 0, 0)')]
+  return [
+    width > 60 ? 'named' : width,
+    style.borderTopWidth,
+    style.boxShadow.startsWith('rgba(0, 0, 0, 0)'),
+    style.color === getComputedStyle(cinema).color ? 'ink' : style.color,
+  ]
 }
 const band = [banded()]
 control().click()
