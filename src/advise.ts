@@ -1,6 +1,7 @@
 import { isStory } from './diagrams/story/language/detect'
 import { parseStory } from './diagrams/story/language/parser'
 import { letter } from './diagrams/story/types'
+import { isTrail } from './diagrams/trail/language/detect'
 
 /**
  * How much one story holds. Up to `BEST` actors and steps read best; past `MOST` a reader loses the story, and
@@ -9,10 +10,11 @@ import { letter } from './diagrams/story/types'
  * story that has flows. Drawn flat, a story of more actors than that is a map for a wide screen, which holds up to
  * `MOST.map` of them. The same numbers are in docs/language.md, docs/choosing.md and the description of the MCP server,
  * and tests hold them to these. So is `WHOLE`, handed on from the story beside them: from how many actors a story with
- * flows shows its whole map on the floor in every flow.
+ * flows shows its whole map on the floor in every flow. A trail holds as many milestones as a story holds steps, each
+ * a step of its player, and a card up to `MOST.items` items: more, and it is taller than the room its station has.
  */
 export const BEST = { actors: 8, steps: 7 }
-export const MOST = { actors: 12, steps: 12, characters: 280, map: 40 }
+export const MOST = { actors: 12, steps: 12, characters: 280, map: 40, items: 4 }
 export { WHOLE } from './diagrams/story/types'
 
 /**
@@ -24,9 +26,32 @@ export { WHOLE } from './diagrams/story/types'
  * used; and as one story with too many in it otherwise. Too many steps are counted in each flow of a story that has
  * flows, which a reader follows one at a time, and in the whole story otherwise. A story asked for with the `model` it is drawn in, `flat`, is told of too many
  * actors as a map is: what it is read on, and how many it holds. A text with a mistake throws it, as `render` does; a
- * text that is not a story, such as Mermaid, gets no advice.
+ * text that is neither a story nor a trail, such as Mermaid, gets no advice. A trail is told of too many milestones,
+ * and of a milestone with too many items, by its number.
  */
 export function advise(text: string, model?: string): string[] {
+  if (isTrail(text)) {
+    // counted on the lines, with no parser: a trail with a mistake is advised all the same, and a page of stories,
+    // whose player reads `BEST` here, fetches nothing of a trail
+    const milestones: number[] = []
+    for (const line of text.split('\n').map((line) => line.trim())) {
+      if (/^milestone\s/.test(line)) milestones.push(0)
+      else if (line.startsWith('-') && milestones.length) milestones[milestones.length - 1]++
+    }
+    const long = milestones.flatMap((items, i) => (items > MOST.items ? [i + 1] : []))
+    return [
+      ...(milestones.length > MOST.steps
+        ? [
+            `${milestones.length} milestones: past ${MOST.steps} a reader loses the way. Keep the ones that decide it, up to ${BEST.steps}, or tell each phase as a trail of its own.`,
+          ]
+        : []),
+      ...(long.length
+        ? [
+            `${long.length === 1 ? `Milestone ${long[0]} has` : `Milestones ${long.slice(0, -1).join(', ')} and ${long.at(-1)} have`} more than ${MOST.items} items: a card reads at a glance with up to ${MOST.items}. Keep what decides it, and leave the rest to the text around the trail.`,
+          ]
+        : []),
+    ]
+  }
   if (!isStory(text)) return []
   const { actors, steps, flows = [] } = parseStory(text)
   const advice: string[] = []

@@ -34,8 +34,8 @@ Tritone turns text that may come from strangers into markup, and that is where t
   opens is drawn and escaped as any other text. An address is input from anyone, and a packed one is deflated: a
   hundred characters unpack to a story of hundreds of actors and messages, and a few thousand to megabytes.
   `unpack` gives up past 256,000 bytes of text, and the endpoint refuses a story of more than 120 actors, 40 zones,
-  120 steps, 240 messages, 240 notes or 240 pops before it draws it: an address that gets a drawing past either is
-  a vulnerability.
+  120 steps, 240 messages, 240 notes or 240 pops, and a trail whose cards say more than 480 rows, before it draws
+  it: an address that gets a drawing past either is a vulnerability.
 - **The store of kept diagrams** (`handleStore`). It takes bytes from anyone, with no account, and what makes that
   safe is that a name is worked out from its bytes, again, by the store: nobody writes over a kept diagram or puts
   other bytes under its name, and nothing lists or deletes what is kept. It takes 64,000 bytes at most, read a

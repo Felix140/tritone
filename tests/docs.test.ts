@@ -80,7 +80,7 @@ test('every story a page shows is drawn, floor or flat as the page asks, and rea
   for (const path of [...names, 'README.md']) {
     // a block is drawn in the model named after `tritone`; Mermaid text is read by Mermaid, which the library has not
     for (const [, model, block] of (await read(path)).matchAll(/^```tritone(?: (\w+))?\n([\s\S]*?)^```/gm)) {
-      if (detect(block) === 'story') stories.push([path, model ?? '', block])
+      if (detect(block) !== 'graph') stories.push([path, model ?? '', block])
     }
   }
   // the stories the pages at the root show as pictures, the engine and the way of a release: a text beside its picture

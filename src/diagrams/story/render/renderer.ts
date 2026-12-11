@@ -1,15 +1,17 @@
 import { esc } from '../../../shared/escape'
 import { type FoundIcon, own, symbols, use } from '../../../shared/icons'
 import { isKind, kindOf, PLINTH } from '../kinds'
-import { bounds, n } from '../kinds/shapes'
+import { bounds, contour, n } from '../kinds/shapes'
 import { CELL, placeActors, plates, route } from '../layout'
 import { type Entry, type Floor, type Message, type Step, type Story, WHOLE } from '../types'
 import { type Clock, clock } from './clock'
 import { type Box, boxOf, clip, type Label, pill, places, settle, width, write } from './labels'
 import { floorAt, iso, UNIT } from './project'
-import { answerCss, entryCss, iconCss, linksCss, ringCss, storyCss, streamCss, zoneCss } from './styles'
+import { answerCss, entryCss, iconCss, linksCss, markCss, ringCss, storyCss, streamCss, zoneCss } from './styles'
 
 export interface StoryView {
+  /** A flat trail in a narrow player reads in one column. */
+  narrow?: boolean
   /** Step on screen, counted from 0. Ignored when `loop` is set. */
   step?: number
   /** Play every step in turn, for ever: for an image with no player around it. */
@@ -134,6 +136,11 @@ export interface Play {
   hop: number
   /** The seconds the whole step takes: past them it has played all it has, and stays as it ends. */
   end: number
+  /**
+   * For a step that is one walk from a place to another, as a step of a trail is: the shot a camera leaves and the
+   * shot it comes to. It then rides with the walk in place of holding both its ends: see `shot`.
+   */
+  ride?: number[][]
 }
 
 /**
@@ -702,7 +709,8 @@ export const FADE =
 /** The shadow of a shape: the ink, thickest under the middle of it and gone at its edge. */
 const SHADE =
   '<radialGradient id="tritone-shade"><stop class="shade" offset=".35" stop-opacity=".3"/><stop class="shade" offset="1" stop-opacity="0"/></radialGradient>'
-const DEFS = `<defs><pattern id="tritone-grid" x="${(-W / 2).toFixed(3)}" width="${W.toFixed(3)}" height="${H.toFixed(3)}" patternUnits="userSpaceOnUse"><path class="grid" d="M0,${n(H / 2)}L${n(W / 2)},0L${n(W)},${n(H / 2)}L${n(W / 2)},${n(H)}Z"/></pattern>${TIP}${FADE}${SHADE}`
+/** The open `<defs>` of a drawing on the floor: its tile, the tip of a route, the fade and the shadow of a shape. */
+export const DEFS = `<defs><pattern id="tritone-grid" x="${(-W / 2).toFixed(3)}" width="${W.toFixed(3)}" height="${H.toFixed(3)}" patternUnits="userSpaceOnUse"><path class="grid" d="M0,${n(H / 2)}L${n(W / 2)},0L${n(W)},${n(H / 2)}L${n(W / 2)},${n(H)}Z"/></pattern>${TIP}${FADE}${SHADE}`
 
 /**
  * A step of a story drawn, or all of them in a loop: the markup of the drawing and its frame, with what a player needs
@@ -936,7 +944,16 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
           const [x, y] = iso(...along(routes.get(pair(m))!.path, 0.5))
           const [a, b] = [starts[i] + wait + rounds[i][j] * hop, ends[i]]
           const way = m.kind === 'yes' || m.kind === 'no' ? m.kind : undefined
-          const label = { x: x / size, y: y / size - 22, text: clip(m.label), cls: 'message', a, b, way }
+          const label = {
+            x: x / size,
+            y: y / size - 22,
+            text: clip(m.label),
+            cls: 'message',
+            a,
+            b,
+            way,
+            marks: m.marks,
+          }
           return [settle(taken, label, around)]
         }),
         ...step.notes.map((note) => {
@@ -945,7 +962,8 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
           const [x, y] = iso(u, v, kindOf(actor.kind, icons).top * SMALL)
           const [a, b] = [starts[i], ends[i]]
           const over = note.actor
-          return settle(taken, { x: x / size, y: y / size - 24, text: clip(note.text), cls: 'note', a, b, over })
+          const { marks } = note
+          return settle(taken, { x: x / size, y: y / size - 24, text: clip(note.text), cls: 'note', a, b, over, marks })
         }),
         // what springs up stands over its actor as a note does, and over the note when there is one
         ...step.pops.map((pop) => {
@@ -1019,7 +1037,7 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
     // the shadow is the ground a shape stands on: under the middle of it, and a little wider than its foot
     const shadow = `<ellipse class="shadow" cx="${n(x)}" cy="${n(y + 2)}" rx="${n(UNIT * 1.08)}" ry="${n(UNIT * 0.62)}"/>`
     // the contour: the shape once more under itself, with a heavy line, less the marks, which are no edge of it
-    const rim = `<g class="rim">${drawn[i].replace(/<[^>]+"(?:mark|ridge|gloss)"[^>]*>/g, '')}</g>`
+    const rim = contour(drawn[i])
     // An icon is written apart from the shape, after it: neither its contour nor its box, which a label keeps clear
     // of, has anything of it. The icon a kind is the name of stands on the card of its plinth, whose top is the top of
     // the shape: 36 units wide as the screen has it, and the icon 4.5 inside its edges. The one written with `icon` is
@@ -1161,15 +1179,18 @@ export function renderStory(story: Story, view: StoryView = {}, drawing = drawSt
   // several, and a rule of one would be a rule of all
   const aims = story.steps.some((step) => taking(step).some((id) => story.zones.some((zone) => zone.id === id)))
   const carries = story.steps.some((step) => step.messages.some((m) => m.carries))
+  // and the stroke of a marker with a label that has marked words, or a road, whose cards may have some
+  const marks = story.road || story.steps.some((step) => [...step.messages, ...step.notes].some((said) => said.marks))
   const css =
     storyCss +
     (story.zones.length ? zoneCss : '') +
     (aims ? answerCss : '') +
     (view.icons?.size ? iconCss : '') +
     (carries ? entryCss : '') +
+    (marks ? markCss : '') +
     (view.links ? linksCss : '') +
     (view.stream ? streamCss : '')
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="tritone-story-scene${view.links ? ' links' : ''}${view.stream ? ' streams' : ''}" viewBox="${viewBox}" width="${width}" height="${height}" role="img" aria-label="${esc(story.title)}"><style>${css}</style>${paper}${body}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="tritone-story-scene${view.links ? ' links' : ''}${view.stream ? ' streams' : ''}${story.road ? ' road' : ''}" viewBox="${viewBox}" width="${width}" height="${height}" role="img" aria-label="${esc(story.title)}"><style>${css}</style>${paper}${body}</svg>`
 }
 
 /**

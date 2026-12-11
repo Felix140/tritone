@@ -1053,6 +1053,38 @@ test('camera: a message whose ends are further apart than the stage shows is the
   expect((soon - now) / (now - ago)).toBeCloseTo(1, 2)
 })
 
+test('camera: a play that says where to ride goes from one shot to the other ahead of what walks, then on to all', () => {
+  const told = parseStory('story x\na(server)[A]\nb(server)[B]\nstep one\n  a -> b: go')
+  const { play } = drawStory(told, { step: 0 })
+  const [from, to, all] = [
+    [0, 0, 100, 80],
+    [300, 40, 120, 90],
+    [-50, -50, 600, 400],
+  ]
+  const riding = { ...play, ride: [from, to], group: to }
+  const { wait, hop } = riding
+  const round = (box: number[]) => box.map((value) => Number(value.toFixed(6)))
+  // it leaves the first shot with the message, on its curve and a little ahead of it, never by more than a sixth of
+  // the way, and is there when a sixth of the seconds is left
+  expect(round(shot(riding, 0))).toEqual(from)
+  for (let part = 0.05; part < 1; part += 0.05) {
+    const gone = (shot(riding, wait + hop * part)[0] - from[0]) / (to[0] - from[0])
+    const message = part * part * (3 - 2 * part)
+    expect(gone).toBeGreaterThan(message)
+    expect(gone - message).toBeLessThan(1 / 6)
+  }
+  for (const part of [5 / 6, 0.9, 1, 1.5, 9]) expect(round(shot(riding, wait + hop * part))).toEqual(to)
+  // told another place to end on, it goes there once the message has landed, slowly at both ends
+  const ending = { ...riding, group: all }
+  expect(round(shot(ending, wait + hop))).toEqual(to)
+  const [early, half, late] = [0.1, 0.5, 0.9].map((part) => shot(ending, wait + hop + TAIL * part)[2])
+  expect(early - to[2]).toBeLessThan((all[2] - to[2]) * 0.05)
+  expect(half).toBeCloseTo((to[2] + all[2]) / 2, 6)
+  expect(all[2] - late).toBeLessThan((all[2] - to[2]) * 0.05)
+  expect(round(shot(ending, wait + hop + TAIL))).toEqual(all)
+  expect(round(shot(ending, 99))).toEqual(all)
+})
+
 test('camera: a step with no message is one shot, and a story nobody takes part in is its whole drawing', () => {
   const told = parseStory(
     'story x\na(server)[A]\nb(server)[B]\nc(server)[C]\nd(server)[D]\nstep one\n  a -> b: ask\n  b -> c: pass it on\nstep two\n  note d: alone',
@@ -3432,4 +3464,37 @@ test('renderer: a view that asks for every link has everyone on the stage and ev
   const map = flat(tools)
   const dim = (links: boolean) => count(map.draw(told, { step: 0, motion: false, links }).body, /<g opacity="0\.2">/g)
   expect([dim(false) > 0, dim(true)]).toEqual([true, 0])
+})
+
+test('marker: words between two `==` have the stroke of a marker in a label and a note, and a story with none is as it was', () => {
+  const text = (label: string, note = 'held') =>
+    `story x\na(server)[A]\nb(server)[B]\nstep one\na -> b: ${label}\nnote b: ${note}`
+  const parsed = parseStory(text('POST ==/orders== 201', '==3-D Secure== asked'))
+  // the model has the words without the signs, and where the marked ones are
+  expect(parsed.steps[0].messages[0]).toMatchObject({ label: 'POST /orders 201', marks: [[5, 12]] })
+  expect(parsed.steps[0].notes[0]).toEqual({ actor: 'b', text: '3-D Secure asked', marks: [[0, 10]] })
+  expect(Object.keys(parseStory(text('POST /orders 201')).steps[0].messages[0])).not.toContain('marks')
+  const view = { step: 0 }
+  for (const seen of [isometric, flat(tools)]) {
+    const svg = renderStory(parsed, view, seen.draw(parsed, view))
+    expect(svg).not.toContain('==')
+    // A box under each run, as wide as its letters at 7.2 each and 2 more to each side, counted from the middle of
+    // the label, whose words are written as long as that
+    expect(svg).toContain(
+      '<rect class="hl" x="-23.6" y="-8" width="54.4" height="16" rx="3"/><text y="4" textLength="115.2">POST /orders 201</text>',
+    )
+    expect(svg).toContain(
+      '<rect class="hl" x="-59.6" y="-8" width="76.0" height="16" rx="3"/><text y="4" textLength="115.2">3-D Secure asked</text>',
+    )
+    expect(svg).toContain('.pill rect.hl')
+    // with nothing marked the drawing has no box, no length and no rule of them
+    const bare = parseStory(text('POST /orders 201'))
+    expect(renderStory(bare, view, seen.draw(bare, view))).not.toMatch(/class="hl"|textLength|rect\.hl/)
+  }
+  // a label that is cut inside its marked words has its stroke to the cut, and one cut before them has none
+  const cut = (label: string) => renderStory(parseStory(text(label)), { step: 0 }).match(/<rect class="hl"[^>]*>/g)
+  expect(cut(`${'a'.repeat(30)} ==${'b'.repeat(20)}==`)).toEqual([
+    '<rect class="hl" x="91.6" y="-8" width="40.0" height="16" rx="3"/>',
+  ])
+  expect(cut(`${'a'.repeat(40)} ==b==`)).toBeNull()
 })

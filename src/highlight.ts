@@ -1,4 +1,5 @@
 import { isStory } from './diagrams/story/language/detect'
+import { isTrail } from './diagrams/trail/language/detect'
 import { esc } from './shared/escape'
 
 // One rule per statement of the story language. The groups of an expression cover the whole line, and each takes
@@ -34,11 +35,26 @@ const RULES: [RegExp, string[]][] = [
   ],
 ]
 
-function paintLine(line: string, story: boolean): string {
+// And one per statement of the trail language, painted the same way. Keep in step with docs/trail.md
+const TRAIL: [RegExp, string[]][] = [
+  [/^(\s*)(trail|subtitle|start|goal)(?=\s|$)(.*)$/s, ['', 'k', 't']],
+  [/^(\s*)(by|owner|risk|say|tag)(?=\s|$)(.*)$/s, ['', 'k', '']],
+  [/^(\s*)(set)(?=\s|$)([^=]*=?\s*)(.*)$/s, ['', 'k', '', 'n']],
+  [/^(\s*)(-)(.*)$/s, ['', 'o', '']],
+  [/^(\s*)(now|end)(\s*)$/s, ['', 'k', '']],
+  // a phase, painted as a zone is, and a milestone, as an actor: its kind before its title or after it
+  [/^(\s*)(phase)(\s+)([\w-]+)(\[.*\])?(?:(\s+in(?=\s|$))(\s*[\w-]*))?(.*)$/s, ['', 'k', '', 'a', 's', 'k', 'n', '']],
+  [
+    /^(\s*)(milestone)(\s+)([\w-]+)(\([\w-]+\))?(\[.*\])?(\([\w-]+\))?(?:(\s+icon(?=\s|$))(\s*[\w:-]*))?(?:(\s+in(?=\s|$))(\s*[\w-]*))?(.*)$/s,
+    ['', 'k', '', 'a', 'd', 's', 'd', 'k', 'n', 'k', 'n', ''],
+  ],
+]
+
+function paintLine(line: string, rules?: [RegExp, string[]][]): string {
   const comment = /(^|\s)%%/.exec(line)
   const end = comment ? comment.index + comment[1].length : line.length
   const code = line.slice(0, end)
-  const rule = story ? RULES.find(([expression]) => expression.test(code)) : undefined
+  const rule = rules?.find(([expression]) => expression.test(code))
   const painted = rule
     ? rule[0]
         .exec(code)!
@@ -55,12 +71,13 @@ function paintLine(line: string, story: boolean): string {
  * The text as markup, one element per line, with a class per kind of token: `k` statement, `t` title, `a` actor,
  * `d` kind, `s` label, `o` arrow, `n` value, `c` comment. Stripped of its tags it is the text again, character
  * for character: that is what keeps a caret over the right letter when the markup is painted behind a textarea.
- * `bad` is the line of an error, counted from 1. Mermaid text gets its comments painted and nothing else.
+ * `bad` is the line of an error, counted from 1. A trail is painted with the same classes, a milestone as an actor and
+ * a phase as a zone. Mermaid text gets its comments painted and nothing else.
  */
 export function highlight(text: string, bad?: number): string {
-  const story = isStory(text)
+  const rules = isStory(text) ? RULES : isTrail(text) ? TRAIL : undefined
   return text
     .split('\n')
-    .map((line, index) => `<span class="ln${index + 1 === bad ? ' bad' : ''}">${paintLine(line, story)}</span>`)
+    .map((line, index) => `<span class="ln${index + 1 === bad ? ' bad' : ''}">${paintLine(line, rules)}</span>`)
     .join('\n')
 }

@@ -519,6 +519,40 @@ The label of a message is optional. An emoji may stand wherever a text does: in 
 a message may be a zone instead of an actor, when it reaches a whole environment: see [a message to a
 zone](#a-message-to-a-zone).
 
+### Marked words
+
+Words between two `==` are **marked**, as with a marker: the stroke of one lies under them. Mark the one thing of
+a line a reader should not miss, a number, a status, a name: in the label of a message, in a note, in a sentence
+of `say` and in the `idea`.
+
+```tritone
+story A payment that needs one more check
+
+shop(browser)[Shop]
+api(server)[Orders API]
+bank(bank)[Bank]
+
+step The order is taken
+  shop -> api: POST ==/orders==
+  api --> shop: ==201== Created
+  say The shop gets its answer ==before the money moves==.
+
+step The bank asks for more
+  api -> bank: charge ==49.00 EUR==
+  note bank: ==3-D Secure== asked
+  idea A payment can be ==pending== for minutes: the order is not.
+```
+
+- A run starts on a word and ends on one: `==201==` is marked, and `a == b` is written as it is. A run that is
+  never closed is text too.
+- Mark little. A line that is marked whole says nothing more than one that is not: two or three words of a
+  sentence, one run of a label.
+- The stroke is yellow in both themes. A page gives it another colour with `--tritone-mark`
+  ([theming](embedding.md#theming)); on a note it is a lighter amber, since a note is amber already.
+- The words beside the scene have their stroke drawn across them as their step comes. In the scene a marked label
+  comes as any label does, with its stroke.
+- A title, a name and a metric are not marked: there the signs are written as they are.
+
 ### Ways taken together, conditions and prizes
 
 A strategy is seldom one line: three doors lead to the same page, and a reader either books a call or does not.

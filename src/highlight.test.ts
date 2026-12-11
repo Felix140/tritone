@@ -115,3 +115,19 @@ test('an entry of the legend is painted as a zone is, and the entry a message ca
     '<span class="ln"><span class="a">a</span> <span class="o">--&#62;</span> <span class="a">b</span>: as it was</span>',
   )
 })
+
+test('a trail is painted with its own statements, and its text is all there', () => {
+  const trail =
+    'trail Launch\nphase build[Build] in lilac\nmilestone beta(crowd)[Private beta] icon tech:aws in mint\nby June\n- 50 teams <b>\nrisk Churn\nnow\nend %% done'
+  const painted = highlight(trail)
+  expect(painted).toContain(
+    '<span class="k">milestone</span> <span class="a">beta</span><span class="d">(crowd)</span>',
+  )
+  expect(painted).toContain('<span class="k">phase</span> <span class="a">build</span><span class="s">[Build]</span>')
+  expect(painted).toContain('<span class="k">now</span>')
+  expect(painted).toContain('<span class="o">-</span> 50 teams')
+  expect(painted).toContain('<span class="c">%% done</span>')
+  // nothing of the text is markup, and a word of a trail is no statement of a story
+  expect(painted).not.toContain('<b>')
+  expect(highlight('story x\nmilestone a')).not.toContain('<span class="k">milestone</span>')
+})

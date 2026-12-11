@@ -106,6 +106,15 @@ export const answerCss = `
 .tritone-story-scene .pill.zone .on{fill:var(--t-ink)}`
 
 /**
+ * The stroke of a marker under the words a writer marked, which a drawing carries only when a label of it has some:
+ * a story with none is the picture it was. `--tritone-mark` is its colour, and on a note, which is amber, it is the
+ * note made lighter. The patch of a label, a `rect` too, comes before it and is not it.
+ */
+export const markCss = `
+.tritone-story-scene .pill rect.hl,.tritone-story-scene.road rect.hl{fill:var(--tritone-mark,light-dark(#ffe14d,#806600));stroke:none}
+.tritone-story-scene .pill.note rect.hl{fill:color-mix(in srgb,var(--t-paper) 62%,var(--t-amber))}`
+
+/**
  * The rule of what runs along a route for an entry of the legend, which a drawing carries only when a message of its
  * story carries one: a story with none is the picture it was. Its shape is filled with the colour of its entry, as a
  * shape of an actor is with its own, and has the line of a dot.

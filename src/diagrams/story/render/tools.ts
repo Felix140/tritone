@@ -1,7 +1,8 @@
 import { esc } from '../../../shared/escape'
 import { own, symbols, use } from '../../../shared/icons'
+import { marked } from '../../../shared/marks'
 import { kindOf } from '../kinds'
-import { bounds, n } from '../kinds/shapes'
+import { bounds, contour, n } from '../kinds/shapes'
 import { CELL, misplaced, plates } from '../layout'
 import { clock } from './clock'
 import { boxOf, clip, places, settle, width, write } from './labels'
@@ -10,6 +11,8 @@ import {
   along,
   captions,
   crossed,
+  DEFS,
+  eased,
   edges,
   FADE,
   framing,
@@ -39,6 +42,7 @@ export const tools = {
   pair,
   taking,
   along,
+  eased,
   line,
   wiring,
   edges,
@@ -49,6 +53,7 @@ export const tools = {
   named,
   TIP,
   FADE,
+  DEFS,
   ringCss,
   // the labels
   settle,
@@ -64,10 +69,13 @@ export const tools = {
   misplaced,
   kindOf,
   bounds,
+  contour,
   n,
   esc,
   own,
   symbols,
   use,
+  // the words a writer marked
+  marked,
 }
 export type Tools = typeof tools

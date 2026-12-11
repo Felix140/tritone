@@ -25,6 +25,7 @@ good for. None of these pages asks you to write code, and the words they use are
 | [Narration](#narration) | Say why a step matters, and follow a number through the story | [Steps](language.md#steps) |
 | [Flows](#flows) | Tell several things that go through one system as one story, and let the reader choose which to follow | [Flows](language.md#flows) |
 | [Flat view](#flat-view) | Show a story as a map, every part in sight, with the flow lighting its way through it | [The flat view](language.md#the-flat-view) |
+| [Trail](#trail) | Show the way to a goal, milestone by milestone, and where the team is on it | [Trails](trail.md) |
 | [Mermaid in 3D](#mermaid-in-3d) | Show what a system is made of, from Mermaid text you already have | [Graph views](graph.md) |
 | [Models](#models) | Choose the question a diagram of Mermaid text answers | [Models](models.md) |
 | [Embeds](#embeds) | Put a diagram where its reader is | [Embedding](embedding.md) |
@@ -349,6 +350,9 @@ The words and the numbers of a step. They are what turns a moving picture into a
 A note is part of the drawing. What `say`, `idea` and `set` write is shown by the player around it, so a story
 shown as an [image](embedding.md#3-markdown-image) does not have them.
 
+Words between two `==` are [marked](language.md#marked-words), as with a marker, in a label, a note, a `say` and
+an `idea`: `api --> shop: ==201== Created`. Use it for the one thing of a line a reader should not miss.
+
 ## Flows
 
 Several things that go through one system, as one story: the actors and the zones are declared once, and each
@@ -426,6 +430,40 @@ step Load its data
   web --> you: the page
   say The token opens the platform's own API, and the page is drawn.
 ```
+
+## Trail
+
+Use a trail when the point is **the way to a goal**: a roadmap, a launch, a migration. A road winds from left to
+right across the floor, each milestone is a station with its shape by the road and a card of what it takes and
+when it is due, and each step of the player walks to the next one. With Motion on it is a talk: each step is a
+slide, the camera rides down the road with the walk to the station it lands at, the road comes out of a mist
+under it, and the station comes part by part, its card row by row: its badges, its title, what it takes with the
+words to keep marked, its numbers. From far, where its cards would be too small to read, a canvas shows the way
+as a map: the road, the way it goes, and each station as its number and its title. It has a language of its own,
+a few statements under the word `trail`, and is embedded and played as a story is.
+
+```tritone
+trail Open the second warehouse
+start One warehouse, full at Christmas
+goal Half of the orders leave from the new one
+
+milestone lease(building)[Sign the lease]
+by February
+- A site an hour from the port
+owner Operations
+
+milestone fit(factory)[Fit it out]
+by May
+- Racks, scanners, a loading bay
+risk The racks come late
+now
+
+milestone stock(parcel)[Move the first stock]
+by June
+- The hundred products that sell most
+```
+
+[Trails](trail.md) has every statement, how a trail is drawn on the floor and flat, and how much one holds.
 
 ## Mermaid in 3D
 
@@ -531,6 +569,7 @@ A diagram lives in its own address, so it goes wherever a link, a frame or an im
 | Choose the diagram that answers your question, and know how much it holds | [Choosing a diagram](choosing.md) |
 | See every kind of story, with an example of each | [Stories](stories.md) |
 | Write a story | [The story language](language.md) |
+| Write the way to a goal, milestone by milestone | [Trails](trail.md) |
 | Draw Mermaid text in 3D | [Graph views](graph.md) |
 | Find the name of an icon, and register the kit of icons | [Icons](icons.md) |
 | Choose how a diagram of Mermaid text is laid out | [Models](models.md) |

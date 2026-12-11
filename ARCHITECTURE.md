@@ -67,6 +67,7 @@ src/
 │   └── mount/         what the two players share in the page: host.ts, canvas.ts
 ├── diagrams/
 │   ├── story/         Tritone's own language
+│   ├── trail/         the way to a goal, read by its own parser and drawn as a story
 │   └── graph/         Mermaid text drawn in space, or as the map of a flat story
 └── icons/             the packs of the kit, each an entry of JSON, and their NOTICES.txt
 ```
@@ -188,11 +189,13 @@ flowchart LR
   end
   subgraph later ["With import(), the first time a text needs it"]
     flat[The flat view]
+    trail[The trail pipeline]
     pipeline[The graph pipeline]
     model[One model]
     pack[A pack of icons]
   end
   index -.->|"a story or a graph asked flat"| flat
+  index -.->|"the first trail"| trail
   index -.->|"the first Mermaid text"| pipeline
   index -.->|"the first text drawn in it"| model
   index -.->|"the first icon a text names"| pack
@@ -200,24 +203,25 @@ flowchart LR
 
 | Piece | Fetched | Weight |
 | --- | --- | --- |
-| `tritone`: the API, the story diagram, the names of the models | With the page | 40.1 kB |
+| `tritone`: the API, the story diagram, the names of the models | With the page | 41.4 kB |
 | The flat view of a story, which also draws Mermaid text as a map | The first time a story or a graph is asked flat | 5.2 kB |
+| The trail pipeline | At the first trail | 10.3 kB |
 | The graph pipeline | At the first Mermaid text | 13.5 kB |
 | A model | The first time a text is drawn in it | 0.8 kB (`ring`) to 1.5 kB (`sankey`) |
-| `tritone/highlight` | By a page that shows code | 0.7 kB |
-| `tritone/advise` | By a page where a story is written: the editor, the MCP server | 5.2 kB |
+| `tritone/highlight` | By a page that shows code | 0.8 kB |
+| `tritone/advise` | By a page where a story is written: the editor, the MCP server | 5.7 kB |
 | `tritone/markdown-it` | By a Markdown renderer | 0.5 kB |
-| `tritone/server` | By a server that answers for images | 23.8 kB |
+| `tritone/server` | By a server that answers for images | 24.4 kB |
 | A pack of the [kit](docs/icons.md) | The first time a text names one of its icons | 10.6 kB (`k8s`) to 61.8 kB (`tech`) |
 
 The weights are minified and compressed with gzip, measured in December 2026 with Bun 1.3.9, each piece built on
 its own, as a bundler that splits code builds them. `pnpm run build` does not split: its one file holds every
-piece, 61.1 kB, and is the `dist/tritone.js` the package carries. [`size.test.ts`](tests/size.test.ts) builds every one of them and fails when a
+piece, 71.9 kB, and is the `dist/tritone.js` the package carries. [`size.test.ts`](tests/size.test.ts) builds every one of them and fails when a
 piece is more than 3% over the weight written there, so a model imported with a statement, or the whole library
 pulled into the highlighter, does not go unnoticed. It also fails when this page,
 [embedding](docs/embedding.md#what-a-page-loads) or the README gives a piece another weight than the one written there.
 Pieces share a little code (a model its helpers, the pipeline what it has in common with the story player), so a
-page fetches a little less than the sum: 53.2 kB for a graph in `planes`, all told, and 57.0 kB for one drawn
+page fetches a little less than the sum: 54.3 kB for a graph in `planes`, all told, and 58.2 kB for one drawn
 `flat`, which fetches the flat view in place of a model. The flat view shares much more with the floor, and imports
 none of it: it is handed it by `tritone` when it is fetched, so its 5.2 kB are all a page fetches for it, and a page
 of stories on the floor fetches the three files it did. Imported, that shared code would have left `tritone` for a
@@ -229,7 +233,7 @@ the second parses and draws one. Neither takes the player: its stylesheet is in 
 drawing carries, which an image needs. The image endpoint reaches the flat view as `index.ts` does: behind an
 `import()`, for the first address that asks for a picture flat, and handed the tools of the process that serves it.
 
-## The two built-in diagram types
+## The three built-in diagram types
 
 ### `story`: [`diagrams/story/`](src/diagrams/story)
 
@@ -333,10 +337,74 @@ or moved, the drawing reaches the edges of the widget, the side lies over it on 
 through, blurred, and the stage hears a press anywhere on the paper around it: `widgetCss` in `mount/styles.ts`
 says the rules, and `canvas.test.ts` asks a browser what is under a point of each.
 
+### `trail`: [`diagrams/trail/`](src/diagrams/trail)
+
+The parser reads a `Trail`. `storyOf` in `layout.ts` turns its ordered stations into actors and into steps, one
+each: the first is the start, where nothing walks, and each one after it has a message from the preceding station
+and a `pop` at the station it reaches, which keeps the step on the clock 0.9 seconds past the landing of its walk.
+The story player owns navigation, narration and playback, and is handed no metric: what a milestone sets is a
+chip on its card. The trail's projection, `ribbon` in `render.ts`, typesets each callout before placing the
+stations, and writes each station in parts: its shape, its stop, its card, row by row. A row of a card is words or
+a badge, words on a pill (`Line`): `callout` breaks the words where the card ends and sizes each pill by the
+advance widths of Arial (`ARIAL`, `measure`), since a drawing has no browser to ask, and tells each run a writer
+marked where it is in its rows. A marked row is written exactly as long as it was measured (`textLength`), so the
+stroke under it, a box, is under its words in any font.
+
+On the floor the stations stand on two lanes, far and near in turn, and every point of the road advances across
+the picture (`sway`): its straight runs go down the lines of the floor, 30 degrees off level. The road is a line
+of the floor: its middle is taken to the floor (`lain`) and written there, under the transform that puts the
+floor on the drawing (`FLOOR`), with one width. So it is widest down a line of the floor and thinnest across the
+picture, with its side under it, and the two arrows in the middle of each stretch are painted on it the same way.
+The floor under it is
+the grid of a story, whose `<defs>` the tools hand over, and the shape of a station is written as a story writes
+an actor: its shadow, its contour, its kind, the icon on its plinth or its badge. On the flat chart, the tallest
+callout in a row sets the height of the turn to the next row. A narrow player asks for a column instead. The
+walk, the growing line, the arrival rings and the camera all read the story clock and the same projected route.
+A pool of light lies under what walks: the dot of the walk written again as an ellipse, so it goes where the dot
+goes, filled with a gradient named by its colour, which is the same in every drawing.
+
+A drawing for a player has one more part a station: its sign, the number of the milestone on a disc and its title
+in large letters, where its card is, and not seen. The story player says when its stage is far, as it does of a
+story: for a trail that is where a line of a card would be under `MAP` pixels, which `sized` works out from the
+pixels of a unit the canvas tells it. Two rules of its stylesheet then show the signs and not the cards. Nothing is
+drawn again, the frame holds both, and an image has no sign.
+
+Under Motion (`filmed` of a view) a step is a slide. The drawing leaves out the cards and the shapes of the
+stations ahead of the walk. In a chart their road is written light, a stretch each. On the floor the whole road
+is one group seen through a mask (`veil`): a gradient that is white as far as what walks and fades within `MIST`
+units ahead of it, moved on the clock of the story through where the ball is at nine moments of its walk
+(`fronts`), which is `eased` along the line of the drawing. So the road has no end to see, only a mist that draws
+back, and the stop of every station is there from the first frame: a slab that ended under the ball showed a cut
+between one slide and the next. The mask has an id by its step, the same in every drawing of that step. The card
+of the station the walk leaves steps back as it sets off; and the station it lands at comes part by part around
+the second it lands (`come`): its plaza swells, its shape falls and gives, its card opens from its tip and its
+rows rise one after the other, a badge growing from its pill and the stroke of a marker drawn across its words,
+each an animation on the clock of the story, within the time of the `pop`. At the last step sparks fly.
+
+The camera is the camera of a story, told to ride. The play of a slide says two shots, `ride`: the station the
+walk leaves and the one it lands at, each its plaza, its shape and its card. `shot` goes from the first to the
+second on the curve of what walks, in five sixths of its seconds, so what walks is in the shot all the way and
+the camera rests as it lands; then it goes on to `group`, which a trail says is the second shot again, at the
+last step too. The first step has no walk and no `ride`: its `group` is the start. A trail asks the clock for the pace of a step with no camera, which nothing along its road
+needs more than.
+
+The parser, projection and stylesheet are fetched together at the first trail, by both the page and the image
+endpoint. They use the story tools handed to them by the caller. A page drawing ordinary stories loads none
+of the trail typography or geometry. See [what a page fetches](#what-a-page-fetches).
+
 ## Decisions
 
 | Decision | Why |
 | --- | --- |
+| **A trail shares the story clock and player** | The trail projection reserves space for the actual lines of each milestone. Its floor is a road on the floor of a story, and its flat chart can fold around rows or read down a narrow column. Both hand their routes and bounds to the same walking animation and camera, and the same projection draws an exported image. |
+| **A step of a trail under Motion is a slide, and the camera of a story films it** | A talk shows one thing at a time, large, and builds it: so under Motion the stations ahead are left out, the station a walk lands at comes part by part, and the camera rests on it alone. None of it is a second way to time or to film. What comes is SMIL on the clock of the story, in the seconds a step keeps for what springs up, so a pause holds a slide half come; and the camera is `shot`. The cost is that the drawing of a step under Motion is not the drawing of the step: turning Motion off writes the step again. |
+| **The camera of a slide rides with the walk** | Holding both ends of a walk, as the camera of a story holds a message, would open the shot at every step and close it again: a talk would cut from slide to slide. A talk along a road travels it. So a play may say two shots, `ride`, and `shot` goes from one to the other with what walks, a little ahead of it and never far enough to lose it, which is the one thing it learned for a trail. It rests on the last station as on any other: a camera that drew back to the whole way by itself took the card of the goal off the screen while it was being read, and turning Motion off is what shows the whole way. |
+| **A step of a trail is a station, the start among them, and its card says its numbers** | The steps were the walks, one fewer than the stations: the player opened on the second station, and nothing showed the start as a slide. Now the first step is the start, with no message, so the row of steps is the row of stations and a camera rests on each. A story shows the metrics of a step beside its scene; a trail hands its player none, since a card already says what its milestone sets, and beside a road as wide as the player they took a column from the scene and pushed the narration off a laptop screen. |
+| **The road of a trail is a line of the floor, not a line of the drawing** | A line of one width on the drawing reads as a tube seen from the side. Written on the floor and put on the drawing by one transform, it is wider where it runs down a line of the floor than across the picture, with its side under it: it lies down, beside shapes that stand. Its straight runs follow the lines of the grid, as a road on a map does. |
+| **The road of a slide comes out of a mist** | A slide laid its road under the ball: the stretch it walked was drawn from its start, over a light one. It read as a cut, a road that ended at the ball in a straight edge and changed colour in one frame where two phases met. Now nothing of the road is drawn or hidden: the whole of it is under one mask, a gradient that goes with the ball, so what is ahead fades into the floor and the eye is given no edge. The cost is a mask and a gradient with an id in a drawing that had neither; the id says its step, so two drawings of one page that name the same mist mean the same one. A chart keeps its light stretches: its road is a thin dotted line, where an edge is no cut. |
+| **Marked words are a box under words of a set length** | A writer marks words with `==`, in a label, a note, a card, the narration. In HTML that is a `<mark>`, and the player writes one. In a drawing nothing measures text: a line through the words (`text-decoration`) was tried, and Chrome does not scale its thickness with the drawing while WebKit ignores it in SVG. So the stroke is a box, placed by counting: 7.2 units a letter in a label of a story, which is in a monospace font, and the advance widths of Arial on a card of a trail; and the words over it are given that length (`textLength`), so another font is fitted to the box, not the box to the font. One reader for both languages, `marked` in `shared/marks.ts`, which a parser calls and a lazily fetched drawing is handed. A story with nothing marked has no box, no length and no rule of them: it is the same picture to the byte. |
+| **From far a trail is a map, and the stage says when** | A way of twelve milestones with every card written is 3790 units wide: in a scene of 600 pixels a line of a card is under 3 pixels tall, and the road, the way it goes and its steps are lost under a wall of text nobody reads. A drawing knows no pixel, and a card cannot be a label a canvas holds at a size: it is typeset, with rows that break. So each station is written twice, its card and a sign, its number and its title in letters three times as tall, and the stage, which is told the pixels of a unit, shows one or the other: the mechanism a story has for its names from far, one class and two rules. A zoom or the camera of a slide brings the cards back with nothing drawn again. Folding the road into rows was the other way: it gives a way of twelve less than twice the scale, and its cards would still not be read. The cost is the markup of a sign a station in a drawing for a player, and a frame that keeps the room of the cards when they are not shown. |
+| **A card says in badges what is not a sentence** | A card was lines of text: its phase and date in small capitals, its risk and its owner after a word. On a slide that is a paragraph to read. A phase, a date, where the team is, a tag, a risk and a number are each a word or two, so each is a pill with its own colour, read at a glance and animated by itself; and the number of a milestone stands in a ring that closes as the way goes on. `tag` is the one statement it took. |
 | **No framework** | The output is an SVG string. A framework would add a runtime to every embed and buy nothing: state is one step number. Integration with frameworks goes through a custom element, which all of them render. This holds for the library: the products built on it, the live editor and the site, have a framework each |
 | **SVG and SMIL, not canvas or WebGL** | Text stays sharp and selectable by assistive technology, themes are CSS, and the renderer has no DOM dependency, so it runs on a server. A SMIL animation plays inside an `<img>`, which is the only way to animate inside a README |
 | **A view written once a frame** | A viewBox that changes makes the browser lay the drawing out again, and a gesture that reads the page after writing it makes that happen on the spot. With one event a frame it never showed. Two fingers send two events a frame, and each moved the view and then zoomed it: four writes a frame and a layout for each, on a phone, where a pinch is the only way to zoom. A mouse that sends more events than the screen has frames did the same. So `canvas.ts` keeps the view as numbers (the part chosen, the frame of the drawing, where the stage is), a gesture works on those and asks the page only where the stage is, before anything is written, and the view is written when the browser is about to draw. Measured in Chrome on a story of five actors: a pinch went from 3.8 writes and 1.5 ms of layout a frame to one write and 0.7 ms, a drag of 240 moves a second from 3.4 writes to one. The canvas tells its player the pixels a unit takes each time they change, which nothing reads yet. A page that reads a drawing straight after a gesture finds it as it was: `canvas.test.ts` reads it a frame later, in a Chrome that stays open to draw |
@@ -542,10 +610,31 @@ development tools, at that same version, for the playground alone: no file of `s
   address of about 11,700 characters. A long diagram is kept, and given a short link, only by a page that has
   a store to keep it in: the library has the handler of one, `handleStore`, and no store of its own. A kept diagram
   is kept with no end: nothing of the library lists or deletes one. The image endpoint draws a
-  story of up to 120 actors, 40 zones, 120 steps, 240 messages, 240 notes and 240 pops, whatever its address.
+  story of up to 120 actors, 40 zones, 120 steps, 240 messages, 240 notes and 240 pops, and the cards of a trail up
+  to 480 rows, whatever its address.
 - **Theme**: a story shown as an image (the Markdown image, the picture in the README) cannot be told the theme
   of the page around it in Safari, which does not hand an image the page's `color-scheme`; a page that
   puts the drawing itself in its markup has no such limit.
+- **Trails** follow a single sequence. Dates are labels and distances express order. Stations have fixed
+  positions, and the floor grows wider with each milestone. A flat chart folds into rows, or into one column
+  on a narrow stage. The exported flat image uses rows. `advise` counts milestones and items per card. Under
+  Motion a station comes in the 0.9 seconds a step keeps for what springs up, however many rows its card has:
+  the rows of a long card come closer together. A slide is the card as the whole drawing has it, with its lines
+  cut where they are cut there. The camera goes straight from one station to the next: where a chart turns at
+  the end of a row the walk goes around the turn, and is out of the shot for a moment on a stage no wider than
+  the shot. An image has no Motion: it plays the walk over the whole way. On the floor what walks is the dot of
+  a story written again as a ball, and as the pool of light under it, by its markup: a change to how `playing`
+  writes a dot is a change there. The light of a station is a gradient with an id, one a colour, the same in
+  every drawing of a page, and so is the mist of a slide, one a step. The mist is a gradient animated inside a
+  mask: it was looked at in Chrome alone. A card is measured with the widths of Arial: in a font much wider a
+  row with no marked words may reach past its card, a script with no width in the table is counted as wide
+  letters, and a card with every part is written small on a slide, since the camera shows it whole. From far a
+  canvas shows the signs of a trail on the floor: a player that is no canvas never says it is far, a chart has no
+  signs, and the frame of a far stage still has the room of its cards, so the map does not grow to fill it.
+- **Marked words**: in the label of a message, a note, `say` and `idea`, and in what a milestone takes and its
+  risk; nowhere else, where the signs are written. A label of a story is counted at 7.2 units a letter, so a
+  marked label with an emoji or a wide script has its stroke a little off its words. The highlighter does not
+  paint the signs, and a product that shows `say` by itself shows them as written.
 - **Browsers**: needs `light-dark()`, `color-mix()`, container queries and `:has()` (2024 and later). The layout
   of the story player is measured in Chrome by the tests; in WebKit it is looked at by hand, and in Firefox not at
   all.
