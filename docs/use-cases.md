@@ -155,6 +155,14 @@ start now, and what can happen at the same time.
 - **Ask your agent:** "Draw these tasks as a Mermaid flowchart, with an arrow from each task to every task that
   needs it done first."
 
+## Show the way to a goal
+
+A roadmap in a table says what and when, and not how far along anybody is. A [trail](trail.md) is the road
+itself: a station for each milestone, with what it takes, who carries it and what could stop it, and a mark where
+the team stands now. The reader walks it one milestone at a time, and sees the whole way from the first frame. It
+serves a launch plan, a migration, the first weeks of a newcomer, a plan handed to a client. Before a room it is
+the deck too: with Motion on, each milestone is [a slide](trail.md#a-trail-as-slides) the road leads to.
+
 ## Teach an idea
 
 A course, an article, a talk: an idea such as a cache, compound interest or the way a law is passed is easier to

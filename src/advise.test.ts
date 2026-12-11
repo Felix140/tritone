@@ -156,3 +156,16 @@ test('a story is advised the same with entries of its own in its legend, and mes
     expect(advise(carried)).toEqual(advise(told))
   }
 })
+
+test('a trail is advised on its milestones and on the items of a card, and a short one on nothing', () => {
+  const trail = (milestones: number, items: number) =>
+    `trail x\n${Array.from({ length: milestones }, (_, i) => `milestone m${i}\n${'- an item\n'.repeat(items)}`).join('')}`
+  expect(advise(trail(MOST.steps, MOST.items))).toEqual([])
+  expect(advise(trail(MOST.steps + 1, 1))).toEqual([
+    `${MOST.steps + 1} milestones: past ${MOST.steps} a reader loses the way. Keep the ones that decide it, up to ${BEST.steps}, or tell each phase as a trail of its own.`,
+  ])
+  const [long] = advise(trail(2, MOST.items + 1))
+  expect(long).toStartWith(`Milestones 1 and 2 have more than ${MOST.items} items`)
+  // a trail with a mistake is advised all the same: its lines are counted, and nothing is thrown
+  expect(advise('trail x\nowner Ann')).toEqual([])
+})

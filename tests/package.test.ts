@@ -118,7 +118,13 @@ test('a diagram that draws with another reaches it through its index.ts, and tak
   // The graph draws its model `flat` with the flat view, the picture and the player of stories, which the story hands
   // out in its index.ts, and its groups take the colours of stories, `TONES` of its types.ts. A story knows nothing of
   // graphs, and no other file of one diagram is a file another imports: moved, it moves nothing in the other
-  expect([...new Set(reached)].sort()).toEqual(['graph -> diagrams/story', 'graph -> diagrams/story/types'])
+  // A trail is drawn as a story, with the same three, and is handed the colours too
+  expect([...new Set(reached)].sort()).toEqual([
+    'graph -> diagrams/story',
+    'graph -> diagrams/story/types',
+    'trail -> diagrams/story',
+    'trail -> diagrams/story/types',
+  ])
 })
 
 test('one esc: no other file writes a character as a number or as an entity', () => {

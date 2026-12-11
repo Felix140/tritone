@@ -21,6 +21,12 @@ const TURN = 0.25
  * middle, then a curve that leaves as fast as the message goes there and slows down to stop at the end.
  */
 const LEFT = 1 / 3
+/**
+ * How much sooner than what walks a camera that rides with a step is where it goes (`ride` of a play): it runs the
+ * same curve in five sixths of the seconds, so it is never far ahead of what it rides with, which stays in the shot,
+ * and it rests as that lands.
+ */
+const EARLY = 1.2
 const ahead = (part: number) => {
   const d = 0.5 - LEFT
   // how far the message would go in those seconds at the speed it has halfway, half again its speed on average
@@ -55,14 +61,22 @@ const ahead = (part: number) => {
  * place before what runs there has landed, and is never elsewhere when the next sets off. Once the last message has
  * landed the shot draws back, over `TAIL` seconds and ever more slowly, to everyone who took part in the step,
  * together, with all the step says. A player does not jump from one shot to the next either: it follows them.
+ *
+ * A step that is one walk from a place to another says the two shots, `ride` of its play, and the camera rides with
+ * the walk: it goes from the first to the second on the curve of what walks, a little ahead of it (`EARLY`), and is
+ * there before it lands. Then it goes on to `group`, slowly at both ends, where that is another place.
  */
-export function shot({ hops, holds, group, wait, hop }: Play, t: number, room = [Infinity, Infinity]): number[] {
+export function shot({ hops, holds, group, wait, hop, ride }: Play, t: number, room = [Infinity, Infinity]): number[] {
   if (!hops.length) return group
   const played = Math.max(0, t - wait) / hop // the rounds played so far, and the part of the one that plays
   /** A shot from what it holds each way, across and down: where it starts and how far it reaches. */
   const framed = ([[x, width], [y, height]]: number[][]) => [x, y, width, height]
   /** The shot `part` of the way from one shot to another. */
   const mix = (from: number[], to: number[], part: number) => from.map((value, i) => to[i] * part + value * (1 - part))
+  if (ride)
+    return played < 1
+      ? mix(ride[0], ride[1], eased(Math.min(1, played * EARLY)))
+      : mix(ride[1], group, eased(Math.min(1, ((played - 1) * hop) / TAIL)))
   /** The shot of round `i` when its messages are `part` of their way. */
   const held = (i: number, part: number) => {
     const dot = along(hops[i][0], ahead(part))
@@ -87,7 +101,7 @@ export function shot({ hops, holds, group, wait, hop }: Play, t: number, room = 
   const turn = (played - next) / TURN
   if (!next || next === hops.length || Math.abs(turn) >= 1) return held(Math.floor(played), played % 1)
   const [a, b] = [held(next - 1, Math.min(1, played - next + 1)), held(next, Math.max(0, played - next))]
-  const eased = ((turn + 1) / 2) ** 2 * (2 - turn)
+  const turned = ((turn + 1) / 2) ** 2 * (2 - turn)
   // where the round before lands is in the shot of the next, and where the next leaves from in the shot before
   const sees = ([x, y, width, height]: number[], points: number[][]) =>
     points.every(([px, py]) => px >= x && px <= x + width && py >= y && py <= y + height)
@@ -100,14 +114,14 @@ export function shot({ hops, holds, group, wait, hop }: Play, t: number, room = 
       a,
       hops[next].map((way) => way[0]),
     )
-  if (shared) return mix(a, b, eased)
+  if (shared) return mix(a, b, turned)
   const both = framed(
     [0, 1].map((axis) => {
       const from = Math.min(a[axis], b[axis])
       return [from, Math.max(a[axis] + a[axis + 2], b[axis] + b[axis + 2]) - from]
     }),
   )
-  return eased < 0.5 ? mix(a, both, eased * 2) : mix(both, b, eased * 2 - 1)
+  return turned < 0.5 ? mix(a, both, turned * 2) : mix(both, b, turned * 2 - 1)
 }
 
 /**

@@ -1,3 +1,4 @@
+import { marked } from '../../../shared/marks'
 import { misplaced, placeActors } from '../layout'
 import { type MessageKind, type Step, type Story, TONES } from '../types'
 
@@ -67,7 +68,9 @@ export function arrange(text: string, cells: Record<string, [col: number, row: n
       const actor = ACTOR.exec(code.trim())
       const cell = actor && (actor[2] || actor[3]) ? cells[actor[1]] : undefined
       if (!cell) return raw
-      const bare = code.replace(/\s+at\s+-?\d+\s*,\s*-?\d+$/, '')
+      // the line before its `at col,row`, up to its last character that is not a space: `\s+at`, looked for from every
+      // space of a long label, went over the rest of its spaces each time
+      const bare = /^(.*\S)\s+at\s+-?\d+\s*,\s*-?\d+$/s.exec(code)?.[1] ?? code
       return `${bare}${cell.length ? ` at ${cell[0]},${cell[1]}` : ''}${raw.slice(code.length)}`
     })
     .join('\n')
@@ -199,7 +202,8 @@ export function parseStory(text: string): Story {
       case 'note': {
         const note = /^([\w-]+)\s*:\s*(.+)$/s.exec(rest) ?? fail('write a note as: note <actor>: <text>')
         known(note[1], 'a note is pinned on an actor')
-        current().notes.push({ actor: note[1], text: note[2] })
+        const [text, marks] = marked(note[2])
+        current().notes.push({ actor: note[1], text, ...(marks.length && { marks }) })
         return
       }
       case 'pop': {
@@ -283,11 +287,14 @@ export function parseStory(text: string): Story {
       if (how === 'else' && !said.some((m) => m.kind === 'yes'))
         fail('"else" is the other way out of an "if": write the "if" first, in the same step')
       const kind = how === 'if' ? 'yes' : how === 'else' ? 'no' : ARROWS[arrow]
+      // the words of the label that are marked, `==like this==`: the label is kept without the signs
+      const [plain, marks] = marked(label ?? '')
       said.push({
         from,
         to,
         kind,
-        label,
+        label: label && plain,
+        ...(marks.length && { marks }),
         ...((how === 'and' || how === 'else') && { with: true }),
         ...(carries && { carries }),
       })

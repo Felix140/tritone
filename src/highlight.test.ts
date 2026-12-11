@@ -32,6 +32,18 @@ test('a comment on a line that ends in \\r is painted as one, and a line of many
   expect(performance.now() - started).toBeLessThan(500)
 })
 
+test('a long line is read at once, a \\r or a \\u2028 in it too, and a line that ends in \\r is painted', () => {
+  // Each took seconds: a `.` stops at a \r, a \u2028 or a \u2029, and the rule then tried every way to share the spaces
+  // before it
+  const spaces = ' '.repeat(100_000)
+  const started = performance.now()
+  highlight(`story x\nnote a:${spaces}x\u2028y\nset a =${spaces}x\r\nlegend${spaces}x\ry`)
+  expect(performance.now() - started).toBeLessThan(500)
+  expect(highlight('story x\r\nset t = 1\r').split('\n')[1]).toBe(
+    '<span class="ln"><span class="k">set</span> t = <span class="n">1\r</span></span>',
+  )
+})
+
 test('an id that starts like a keyword is an actor, as the parser reads it', () => {
   expect(highlight('story x\nstep-1(server)[S]')).toContain('<span class="a">step-1</span>')
 })
@@ -102,4 +114,20 @@ test('an entry of the legend is painted as a zone is, and the entry a message ca
   expect(plain).toBe(
     '<span class="ln"><span class="a">a</span> <span class="o">--&#62;</span> <span class="a">b</span>: as it was</span>',
   )
+})
+
+test('a trail is painted with its own statements, and its text is all there', () => {
+  const trail =
+    'trail Launch\nphase build[Build] in lilac\nmilestone beta(crowd)[Private beta] icon tech:aws in mint\nby June\n- 50 teams <b>\nrisk Churn\nnow\nend %% done'
+  const painted = highlight(trail)
+  expect(painted).toContain(
+    '<span class="k">milestone</span> <span class="a">beta</span><span class="d">(crowd)</span>',
+  )
+  expect(painted).toContain('<span class="k">phase</span> <span class="a">build</span><span class="s">[Build]</span>')
+  expect(painted).toContain('<span class="k">now</span>')
+  expect(painted).toContain('<span class="o">-</span> 50 teams')
+  expect(painted).toContain('<span class="c">%% done</span>')
+  // nothing of the text is markup, and a word of a trail is no statement of a story
+  expect(painted).not.toContain('<b>')
+  expect(highlight('story x\nmilestone a')).not.toContain('<span class="k">milestone</span>')
 })

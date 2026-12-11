@@ -51,8 +51,9 @@ This is what each of them did in November 2026, and why:
 A chat that has the [MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server) draws the player itself: the site says how to add it
 to [ChatGPT](https://tritonejs.com/mcp/chatgpt.html), [Claude](https://tritonejs.com/mcp/claude.html), [Claude Code](https://tritonejs.com/mcp/claude-code.html), [Cursor and VS Code](https://tritonejs.com/mcp/editors.html) and [any other client](https://tritonejs.com/mcp/other.html). In any other, a model hands
 its reader a link. A model that can run code writes the address with `encode`, or with `pack` for one a third to
-a half as long, which is what the editor writes. One that cannot, cannot work out base64 either, let alone deflate
-a text, so the `<source>` of an address is also read when it is the text itself, percent-encoded:
+a half as long, which is what the editor writes in a browser that can deflate. A model that cannot run code cannot
+work out base64 either, let alone deflate a text, so the `<source>` of an address is also read when it is the text
+itself, percent-encoded:
 
 ```text
 https://your-host/live.html?view#story%20Hello%0Aa(laptop)%5BYou%5D%0Ab(server)%5BAPI%5D%0Astep%20Ask%0A%20%20a%20-%3E%20b:%20GET%20%2F
@@ -72,7 +73,8 @@ https://your-host/embed.html?model=<model>&step=<n>&motion&play&watch&links#<sou
 
 - `<source>`: the diagram text, in one of three forms, told apart by their first sign. `~` and the text deflated,
   in URL-safe base64 (`-` and `_`, no `=`): what `pack(text)` writes, and the editor hands out, a third to a half as
-  long as the others. The text as UTF-8 in URL-safe base64: what `encode(text)` writes, at once. Or the text itself,
+  long as the others. The text as UTF-8 in URL-safe base64: what `encode(text)` writes, at once, and what the editor
+  puts in its address and hands out in a browser that cannot deflate, as Safari before 16.4. Or the text itself,
   percent-encoded: the form [a model writes in a chat](#in-a-chat). `unpack(source)` reads all three, and
   `decode(source)` the last two, at once; `tritone` exports the four. It sits after the `#`, so it is never sent
   to the server.
@@ -93,6 +95,9 @@ https://your-host/embed.html?model=<model>&step=<n>&motion&play&watch&links#<sou
 - `links`: for stories only. The story opens with [every link at once](#every-link-at-once): everyone on the stage
   and every route drawn, from the first step, as a map is read. It is the option `links` of `mount`.
 
+A [trail](trail.md) takes what a story takes: `flat` as its model, and a `step`, counted from its start, with
+none of which it opens on the milestone marked `now`, or on its start where none is.
+
 The page shows the diagram as a [canvas](#the-canvas): it fills the frame, whatever its size, and the reader
 zooms and moves around in it. It writes no line about the keys under the scene, whose room a frame needs: the keys
 are the same, and the player says them to a screen reader in its name. It follows the reader's light or dark setting. Inside a page of the Tritone site,
@@ -111,6 +116,11 @@ opens that diagram for editing. Include `step=3` to open the third step in eithe
 The editor keeps that opening step when sharing the same text. With `view` in the query (`live.html?view#<source>`) the editor opens it for
 reading: the diagram has the window, with the editor's header over it and a button to edit it. That is the **Link**
 of the Share window.
+
+Both pages say when they cannot read a link that carries its text, as a packed one that a chat or a mail cut short
+or changed, and ask for the whole link again. In a browser that cannot unpack a packed link, they say that a newer
+browser opens it. The editor then opens on its first sample, with the link left in its address until the first edit.
+A link in base64 or percent-encoded that was cut short mostly still reads: both pages open on what is left of its text.
 
 ### A diagram kept sealed
 
@@ -136,17 +146,18 @@ carries its text.
 The library fetches nothing: `unpack` and `decode` refuse a `<source>` that starts with `@`, and say that the editor
 it came from opens it. The editor and the embed page do: they fetch the bytes from `./s/<name>` of the domain they
 are served from, and open them with the key. The editor keeps the link in its address until the text is edited, and
-then writes the text again, packed. A name the store has not got, a key that does not open the bytes, or a store
-that does not answer is said in both pages, and the editor opens on its first sample with the link left in its
+then writes the text again. A link cut short, a name the store has not got, a key that does not open the bytes, or a
+store that does not answer is said in both pages, and the editor opens on its first sample with the link left in its
 address until the first edit, for its reader to try it again. The image endpoint reads the bytes from the store it
 is handed: see [Markdown image](#3-markdown-image).
 
-The Share window keeps a diagram when it is opened on a text whose packed `<source>` is longer than `CARRIED`: it
+The Share window keeps a diagram when it is opened on a text whose `<source>` is longer than `CARRIED`: it
 seals the text in the browser, puts the bytes at `./s/<name>`, and its **Link**, **Embed** and **Markdown image**
 name what is kept. A text is kept once, however many times the window is opened on it. An
 editor with no store, a store that does not answer, or a page with no Web Crypto, which a browser gives only to a
 secure context (HTTPS, or `localhost`), hands out the link that carries the text all the same, and the line under
-**Link** says that it could not keep it. The [MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server) on Vercel keeps a story too long
+**Link** says that it could not keep it. So does a browser that cannot deflate, since `seal` deflates too. The
+[MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server) on Vercel keeps a story too long
 for its link the same way, in the same store, and answers with a link that names it. A server keeps such diagrams
 with `handleStore(request, store)` of `tritone/server`, where `store` is whatever keeps bytes under a name,
 `{ get(name), put(name, bytes) }`. It answers two requests:
@@ -277,12 +288,13 @@ shows flat, and the link around it opens the diagram on that view. Any other mod
 - It has no narration, metrics, legend or controls: those belong to the player. A story with entries of its own in
   its [legend](language.md#the-legend) runs their signs along its routes, and nothing in the picture says what they
   are: say it around the picture.
-- It works for **stories only**. Mermaid text is drawn in the browser, so it has no image form.
+- It works for **stories and [trails](trail.md)**. Mermaid text is drawn in the browser, so it has no image form.
 - The source is in the path, so unlike the iframe the server does see it, and so does a proxy that fetches the
   image for a page, as GitHub's does. Addresses are limited to 12,000 characters, which a packed one reaches with a
   story of about 25,000 characters. A picture draws a story of up to 120 actors, 40 zones, 120 steps, 240 messages,
-  240 notes and 240 pops: what a drawing costs grows with those much faster than with the length of its address, and
-  past one of them the picture is the mistake, and names it.
+  240 notes and 240 pops, and the cards of a trail up to 480 rows over all of them, a row for each item, tag, risk
+  and metric: what a drawing costs grows with those much faster than with the length of its address, and past one
+  of them the picture is the mistake, and names it.
 - A story [kept sealed](#a-diagram-kept-sealed) has a picture with an address as short as its link, which the
   **Share** window writes for it: `https://your-host/svg/@k3J9xQ2mVb7Ld0Ta.Xw3fPq8sLm2Kd9RtVb6YhA.svg`. The key is in
   the path, so the server that draws it opens it, from the store of its editor, and whoever sees the address can read
@@ -380,7 +392,8 @@ anything between them; several stories on one floor, when a step starts with nob
 used, which can be told as stories of their own or as flows of one; one story with too many in it otherwise. Told that the story is drawn flat, with the model as its second argument, it speaks of
 more than 12 actors as of a map: one for a wide screen, which holds up to 40, and past that a graph and its
 stories. A sentence names a step by its number and a flow by its letter, and quotes nothing of the
-text, so it can be shown or handed to a model as it is. A text that is not a story gets `[]`, and one with a
+text, so it can be shown or handed to a model as it is. Of a [trail](trail.md) it says when it has more than 12 milestones, or a card more than 4 items: it counts them
+on its lines, so a mistake in one is not thrown. Any other text that is not a story gets `[]`, and a story with a
 mistake throws it, as `render` does. `BEST` and `MOST`, exported beside it, are the numbers, and `WHOLE` the number
 of actors past which a story with flows plays every flow on its whole map. The live editor
 shows the sentences under the code, and the [MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server) hands them to the model in its
@@ -396,15 +409,16 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#5-api), and all a story needs | 40.1 kB |
-| `tritone/highlight` | `highlight` | 0.7 kB |
-| `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 5.2 kB |
+| `tritone` | The [API](#5-api), and all a story needs | 41.4 kB |
+| `tritone/highlight` | `highlight` | 0.8 kB |
+| `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 5.7 kB |
 | `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.5 kB |
-| `tritone/server` | `handleSvg`, which answers for a [Markdown image](#3-markdown-image), `iconsOf`, the [icons a story names](plugins.md#icon-packs) as packs that hold nothing else, and `handleStore`, the store of the [diagrams kept sealed](#a-diagram-kept-sealed): stories only | 23.8 kB |
+| `tritone/server` | `handleSvg`, which answers for a [Markdown image](#3-markdown-image), `iconsOf`, the [icons a story names](plugins.md#icon-packs) as packs that hold nothing else, and `handleStore`, the store of the [diagrams kept sealed](#a-diagram-kept-sealed): stories and [trails](trail.md) | 24.4 kB |
 
 `tritone` does not carry the code that draws Mermaid text. `render` and `mount` fetch it with `import()` the first
 time a text is not a story: the graph pipeline once, 13.5 kB, and the model the text is drawn in, 0.8 to 1.5 kB
-each. A page of stories never asks for either, and a graph asks for its own model and no other. Nor does it carry
+each. A page of stories never asks for either, and a graph asks for its own model and no other. The parser and the layout
+of a [trail](trail.md) are fetched the same way, the trail pipeline at the first trail, 10.3 kB. Nor does it carry
 the [flat view](language.md#the-flat-view) of a story, which they fetch the first time a story or a graph is asked
 for flat, 5.2 kB: what it shares with the floor, the clock, the routes, the labels and the shapes of the kinds, it is handed
 by the page's own copy, and a page of stories on the floor fetches the files it did. Nothing changes in
@@ -421,7 +435,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 61.0 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 71.9 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash
@@ -432,7 +446,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-43.3 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+44.9 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 
@@ -550,6 +564,11 @@ the slots, the screens and the lights of the shapes: from far a map is its plate
 routes, and the names come back as the reader zooms in. The name of the actor under the pointer is always written.
 It is a class of the stage, `far`, and a rule of its stylesheet: nothing is drawn again, and a picture is the same.
 
+A [trail](trail.md) is far sooner: its cards are part of its drawing, and where a line of one would be under 5.5
+pixels nobody reads a card. From there each station shows [its sign](trail.md#from-far-a-map) in place of its
+card, its number and its title in large letters, and the cards come back as the reader zooms in, or with
+[Motion](#motion).
+
 A story drawn [flat](language.md#the-flat-view) is a canvas the same way: the map is fitted in its scene and its
 grid goes on to the edges of the player, Motion holds who plays at each message on it, and an actor dragged to
 another cell is written as `at col,row`, `col` to the right and `row` down. Its labels hold their size as far as
@@ -647,13 +666,13 @@ drawn in lines is hollow, and a pointer between two of its lines is still on its
 
 ### Motion
 
-**Motion** is the one control with colours of its own: a red and a cyan that go by, the same in both themes, with
-the colour between the two where one turns into the other. The band is a line around the control, which says its
-name in the ink of the theme; under a pointer it fills the control, and what is on it is dark. Once pressed, the
-control is the band, filled, with one sign on it: the square that stops it, which springs into the place of the
-camera while the name folds away. The same line is then around **Back** and **Next**, to say what to press now:
-**Next** beats, and **Back** is fainter, and as good to press; under a pointer each fills as the control does.
-Motion turns the view of the canvas into a camera, which holds who plays in the step on screen:
+**Motion** is the one control with colours of its own: a pink and a blue that turn round it, once in 5 seconds, the same
+in both themes, and meet in a lilac. The band is a line around the control, which says its name in the ink of the theme;
+under a pointer it fills the control, and what is on it is white. Once pressed, the control is the band, filled, with
+one sign on it: the square that stops it, which springs into the place of the camera while the name folds away. The same
+line is then around **Back** and **Next**, to say what to press now: **Next** beats, and **Back** is fainter, and as
+good to press; under a pointer each fills as the control does. Motion turns the view of the canvas into a camera, which
+holds who plays in the step on screen:
 
 1. The step waits 0.8 seconds before its first message. Whoever is new comes on the stage, on the plate of a zone
    that comes with it, and the camera holds the actor that sends the message and the one that gets it, both, from
@@ -673,6 +692,14 @@ Motion turns the view of the canvas into a camera, which holds who plays in the 
 
 Messages that leave together are one shot from the start: it holds every actor that sends one and every actor that
 gets one, in one zone or in several, however far apart, and does not move until they have landed.
+
+A [trail](trail.md) under Motion is a deck of slides, and its camera does not hold both ends of a walk: it rides
+with it. It leaves the station the walk leaves, goes down the road a little ahead of what walks, as the road comes
+out of a mist under it, and is at the station it lands at before it lands, where it rests on that station alone
+while the station comes part by part.
+It rests on the last station as on any other, and at the first step on the start, where nothing walks. A trail is
+walked at the pace it has with no camera, 1.3
+seconds, and waits for nothing before it: see [A trail as slides](trail.md#a-trail-as-slides).
 
 A step takes its time under Motion: a message is one and a half times as long on its way, about two seconds. No
 shot is closer than 200 by 180 units of the drawing, a shape with its name and what is said over it, and a stage
@@ -865,7 +892,8 @@ their default.
 | `--tritone-paper`, `--tritone-card` | Background of the player and of the labels in the scene, and the tint of a button under the pointer |
 | `--tritone-ink`, `--tritone-soft` | Outlines and text, and secondary text |
 | `--tritone-grid` | Floor grid |
-| `--tritone-red`, `--tritone-cyan` | The two colours of the band of [Motion](#motion); the one between them is worked out from the two. What is written on a band that fills its control is always dark |
+| `--tritone-mark` | The stroke under [marked words](language.md#marked-words): yellow by default, lighter in the light theme and deeper in the dark one. On a note the stroke is a lighter amber, whatever this says |
+| `--tritone-red`, `--tritone-cyan` | The two colours of the band of [Motion](#motion), a pink and a blue unless you set them: they keep the names of its first colours. What is written on a band that fills its control is always white, which darker colours make easier to read |
 | `--tritone-sky`, `--tritone-amber`, `--tritone-lilac`, `--tritone-mint`, `--tritone-coral`, `--tritone-sand` | The six colour families of the shapes. Coral and mint also colour what goes and what comes back, and the two ways out of a condition; sky, amber, lilac and sand the entries of a story's own [legend](language.md#the-legend), in the legend and along a route |
 
 | Graph views | |

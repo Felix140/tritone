@@ -5,7 +5,7 @@
  *
  *   PORT   the port to listen on: 3370 with none, 0 for any that is free
  */
-import { graphs, stories } from '../samples'
+import { graphs, stories, trails } from '../samples'
 import page from './index.html'
 
 const server = Bun.serve({
@@ -14,7 +14,7 @@ const server = Bun.serve({
   routes: {
     '/': page,
     // the samples of the package, as they were when the server started
-    '/samples': Response.json({ graphs, stories }),
+    '/samples': Response.json({ graphs, stories, trails }),
   },
 })
 

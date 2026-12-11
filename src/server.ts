@@ -1,8 +1,10 @@
 import { unread } from './diagrams/graph/sources/unread'
 import { isStory } from './diagrams/story/language/detect'
-import { parseStory } from './diagrams/story/language/parser'
+import { parseStory, TritoneError } from './diagrams/story/language/parser'
 import { iconNames, isometric, renderStory } from './diagrams/story/render/renderer'
 import { tools } from './diagrams/story/render/tools'
+import { TONES } from './diagrams/story/types'
+import { isTrail } from './diagrams/trail/language/detect'
 import { kept, nameOf, unpack, unseal } from './shared/address'
 import { esc } from './shared/escape'
 import { findIcons, type IconPack, packsOf } from './shared/icons'
@@ -17,8 +19,13 @@ const MAX = 12_000 // longest source accepted, in characters of the address
  * took about four seconds on a laptop, less than the slowest an address of `MAX` characters could carry before
  * addresses were packed. They hold three times the actors of the largest map that reads (`MOST.map` in advise.ts),
  * ten times the steps of the longest story that reads (`MOST.steps`), and the largest stories agents write.
+ *
+ * A trail is drawn as a story, and its cards say what no story holds: what each milestone takes, its tags, its risks
+ * and its metrics, a row each. 60,000 items under one milestone are an address of 377 characters, and were a picture
+ * of 6.4 MB. `rows` counts them over the whole trail: four, as many items as a card reads with (`MOST.items`), at each
+ * of the 120 stations, and six times what the trail at its fullest holds (`samples/roadmap.tritone`).
  */
-const DRAWN = { actors: 120, zones: 40, steps: 120, messages: 240, notes: 240, pops: 240 }
+const DRAWN = { actors: 120, zones: 40, steps: 120, messages: 240, notes: 240, pops: 240, rows: 480 }
 
 /**
  * The most bytes of one sealed diagram the store takes. The story of 24,228 characters that issue 115 began with is
@@ -40,15 +47,28 @@ const picture = (svg: string, status = 200) =>
   })
 
 /**
- * The icons a story names, of the packs registered in the process that answers, as packs that hold nothing else. A
- * page that may fetch no pack, as one a chat draws in a frame, is handed them with the story: it registers each, in
- * this order, and draws the story as this process would. A text that is no story is refused as the parser refuses it.
+ * The story a text is drawn as: the one it tells, or for a trail the one its stations and its road make, `flat` when
+ * it is drawn flat (see `storyOf` in diagrams/trail/layout.ts), with the trail itself, whose cards are counted. The
+ * parser and the layout of a trail are fetched for the first text that is one, and handed what they share with this
+ * file, as a page does.
  */
-export const iconsOf = async (text: string): Promise<IconPack[]> => packsOf(iconNames(parseStory(text)))
+async function read(text: string, flat = false) {
+  if (!isTrail(text)) return { story: parseStory(text), projection: undefined, trail: undefined }
+  const { readTrail } = await import('./diagrams/trail/pipeline')
+  return readTrail(text, flat, { TritoneError, TONES }, tools)
+}
 
 /**
- * `GET …/<source>.svg` → the self-playing SVG of a story, and with `?model=flat` after it the story drawn flat, as
- * a map. The source is what `unpack` reads: packed, base64, or the text itself, percent-encoded. This is what lets a
+ * The icons a story or a trail names, of the packs registered in the process that answers, as packs that hold nothing
+ * else. A page that may fetch no pack, as one a chat draws in a frame, is handed them with the text: it registers
+ * each, in this order, and draws the text as this process would. A text that is neither is refused as the parser of
+ * stories refuses it.
+ */
+export const iconsOf = async (text: string): Promise<IconPack[]> => packsOf(iconNames((await read(text)).story))
+
+/**
+ * `GET …/<source>.svg` → the self-playing SVG of a story or of a trail, and with `?model=flat` after it the same
+ * drawn flat, a story as a map and a trail as a chart in rows. The source is what `unpack` reads: packed, base64, or the text itself, percent-encoded. This is what lets a
  * diagram be an image: in a GitHub README, an e-mail, anywhere scripts and iframes are stripped. Written against the
  * standard Request and Response, and the `DecompressionStream` of the platform, so it runs on Bun, Deno, Cloudflare
  * Workers and Node 20.12+.
@@ -81,11 +101,12 @@ export async function handleSvg(request: Request, store?: Pick<Store, 'get'>): P
       if (!bytes) return fail('Tritone: no diagram is kept under this name', 404)
       text = await unseal(bytes, named.key)
     } else text = await unpack(encoded)
-    // An image is a story: this file carries no other diagram type. Any other text is told what `render` tells
-    // it where there is no Mermaid, which is where an image is drawn.
-    if (!isStory(text)) return fail(unread(text), 400)
+    // An image is a story, or a trail, which is drawn as one: this file carries no other diagram type. Any other text
+    // is told what `render` tells it where there is no Mermaid, which is where an image is drawn.
+    if (!isStory(text) && !isTrail(text)) return fail(unread(text), 400)
+    const flat = searchParams.get('model') === 'flat'
     // with the icons of the packs registered in the process that serves it: none, unless it registered some
-    const told = parseStory(text)
+    const { story: told, projection, trail } = await read(text, flat)
     const has = {
       actors: told.actors.length,
       zones: told.zones.length,
@@ -93,20 +114,26 @@ export async function handleSvg(request: Request, store?: Pick<Store, 'get'>): P
       messages: 0,
       notes: 0,
       pops: 0,
+      rows: 0,
     }
     for (const step of told.steps) {
       has.messages += step.messages.length
       has.notes += step.notes.length
       has.pops += step.pops.length
     }
-    // the first count past what a picture draws, said alone: the six would not fit in the picture of a mistake
+    for (const { items, tags, risks, set } of trail?.milestones ?? [])
+      has.rows += items.length + tags.length + risks.length + set.length
+    // the first count past what a picture draws, said alone: the seven would not fit in the picture of a mistake
     const past = (Object.keys(DRAWN) as (keyof typeof DRAWN)[]).find((what) => has[what] > DRAWN[what])
-    if (past) return fail(`Tritone: an image draws up to ${DRAWN[past]} ${past}, and this story has ${has[past]}`, 413)
+    if (past)
+      return fail(
+        `Tritone: an image draws up to ${DRAWN[past]} ${past}, and this ${trail ? 'trail' : 'story'} has ${has[past]}`,
+        413,
+      )
     const view = { loop: true, paper: true, icons: await findIcons(iconNames(told)) }
     // Flat when the address asks, as a page asks `render`, and on the floor for any other model. The flat view is
     // fetched for the first picture that is asked flat, and handed the tools: see `story` in diagrams/story/index.ts
-    const seen =
-      searchParams.get('model') === 'flat' ? (await import('./diagrams/story/flat/render')).flat(tools) : isometric
+    const seen = projection ?? (flat ? (await import('./diagrams/story/flat/render')).flat(tools) : isometric)
     return picture(renderStory(told, view, seen.draw(told, view)))
   } catch (error) {
     return fail(error instanceof Error ? error.message : 'Tritone: cannot read this address', 400)

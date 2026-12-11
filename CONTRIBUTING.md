@@ -65,7 +65,7 @@ pnpm run playground
 
 This serves a page at <http://localhost:3370> (`PORT` names another port) that draws a text with the code of your
 checkout: the text to edit, the samples of `samples/` to start from, and the diagram as a canvas, which you turn,
-zoom and select the nodes of as a reader would. A Mermaid text has a **Model** to be drawn in, and a story a
+zoom and select the nodes of as a reader would. A Mermaid text has a **Model** to be drawn in, and a story or a trail a
 **View**, its floor or the flat map. The two buttons beside **Sample** and beside **Model** go to the one before
 and to the one after, around the ends of the menu: every sample, or every model, is a press each. The kit of
 icons is registered, each pack fetched the first time a text names one of its icons. Save a file of `src/` and
@@ -90,7 +90,7 @@ with:
 | `model`, `model2` | The model of a Mermaid text, in the first scene and in the second | The model a text with none is drawn in, and `row` |
 | `view`, `view2` | The view of a story, `floor` or `flat`, in the first scene and in the second | `floor`, and `flat` |
 | `scenes=2` | The second scene | One scene |
-| `step` | The step of a story, counted from 0 | The first step |
+| `step` | The step of a story or of a trail, counted from 0 | The first step of a story. A trail always has it: with none it opens on its `now`, or on its start |
 | `theme=dark` | The dark theme | The light one |
 | What follows the `#` | The text, as `pack` writes it | A text that is still the sample's |
 
@@ -302,8 +302,9 @@ your word before anything is sent, and `/solve-issue <number>` takes an issue to
 - `icons/` is the kit of icons: the list of each pack, the licence of each set it is chosen from, and the script
   that writes the packs and their notices into `src/icons/`.
 - `samples/` has the texts the tests draw: a story a file, `<name>.tritone`, each one a story that showed a mistake
-  once, and four Mermaid texts to try a model on, `<name>.mmd`: a flowchart that comes back on itself, groups in
-  groups, an architecture with long names, a Sankey with unequal amounts.
+  once, two trails, `trail.tritone` and `roadmap.tritone`, which is as much as one holds, and four Mermaid texts
+  to try a model on, `<name>.mmd`: a flowchart that comes back on itself, groups in groups, an architecture with
+  long names, a Sankey with unequal amounts.
 - `playground/` is the page `pnpm run playground` serves: its markup, its script, its stylesheet, its server and
   the model `row`.
 - `docs/` is the documentation, in Markdown. The same pages are drawn at <https://tritonejs.com/docs/>, and a

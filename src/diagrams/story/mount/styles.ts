@@ -13,16 +13,18 @@ export const NAMED = 780
  */
 export const LEVEL = 1230
 
-// The band of Motion: the red and the teal of Tritone's palette, the same in both themes, with the colour
-// between the two where one turns into the other, so that neither ends: it goes by, round and round, and since it
-// runs level, where one round ends the next begins with no seam.
+// The band of Motion: a pink and a blue, the same in both themes, which meet in a lilac where one turns into the
+// other. They are `--tritone-red` and `--tritone-cyan`, named after the first colours of the band. It turns round
+// its control, once in 5 seconds, so that neither colour ends: a gradient from one side to the other whose direction
+// goes round, `--tts-turn`. A conic gradient would turn as well, but one that fills a control meets in a point, a
+// pinwheel under the sign. A browser that registers no property keeps the band still, as it is at the start.
 // It is a line around a control, whose inside is paper and whose sign is ink. Under a pointer, and on a control
-// that is pressed, it fills the control, and what is written on it is dark in both themes. The inside is a shadow
+// that is pressed, it fills the control, and what is written on it is white in both themes. The inside is a shadow
 // as wide as the control, drawn over the band: a shadow fades away, which a background does not. The band is on
 // the control of Motion and, while Motion is on, on Back and Next, which are what a reader presses then.
-const FLOW = 'var(--t-red),var(--t-mid),var(--t-cyan),var(--t-mid),var(--t-red)'
-const BAND = `border:2px solid #0000;background:linear-gradient(90deg,${FLOW}) border-box 0 0/200% 100%;box-shadow:inset 0 0 0 99px var(--t-paper);color:var(--t-ink);animation:tts-flow 5s linear infinite;transition:.3s`
-const FULL = 'box-shadow:inset 0 0 0 99px #0000;color:#111'
+const FLOW = 'var(--t-red),var(--t-cyan)'
+const BAND = `border:2px solid #0000;background:linear-gradient(var(--tts-turn,0deg),${FLOW}) border-box;box-shadow:inset 0 0 0 99px var(--t-paper);color:var(--t-ink);animation:tts-flow 5s linear infinite;transition:.3s`
+const FULL = 'box-shadow:inset 0 0 0 99px #0000;color:#fff'
 
 /**
  * The player around the drawing. One surface, and the parts are told apart by the room between them: nothing
@@ -36,13 +38,13 @@ const FULL = 'box-shadow:inset 0 0 0 99px #0000;color:#111'
  * 44px, the size a thumb needs, where the pointer is a finger. A control that does nothing now (the one that puts
  * the actors back, while none has moved) is dimmed and says so, and stays a button the keyboard can be on. One
  * that is pressed, the one that shows the scene alone, is in ink. The control of Motion is the one painted
- * otherwise: a band of red and cyan that goes by, as a line around it, with its name beside its sign from `NAMED`
- * on, in ink. Under a pointer the band fills it. It holds two signs, a camera and the square that stops it, and the
- * one that applies springs into the place of the other: once pressed the control is the band, filled, with the
- * square alone on it, and its name folds away. While Motion is on the same line is around Back and Next, to say
- * what to press: Next beats, Back is fainter. After Next, in a story where a message travels, a control of the
- * size of those of the scene shows every link at once: pressed, it is the paper with a line of ink around it, since
- * Next beside it is the one in ink.
+ * otherwise: a band of pink and blue that turns round it, as a line around it, with its name beside its sign from
+ * `NAMED` on, in ink. Under a pointer the band fills it, with its sign and its name in white. It holds two signs, a
+ * camera and the square that stops it, and the one that applies springs into the place of the other: once pressed
+ * the control is the band, filled, with the square alone on it, and its name folds away. While Motion is on the same
+ * line is around Back and Next, to say what to press: Next beats, Back is fainter. After Next, in a story where a
+ * message travels, a control of the size of those of the scene shows every link at once: pressed, it is the paper
+ * with a line of ink around it, since Next beside it is the one in ink.
  *
  * A narrow player is one column in the order of the markup: the controls of the scene, the story, the legend, which
  * says what each arrow is, the scene, Back and Next with the steps as a line between them, then the narration. The two buttons a reader presses most are
@@ -50,7 +52,9 @@ const FULL = 'box-shadow:inset 0 0 0 99px #0000;color:#111'
  * the controls, the story (title | metrics), the scene with the narration beside it, then Back and Next
  * under both. The controls are the first row, at its end, over the narration: from `LEVEL` on that column is as
  * wide as their row and the title stands beside them, and under it the title starts a row lower, so the two never
- * meet. The row of Back and Next is never wider than `REACH`, and stands in the middle of the player at every width: on a
+ * meet. A trail (`tts-trail`) is its road: the scene has the whole width, with the narration under Back and Next,
+ * and its title is level with the controls from `BESIDE` on, since nothing stands under them but the scene. It has no
+ * metrics: what a milestone sets is on its card. The row of Back and Next is never wider than `REACH`, and stands in the middle of the player at every width: on a
  * phone it has the width of the scene, and in a wide window the two buttons are still one short move of the hand
  * apart, under the scene and the narration and not under the scene alone. At every width a
  * step of the row between them is a bar and nothing else, in the middle
@@ -86,8 +90,9 @@ const FULL = 'box-shadow:inset 0 0 0 99px #0000;color:#111'
  * it does a name and a title; one the next drawing does not show, which the player marks `out`, goes to nothing in
  * 300 ms, the title of a zone once its plate has waited its turns. The words beside the scene, which the player marks
  * `turned` from the second time it writes them, come in 300 ms, rising 6 pixels as they do; a value of a metric that
- * changes, `came`, comes as a label does, and one the step gives eases into the ink in as long. The player marks none
- * of it for a reader who asked for less motion. A pause holds what comes and goes on the stage where it is: the player
+ * changes, `came`, comes as a label does, and one the step gives eases into the ink in as long. The words a writer
+ * marked have the stroke of a marker under them, in `--tritone-mark`, drawn across as the words come. The player marks
+ * none of it for a reader who asked for less motion. A pause holds what comes and goes on the stage where it is: the player
  * marks the stage `paused`, whose rule comes after every rule that writes the `animation` of something marked `in` or
  * `out` and is as specific as the most specific of them, since the shorthand would set it running again; the player
  * pauses a glide itself.
@@ -140,7 +145,7 @@ const FULL = 'box-shadow:inset 0 0 0 99px #0000;color:#111'
  * `--tritone-scene`.
  */
 export const playerCss = `${storyCss}
-.tritone-story{--t-red:var(--tritone-red,#ee1d52);--t-cyan:var(--tritone-cyan,#69c9d0);--t-mid:color-mix(in oklch longer hue,var(--t-red),var(--t-cyan));container-type:inline-size;display:block;box-sizing:border-box;border-radius:16px;background:var(--t-paper);color:var(--t-ink);font:15px/1.6 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;white-space:normal;text-align:left;overflow-wrap:anywhere}
+.tritone-story{--t-red:var(--tritone-red,#f797ff);--t-cyan:var(--tritone-cyan,#2fa8e5);container-type:inline-size;display:block;box-sizing:border-box;border-radius:16px;background:var(--t-paper);color:var(--t-ink);font:15px/1.6 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;white-space:normal;text-align:left;overflow-wrap:anywhere}
 .tritone-story *{box-sizing:border-box}
 .tts-body{--pad:clamp(16px,4cqi,40px);--most:min(var(--tritone-scene,440px),100cqi);display:flex;flex-direction:column;gap:16px;padding:var(--pad)}
 .tts-body>*{min-width:0}
@@ -154,9 +159,14 @@ export const playerCss = `${storyCss}
 .tts-body>.tts-legend{grid-row:3}
 .tts-body>.tts-stage{grid-row:4}
 .tts-body>.tts-side{grid-area:3/2/5}
+.tts-trail>.tts-stage{grid-column:1/-1}
+.tts-trail>.tts-side{grid-area:6/1/7/-1}
+.tts-trail>.tts-head{grid-row:1/3}
+.tritone-canvas>.tts-trail>.tts-stage::before{padding-top:clamp(180px,calc(var(--tts-shape,.5)*100%),var(--tritone-scene,540px))}
 .tts-body>.tts-zoom{grid-area:4/1/5/-1;justify-self:end}
 .tts-body>.tts-nav{grid-row:5}
 .tts-body>.tts-keys{grid-row:6}
+.tts-trail>.tts-keys{grid-row:7}
 .tts-body:has(>.tts-nav)>.tts-zoom{grid-area:5/1/6/-1;align-self:center;margin:-2px 0}
 .tritone-bare>.tts-body:has(>.tts-nav)>.tts-zoom{position:absolute;right:var(--pad);bottom:calc(var(--pad) + 1px);margin:0}
 .tritone-watch>.tts-body>.tts-head{grid-row:1/3}
@@ -217,7 +227,8 @@ ${TONES.map((tone) => `.tts-legend .k-${tone}{--k:var(--t-${tone})}`).join('')}
 .tts-motion[aria-pressed=true] svg+svg{transform:none;opacity:1}
 .tts-motion span{display:none;overflow:hidden;max-width:50px;margin-left:6px;transition:.3s}
 .tts-motion[aria-pressed=true] span{max-width:0;margin:0;opacity:0}
-@keyframes tts-flow{to{background-position:200% 0}}
+@property --tts-turn{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes tts-flow{to{--tts-turn:1turn}}
 @keyframes tts-beat{50%{transform:scale(1.08)}}
 @container (min-width:${NAMED}px){.tts-ctl>.tts-motion:not([aria-pressed=true]){padding:0 10px 0 8px}.tts-motion span{display:block}}
 @container (min-width:${LEVEL}px){.tts-body>.tts-head{grid-row:1/3}}
@@ -255,9 +266,12 @@ ${TONES.map((tone) => `.tts-legend .k-${tone}{--k:var(--t-${tone})}`).join('')}
 .tts-idea small{display:block;margin-bottom:2px;font:500 10.5px/1.4 ${MONO};letter-spacing:.1em;text-transform:uppercase;color:var(--t-soft)}
 .tts-keys{margin:0;font:11px/1.4 ${MONO};color:var(--t-soft)}
 .tts-chips .came{animation:tts-fade .3s ease-out}
+.tts-side mark{padding:.05em .2em;margin:0 -.2em;border-radius:.3em;color:inherit;background:linear-gradient(var(--tritone-mark,light-dark(#ffe14d,#806600)) 0 0) 0/100% 100% no-repeat;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .tts-side>.turned>*{animation:tts-said .3s ease-out}
+.tts-side>.turned mark{animation:tts-mark .5s .25s ease-out backwards}
 @media (prefers-reduced-motion:no-preference){.tts-chips b{transition:color .3s}}
 @keyframes tts-said{from{opacity:0;translate:0 6px}}
+@keyframes tts-mark{from{background-size:0 100%}}
 @media (hover:none){.tts-keys{display:none}}
 .tritone-bare>.tts-body{display:flex}
 .tritone-bare>.tts-body>.tts-ctl{align-self:flex-end}
@@ -297,7 +311,10 @@ ${TONES.map((tone) => `.tts-legend .k-${tone}{--k:var(--t-${tone})}`).join('')}
 .tritone-map .tts-stage [data-actor]:focus-visible{outline:2px solid var(--t-ink);outline-offset:2px}
 .tts-stage :is(.token,.pill.name).aside{opacity:.35}
 .tts-stage.far .pill.name:not(.over),.tts-stage.far .token :is(.mark,.bezel,.display,.led){visibility:hidden}
-@media (prefers-reduced-motion:no-preference){.tts-stage :is(.token,.pill.name).aside,.tritone-map .tts-stage .ring{transition:opacity .2s .1s}.tts-stage .token .rim *{transition:stroke-width .2s}.tts-stage .token .shadow{transition:.2s;transition-property:fill,stroke-opacity,opacity,scale}.tts-stage :is(.token>rect:first-child,.pill:is(.name,.zone) :is(rect,text),.plate){transition:.2s;transition-property:fill,fill-opacity,stroke,stroke-width}}
+.tts-stage.far .tritone-story-scene.road .ribbon .station .callout{opacity:0}
+.tts-stage.far .tritone-story-scene.road .ribbon .sign{opacity:1}
+.tts-stage.far .road .token :is(.mark,.bezel,.display,.led){visibility:visible}
+@media (prefers-reduced-motion:no-preference){.tts-stage :is(.token,.pill.name).aside,.tritone-map .tts-stage .ring{transition:opacity .2s .1s}.tts-stage .road .ribbon :is(.callout,.sign){transition:opacity .3s}.tts-stage .token .rim *{transition:stroke-width .2s}.tts-stage .token .shadow{transition:.2s;transition-property:fill,stroke-opacity,opacity,scale}.tts-stage :is(.token>rect:first-child,.pill:is(.name,.zone) :is(rect,text),.plate){transition:.2s;transition-property:fill,fill-opacity,stroke,stroke-width}}
 .tritone-canvas>.tts-body{position:relative;min-height:100%;overflow:clip;border-radius:inherit}
 .tritone-canvas .tts-body>:not(.tts-stage){position:relative;z-index:1}
 .tritone-canvas :is(.tts-head,.tts-chips,.tts-nav,.tts-side){margin:-6px -12px;padding:6px 12px;border-radius:12px;background:color-mix(in srgb,var(--t-paper) 72%,transparent);-webkit-backdrop-filter:blur(10px) saturate(1.5);backdrop-filter:blur(10px) saturate(1.5)}
