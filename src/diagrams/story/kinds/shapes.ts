@@ -188,6 +188,17 @@ export function bounds(markup: string): [left: number, right: number, top: numbe
   return [Math.min(...xs), Math.max(...xs), Math.min(...ys)]
 }
 
+/**
+ * The contour of a shape: the shape once more, which a drawing writes under it with a heavy line, less its marks, its
+ * line of light and its gloss, which are no edge of it. A shape is elements one after the other, as the helpers above
+ * write them, and each is kept whole or left out whole.
+ */
+export const contour = (shape: string) =>
+  `<g class="rim">${shape
+    .split(/(?=<)/)
+    .filter((part) => !/^<[^>]+"(?:mark|ridge|gloss)"/.test(part))
+    .join('')}</g>`
+
 /** A figure: a body and a head. `k` is its size, 1 for one that stands alone, and `z` the height of what it stands on. */
 export const figure = (u: number, v: number, k = 1, z = 0) =>
   tube(u, v, 0.36 * k, 0.62 * k, z) + ball(u, v, 0.3 * k, z + 0.98 * k)

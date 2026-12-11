@@ -41,8 +41,12 @@ registerIcons({ prefix: 'lucide', loader: () => import('../src/icons/general.jso
 registerIcons({ prefix: 'logos', loader: () => import('../src/icons/tech.json') })
 registerIcons({ prefix: 'k8s', loader: () => import('../src/icons/k8s.json') })
 
-const { graphs, stories }: Record<'graphs' | 'stories', Record<string, string>> = await (await fetch('/samples')).json()
-const samples = { ...graphs, ...stories }
+const {
+  graphs,
+  stories,
+  trails,
+}: Record<'graphs' | 'stories' | 'trails', Record<string, string>> = await (await fetch('/samples')).json()
+const samples = { ...graphs, ...stories, ...trails }
 const MODELS = modelNames()
 // how a story is drawn: on its floor, or as the flat map, which is the one name of the two the library knows
 const VIEWS = ['floor', 'flat']
@@ -63,7 +67,7 @@ const state = {
   text: location.hash.length > 1 ? await unpack(location.hash.slice(1)).catch(() => samples[opened]) : samples[opened],
   models: [among('model', MODELS, USUAL.models[0]), among('model2', MODELS, USUAL.models[1])],
   views: [among('view', VIEWS, USUAL.views[0]), among('view2', VIEWS, USUAL.views[1])],
-  step: Math.max(0, Math.trunc(Number(asked.get('step'))) || 0),
+  step: asked.has('step') ? Math.max(0, Math.trunc(Number(asked.get('step'))) || 0) : undefined,
   dark: asked.get('theme') === 'dark',
   two: asked.get('scenes') === '2',
 }
@@ -104,7 +108,7 @@ function address(hash = location.hash) {
       ['scenes', state.two ? '2' : '', ''],
       ['model2', state.models[1], USUAL.models[1]],
       ['view2', state.views[1], USUAL.views[1]],
-      ['step', String(state.step), '0'],
+      ['step', String(state.step ?? ''), detect(state.text) === 'trail' || state.step === undefined ? '' : '0'],
       ['theme', state.dark ? 'dark' : '', ''],
     ]
       .filter(([, value, usual]) => value !== usual)
@@ -121,7 +125,8 @@ function draw() {
   main.ariaBusy = 'true'
   const turn = ++latest
   const { text } = state
-  const story = detect(text) === 'story'
+  // a trail is drawn as a story is, on its floor or flat
+  const story = detect(text) !== 'graph'
   // the letters of the textarea are transparent: what is typed is read in the painted copy, at once
   paint.innerHTML = highlight(text, bad)
   for (const { model, view } of previews) {
@@ -180,6 +185,7 @@ function draw() {
 for (const [label, names] of [
   ['Mermaid', Object.keys(graphs)],
   ['Stories', Object.keys(stories)],
+  ['Trails', Object.keys(trails)],
 ] as const) {
   const group = document.createElement('optgroup')
   group.label = label
@@ -190,7 +196,7 @@ sample.value = state.sample
 sample.addEventListener('change', () => {
   state.sample = sample.value
   state.text = source.value = samples[sample.value]
-  state.step = 0
+  state.step = undefined
   // another diagram: it opens from its first line, on a framing of its own
   source.scrollTop = 0
   for (const preview of previews) {

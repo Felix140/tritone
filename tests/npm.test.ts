@@ -283,10 +283,11 @@ test('the manifest that is published leads every entry of the checkout to a buil
 })
 
 test('what `import()` fetched in the source is still fetched when a text needs it, and the one file holds it all', () => {
-  // the graph pipeline, the eleven models and the flat view wait behind `tritone`, the flat view behind the server
+  // the graph pipeline, the ten models, the flat view and the trail pipeline wait behind `tritone`, and the last two
+  // behind the server
   const index = parts('index.js')
-  expect(index.later).toHaveLength(12)
-  expect(parts('server.js').later).toHaveLength(1)
+  expect(index.later).toHaveLength(13)
+  expect(parts('server.js').later).toHaveLength(2)
   for (const entry of ['advise.js', 'highlight.js', 'markdown-it.js']) expect(parts(entry).later).toEqual([])
   expect(parts('tritone.js')).toEqual({ now: ['dist/tritone.js'], later: [] })
   // no file names a `require`: Bun writes its stand-in for one into a split build, which `npm.ts` takes out, since a

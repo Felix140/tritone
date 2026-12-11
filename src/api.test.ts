@@ -480,6 +480,18 @@ test('svg endpoint: a packed address is the same picture, and a story past what 
       expect.stringContaining(`Tritone: an image draws up to ${said}`) as never,
     ])
   }
+  // The cards of a trail say what no story holds, a row each: what a milestone takes, its tags, its risks and its
+  // metrics. They are counted over the whole trail, which a short address could fill with tens of thousands
+  const carded = async (cards: number) =>
+    at(await pack(['trail x', 'milestone a', ...lines(cards, () => '- a\ntag a\nrisk a\nset a = 1')].join('\n')))
+  expect((await carded(120)).status).toBe(200)
+  const rows = await carded(121)
+  expect([rows.status, await rows.text()]).toEqual([
+    413,
+    expect.stringContaining('Tritone: an image draws up to 480 rows, and this trail has 484') as never,
+  ])
+  const many = await pack(`trail x\nmilestone a\n${'- a\n'.repeat(60_000)}`)
+  expect([many.length < 400, (await at(many)).status]).toEqual([true, 413])
 })
 
 test('sealed: a text sealed opens with the key of its link, and its link is a name and a key', async () => {
@@ -697,4 +709,22 @@ test('render: a story asked for with every link is the picture with everyone on 
   // on the map nobody waits dimmed
   expect((await render(text, { step: 0, model: 'flat' })).svg).toContain('<g opacity="0.2">')
   expect(map).not.toContain('<g opacity="0.2">')
+})
+
+test('the image endpoint draws a trail, on the floor and flat, and says its mistake on its line', async () => {
+  const trail = 'trail x\nstart here\nmilestone a[A]\n- one thing\nmilestone b[B]'
+  for (const model of ['', '?model=flat']) {
+    const image = await handleSvg(new Request(`https://d.example/svg/${encode(trail)}.svg${model}`))
+    expect([model, image.status, image.headers.get('content-type')]).toEqual([
+      model,
+      200,
+      'image/svg+xml; charset=utf-8',
+    ])
+    const { svg } = await render(trail, { model: model ? 'flat' : undefined })
+    expect(await image.text()).toBe(svg)
+  }
+  const bad = await handleSvg(new Request(`https://d.example/svg/${encode('trail x\nowner Ann')}.svg`))
+  expect(bad.status).toBe(400)
+  expect(await bad.text()).toContain('line 2')
+  expect(await iconsOf(trail)).toEqual([])
 })

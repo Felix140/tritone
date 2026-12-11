@@ -6,7 +6,10 @@ export interface Options {
    * draws the story as a flat map, the same floor seen from straight above; any other is the floor, with no error.
    */
   model?: string
-  /** Story diagrams: the step to open on, counted from 0. Given to `render`, the picture is that step, still. */
+  /**
+   * Story diagrams and trails: the step to open on, counted from 0. Given to `render`, the picture is that step, still.
+   * The player of a trail given none opens on the milestone marked `now`.
+   */
   step?: number
   /**
    * Story diagrams, given to `render`: false leaves the paper out, for a drawing that goes on a surface of the page's

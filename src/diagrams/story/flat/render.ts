@@ -94,7 +94,7 @@ export function groundFlat(
   placed = placeFlat(story, tools),
 ): (view?: StoryView) => Drawing {
   const { clock, paths, pair, taking, along, line, wiring, edges, playing, crossed, framing, captions, named } = tools
-  const { TIP, FADE, ringCss } = tools
+  const { TIP, FADE, ringCss, contour } = tools
   const { settle, boxOf, clip, width, write, places, CELL, UNIT, plates, kindOf, bounds, n, esc, own, symbols, use } =
     tools
   const { most } = roomOf(story, tools)
@@ -151,7 +151,7 @@ export function groundFlat(
     const [left, right, top] = bounds(shape)
     const bottom = UNIT * 0.98
     const fit = Math.min(MOST, TILE / Math.max(right - left, bottom - top))
-    const rim = `<g class="rim">${shape.replace(/<[^>]+"(?:mark|ridge|gloss)"[^>]*>/g, '')}</g>`
+    const rim = contour(shape)
     const put = `translate(${n(x - (fit * (left + right)) / 2)},${n(y - (fit * (top + bottom)) / 2)}) scale(${n(fit)})`
     return {
       markup: `<g class="token k-${actor.tone ?? kind.tone}" data-actor="${esc(actor.id)}">${hit}<g transform="${put}">${rim}${shape}</g></g>`,
@@ -236,7 +236,16 @@ export function groundFlat(
           const [x, y] = at(...along(routes.get(pair(m))!.path, 0.5))
           const [a, b] = [starts[i] + wait + rounds[i][j] * hop, ends[i]]
           const way = m.kind === 'yes' || m.kind === 'no' ? m.kind : undefined
-          const label = { x: x / size, y: y / size - 22, text: clip(m.label), cls: 'message', a, b, way }
+          const label = {
+            x: x / size,
+            y: y / size - 22,
+            text: clip(m.label),
+            cls: 'message',
+            a,
+            b,
+            way,
+            marks: m.marks,
+          }
           return [settle(taken, label, [...shapes, ...tracks])]
         }),
         // a note and what springs up stand over their actor, and make room for every picture: on a map the line
@@ -244,7 +253,17 @@ export function groundFlat(
         ...step.notes.map((note) => {
           const [left, right, top] = over(note.actor)
           const [x, a, b] = [(left + right) / 2, starts[i], ends[i]]
-          return settle(taken, { x, y: top - 14, text: clip(note.text), cls: 'note', a, b, over: note.actor }, shapes)
+          const label = {
+            x,
+            y: top - 14,
+            text: clip(note.text),
+            cls: 'note',
+            a,
+            b,
+            over: note.actor,
+            marks: note.marks,
+          }
+          return settle(taken, label, shapes)
         }),
         ...step.pops.map((pop) => {
           const [left, right, top] = over(pop.actor)

@@ -11,6 +11,7 @@ much one diagram holds, and what to do with a subject too large for one. Give it
 | The reader should understand | Draw | One diagram holds |
 | --- | --- | --- |
 | What happens, in order: a request, a payment, a process, an incident | A [story](stories.md) | 3 to 8 actors and up to 7 steps |
+| The way to a goal: what comes next, when it is due, how far a team is | A [trail](trail.md), a text that starts with `trail` | Up to 7 milestones, 12 at most, each with a card of up to 4 items |
 | What a system is made of: its parts, its layers, what links them | Mermaid text in [`planes`](models.md#planes), one group per layer | Dozens of nodes, in groups, each with what it does in its [notes](graph.md#notes) |
 | What a large system is made of, every part and every link in sight at once | Mermaid text drawn [`flat`](models.md#flat), as a map, its environments and teams as groups in groups | About 40 nodes with the whole map in sight on a wide screen; more, read with a zoom |
 | Something about that map: what depends on what, the hubs, the bottlenecks, where an amount goes, what comes first | The [model](models.md) whose question it is | As many nodes as the map |
