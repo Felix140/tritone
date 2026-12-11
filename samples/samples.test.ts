@@ -17,7 +17,7 @@ test('every story of the samples is drawn, on the floor and flat', async () => {
 })
 
 test('every trail of the samples is drawn, on the floor and flat', async () => {
-  expect(Object.keys(trails)).toEqual(['trail'])
+  expect(Object.keys(trails)).toEqual(['roadmap', 'trail'])
   for (const [name, text] of Object.entries(trails)) {
     expect([name, detect(text)]).toEqual([name, 'trail'])
     for (const model of [undefined, 'flat']) {

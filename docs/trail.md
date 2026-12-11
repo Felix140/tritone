@@ -215,6 +215,157 @@ Past 12 milestones a reader loses the way: keep the ones that decide it, or tell
 A card with every part is a slide to stop at, not one to read at a glance: under Motion the camera shows it
 whole, so the more it holds the smaller it is written. Keep the full cards for the milestones the talk turns on.
 
+### A trail at its fullest
+
+Eighteen months of a company in four phases and twelve milestones, each with its tags, what it takes, a risk, its
+numbers and who carries it, and the words to keep marked all along. It is as much as one trail holds: play it on
+the floor with Motion on, then flat, where it folds into three rows.
+
+```tritone
+trail From a prototype to a Series A
+subtitle Eighteen months in four phases: what each milestone takes, who carries it and what could stop it
+
+start Two founders, a prototype, nine months of runway
+goal Series A signed: $12M and 100 paying customers
+
+phase discover[Discover] in sky
+  milestone problem[Problem interviews](user)
+    by Jan 2027
+    tag Research
+    tag 6 weeks
+    - Talk to ==40 operations leads== in logistics
+    - Rank the five pains they would pay to end
+    - Write the thesis on one page
+    risk We hear what we ==want to hear==
+    set Interviews = 40
+    owner Maya Chen
+    say We start with no code. ==Forty conversations== decide what we build, and the thesis has to fit on one page.
+  milestone prototype[Clickable prototype](laptop)
+    by Feb 2027
+    tag Design
+    - Three flows and no back end
+    - Test it with ==8 of the 40== leads
+    - Drop the flow nobody finishes
+    owner Leo Park
+    say A prototype is a question, not a product. We keep the two flows people finish ==without help==.
+  milestone partners[Design partners](team)
+    by Mar 2027
+    tag Sales
+    tag Letters of intent
+    - ==5 letters of intent==, each with a named sponsor
+    - A shared channel with every partner
+    risk A sponsor leaves before we ship
+    set Design partners = 5
+    owner Maya Chen
+    say Five companies put their name on it before we write the engine. That is the ==first proof== anyone outside believes.
+end
+
+phase build[Build] in lilac
+  milestone alpha[Alpha](server)
+    by May 2027
+    tag Engineering
+    tag P0
+    - The routing engine on ==real partner data==
+    - Imports from the two systems they all use
+    - Nightly runs and a report by mail
+    risk Their data is ==dirtier== than the samples
+    set Routes a night = 1,200
+    owner Sam Okoro
+    say The alpha runs at night and mails a report. Nobody logs in yet: we learn from ==what it gets wrong==.
+  milestone security[Security review](lock)
+    by Jun 2027
+    tag Compliance
+    - A pen test by an outside firm
+    - Single sign-on and an audit log
+    - SOC 2 Type I ==under way==
+    risk A finding blocks the beta
+    owner Priya Nair
+    say Logistics buyers ask for the security review before the demo. We do it ==before they ask==.
+  milestone beta[Private beta](crowd)
+    by Jul 2027
+    tag Invite only
+    tag 5 partners
+    - Every partner live on ==one depot==
+    - A weekly review with each sponsor
+    - The fix list frozen two weeks before launch
+    set Weekly active teams = 5
+    set Routes a night = 9,000
+    owner Sam Okoro
+    say This is where we are today. One depot each, a review every week, and ==9,000 routes a night==.
+    now
+end
+
+phase launch[Launch] in coral
+  milestone pricing[Pricing](money)
+    by Aug 2027
+    tag Revenue
+    - A price per ==route planned==, not per seat
+    - Convert 4 of the 5 partners to paid
+    risk Finance teams expect a price per seat
+    set Paying customers = 4
+    set ARR = $180k
+    owner Maya Chen
+    say We charge for what the customer saves, a planned route. ==Four of five== partners paying is the bar.
+  milestone ga[General availability](browser)
+    by Sep 2027
+    tag Marketing
+    tag Launch week
+    - Self-serve signup, ==live in a day==
+    - Two case studies with numbers
+    - A launch post, a webinar, the partner quotes
+    risk Onboarding still needs an engineer
+    set Paying customers = 15
+    set ARR = $520k
+    owner Leo Park
+    say Launch week is one promise: a new customer is ==live in a day==, with no engineer of ours in the room.
+  milestone support[Support at scale](mail)
+    by Oct 2027
+    tag Operations
+    - An answer in ==under 2 hours==, in working hours
+    - Docs for the ten questions asked most
+    - A status page and an on-call rota
+    set Paying customers = 28
+    owner Priya Nair
+    say Growth breaks support first. We write the ten answers down ==before== the hundredth ticket.
+end
+
+phase scale[Scale] in mint
+  milestone team[The first ten hires](company)
+    by Dec 2027
+    tag People
+    - 4 engineers, 3 in sales, 2 in success, 1 in finance
+    - A ==written== way of working before the tenth
+    risk Hiring ahead of revenue
+    set Team = 12
+    set ARR = $900k
+    owner Maya Chen
+    say Ten hires double the company. The way we work is ==written down== before the tenth signs.
+  milestone repeatable[Repeatable sales](chart)
+    by Mar 2028
+    tag Sales
+    tag Playbook
+    - ==3 reps at quota== two quarters running
+    - Payback under 12 months
+    - Churn under 1% a month
+    risk One big logo hides weak numbers
+    set Paying customers = 70
+    set ARR = $2.1M
+    owner Leo Park
+    say Investors buy a machine, not a founder who sells. ==Three reps at quota== is the machine.
+  milestone round[Series A](bank)
+    by Jun 2028
+    tag Fundraising
+    - The data room ready ==a quarter early==
+    - 30 partners met, 3 term sheets
+    - Closed in six weeks
+    risk The market turns before we close
+    set Paying customers = 100
+    set ARR = $3.2M
+    owner Maya Chen
+    say We raise when the numbers speak for themselves: ==100 customers==, $3.2M of recurring revenue, and a quarter of runway to spare.
+end
+```
+
 ## Mistakes
 
 A mistake is said with its line, as in a story:

@@ -302,8 +302,9 @@ your word before anything is sent, and `/solve-issue <number>` takes an issue to
 - `icons/` is the kit of icons: the list of each pack, the licence of each set it is chosen from, and the script
   that writes the packs and their notices into `src/icons/`.
 - `samples/` has the texts the tests draw: a story a file, `<name>.tritone`, each one a story that showed a mistake
-  once, a trail, `trail.tritone`, and four Mermaid texts to try a model on, `<name>.mmd`: a flowchart that comes back on itself, groups in
-  groups, an architecture with long names, a Sankey with unequal amounts.
+  once, two trails, `trail.tritone` and `roadmap.tritone`, which is as much as one holds, and four Mermaid texts
+  to try a model on, `<name>.mmd`: a flowchart that comes back on itself, groups in groups, an architecture with
+  long names, a Sankey with unequal amounts.
 - `playground/` is the page `pnpm run playground` serves: its markup, its script, its stylesheet, its server and
   the model `row`.
 - `docs/` is the documentation, in Markdown. The same pages are drawn at <https://tritonejs.com/docs/>, and a

@@ -61,7 +61,7 @@ test('the server hands out the page, its script made of the code of this checkou
     const samples = await (await fetch(new URL('/samples', address))).json()
     expect(Object.keys(samples.graphs)).toEqual(['architecture', 'cycle', 'nested', 'sankey'])
     expect(Object.keys(samples.stories).length).toBe(20)
-    expect(Object.keys(samples.trails)).toEqual(['trail'])
+    expect(Object.keys(samples.trails)).toEqual(['roadmap', 'trail'])
     expect(samples.stories.story).toStartWith('story ')
   } finally {
     server.kill()

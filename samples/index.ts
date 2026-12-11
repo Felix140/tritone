@@ -19,7 +19,11 @@ const own = (word: string) =>
 
 /** The stories, by the name of their file: `story` is the order of the README, `flows` the shop of two flows. */
 export const stories = own('story')
-/** The trails: `trail`, the launch of a paid plan in three phases, with the team at its third milestone. */
+/**
+ * The trails: `trail`, the launch of a paid plan in three phases, with the team at its third milestone, and `roadmap`,
+ * as much as a trail holds: twelve milestones in four phases, each with its tags, what it takes, a risk, its metrics,
+ * who carries it and what is said of it, with words marked all along.
+ */
 export const trails = own('trail')
 /**
  * The Mermaid texts: `cycle`, a flowchart that comes back on itself; `nested`, groups in groups, three deep;
