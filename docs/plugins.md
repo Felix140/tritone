@@ -207,9 +207,9 @@ tritone.registerDiagram(timeline)
 
 - `detect` is asked before the built-in types, most recently registered first. Return `true` only for your own
   text: a first-line keyword, as `story` does, is the convention.
-- `render` should work without a DOM if you want your diagram drawn on a server or in a build:
-  `tritone.render(text)` then returns its picture there. The image endpoint, `handleSvg`, carries the story code
-  alone and draws stories only.
+- To draw your diagram on a server or in a build, implement `render` without a DOM and call `tritone.render(text)`
+  after registering the type there. The [image endpoint](embedding.md#3-markdown-image), `handleSvg`, draws only
+  [stories](language.md) and [trails](trail.md). It never calls diagram types added with `registerDiagram`.
 - `mount` owns the element it is given. If it adds listeners, it must cope with being called again on the same
   element.
 - Throw an `Error` with a message a writer can act on. It is shown in place of the diagram.

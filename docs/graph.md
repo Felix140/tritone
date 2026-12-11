@@ -1,11 +1,12 @@
 # Graph views: Mermaid in 3D
 
-Any text that is not a [story](language.md) is read as **Mermaid**, and drawn in space by a **model**, or flat as
-a map by the model [`flat`](#drawn-flat). The text is plain Mermaid, so the same file still renders as a normal 2D
-diagram wherever Mermaid does.
+Tritone tries [registered diagram types](plugins.md#diagram-types) first, then [stories](language.md) and
+[trails](trail.md). It reads the remaining text as **Mermaid**. A **model** draws the graph in space or, with
+[`flat`](#drawn-flat), as a map. The same file still renders as a normal 2D diagram wherever Mermaid does.
 
-Mermaid must be loaded on the page first: version **12.3.0**. It is pinned because the one way to a flowchart
-Mermaid has already parsed is a function it marks internal, which a later version may change.
+Stories and trails have their own parsers. For a graph, Mermaid must be loaded on the page first: version **12.3.0**.
+Tritone pins the version because it reads a parsed flowchart through a function Mermaid marks internal, which a
+later version may change.
 
 ## Mermaid types read
 
