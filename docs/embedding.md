@@ -647,13 +647,13 @@ drawn in lines is hollow, and a pointer between two of its lines is still on its
 
 ### Motion
 
-**Motion** is the one control with colours of its own: a red and a deep cyan that turn round it, once in 5 seconds, the
-same in both themes, with the colour between the two where one turns into the other. The band is a line around the
-control, which says its name in the ink of the theme; under a pointer it fills the control, and what is on it is white.
-Once pressed, the control is the band, filled, with one sign on it: the square that stops it, which springs into the
-place of the camera while the name folds away. The same line is then around **Back** and **Next**, to say what to press
-now: **Next** beats, and **Back** is fainter, and as good to press; under a pointer each fills as the control does.
-Motion turns the view of the canvas into a camera, which holds who plays in the step on screen:
+**Motion** is the one control with colours of its own: a pink and a blue that turn round it, once in 5 seconds, the same
+in both themes, and meet in a lilac. The band is a line around the control, which says its name in the ink of the theme;
+under a pointer it fills the control, and what is on it is white. Once pressed, the control is the band, filled, with
+one sign on it: the square that stops it, which springs into the place of the camera while the name folds away. The same
+line is then around **Back** and **Next**, to say what to press now: **Next** beats, and **Back** is fainter, and as
+good to press; under a pointer each fills as the control does. Motion turns the view of the canvas into a camera, which
+holds who plays in the step on screen:
 
 1. The step waits 0.8 seconds before its first message. Whoever is new comes on the stage, on the plate of a zone
    that comes with it, and the camera holds the actor that sends the message and the one that gets it, both, from
@@ -865,7 +865,7 @@ their default.
 | `--tritone-paper`, `--tritone-card` | Background of the player and of the labels in the scene, and the tint of a button under the pointer |
 | `--tritone-ink`, `--tritone-soft` | Outlines and text, and secondary text |
 | `--tritone-grid` | Floor grid |
-| `--tritone-red`, `--tritone-cyan` | The two colours of the band of [Motion](#motion); the one between them is worked out from the two. What is written on a band that fills its control is always white: give it colours white reads on |
+| `--tritone-red`, `--tritone-cyan` | The two colours of the band of [Motion](#motion), a pink and a blue unless you set them: they keep the names of its first colours. What is written on a band that fills its control is always white, which darker colours make easier to read |
 | `--tritone-sky`, `--tritone-amber`, `--tritone-lilac`, `--tritone-mint`, `--tritone-coral`, `--tritone-sand` | The six colour families of the shapes. Coral and mint also colour what goes and what comes back, and the two ways out of a condition; sky, amber, lilac and sand the entries of a story's own [legend](language.md#the-legend), in the legend and along a route |
 
 | Graph views | |

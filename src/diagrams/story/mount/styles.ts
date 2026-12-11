@@ -13,17 +13,16 @@ export const NAMED = 780
  */
 export const LEVEL = 1230
 
-// The band of Motion: the red and the teal of Tritone's palette, the same in both themes, with the colour
-// between the two where one turns into the other. It turns round its control, once in 5 seconds, so that neither
-// colour ends: a gradient from one side to the other whose direction goes round, `--tts-turn`. A conic gradient
-// would turn as well, but one that fills a control meets in a point, a pinwheel under the sign. A browser that
-// registers no property keeps the band still, as it is at the start.
+// The band of Motion: a pink and a blue, the same in both themes, which meet in a lilac where one turns into the
+// other. They are `--tritone-red` and `--tritone-cyan`, named after the first colours of the band. It turns round
+// its control, once in 5 seconds, so that neither colour ends: a gradient from one side to the other whose direction
+// goes round, `--tts-turn`. A conic gradient would turn as well, but one that fills a control meets in a point, a
+// pinwheel under the sign. A browser that registers no property keeps the band still, as it is at the start.
 // It is a line around a control, whose inside is paper and whose sign is ink. Under a pointer, and on a control
-// that is pressed, it fills the control, and what is written on it is white in both themes: the teal is the one of
-// the palette made deeper, as dark as white needs to read on every colour of the band as well as on the red. The
-// inside is a shadow as wide as the control, drawn over the band: a shadow fades away, which a background does not.
-// The band is on the control of Motion and, while Motion is on, on Back and Next, which are what a reader presses then.
-const FLOW = 'var(--t-red),var(--t-mid),var(--t-cyan)'
+// that is pressed, it fills the control, and what is written on it is white in both themes. The inside is a shadow
+// as wide as the control, drawn over the band: a shadow fades away, which a background does not. The band is on
+// the control of Motion and, while Motion is on, on Back and Next, which are what a reader presses then.
+const FLOW = 'var(--t-red),var(--t-cyan)'
 const BAND = `border:2px solid #0000;background:linear-gradient(var(--tts-turn,0deg),${FLOW}) border-box;box-shadow:inset 0 0 0 99px var(--t-paper);color:var(--t-ink);animation:tts-flow 5s linear infinite;transition:.3s`
 const FULL = 'box-shadow:inset 0 0 0 99px #0000;color:#fff'
 
@@ -39,7 +38,7 @@ const FULL = 'box-shadow:inset 0 0 0 99px #0000;color:#fff'
  * 44px, the size a thumb needs, where the pointer is a finger. A control that does nothing now (the one that puts
  * the actors back, while none has moved) is dimmed and says so, and stays a button the keyboard can be on. One
  * that is pressed, the one that shows the scene alone, is in ink. The control of Motion is the one painted
- * otherwise: a band of red and cyan that turns round it, as a line around it, with its name beside its sign from
+ * otherwise: a band of pink and blue that turns round it, as a line around it, with its name beside its sign from
  * `NAMED` on, in ink. Under a pointer the band fills it, with its sign and its name in white. It holds two signs, a
  * camera and the square that stops it, and the one that applies springs into the place of the other: once pressed
  * the control is the band, filled, with the square alone on it, and its name folds away. While Motion is on the same
@@ -143,7 +142,7 @@ const FULL = 'box-shadow:inset 0 0 0 99px #0000;color:#fff'
  * `--tritone-scene`.
  */
 export const playerCss = `${storyCss}
-.tritone-story{--t-red:var(--tritone-red,#ee1d52);--t-cyan:var(--tritone-cyan,#00787f);--t-mid:color-mix(in oklch longer hue,var(--t-red),var(--t-cyan));container-type:inline-size;display:block;box-sizing:border-box;border-radius:16px;background:var(--t-paper);color:var(--t-ink);font:15px/1.6 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;white-space:normal;text-align:left;overflow-wrap:anywhere}
+.tritone-story{--t-red:var(--tritone-red,#f797ff);--t-cyan:var(--tritone-cyan,#2fa8e5);container-type:inline-size;display:block;box-sizing:border-box;border-radius:16px;background:var(--t-paper);color:var(--t-ink);font:15px/1.6 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;white-space:normal;text-align:left;overflow-wrap:anywhere}
 .tritone-story *{box-sizing:border-box}
 .tts-body{--pad:clamp(16px,4cqi,40px);--most:min(var(--tritone-scene,440px),100cqi);display:flex;flex-direction:column;gap:16px;padding:var(--pad)}
 .tts-body>*{min-width:0}
