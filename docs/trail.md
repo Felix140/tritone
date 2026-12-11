@@ -123,10 +123,25 @@ lines of the floor, far and near in turn, with a plaza at each station. The shap
 plaza. Its card is a sign with a tip towards the station, over the shape of a far station and before the plaza of a
 near one, with the number of the milestone on a disc at its corner and its title on a tinted tab. Each stretch of
 road takes the colour of the station it reaches. The goal carries the last milestone’s colour. A broken line runs
-down the middle of the road, and is whole as far as the way has been walked. A pool of light in the colour of the
-station lies on the floor where the way has got to, in a chart too. A card is 248 units wide with 18 around its
-words, a line of what it takes is written 17 units tall and its title 25, and two stations on one side of the
-road are 380 apart: their cards never touch.
+down the middle of the road, with two arrows in the middle of each stretch that say which way it goes, and is
+whole as far as the way has been walked. A pool of light in the colour of the station lies on the floor where the
+way has got to, in a chart too.
+
+The floor has air. A card is 248 units wide with 18 around its words, a line of what it takes is written 17 units
+tall and its title 25. Two stations on one side of the road are 440 apart, so their cards have half a card between
+them, and the tip of a card stops 30 short of the shape or the plaza it points at.
+
+### From far, a map
+
+A long trail with every card written is a wall of text on a stage that shows it whole: in a scene 600 pixels wide
+a way of twelve milestones has its lines 3 pixels tall. So a canvas shows a trail the way a map is read. Where a
+line of a card would be under 5.5 pixels the stage is far, and each station shows its **sign** in place of its
+card: the number of the milestone on a disc in its colour, and its title in large letters. What is left is what a
+reader looks for first: the road, the way it goes, the steps and their names, and where the team is.
+
+Zoom in, with the wheel, two fingers or the buttons, and the cards come back as soon as they are a size to read;
+turn Motion on, and each slide is a card, close. The way of five milestones above is far under 563 pixels, and the
+one [at its fullest](#a-trail-at-its-fullest) under 1061. An image is never far: it has every card.
 
 **Flat** uses a dotted line that folds around the outside of rows of up to four stations. Each coloured
 circle leads down to its text along a short rule. The height of the tallest callout determines where the
@@ -185,7 +200,7 @@ With **Motion** on, each step is a slide, on the floor and in a chart alike.
    The stations ahead are their stops alone: what has not been said yet is not on the stage.
 4. The camera is at the station a moment before the ball, and rests there, on that station alone, with the card as
    large as the stage shows it whole: on a stage of 1280 by 720 pixels the title of a card of the trail above is
-   written some 40 pixels tall and a line of it 27, and those of a card with every part some 28 and 19.
+   written some 38 pixels tall and a line of it 26, and those of a card with every part some 28 and 19.
 5. As the walk lands the station comes, part by part, in about a second. Its plaza swells on the road. Its shape
    falls onto the floor, its shadow growing under it, and gives as it lands. Two rings spread from the plaza. The
    card opens from its tip, its number springs onto its corner as its ring closes, and its rows come one after
@@ -195,7 +210,7 @@ With **Motion** on, each step is a slide, on the floor and in a chart alike.
 
 The last step ends the talk. Sparks in every colour fly from where the way ends, every card is lit again, and
 the camera draws back, slowly at first, from the last station to the whole way: the road the talk went down, on
-one screen.
+one screen. Where that is [far](#from-far-a-map), the cards give way to the signs as it draws back.
 
 **Back** plays the slide before again, and its station comes again. The cards of the stations already told stay
 on the stage, lighter. Turning Motion off brings back the whole way. All of it is on the clock of the story, as
@@ -218,8 +233,9 @@ whole, so the more it holds the smaller it is written. Keep the full cards for t
 ### A trail at its fullest
 
 Eighteen months of a company in four phases and twelve milestones, each with its tags, what it takes, a risk, its
-numbers and who carries it, and the words to keep marked all along. It is as much as one trail holds: play it on
-the floor with Motion on, then flat, where it folds into three rows.
+numbers and who carries it, and the words to keep marked all along. It is as much as one trail holds. On most
+stages it opens as [a map](#from-far-a-map): play it with Motion on, or zoom in on a card, then see it flat, where
+it folds into rows.
 
 ```tritone
 trail From a prototype to a Series A
@@ -388,8 +404,10 @@ A mistake is said with its line, as in a story:
   between them.
 - **Stations are not dragged.** A trail places its stations itself, and nothing a reader moves is written back to
   the text.
-- **A wide floor.** Each new station extends the drawing to the right. Long trails need more width in a slide.
-  The flat chart fits the same milestones into several rows.
+- **A wide floor.** Each new station extends the drawing to the right, 220 units a station. Long trails need more
+  width in a slide. The flat chart fits the same milestones into several rows.
+- **Far is a canvas's word.** A player that is no canvas, a figure in a page, never says its stage is far, and
+  writes every card at any width, as an image does. A chart has no signs: its cards stay.
 - **Words are measured, not read.** A card breaks its lines and sizes its badges and the strokes of its marker by
   the widths of the letters of Arial, which a drawing cannot ask a browser for. A line with marked words is
   written exactly that long, so the stroke is under its words in any font. A script with no width in the table,

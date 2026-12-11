@@ -4,7 +4,9 @@
  * at the end of a talk (`whole`), where the camera draws back to every card. The slab of a road is a line of the
  * floor, 34 wide there. A badge is words in the middle of a pill (`chip`): of its phase in the colour of the station,
  * of its date an outline, of where the team is the ink, of a tag a grey, of a risk coral. What is written on the colour
- * of a station, its number and who carries it, is the darker of the ink and the paper, which reads in both themes. */
+ * of a station, its number and who carries it, is the darker of the ink and the paper, which reads in both themes.
+ * The sign of a station, its number and its title in large letters with the paper around them, is not seen: a player
+ * shows it in place of the card on a stage that is far. */
 export const ribbonCss = `
 .tritone-story-scene.road{font-family:Arial,Helvetica,sans-serif}
 .tritone-story-scene.road :is(.station,.band,.tint){--accent:var(--k);--accent:light-dark(oklch(from var(--k) clamp(.46,calc(l - .16),.78) clamp(0,calc(c * 2.8),.21) h),oklch(from var(--k) clamp(.54,calc(l + .12),.82) clamp(0,calc(c * 1.5),.17) h))}
@@ -13,6 +15,11 @@ export const ribbonCss = `
 .tritone-story-scene.road .curb{fill:color-mix(in srgb,var(--accent) 58%,var(--t-ink))}
 .tritone-story-scene.road .glow{stop-color:var(--accent)}.tritone-story-scene.road .spark{fill:var(--k)}
 .tritone-story-scene.road .lane{fill:none;stroke:var(--t-paper);stroke-width:2.5;stroke-dasharray:9 10;opacity:.6}
+.tritone-story-scene.road .way{fill:none;stroke:var(--t-paper);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+.tritone-story-scene.road .sign{opacity:0;pointer-events:none}
+.tritone-story-scene.road .sign .number{font-size:44px}
+.tritone-story-scene.road .title{font-size:54px;font-weight:700;letter-spacing:-.03em;text-anchor:middle;fill:var(--t-ink);stroke:var(--t-paper);stroke-width:9;stroke-linejoin:round;paint-order:stroke}
+.tritone-story-scene.road .title.end{font-size:36px;letter-spacing:.06em;fill:var(--t-soft)}
 .tritone-story-scene.road .ahead{opacity:.3}
 .tritone-story-scene.road .stem{fill:none;stroke:var(--accent);stroke-width:1.75}
 .tritone-story-scene.road .stop{fill:var(--t-paper);stroke:var(--accent);stroke-width:4}

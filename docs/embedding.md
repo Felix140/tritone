@@ -400,7 +400,7 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#5-api), and all a story needs | 41.3 kB |
+| `tritone` | The [API](#5-api), and all a story needs | 41.4 kB |
 | `tritone/highlight` | `highlight` | 0.8 kB |
 | `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 5.7 kB |
 | `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.5 kB |
@@ -409,7 +409,7 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 `tritone` does not carry the code that draws Mermaid text. `render` and `mount` fetch it with `import()` the first
 time a text is not a story: the graph pipeline once, 13.5 kB, and the model the text is drawn in, 0.8 to 1.5 kB
 each. A page of stories never asks for either, and a graph asks for its own model and no other. The parser and the layout
-of a [trail](trail.md) are fetched the same way, the trail pipeline at the first trail, 9.8 kB. Nor does it carry
+of a [trail](trail.md) are fetched the same way, the trail pipeline at the first trail, 10.3 kB. Nor does it carry
 the [flat view](language.md#the-flat-view) of a story, which they fetch the first time a story or a graph is asked
 for flat, 5.2 kB: what it shares with the floor, the clock, the routes, the labels and the shapes of the kinds, it is handed
 by the page's own copy, and a page of stories on the floor fetches the files it did. Nothing changes in
@@ -426,7 +426,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 71.3 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 71.9 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash
@@ -554,6 +554,11 @@ Under 4 pixels a name is a smudge that says nothing of whose it is, so a canvas 
 the slots, the screens and the lights of the shapes: from far a map is its plates, their titles, its shapes and its
 routes, and the names come back as the reader zooms in. The name of the actor under the pointer is always written.
 It is a class of the stage, `far`, and a rule of its stylesheet: nothing is drawn again, and a picture is the same.
+
+A [trail](trail.md) is far sooner: its cards are part of its drawing, and where a line of one would be under 5.5
+pixels nobody reads a card. From there each station shows [its sign](trail.md#from-far-a-map) in place of its
+card, its number and its title in large letters, and the cards come back as the reader zooms in, or with
+[Motion](#motion).
 
 A story drawn [flat](language.md#the-flat-view) is a canvas the same way: the map is fitted in its scene and its
 grid goes on to the edges of the player, Motion holds who plays at each message on it, and an actor dragged to

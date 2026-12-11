@@ -305,7 +305,10 @@ ${TONES.map((tone) => `.tts-legend .k-${tone}{--k:var(--t-${tone})}`).join('')}
 .tritone-map .tts-stage [data-actor]:focus-visible{outline:2px solid var(--t-ink);outline-offset:2px}
 .tts-stage :is(.token,.pill.name).aside{opacity:.35}
 .tts-stage.far .pill.name:not(.over),.tts-stage.far .token :is(.mark,.bezel,.display,.led){visibility:hidden}
-@media (prefers-reduced-motion:no-preference){.tts-stage :is(.token,.pill.name).aside,.tritone-map .tts-stage .ring{transition:opacity .2s .1s}.tts-stage .token .rim *{transition:stroke-width .2s}.tts-stage .token .shadow{transition:.2s;transition-property:fill,stroke-opacity,opacity,scale}.tts-stage :is(.token>rect:first-child,.pill:is(.name,.zone) :is(rect,text),.plate){transition:.2s;transition-property:fill,fill-opacity,stroke,stroke-width}}
+.tts-stage.far .tritone-story-scene.road .ribbon .station .callout{opacity:0}
+.tts-stage.far .tritone-story-scene.road .ribbon .sign{opacity:1}
+.tts-stage.far .road .token :is(.mark,.bezel,.display,.led){visibility:visible}
+@media (prefers-reduced-motion:no-preference){.tts-stage :is(.token,.pill.name).aside,.tritone-map .tts-stage .ring{transition:opacity .2s .1s}.tts-stage .road .ribbon :is(.callout,.sign){transition:opacity .3s}.tts-stage .token .rim *{transition:stroke-width .2s}.tts-stage .token .shadow{transition:.2s;transition-property:fill,stroke-opacity,opacity,scale}.tts-stage :is(.token>rect:first-child,.pill:is(.name,.zone) :is(rect,text),.plate){transition:.2s;transition-property:fill,fill-opacity,stroke,stroke-width}}
 .tritone-canvas>.tts-body{position:relative;min-height:100%;overflow:clip;border-radius:inherit}
 .tritone-canvas .tts-body>:not(.tts-stage){position:relative;z-index:1}
 .tritone-canvas :is(.tts-head,.tts-chips,.tts-nav,.tts-side){margin:-6px -12px;padding:6px 12px;border-radius:12px;background:color-mix(in srgb,var(--t-paper) 72%,transparent);-webkit-backdrop-filter:blur(10px) saturate(1.5);backdrop-filter:blur(10px) saturate(1.5)}

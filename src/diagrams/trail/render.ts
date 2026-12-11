@@ -41,14 +41,21 @@ const at = (x: number, y: number): Floor => [x, y]
 
 // The floor of a trail. Its stations are `STEP` apart across the picture, on two lanes `RISE` apart, so the road
 // between two of them runs down a line of the floor, 30 degrees off level (see `sway`), and two cards on one side of
-// the road have a third of a card between them. The road is a slab `DEEP` thick, a line drawn on the floor (see
+// the road have half a card between them. The road is a slab `DEEP` thick, a line drawn on the floor (see
 // `FLOOR`). The shape of a station stands `BACK` behind it, as large as a story stands one, and its card has `PAD`
-// around its words.
-const STEP = 190
-const RISE = 82
+// around its words and stands `OFF` clear of the shape or the plaza its tip points at.
+const STEP = 220
+const RISE = 95
 const DEEP = 7
-const BACK = 52
+const BACK = 60
 const PAD = 18
+const OFF = 30
+/**
+ * From far a station is its sign: its number on a disc and its title, `SIGN` wide at most and written `TALL`, which
+ * is read with a whole way of twelve in sight. A stage says when it is far: see the player.
+ */
+const SIGN = 2 * STEP - 56
+const TALL = 54
 const SMALL = 0.9
 const COS = Math.cos(Math.PI / 6)
 /**
@@ -304,7 +311,8 @@ export function ribbon(trail: Trail, flat: boolean, tools: Tools): Projection {
     const held = new Map<string, Box>()
     const routes = new Map<string, Route>()
     // each station in three parts, from the floor up: its shape, or in a chart the stem of its card, its stop, its card
-    const stations: { open: string; parts: ((moves: Moves) => string)[] }[] = []
+    const stations: { open: string; parts: ((moves: Moves) => string)[]; sign: string }[] = []
+    const signs: Box[] = []
     const tones: string[] = []
     let level = 0
     let rowHeight = 0
@@ -356,8 +364,8 @@ export function ribbon(trail: Trail, flat: boolean, tools: Tools): Projection {
         : flat
           ? y + SPACE
           : over
-            ? y - BACK + t * SMALL - 26 - PAD - card.height
-            : y + 46 + PAD
+            ? y - BACK + t * SMALL - 11 - OFF - PAD - card.height
+            : y + 21 + 11 + OFF + PAD
       const left = column ? x + 40 : flat ? x + 18 : x - WIDTH / 2
       const room = flat ? 0 : PAD
       const box: Box = [left - room, left + WIDTH + room, top - room, top + card.height + room]
@@ -368,6 +376,17 @@ export function ribbon(trail: Trail, flat: boolean, tools: Tools): Projection {
         Math.min(flat ? y - 22 : y - BACK + t * SMALL - 4, box[2]),
         Math.max(y + 22, box[3]),
       ])
+      // Its sign, for a stage that shows the way from far: where its card is, over its shape or before its plaza, the
+      // number of a milestone over its title. An image is never far, and has none.
+      const name = milestone ? wrap(milestone.title, SIGN / TALL / 1.16, 3) : [i ? 'GOAL' : 'START']
+      const head = milestone ? 94 : 0
+      const high = head + name.length * (TALL + 4)
+      const hung = over ? y - BACK + t * SMALL - OFF - high : y + 21 + OFF
+      if (!flat && !image) signs.push([x - SIGN / 2, x + SIGN / 2, hung, hung + high])
+      const sign =
+        flat || image
+          ? ''
+          : `<g class="sign" transform="translate(${x},${n(hung)})">${milestone ? `<circle class="disc" cy="40" r="40"/><text class="number" y="55">${i}</text>` : ''}${name.map((row, j) => `<text class="title${milestone ? '' : ' end'}" y="${head + TALL * 0.82 + j * (TALL + 4)}">${esc(row)}</text>`).join('')}</g>`
       let art = ''
       if (card.picture) {
         const icon = glyph ?? badge
@@ -419,8 +438,8 @@ export function ribbon(trail: Trail, flat: boolean, tools: Tools): Projection {
       // A card of the floor is a sign: a panel with a tip towards its station and its shadow under it, and for a
       // milestone its number on a disc at the corner. The tip is in the edge that faces the station.
       const [pl, pr, pt, pb, mid, c] = [-PAD, WIDTH + PAD, -PAD, card.height + PAD, WIDTH / 2, 16]
-      const sign = `M${pl + c},${pt}${over ? '' : `H${mid - 11}l11,-11l11,11`}H${pr - c}a${c},${c} 0 0 1 ${c},${c}V${pb - c}a${c},${c} 0 0 1 ${-c},${c}${over ? `H${mid + 11}l-11,11l-11,-11` : ''}H${pl + c}a${c},${c} 0 0 1 ${-c},${-c}V${pt + c}a${c},${c} 0 0 1 ${c},${-c}Z`
-      const panel = `<path class="cast" d="${sign}" transform="translate(0,7)"/><path class="panel" d="${sign}"/>`
+      const edge = `M${pl + c},${pt}${over ? '' : `H${mid - 11}l11,-11l11,11`}H${pr - c}a${c},${c} 0 0 1 ${c},${c}V${pb - c}a${c},${c} 0 0 1 ${-c},${c}${over ? `H${mid + 11}l-11,11l-11,-11` : ''}H${pl + c}a${c},${c} 0 0 1 ${-c},${-c}V${pt + c}a${c},${c} 0 0 1 ${c},${-c}Z`
+      const panel = `<path class="cast" d="${edge}" transform="translate(0,7)"/><path class="panel" d="${edge}"/>`
       // its number, in a ring that is closed as far as the way has got by this milestone
       const pin = `cx="${pl + 4}" cy="${pt + 4}"`
       const disc = `<circle class="gauge" ${pin} r="21"/><circle class="gauge so" ${pin} r="21" pathLength="1" stroke-dasharray="${(i / trail.milestones.length).toFixed(3)} 1" transform="rotate(-90 ${pl + 4} ${pt + 4})"/><circle class="disc" ${pin} r="15"/><text class="number" x="${pl + 4}" y="${pt + 9.5}">${i}</text>`
@@ -470,6 +489,7 @@ export function ribbon(trail: Trail, flat: boolean, tools: Tools): Projection {
               })
               .join('')}</g>`,
         ],
+        sign,
       })
     })
     const ways = wiring(routes, at)
@@ -481,14 +501,23 @@ export function ribbon(trail: Trail, flat: boolean, tools: Tools): Projection {
           .map((point) => lain(point).map(n).join(','))
           .join('L')}`,
     )
+    // Two arrows in the middle of each stretch say which way it goes, painted on the road: there it runs down a line
+    // of the floor, one way where it comes nearer and the other where it goes further.
+    const arrows = (flat ? [] : [...routes.values()]).map(({ path }) => {
+      const [u, v] = lain(path[16]).map(Math.round)
+      return path[32][1] > path[0][1]
+        ? `M${u - 13},${v - 8}l8,8l-8,8M${u + 3},${v - 8}l8,8l-8,8`
+        : `M${u - 8},${v + 13}l8,-8l8,8M${u - 8},${v - 3}l8,-8l8,8`
+    })
     const points = [...routes.values()].flatMap((r) => r.path)
     // Include the outside turns and the longest callout in the camera's overview. A heading belongs to an export;
     // a player already gives the same title and subtitle above its stage.
-    const all = [...held.values()]
+    const all = [...held.values(), ...signs]
     const x0 = Math.min(...all.map((b) => b[0]), ...points.map((p) => p[0])) - 18
     const x1 = Math.max(...all.map((b) => b[1]), ...points.map((p) => p[0])) + 18
     const top = Math.min(...all.map((b) => b[2])) - 18
-    const bottom = Math.max(...all.map((b) => b[3])) + 18
+    // a player lays its controls over the lower edge of its stage: the floor of one goes on a little under the cards
+    const bottom = Math.max(...all.map((b) => b[3])) + (flat || image ? 18 : 64)
     const header = image ? wrap(trail.title, (x1 - x0 - 32) / 34, 3) : []
     const sub = image && trail.subtitle ? wrap(trail.subtitle, (x1 - x0 - 32) / 16, 3) : []
     const y0 = top - header.length * 38 - sub.length * 21 - (image ? 18 : 0)
@@ -579,7 +608,7 @@ export function ribbon(trail: Trail, flat: boolean, tools: Tools): Projection {
         .replaceAll('</circle>', '</ellipse>')
       /** The slab of stretch `i`: its side under its top, each a line of the floor. */
       const slab = (i: number) =>
-        `<path class="side" d="${lanes[i]}" transform="translate(0,${DEEP}) ${FLOOR}"/><path class="top" d="${lanes[i]}" transform="${FLOOR}"/>`
+        `<path class="side" d="${lanes[i]}" transform="translate(0,${DEEP}) ${FLOOR}"/><path class="top" d="${lanes[i]}" transform="${FLOOR}"/><path class="way" d="${arrows[i]}" transform="${FLOOR}"/>`
       // The road, a stretch for each walk. Under Motion what is ahead of the walk is light. On the floor no line says
       // where: the whole road is seen through a mist (`veil`), which goes where the walk goes. A chart, whose road is
       // a dotted line, has each stretch ahead light, and the one that is walked comes into its ink.
@@ -668,13 +697,13 @@ export function ribbon(trail: Trail, flat: boolean, tools: Tools): Projection {
       // Under Motion a station ahead is its stop alone, the one the walk leaves has its card step back as the walk
       // sets off, and the one it lands at comes part by part. At the end of the way no card steps back.
       const drawn = stations
-        .map(({ open, parts }, i) => {
+        .map(({ open, parts, sign }, i) => {
           const [shape, stop, card] = parts.map((part) => part(slides && i === k + 1 ? come : still))
           const said =
             slides && i === k && !last
               ? `<g>${tween('opacity', starts[k], starts[k] + 0.4, [1, LEFT])}${card}</g>`
               : card
-          return `${open}${film && i > k + 1 ? stop : shape + stop + said}</g>`
+          return `${open}${film && i > k + 1 ? stop : shape + stop + said + sign}</g>`
         })
         .join('')
       // The floor of a story under it all, on the floor: in the frame and fading towards its edges, or laid far past it

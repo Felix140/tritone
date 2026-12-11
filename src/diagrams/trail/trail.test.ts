@@ -233,11 +233,17 @@ test('the same text is the same picture, a road with its band under each walk an
   // on the floor each walk has a slab of road, its top over its side, a shape stands by each station as in a story,
   // and what walks is a ball
   expect(still.match(/<path class="side" [^>]*\/><path class="top" /g)).toHaveLength(6)
+  // and on each slab two arrows say which way the road goes, painted on the floor as the slab is: one way where the
+  // road comes nearer, the other where it goes further
+  const arrows = [
+    ...still.matchAll(/<path class="way" d="M[-\d]+,[-\d]+l(8,8l-8,8|8,-8l8,8)M[^"]+" transform="matrix/g),
+  ]
+  expect(arrows.map(([, turn]) => turn[2])).toEqual(['-', '8', '-', '8', '-', '8'])
   // the light of each colour a station has is named once, and what walks has one under it
   const lights = [...still.matchAll(/<radialGradient id="tritone-pool-(\w+)"/g)].map(([, tone]) => tone)
   expect(lights).toEqual(['sand', 'sky', 'lilac', 'coral'])
   expect(once.svg).toContain('<ellipse class="pool" rx="190" ry="110" fill="url(#tritone-pool-sky)"><animateMotion')
-  expect(still).toContain('<ellipse class="pool" cx="570" cy="0" rx="190" ry="110" fill="url(#tritone-pool-lilac)"/>')
+  expect(still).toContain('<ellipse class="pool" cx="660" cy="0" rx="190" ry="110" fill="url(#tritone-pool-lilac)"/>')
   expect(still.match(/<g class="token" /g)).toHaveLength(7)
   expect(once.svg).toContain('<g class="walker"><animateMotion')
   // a title is written through `esc`, in a card as anywhere
@@ -248,6 +254,47 @@ test('the same text is the same picture, a road with its band under each walk an
   // and a story is drawn with none of it
   const story = await render('story x\na(server)\nb(server)\nstep one\na -> b: hello')
   expect(story.svg).not.toMatch(/class="band"|pill name card|\.band\{|rect\.hl/)
+})
+
+test('a player is handed a sign for each station, its number and its title, which a stage shows from far', () => {
+  const trail = read(trails.roadmap)
+  const { story } = storyOf(trail)
+  const seen = ribbon(trail, false, tools)
+  const { body, viewBox, feet } = seen.ground(story, { step: 5 })({ step: 5 })
+  // one a station, after its card: the two ends say what they are, and a milestone its number over its title, in rows
+  const signs = [...body.matchAll(/<\/g><g class="sign" transform="translate\(([-.\d]+),([-.\d]+)\)">(.*?)<\/g><\/g>/g)]
+  expect(signs).toHaveLength(14)
+  const said = signs.map(([, , , inner]) => [...inner.matchAll(/>([^<]+)<\/text>/g)].map(([, row]) => row).join(' '))
+  expect(said.slice(0, 3)).toEqual(['START', '1 Problem interviews', '2 Clickable prototype'])
+  expect(said.at(-1)).toBe('GOAL')
+  expect(body).toContain(
+    '<text class="title" y="138.28">Problem</text><text class="title" y="196.28">interviews</text>',
+  )
+  // each over its station, on the side its card is, clear of the next one on that side, and all of it in the frame
+  const [left, top, width, height] = viewBox.split(' ').map(Number)
+  const boxes = signs.map(([, x, y, inner], i) => {
+    const rows = [...inner.matchAll(/class="title[^"]*" y="([.\d]+)"/g)].map(([, row]) => Number(row))
+    expect(Number(x)).toBe(feet.get(story.actors[i].id)![0])
+    return [Number(x) - 192, Number(x) + 192, Number(y), Number(y) + Math.max(...rows) + 12]
+  })
+  for (const [i, [x, r, y, b]] of boxes.entries()) {
+    expect([x >= left, r <= left + width, y >= top, b <= top + height]).toEqual([true, true, true, true])
+    if (boxes[i + 2]) expect(boxes[i + 2][0]).toBeGreaterThan(r)
+    const foot = feet.get(story.actors[i].id)![1]
+    expect(i % 2 ? b < foot - 60 : y > foot + 40).toBe(true)
+  }
+  // a picture is never far and has none, nor has a chart; and a slide has those of the stations it has told
+  expect(seen.draw(story, { step: 5 }).body).not.toContain('class="sign"')
+  expect(ribbon(trail, true, tools).ground(story, { step: 5 })({ step: 5 }).body).not.toContain('class="sign"')
+  const slide = { step: 5, filmed: true, motion: true }
+  expect(
+    seen
+      .ground(
+        story,
+        slide,
+      )(slide)
+      .body.match(/class="sign"/g),
+  ).toHaveLength(7)
 })
 
 test('marked words keep their stroke where a card breaks them in rows, and what is not closed is text', () => {
@@ -384,7 +431,7 @@ test('under Motion a step is a slide: its station comes part by part on the cloc
     expect(rested).not.toContain('<animate')
     expect(
       rested.includes(
-        `<linearGradient id="tritone-veil-2s-g" gradientUnits="userSpaceOnUse" x2="161.5" gradientTransform="translate(${feet.get('beta')![0] + 14})">`,
+        `<linearGradient id="tritone-veil-2s-g" gradientUnits="userSpaceOnUse" x2="187.0" gradientTransform="translate(${feet.get('beta')![0] + 14})">`,
       ),
     ).toBe(!flat)
   }

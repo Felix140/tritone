@@ -93,8 +93,9 @@ const measured: Record<string, number> = {
   // could ride with a step
   // 40097 before a trail was drawn with the parts of a story: the card of a station, the band of its road, and a
   // route that goes the way it is given; 40750 before words could be marked, in a label and a note, with a box under
-  // them, and in the words beside the scene, where the player writes a `<mark>`
-  'index.ts': 41335,
+  // them, and in the words beside the scene, where the player writes a `<mark>`; 41335 before the stage of a trail
+  // was far where its cards are too small to read, and showed the sign of each station
+  'index.ts': 41417,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   // 655 before the statements of a trail, 789 before `tag`
@@ -167,8 +168,9 @@ const measured: Record<string, number> = {
   // and its card a sign, with a pool of light under what walks, and a step under Motion a slide: its road laid as it
   // is walked, its station come part by part, and sparks at the end of the way
   // 8566 before a card had badges, tags, a ring around its number and the stroke of a marker under its words, all
-  // measured with the widths of Arial, which it carries, and the road of a slide came out of a mist
-  'diagrams/trail/pipeline.ts': 9843,
+  // measured with the widths of Arial, which it carries, and the road of a slide came out of a mist; 9843 before
+  // the arrows on the road and the sign of a station, which a stage shows from far
+  'diagrams/trail/pipeline.ts': 10255,
   // what `index.ts` fetches later, when a text is Mermaid: the pipeline once, and the model the text is drawn in
   // 10123 before that canvas, which it is weighed with; 10606 before the labels of a canvas held their size on
   // the screen and made room for each other; 10934 before its control that shows everything was a compass; 11082

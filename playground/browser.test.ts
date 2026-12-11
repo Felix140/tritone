@@ -532,6 +532,18 @@ async function play(browser: string) {
     expect(await read<string>("getComputedStyle(scene().querySelector('.station.rest .callout')).opacity")).toBe('1')
     await click('button Motion')
     expect(await read<number>("scene().querySelectorAll('.callout').length")).toBe(7)
+    // The short trail has its cards at this width: a line of one is still read. The long one would have them too
+    // small to read, so its stage is far: each station shows its sign, its number and its title, in place of its
+    // card, and a zoom brings the cards back.
+    const shows = `['.callout', '.sign'].map(part => getComputedStyle(scene().querySelector('.station ' + part)).opacity).join()`
+    const far = "scene().querySelector('.tts-stage').classList.contains('far')"
+    expect([await read<boolean>(far), await read<string>(shows)]).toEqual([false, '1,0'])
+    await send('Page.navigate', { url: `${address}?sample=roadmap` })
+    await fresh()
+    await until(`${far} && ${shows} === '0,1'`)
+    expect(await read<number>("scene().querySelectorAll('.sign').length")).toBe(14)
+    for (let press = 0; press < 3; press++) await click('button Zoom in')
+    await until(`!${far} && ${shows} === '1,0'`)
     await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
     await choose('View', 'floor')
     expect(await read<number>("scene().querySelectorAll('animate, animateMotion, animateTransform').length")).toBe(0)

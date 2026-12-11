@@ -203,9 +203,9 @@ flowchart LR
 
 | Piece | Fetched | Weight |
 | --- | --- | --- |
-| `tritone`: the API, the story diagram, the names of the models | With the page | 41.3 kB |
+| `tritone`: the API, the story diagram, the names of the models | With the page | 41.4 kB |
 | The flat view of a story, which also draws Mermaid text as a map | The first time a story or a graph is asked flat | 5.2 kB |
-| The trail pipeline | At the first trail | 9.8 kB |
+| The trail pipeline | At the first trail | 10.3 kB |
 | The graph pipeline | At the first Mermaid text | 13.5 kB |
 | A model | The first time a text is drawn in it | 0.8 kB (`ring`) to 1.5 kB (`sankey`) |
 | `tritone/highlight` | By a page that shows code | 0.8 kB |
@@ -216,7 +216,7 @@ flowchart LR
 
 The weights are minified and compressed with gzip, measured in December 2026 with Bun 1.3.9, each piece built on
 its own, as a bundler that splits code builds them. `pnpm run build` does not split: its one file holds every
-piece, 71.3 kB, and is the `dist/tritone.js` the package carries. [`size.test.ts`](tests/size.test.ts) builds every one of them and fails when a
+piece, 71.9 kB, and is the `dist/tritone.js` the package carries. [`size.test.ts`](tests/size.test.ts) builds every one of them and fails when a
 piece is more than 3% over the weight written there, so a model imported with a statement, or the whole library
 pulled into the highlighter, does not go unnoticed. It also fails when this page,
 [embedding](docs/embedding.md#what-a-page-loads) or the README gives a piece another weight than the one written there.
@@ -353,13 +353,20 @@ On the floor the stations stand on two lanes, far and near in turn, and every po
 the picture (`sway`): its straight runs go down the lines of the floor, 30 degrees off level. The road is a line
 of the floor: its middle is taken to the floor (`lain`) and written there, under the transform that puts the
 floor on the drawing (`FLOOR`), with one width. So it is widest down a line of the floor and thinnest across the
-picture, with its side under it. The floor under it is
+picture, with its side under it, and the two arrows in the middle of each stretch are painted on it the same way.
+The floor under it is
 the grid of a story, whose `<defs>` the tools hand over, and the shape of a station is written as a story writes
 an actor: its shadow, its contour, its kind, the icon on its plinth or its badge. On the flat chart, the tallest
 callout in a row sets the height of the turn to the next row. A narrow player asks for a column instead. The
 walk, the growing line, the arrival rings and the camera all read the story clock and the same projected route.
 A pool of light lies under what walks: the dot of the walk written again as an ellipse, so it goes where the dot
 goes, filled with a gradient named by its colour, which is the same in every drawing.
+
+A drawing for a player has one more part a station: its sign, the number of the milestone on a disc and its title
+in large letters, where its card is, and not seen. The story player says when its stage is far, as it does of a
+story: for a trail that is where a line of a card would be under `MAP` pixels, which `sized` works out from the
+pixels of a unit the canvas tells it. Two rules of its stylesheet then show the signs and not the cards. Nothing is
+drawn again, the frame holds both, and an image has no sign.
 
 Under Motion (`filmed` of a view) a step is a slide. The drawing leaves out the cards and the shapes of the
 stations ahead of the walk. In a chart their road is written light, a stretch each. On the floor the whole road
@@ -395,6 +402,7 @@ of the trail typography or geometry. See [what a page fetches](#what-a-page-fetc
 | **The road of a trail is a line of the floor, not a line of the drawing** | A line of one width on the drawing reads as a tube seen from the side. Written on the floor and put on the drawing by one transform, it is wider where it runs down a line of the floor than across the picture, with its side under it: it lies down, beside shapes that stand. Its straight runs follow the lines of the grid, as a road on a map does. |
 | **The road of a slide comes out of a mist** | A slide laid its road under the ball: the stretch it walked was drawn from its start, over a light one. It read as a cut, a road that ended at the ball in a straight edge and changed colour in one frame where two phases met. Now nothing of the road is drawn or hidden: the whole of it is under one mask, a gradient that goes with the ball, so what is ahead fades into the floor and the eye is given no edge. The cost is a mask and a gradient with an id in a drawing that had neither; the id says its step, so two drawings of one page that name the same mist mean the same one. A chart keeps its light stretches: its road is a thin dotted line, where an edge is no cut. |
 | **Marked words are a box under words of a set length** | A writer marks words with `==`, in a label, a note, a card, the narration. In HTML that is a `<mark>`, and the player writes one. In a drawing nothing measures text: a line through the words (`text-decoration`) was tried, and Chrome does not scale its thickness with the drawing while WebKit ignores it in SVG. So the stroke is a box, placed by counting: 7.2 units a letter in a label of a story, which is in a monospace font, and the advance widths of Arial on a card of a trail; and the words over it are given that length (`textLength`), so another font is fitted to the box, not the box to the font. One reader for both languages, `marked` in `shared/marks.ts`, which a parser calls and a lazily fetched drawing is handed. A story with nothing marked has no box, no length and no rule of them: it is the same picture to the byte. |
+| **From far a trail is a map, and the stage says when** | A way of twelve milestones with every card written is 3280 units wide: in a scene of 600 pixels a line of a card is 3 pixels tall, and the road, the way it goes and its steps are lost under a wall of text nobody reads. A drawing knows no pixel, and a card cannot be a label a canvas holds at a size: it is typeset, with rows that break. So each station is written twice, its card and a sign, its number and its title in letters three times as tall, and the stage, which is told the pixels of a unit, shows one or the other: the mechanism a story has for its names from far, one class and two rules. A zoom or the camera of a slide brings the cards back with nothing drawn again. Folding the road into rows was the other way: it gives a way of twelve less than twice the scale, and its cards would still not be read. The cost is the markup of a sign a station in a drawing for a player, and a frame that keeps the room of the cards when they are not shown. |
 | **A card says in badges what is not a sentence** | A card was lines of text: its phase and date in small capitals, its risk and its owner after a word. On a slide that is a paragraph to read. A phase, a date, where the team is, a tag, a risk and a number are each a word or two, so each is a pill with its own colour, read at a glance and animated by itself; and the number of a milestone stands in a ring that closes as the way goes on. `tag` is the one statement it took. |
 | **No framework** | The output is an SVG string. A framework would add a runtime to every embed and buy nothing: state is one step number. Integration with frameworks goes through a custom element, which all of them render. This holds for the library: the products built on it, the live editor and the site, have a framework each |
 | **SVG and SMIL, not canvas or WebGL** | Text stays sharp and selectable by assistive technology, themes are CSS, and the renderer has no DOM dependency, so it runs on a server. A SMIL animation plays inside an `<img>`, which is the only way to animate inside a README |
@@ -618,7 +626,9 @@ development tools, at that same version, for the playground alone: no file of `s
   every drawing of a page, and so is the mist of a slide, one a step. The mist is a gradient animated inside a
   mask: it was looked at in Chrome alone. A card is measured with the widths of Arial: in a font much wider a
   row with no marked words may reach past its card, a script with no width in the table is counted as wide
-  letters, and a card with every part is written small on a slide, since the camera shows it whole.
+  letters, and a card with every part is written small on a slide, since the camera shows it whole. From far a
+  canvas shows the signs of a trail on the floor: a player that is no canvas never says it is far, a chart has no
+  signs, and the frame of a far stage still has the room of its cards, so the map does not grow to fill it.
 - **Marked words**: in the label of a message, a note, `say` and `idea`, and in what a milestone takes and its
   risk; nowhere else, where the signs are written. A label of a story is counted at 7.2 units a letter, so a
   marked label with an emoji or a wide script has its stroke a little off its words. The highlighter does not

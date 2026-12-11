@@ -54,6 +54,8 @@ const REST = 3
  * A name of 4.4 pixels, a sample of eight actors on a phone, is still read, and one of 3 is not.
  */
 const FAR = 4
+/** The pixels a line of a card of a trail is written in, 17 units tall, under which its stage is far. */
+const MAP = 5.5
 /**
  * What the legend says of each kind of message a story uses, in this order, where the story gives it no words of its
  * own: what an arrow does in any story, a call to an API and its answer, an invoice and its payment, a brief and the
@@ -334,8 +336,12 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
    * less motion.
    */
   const sized = (scale: number, whole = scale) => {
-    // The type and its station form a single callout on a trail, and zoom together.
-    if (story.road) return
+    // The type and its station form a single callout on a trail, and zoom together. Where a line of a card would be
+    // under `MAP` pixels nobody reads a card: the stage is far, and each station shows its sign in place of its card.
+    if (story.road) {
+      stage.classList.toggle('far', 17 * scale < MAP)
+      return
+    }
     const pixels = 12 * Math.max(scale, whole) // of a label as the drawing has it, no smaller than from the fitted view
     const now = Math.min(most, Math.min(14, Math.max(11, pixels)) / pixels)
     stage.classList.toggle('far', 12 * scale * now < FAR)
