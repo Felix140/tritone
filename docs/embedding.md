@@ -114,9 +114,10 @@ The editor keeps that opening step when sharing the same text. With `view` in th
 reading: the diagram has the window, with the editor's header over it and a button to edit it. That is the **Link**
 of the Share window.
 
-Both pages say when they cannot read a link that carries its text, as when a chat or a mail cut it short or changed
-it, and ask for the whole link again. In a browser that cannot unpack a packed link, they say that a newer browser
-opens it. The editor then opens on its first sample, with the link left in its address until the first edit.
+Both pages say when they cannot read a link that carries its text, as a packed one that a chat or a mail cut short
+or changed, and ask for the whole link again. In a browser that cannot unpack a packed link, they say that a newer
+browser opens it. The editor then opens on its first sample, with the link left in its address until the first edit.
+A link in base64 or percent-encoded that was cut short mostly still reads: both pages open on what is left of its text.
 
 ### A diagram kept sealed
 
@@ -147,7 +148,7 @@ store that does not answer is said in both pages, and the editor opens on its fi
 address until the first edit, for its reader to try it again. The image endpoint reads the bytes from the store it
 is handed: see [Markdown image](#3-markdown-image).
 
-The Share window keeps a diagram when it is opened on a text whose packed `<source>` is longer than `CARRIED`: it
+The Share window keeps a diagram when it is opened on a text whose `<source>` is longer than `CARRIED`: it
 seals the text in the browser, puts the bytes at `./s/<name>`, and its **Link**, **Embed** and **Markdown image**
 name what is kept. A text is kept once, however many times the window is opened on it. An
 editor with no store, a store that does not answer, or a page with no Web Crypto, which a browser gives only to a
