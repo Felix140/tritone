@@ -146,7 +146,8 @@ one [at its fullest](#a-trail-at-its-fullest) under 1226. An image is never far:
 **Flat** uses a dotted line that folds around the outside of rows of up to four stations. Each coloured
 circle leads down to its text along a short rule. The height of the tallest callout determines where the
 next row begins. In a player with a stage narrower than 520 pixels, the stations form one vertical column.
-A narrow canvas frames the current leg when changing steps. **Show the whole diagram** fits the entire column.
+A narrow canvas frames the current leg when changing steps, and the start alone at the first step, where nothing
+walks. **Show the whole diagram** fits the entire column.
 
 ```tritone flat
 trail Move the shop to the new platform

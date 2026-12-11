@@ -10,6 +10,9 @@ import { storyOf } from './layout'
 import { ribbon } from './render'
 
 const read = (text: string) => parseTrail(text, { TritoneError, TONES })
+/** Whether a shot, as a camera is told one, holds a point of the drawing. */
+const within = ([x, y, width, height]: number[], [px, py]: number[]) =>
+  px > x && px < x + width && py > y && py < y + height
 
 /** A trail of `count` milestones, each with a card of four lines, in phases of `phase` milestones when it is given. */
 const long = (count: number, phase = 0) =>
@@ -164,7 +167,11 @@ test('callouts keep clear of the whole path and one another in all three arrange
       [true, false],
       [true, true],
     ]) {
-      const { body, ways, feet } = ribbon(trail, flat, tools).draw(story, { narrow, step: 0, motion: false })
+      const { body, ways, feet, play } = ribbon(trail, flat, tools).draw(story, { narrow, step: 0, motion: false })
+      // The first step is the start, where nobody takes part. Its shot is the start alone, with no camera too, and
+      // never the whole drawing: a narrow chart shows the shot of its step, and its whole column is too small to read
+      expect(within(play.group, feet.get(':start')!)).toBe(true)
+      if (story.actors[1]) expect(within(play.group, feet.get(story.actors[1].id)!)).toBe(false)
       // a card is 248 wide in a chart; on the floor 288, a panel with 24 around its words, and the road reaches 17 to
       // each side of its middle
       const [wide, room] = flat ? [248, 0] : [288, 24]
@@ -259,6 +266,17 @@ test('the same text is the same picture, a road with its band under each walk an
   for (const tag of ['<b>', '<i>', '<script>']) expect(svg).not.toContain(tag)
   const detail = [...svg.matchAll(/<text class="detail"[^>]*>(.*?)<\/text>/g)].map(([, line]) => line).join('')
   expect(detail).toBe(esc('<script>alert(1)</script>'))
+  // A goal and a title that say nothing are drawn as any other: the goal is a station with its card, and the card of
+  // the milestone has no title, and on the floor no tab behind one
+  for (const model of [undefined, 'flat'])
+    for (const step of [0, 1, 2]) {
+      const silent = (await render('trail x\nmilestone a[A]\ngoal ""', { model, step })).svg
+      expect(silent.match(/class="callout"/g)).toHaveLength(3)
+      const untitled = (await render('trail x\nmilestone a[ ](book)\nby May\n- one', { model, step })).svg
+      expect(untitled.match(/class="callout"/g)).toHaveLength(2)
+      expect([untitled.includes('class="subject"'), untitled.includes('class="tab"')]).toEqual([false, false])
+      expect(untitled).toContain('class="detail"')
+    }
   // and a story is drawn with none of it
   const story = await render('story x\na(server)\nb(server)\nstep one\na -> b: hello')
   expect(story.svg).not.toMatch(/class="band"|pill name card|\.band\{|rect\.hl/)
@@ -400,8 +418,6 @@ test('under Motion a step is a slide: its station comes part by part on the cloc
     expect(body.includes('values="0 -60;0 -60;0 0;0 0"')).toBe(!flat)
     // The camera rides with the walk: it leaves the station the walk leaves, has what walks in sight all the way,
     // and rests on the station it lands at, alone, closer than a shot of both
-    const within = ([x, y, width, height]: number[], [px, py]: number[]) =>
-      px > x && px < x + width && py > y && py < y + height
     const [from, to] = play.ride!
     expect(within(from, feet.get('billing')!)).toBe(true)
     expect(within(to, feet.get('beta')!)).toBe(true)

@@ -514,10 +514,16 @@ async function play(browser: string) {
     expect(await read<number>(columns)).toBe(1)
     expect(await read<boolean>(clear)).toBe(true)
     expect((await read<Told>('told()')).current).toBe('3')
-    expect(await read<number>("scene().querySelector('.detail').getScreenCTM().a * 17")).toBeGreaterThan(11)
+    const line = "scene().querySelector('.detail').getScreenCTM().a * 17"
+    expect(await read<number>(line)).toBeGreaterThan(11)
     await read('scene().focus()')
     await key('ArrowLeft', 37)
     expect((await read<Told>('told()')).current).toBe('2')
+    // Back at the start, where nobody takes part, the stage shows the start alone, its words as large: the whole
+    // column in the window of a phone would have them too small to read
+    for (let press = 0; press < 2; press++) await key('ArrowLeft', 37)
+    await rest()
+    expect([(await read<Told>('told()')).current, (await read<number>(line)) > 11]).toEqual(['0', true])
     await sized(1280, 900, false)
     expect(await read<number>(columns)).toBeGreaterThan(1)
     // Under Motion a step is a slide. The first is the start, where nothing walks: its card alone, and the camera on

@@ -90,7 +90,7 @@ with:
 | `model`, `model2` | The model of a Mermaid text, in the first scene and in the second | The model a text with none is drawn in, and `row` |
 | `view`, `view2` | The view of a story, `floor` or `flat`, in the first scene and in the second | `floor`, and `flat` |
 | `scenes=2` | The second scene | One scene |
-| `step` | The step of a story, counted from 0 | The first step |
+| `step` | The step of a story or of a trail, counted from 0 | The first step of a story. A trail always has it: with none it opens on its `now`, or on its start |
 | `theme=dark` | The dark theme | The light one |
 | What follows the `#` | The text, as `pack` writes it | A text that is still the sample's |
 

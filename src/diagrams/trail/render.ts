@@ -313,7 +313,7 @@ export function ribbon(trail: Trail, flat: boolean, tools: Tools): Projection {
         m,
       )
     }),
-    ...(trail.goal ? [callout(trail.goal, [['phase', 'GOAL']], flat, width, marked)] : []),
+    ...(trail.goal !== undefined ? [callout(trail.goal, [['phase', 'GOAL']], flat, width, marked)] : []),
   ]
   const compose = (story: Story, asked: StoryView = {}, image = false) => {
     const column = flat && asked.narrow
@@ -415,8 +415,9 @@ export function ribbon(trail: Trail, flat: boolean, tools: Tools): Projection {
             use(icon, ix, iy, size)
         }
       }
+      // the tab behind a title, where there is one: a title of spaces has no row
       const tab =
-        !flat && milestone
+        !flat && milestone && card.subject.length
           ? `<rect class="tab" x="-8" y="${card.titleTop - 2}" width="${n(Math.min(width + 8, Math.max(0, ...card.subject.map((line) => line.x + 16 + measure(line.text, line.size, true)))))}" height="${card.subject.length * 30 + 3}" rx="8"/>`
           : ''
       // The rows of the card, part by part. The title has its picture. A badge is on its pill, and one that is a
@@ -740,8 +741,10 @@ export function ribbon(trail: Trail, flat: boolean, tools: Tools): Projection {
         most: 1,
         place: () => [],
         // The camera of a slide rides with the walk, from the station it leaves to the one it lands at, and rests
-        // there, at the end of the way as anywhere. On the first step, where nothing walks, it rests on the start.
-        play: film && comes ? { ...play, ride: leaves && [leaves, comes], group: comes } : play,
+        // there, at the end of the way as anywhere. On the first step, where nothing walks, it rests on the start;
+        // and so does the shot of that step with no camera, which is nobody's otherwise, and so the whole drawing:
+        // a narrow chart, which shows the shot of its step, would show its whole column, too small to read.
+        play: comes && (film || !k) ? { ...play, ride: leaves && [leaves, comes], group: comes } : play,
       }
     }
   }
