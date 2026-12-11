@@ -400,11 +400,11 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#5-api), and all a story needs | 41.2 kB |
+| `tritone` | The [API](#5-api), and all a story needs | 41.7 kB |
 | `tritone/highlight` | `highlight` | 0.8 kB |
-| `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 5.5 kB |
+| `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 5.7 kB |
 | `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.5 kB |
-| `tritone/server` | `handleSvg`, which answers for a [Markdown image](#3-markdown-image), `iconsOf`, the [icons a story names](plugins.md#icon-packs) as packs that hold nothing else, and `handleStore`, the store of the [diagrams kept sealed](#a-diagram-kept-sealed): stories and [trails](trail.md) | 24.8 kB |
+| `tritone/server` | `handleSvg`, which answers for a [Markdown image](#3-markdown-image), `iconsOf`, the [icons a story names](plugins.md#icon-packs) as packs that hold nothing else, and `handleStore`, the store of the [diagrams kept sealed](#a-diagram-kept-sealed): stories and [trails](trail.md) | 25.1 kB |
 
 `tritone` does not carry the code that draws Mermaid text. `render` and `mount` fetch it with `import()` the first
 time a text is not a story: the graph pipeline once, 13.5 kB, and the model the text is drawn in, 0.8 to 1.5 kB
@@ -426,7 +426,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 64.2 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 64.8 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash
@@ -437,7 +437,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-44.5 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+45.1 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 
@@ -870,6 +870,7 @@ their default.
 | `--tritone-paper`, `--tritone-card` | Background of the player and of the labels in the scene, and the tint of a button under the pointer |
 | `--tritone-ink`, `--tritone-soft` | Outlines and text, and secondary text |
 | `--tritone-grid` | Floor grid |
+| `--tritone-mark` | The stroke under [marked words](language.md#marked-words): yellow by default, lighter in the light theme and deeper in the dark one. On a note the stroke is a lighter amber, whatever this says |
 | `--tritone-red`, `--tritone-cyan` | The two colours of the band of [Motion](#motion); the one between them is worked out from the two. What is written on a band that fills its control is always dark |
 | `--tritone-sky`, `--tritone-amber`, `--tritone-lilac`, `--tritone-mint`, `--tritone-coral`, `--tritone-sand` | The six colour families of the shapes. Coral and mint also colour what goes and what comes back, and the two ways out of a condition; sky, amber, lilac and sand the entries of a story's own [legend](language.md#the-legend), in the legend and along a route |
 

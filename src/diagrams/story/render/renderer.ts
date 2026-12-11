@@ -7,7 +7,18 @@ import { type Entry, type Floor, type Message, type Step, type Story, WHOLE } fr
 import { type Clock, clock } from './clock'
 import { type Box, boxOf, clip, type Label, pill, places, settle, tall, width, write } from './labels'
 import { floorAt, iso, UNIT } from './project'
-import { answerCss, entryCss, iconCss, linksCss, ringCss, roadCss, storyCss, streamCss, zoneCss } from './styles'
+import {
+  answerCss,
+  entryCss,
+  iconCss,
+  linksCss,
+  markCss,
+  ringCss,
+  roadCss,
+  storyCss,
+  streamCss,
+  zoneCss,
+} from './styles'
 
 export interface StoryView {
   /** Step on screen, counted from 0. Ignored when `loop` is set. */
@@ -1005,7 +1016,16 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
           const [x, y] = iso(...along(routes.get(pair(m))!.path, 0.5))
           const [a, b] = [starts[i] + wait + rounds[i][j] * hop, ends[i]]
           const way = m.kind === 'yes' || m.kind === 'no' ? m.kind : undefined
-          const label = { x: x / size, y: y / size - 22, text: clip(m.label), cls: 'message', a, b, way }
+          const label = {
+            x: x / size,
+            y: y / size - 22,
+            text: clip(m.label),
+            cls: 'message',
+            a,
+            b,
+            way,
+            marks: m.marks,
+          }
           return [settle(taken, label, around)]
         }),
         ...step.notes.map((note) => {
@@ -1014,7 +1034,8 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
           const [x, y] = iso(u, v, kindOf(actor.kind, icons).top * SMALL)
           const [a, b] = [starts[i], ends[i]]
           const over = note.actor
-          return settle(taken, { x: x / size, y: y / size - 24, text: clip(note.text), cls: 'note', a, b, over })
+          const { marks } = note
+          return settle(taken, { x: x / size, y: y / size - 24, text: clip(note.text), cls: 'note', a, b, over, marks })
         }),
         // what springs up stands over its actor as a note does, and over the note when there is one
         ...step.pops.map((pop) => {
@@ -1235,12 +1256,15 @@ export function renderStory(story: Story, view: StoryView = {}, drawing = drawSt
   // several, and a rule of one would be a rule of all
   const aims = story.steps.some((step) => taking(step).some((id) => story.zones.some((zone) => zone.id === id)))
   const carries = story.steps.some((step) => step.messages.some((m) => m.carries))
+  // and the stroke of a marker with a label that has marked words
+  const marks = story.steps.some((step) => [...step.messages, ...step.notes].some((said) => said.marks))
   const css =
     storyCss +
     (story.zones.length ? zoneCss : '') +
     (aims ? answerCss : '') +
     (view.icons?.size ? iconCss : '') +
     (carries ? entryCss : '') +
+    (marks ? markCss : '') +
     (view.links ? linksCss : '') +
     (view.stream ? streamCss : '') +
     (story.road ? roadCss : '')

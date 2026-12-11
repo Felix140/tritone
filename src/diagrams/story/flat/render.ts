@@ -247,7 +247,16 @@ export function groundFlat(
           const [x, y] = at(...along(routes.get(pair(m))!.path, 0.5))
           const [a, b] = [starts[i] + wait + rounds[i][j] * hop, ends[i]]
           const way = m.kind === 'yes' || m.kind === 'no' ? m.kind : undefined
-          const label = { x: x / size, y: y / size - 22, text: clip(m.label), cls: 'message', a, b, way }
+          const label = {
+            x: x / size,
+            y: y / size - 22,
+            text: clip(m.label),
+            cls: 'message',
+            a,
+            b,
+            way,
+            marks: m.marks,
+          }
           return [settle(taken, label, [...shapes, ...tracks])]
         }),
         // a note and what springs up stand over their actor, and make room for every picture: on a map the line
@@ -255,7 +264,17 @@ export function groundFlat(
         ...step.notes.map((note) => {
           const [left, right, top] = over(note.actor)
           const [x, a, b] = [(left + right) / 2, starts[i], ends[i]]
-          return settle(taken, { x, y: top - 14, text: clip(note.text), cls: 'note', a, b, over: note.actor }, shapes)
+          const label = {
+            x,
+            y: top - 14,
+            text: clip(note.text),
+            cls: 'note',
+            a,
+            b,
+            over: note.actor,
+            marks: note.marks,
+          }
+          return settle(taken, label, shapes)
         }),
         ...step.pops.map((pop) => {
           const [left, right, top] = over(pop.actor)

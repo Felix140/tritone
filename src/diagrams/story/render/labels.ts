@@ -55,7 +55,11 @@ export type Label = {
   over?: string
   /** On the card of a station of a trail: its lines under its head, `text`, each as wide as it is written. */
   rows?: string[]
+  /** The runs of the text that are marked, on the label of a message and on a note: see `marked`. */
+  marks?: number[][]
 }
+/** How wide a letter of a label is under the stroke of a marker: what the monospace fonts of the drawing write it. */
+const MARK = 7.2
 /** From one row of labels to the next: a box is 22 tall. */
 const ROW = 26
 /** How many half rows over its own place a label looks for a free one, at most: 611 units, 23 and a half rows. */
@@ -75,9 +79,21 @@ const boxed = (w: number) => `x="${n(-w / 2)}" width="${n(w)}" height="22" rx="1
  * is a label with no box, written large, in a group of its own that `spring` makes grow. The title of a zone says
  * which zone it is, as the plate of the zone does, and what plays in it, `spring` too, lies over its patch. `dip` is
  * what plays in the patch itself: the animation that lets through what runs under the label, where something does.
+ * Words that are marked have the stroke of a marker under them, a box for each run. The font is monospace, so a box
+ * is where its letters are by counting them, `MARK` wide each: the words of such a label are written that long, in
+ * whichever monospace font a browser has, so the boxes are under them to the pixel.
  */
 export function pill(
-  { text, cls, way, tone, icon, zone, rows }: Pick<Label, 'text' | 'cls' | 'way' | 'tone' | 'icon' | 'zone' | 'rows'>,
+  {
+    text,
+    cls,
+    way,
+    tone,
+    icon,
+    zone,
+    rows,
+    marks,
+  }: Pick<Label, 'text' | 'cls' | 'way' | 'tone' | 'icon' | 'zone' | 'rows' | 'marks'>,
   place: string,
   spring = '',
   dip = '',
@@ -101,7 +117,18 @@ export function pill(
   const before = icon ? `${plate}${use(icon, 11 - w / 2, -6.5, room(icon) - 5, ICON)}` : ''
   const over = icon ? ` x="${n(room(icon) / 2)}"` : ''
   const which = zone ? ` data-zone="${esc(zone)}"` : ''
-  return `<g class="pill ${cls}${way ? ` ${way}` : ''}"${which} ${place}><rect class="drop" ${box} y="-8.5"/><rect${patch} ${box} y="-11"${dip ? `>${dip}</rect>` : '/>'}${spring}${before}<text y="4"${over}>${esc(text)}</text></g>`
+  const from = room(icon) / 2 - (text.length * MARK) / 2
+  const marker = marks
+    ? marks
+        .filter(([a]) => a < text.length)
+        .map(
+          ([a, b]) =>
+            `<rect class="hl" x="${n(from + a * MARK - 2)}" y="-8" width="${n((Math.min(b, text.length) - a) * MARK + 4)}" height="16" rx="3"/>`,
+        )
+        .join('')
+    : ''
+  const long = marks ? ` textLength="${n(text.length * MARK)}"` : ''
+  return `<g class="pill ${cls}${way ? ` ${way}` : ''}"${which} ${place}><rect class="drop" ${box} y="-8.5"/><rect${patch} ${box} y="-11"${dip ? `>${dip}</rect>` : '/>'}${spring}${before}${marker}<text y="4"${over}${long}>${esc(text)}</text></g>`
 }
 
 /**

@@ -350,6 +350,9 @@ The words and the numbers of a step. They are what turns a moving picture into a
 A note is part of the drawing. What `say`, `idea` and `set` write is shown by the player around it, so a story
 shown as an [image](embedding.md#3-markdown-image) does not have them.
 
+Words between two `==` are [marked](language.md#marked-words), as with a marker, in a label, a note, a `say` and
+an `idea`: `api --> shop: ==201== Created`. Use it for the one thing of a line a reader should not miss.
+
 ## Flows
 
 Several things that go through one system, as one story: the actors and the zones are declared once, and each

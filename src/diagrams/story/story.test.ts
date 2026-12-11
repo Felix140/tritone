@@ -3433,3 +3433,36 @@ test('renderer: a view that asks for every link has everyone on the stage and ev
   const dim = (links: boolean) => count(map.draw(told, { step: 0, motion: false, links }).body, /<g opacity="0\.2">/g)
   expect([dim(false) > 0, dim(true)]).toEqual([true, 0])
 })
+
+test('marker: words between two `==` have the stroke of a marker in a label and a note, and a story with none is as it was', () => {
+  const text = (label: string, note = 'held') =>
+    `story x\na(server)[A]\nb(server)[B]\nstep one\na -> b: ${label}\nnote b: ${note}`
+  const parsed = parseStory(text('POST ==/orders== 201', '==3-D Secure== asked'))
+  // the model has the words without the signs, and where the marked ones are
+  expect(parsed.steps[0].messages[0]).toMatchObject({ label: 'POST /orders 201', marks: [[5, 12]] })
+  expect(parsed.steps[0].notes[0]).toEqual({ actor: 'b', text: '3-D Secure asked', marks: [[0, 10]] })
+  expect(Object.keys(parseStory(text('POST /orders 201')).steps[0].messages[0])).not.toContain('marks')
+  const view = { step: 0 }
+  for (const seen of [isometric, flat(tools)]) {
+    const svg = renderStory(parsed, view, seen.draw(parsed, view))
+    expect(svg).not.toContain('==')
+    // A box under each run, as wide as its letters at 7.2 each and 2 more to each side, counted from the middle of
+    // the label, whose words are written as long as that
+    expect(svg).toContain(
+      '<rect class="hl" x="-23.6" y="-8" width="54.4" height="16" rx="3"/><text y="4" textLength="115.2">POST /orders 201</text>',
+    )
+    expect(svg).toContain(
+      '<rect class="hl" x="-59.6" y="-8" width="76.0" height="16" rx="3"/><text y="4" textLength="115.2">3-D Secure asked</text>',
+    )
+    expect(svg).toContain('.pill rect.hl')
+    // with nothing marked the drawing has no box, no length and no rule of them
+    const bare = parseStory(text('POST /orders 201'))
+    expect(renderStory(bare, view, seen.draw(bare, view))).not.toMatch(/class="hl"|textLength|rect\.hl/)
+  }
+  // a label that is cut inside its marked words has its stroke to the cut, and one cut before them has none
+  const cut = (label: string) => renderStory(parseStory(text(label)), { step: 0 }).match(/<rect class="hl"[^>]*>/g)
+  expect(cut(`${'a'.repeat(30)} ==${'b'.repeat(20)}==`)).toEqual([
+    '<rect class="hl" x="91.6" y="-8" width="40.0" height="16" rx="3"/>',
+  ])
+  expect(cut(`${'a'.repeat(40)} ==b==`)).toBeNull()
+})

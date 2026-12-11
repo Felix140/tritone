@@ -203,20 +203,20 @@ flowchart LR
 
 | Piece | Fetched | Weight |
 | --- | --- | --- |
-| `tritone`: the API, the story diagram, the names of the models | With the page | 41.2 kB |
+| `tritone`: the API, the story diagram, the names of the models | With the page | 41.7 kB |
 | The flat view of a story, which also draws Mermaid text as a map | The first time a story or a graph is asked flat | 5.3 kB |
 | The trail pipeline | At the first trail | 2.6 kB |
 | The graph pipeline | At the first Mermaid text | 13.5 kB |
 | A model | The first time a text is drawn in it | 0.8 kB (`ring`) to 1.5 kB (`sankey`) |
 | `tritone/highlight` | By a page that shows code | 0.8 kB |
-| `tritone/advise` | By a page where a story is written: the editor, the MCP server | 5.5 kB |
+| `tritone/advise` | By a page where a story is written: the editor, the MCP server | 5.7 kB |
 | `tritone/markdown-it` | By a Markdown renderer | 0.5 kB |
-| `tritone/server` | By a server that answers for images | 24.8 kB |
+| `tritone/server` | By a server that answers for images | 25.1 kB |
 | A pack of the [kit](docs/icons.md) | The first time a text names one of its icons | 10.6 kB (`k8s`) to 61.8 kB (`tech`) |
 
 The weights are minified and compressed with gzip, measured in December 2026 with Bun 1.3.9, each piece built on
 its own, as a bundler that splits code builds them. `pnpm run build` does not split: its one file holds every
-piece, 64.2 kB, and is the `dist/tritone.js` the package carries. [`size.test.ts`](tests/size.test.ts) builds every one of them and fails when a
+piece, 64.8 kB, and is the `dist/tritone.js` the package carries. [`size.test.ts`](tests/size.test.ts) builds every one of them and fails when a
 piece is more than 3% over the weight written there, so a model imported with a statement, or the whole library
 pulled into the highlighter, does not go unnoticed. It also fails when this page,
 [embedding](docs/embedding.md#what-a-page-loads) or the README gives a piece another weight than the one written there.
@@ -359,6 +359,7 @@ story by who fetched them, so they import nothing: see [what a page fetches](#wh
 | Decision | Why |
 | --- | --- |
 | **A trail is compiled into a story, and drawn with the story's parts** | A road with stations, cards and a walk from one to the next is actors, zones, labels and messages under other names. A renderer of its own would be a second clock, a second way to place a label and a second player to keep true to the first; compiled, a trail has the floor and the flat view, the picture that loops, Motion, a film, the keys and the image endpoint the day it is read. What a road needs and a story has not is small and optional: a card, a band, and a route that goes the way it is given, a curve the trail works out since a route that is searched for runs along the grid. A page of stories carries those three, about a kilobyte, and fetches the parser and the layout of a trail only for a trail |
+| **Marked words are a box under words of a set length** | A writer marks words with `==`, in a label, a note, the narration. In HTML that is a `<mark>`, and the player writes one. In a drawing nothing measures text: a line through the words (`text-decoration`) was tried, and Chrome does not scale its thickness with the drawing while WebKit ignores it in SVG. So the stroke is a box, placed by counting: 7.2 units a letter in a label, which is in a monospace font; and the words over it are given that length (`textLength`), so another font is fitted to the box, not the box to the font. The reader is `marked` in `shared/marks.ts`, which the parser calls. A story with nothing marked has no box, no length and no rule of them: it is the same picture to the byte. |
 | **No framework** | The output is an SVG string. A framework would add a runtime to every embed and buy nothing: state is one step number. Integration with frameworks goes through a custom element, which all of them render. This holds for the library: the products built on it, the live editor and the site, have a framework each |
 | **SVG and SMIL, not canvas or WebGL** | Text stays sharp and selectable by assistive technology, themes are CSS, and the renderer has no DOM dependency, so it runs on a server. A SMIL animation plays inside an `<img>`, which is the only way to animate inside a README |
 | **A view written once a frame** | A viewBox that changes makes the browser lay the drawing out again, and a gesture that reads the page after writing it makes that happen on the spot. With one event a frame it never showed. Two fingers send two events a frame, and each moved the view and then zoomed it: four writes a frame and a layout for each, on a phone, where a pinch is the only way to zoom. A mouse that sends more events than the screen has frames did the same. So `canvas.ts` keeps the view as numbers (the part chosen, the frame of the drawing, where the stage is), a gesture works on those and asks the page only where the stage is, before anything is written, and the view is written when the browser is about to draw. Measured in Chrome on a story of five actors: a pinch went from 3.8 writes and 1.5 ms of layout a frame to one write and 0.7 ms, a drag of 240 moves a second from 3.4 writes to one. The canvas tells its player the pixels a unit takes each time they change, which nothing reads yet. A page that reads a drawing straight after a gesture finds it as it was: `canvas.test.ts` reads it a frame later, in a Chrome that stays open to draw |
@@ -575,6 +576,10 @@ development tools, at that same version, for the playground alone: no file of `s
   cards are written as large as the room beside the stations allows, which is small in a narrow canvas, and flat they
   keep the size the drawing has them at; `advise` counts the milestones and the items of a trail on its lines, and
   says nothing of a mistake in it.
+- **Marked words**: in the label of a message, a note, `say` and `idea`; nowhere else, where the signs are
+  written. A label is counted at 7.2 units a letter, so a marked label with an emoji or a wide script has its
+  stroke a little off its words. The highlighter does not paint the signs, and a product that shows `say` by
+  itself shows them as written.
 - **Browsers**: needs `light-dark()`, `color-mix()`, container queries and `:has()` (2024 and later). The layout
   of the story player is measured in Chrome by the tests; in WebKit it is looked at by hand, and in Firefox not at
   all.

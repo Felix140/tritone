@@ -86,8 +86,9 @@ const FULL = 'box-shadow:inset 0 0 0 99px #0000;color:#111'
  * it does a name and a title; one the next drawing does not show, which the player marks `out`, goes to nothing in
  * 300 ms, the title of a zone once its plate has waited its turns. The words beside the scene, which the player marks
  * `turned` from the second time it writes them, come in 300 ms, rising 6 pixels as they do; a value of a metric that
- * changes, `came`, comes as a label does, and one the step gives eases into the ink in as long. The player marks none
- * of it for a reader who asked for less motion. A pause holds what comes and goes on the stage where it is: the player
+ * changes, `came`, comes as a label does, and one the step gives eases into the ink in as long. The words a writer
+ * marked have the stroke of a marker under them, in `--tritone-mark`, drawn across as the words come. The player marks
+ * none of it for a reader who asked for less motion. A pause holds what comes and goes on the stage where it is: the player
  * marks the stage `paused`, whose rule comes after every rule that writes the `animation` of something marked `in` or
  * `out` and is as specific as the most specific of them, since the shorthand would set it running again; the player
  * pauses a glide itself.
@@ -255,9 +256,12 @@ ${TONES.map((tone) => `.tts-legend .k-${tone}{--k:var(--t-${tone})}`).join('')}
 .tts-idea small{display:block;margin-bottom:2px;font:500 10.5px/1.4 ${MONO};letter-spacing:.1em;text-transform:uppercase;color:var(--t-soft)}
 .tts-keys{margin:0;font:11px/1.4 ${MONO};color:var(--t-soft)}
 .tts-chips .came{animation:tts-fade .3s ease-out}
+.tts-side mark{padding:.05em .2em;margin:0 -.2em;border-radius:.3em;color:inherit;background:linear-gradient(var(--tritone-mark,light-dark(#ffe14d,#806600)) 0 0) 0/100% 100% no-repeat;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .tts-side>.turned>*{animation:tts-said .3s ease-out}
+.tts-side>.turned mark{animation:tts-mark .5s .25s ease-out backwards}
 @media (prefers-reduced-motion:no-preference){.tts-chips b{transition:color .3s}}
 @keyframes tts-said{from{opacity:0;translate:0 6px}}
+@keyframes tts-mark{from{background-size:0 100%}}
 @media (hover:none){.tts-keys{display:none}}
 .tritone-bare>.tts-body{display:flex}
 .tritone-bare>.tts-body>.tts-ctl{align-self:flex-end}

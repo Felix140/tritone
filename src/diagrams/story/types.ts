@@ -113,6 +113,8 @@ export interface Message {
   to: string
   kind: MessageKind
   label?: string
+  /** The runs of the label that are marked, written `==like this==`: where each starts and ends. */
+  marks?: number[][]
   /** Written with `and` or `else`: it plays together with the message before it, and not after it. */
   with?: boolean
   /**
@@ -143,7 +145,7 @@ export interface Step {
   /** The one thing to remember from this step. */
   idea?: string
   /** Labels pinned to an actor while this step is on screen. */
-  notes: { actor: string; text: string }[]
+  notes: { actor: string; text: string; marks?: number[][] }[]
   /**
    * What springs up over an actor: a prize, a mark, most often an emoji. `after` is how many messages of the step
    * were written before it: it comes when the last of them has landed, or as the step starts.

@@ -2,6 +2,7 @@ import { BEST } from '../../../advise'
 import type { Options } from '../../../shared/diagram'
 import { esc } from '../../../shared/escape'
 import type { FoundIcon } from '../../../shared/icons'
+import { marked, marking } from '../../../shared/marks'
 import { canvas, EXPAND } from '../../../shared/mount/canvas'
 import { claim } from '../../../shared/mount/host'
 import { CELL, moveActor } from '../layout'
@@ -202,8 +203,9 @@ export function mountStory(
 
   /**
    * The words of a step: where it is among the others, in its flow where the story has flows, its title, what is said
-   * of it, the idea to keep.
+   * of it, the idea to keep. What a writer marked in what is said, `==like this==`, has the stroke of a marker.
    */
+  const mark = (text: string) => marking(...marked(text), '<mark>', '</mark>')
   const words = (step: Step | undefined, i: number) => {
     const [first, last] = span(flowOf[i])
     const where = flows.length
@@ -212,8 +214,8 @@ export function mountStory(
     return (
       (steps.length > 1 ? `<p class="tts-count">${where}</p>` : '') +
       (step?.title ? `<div class="tts-step" role="heading" aria-level="3">${esc(step.title)}</div>` : '') +
-      (step?.say ?? []).map((text) => `<p>${esc(text)}</p>`).join('') +
-      (step?.idea ? `<div class="tts-idea"><small>Key idea</small>${esc(step.idea)}</div>` : '')
+      (step?.say ?? []).map((text) => `<p>${mark(text)}</p>`).join('') +
+      (step?.idea ? `<div class="tts-idea"><small>Key idea</small>${mark(step.idea)}</div>` : '')
     )
   }
   const round = (does: string, label: string, d: string) =>
