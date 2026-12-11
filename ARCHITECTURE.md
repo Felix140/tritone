@@ -610,7 +610,8 @@ development tools, at that same version, for the playground alone: no file of `s
   address of about 11,700 characters. A long diagram is kept, and given a short link, only by a page that has
   a store to keep it in: the library has the handler of one, `handleStore`, and no store of its own. A kept diagram
   is kept with no end: nothing of the library lists or deletes one. The image endpoint draws a
-  story of up to 120 actors, 40 zones, 120 steps, 240 messages, 240 notes and 240 pops, whatever its address.
+  story of up to 120 actors, 40 zones, 120 steps, 240 messages, 240 notes and 240 pops, and the cards of a trail up
+  to 480 rows, whatever its address.
 - **Theme**: a story shown as an image (the Markdown image, the picture in the README) cannot be told the theme
   of the page around it in Safari, which does not hand an image the page's `color-scheme`; a page that
   puts the drawing itself in its markup has no such limit.

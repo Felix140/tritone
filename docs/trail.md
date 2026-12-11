@@ -412,6 +412,9 @@ A mistake is said with its line, as in a story:
   width in a slide. The flat chart fits the same milestones into several rows.
 - **Far is a canvas's word.** A player that is no canvas, a figure in a page, never says its stage is far, and
   writes every card at any width, as an image does. A chart has no signs: its cards stay.
+- **An image draws so much.** The cards of a picture say up to 480 rows over the whole trail, a row for each item,
+  tag, risk and metric. Past that the picture is the mistake, as for a story with
+  [more than an image draws](embedding.md#3-markdown-image).
 - **Words are measured, not read.** A card breaks its lines and sizes its badges and the strokes of its marker by
   the widths of the letters of Arial, which a drawing cannot ask a browser for. A line with marked words is
   written exactly that long, so the stroke is under its words in any font. A script with no width in the table,

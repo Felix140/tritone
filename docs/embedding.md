@@ -284,8 +284,9 @@ shows flat, and the link around it opens the diagram on that view. Any other mod
 - The source is in the path, so unlike the iframe the server does see it, and so does a proxy that fetches the
   image for a page, as GitHub's does. Addresses are limited to 12,000 characters, which a packed one reaches with a
   story of about 25,000 characters. A picture draws a story of up to 120 actors, 40 zones, 120 steps, 240 messages,
-  240 notes and 240 pops: what a drawing costs grows with those much faster than with the length of its address, and
-  past one of them the picture is the mistake, and names it.
+  240 notes and 240 pops, and the cards of a trail up to 480 rows over all of them, a row for each item, tag, risk
+  and metric: what a drawing costs grows with those much faster than with the length of its address, and past one
+  of them the picture is the mistake, and names it.
 - A story [kept sealed](#a-diagram-kept-sealed) has a picture with an address as short as its link, which the
   **Share** window writes for it: `https://your-host/svg/@k3J9xQ2mVb7Ld0Ta.Xw3fPq8sLm2Kd9RtVb6YhA.svg`. The key is in
   the path, so the server that draws it opens it, from the store of its editor, and whoever sees the address can read
