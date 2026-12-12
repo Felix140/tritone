@@ -132,18 +132,19 @@ export function mountScene(
     describe()
   }
 
-  let drag:
+  let active:
     | {
+        pointer: number
         x: number
         y: number
         yaw: number
         pitch: number
-        moved: boolean
         pans: boolean
         // the node under the press, where it had been taken so far, and the press in the units of the drawing
         node?: { id: string; from: Vec3; x: number; y: number }
       }
     | undefined
+  let moved = false // the click after a drag must not select a node
   let queued = false
   stage.addEventListener(
     'pointerdown',
@@ -151,11 +152,12 @@ export function mountScene(
       const pans = Boolean(view) && (e.shiftKey || e.button === 1)
       const id = view && !pans && !e.button ? pick(e.target) : undefined
       const pressed = view?.units(e.clientX, e.clientY)
-      drag = {
+      moved = false
+      active = {
+        pointer: e.pointerId,
         x: e.clientX,
         y: e.clientY,
         ...camera,
-        moved: false,
         pans,
         node:
           typeof id === 'string' && pressed
@@ -168,11 +170,12 @@ export function mountScene(
   stage.addEventListener(
     'pointermove',
     (e) => {
-      if (!drag || !e.buttons) return
+      const drag = active
+      if (!drag || drag.pointer !== e.pointerId || !e.buttons) return
       const dx = e.clientX - drag.x
       const dy = e.clientY - drag.y
-      if (!drag.moved && Math.hypot(dx, dy) < 4) return // a click that wobbled is still a click
-      drag.moved = true
+      if (!moved && Math.hypot(dx, dy) < 4) return // a click that wobbled is still a click
+      moved = true
       if (drag.pans) return // the canvas is moving the view
       stage.setPointerCapture(e.pointerId)
       if (view && drag.node) {
@@ -197,11 +200,16 @@ export function mountScene(
     },
     on,
   )
-  for (const end of ['pointerup', 'pointercancel']) {
+  for (const end of ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture'] as const) {
     stage.addEventListener(
       end,
-      () => {
-        if (!view || !drag?.node || !drag.moved) return
+      (e) => {
+        const drag = active
+        if (!drag || drag.pointer !== e.pointerId) return
+        // A touch transfers capture from the pressed shape to the stage as the drag begins.
+        if (end === 'lostpointercapture' && e.target !== stage) return
+        active = undefined
+        if (!view || !drag.node || !moved) return
         view.release()
         // A place is a line of the text, written by whoever holds it: see `arrange`. Every moved node is given.
         const at = Object.fromEntries(graph.nodes.map((node) => [node.id, offsets.get(node.id)]))
@@ -215,7 +223,7 @@ export function mountScene(
   stage.addEventListener(
     'click',
     (e) => {
-      if (drag?.moved) return // the end of a rotation or of a move, not a selection
+      if (moved && e.detail) return
       const id = pick(e.target)
       select(id === selected ? undefined : id)
     },

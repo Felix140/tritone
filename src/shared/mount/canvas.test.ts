@@ -1213,6 +1213,10 @@ check('one finger alone still turns a graph view', () => {
   expect(cases!.turn[1]).not.toBe(cases!.turn[0])
 })
 
+check('only the pointer that pressed a graph node can move it, and only until the press ends', () => {
+  expect(cases!.nodeMoves).toEqual([0, 0, 0, 0, 0, 1])
+})
+
 check('a graph view as a canvas is cut by the edge of its widget, and by nothing before it', () => {
   for (const name of ['narrow', 'wide'] as const) {
     const { inside, outside } = cases!.fill[name]

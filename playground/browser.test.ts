@@ -304,6 +304,22 @@ async function play(browser: string) {
     await fresh()
     const opened = { kept: await read<Case>('kept()'), reached: await reached() }
 
+    // Click a node, then press in the strip above the scene and drag in. Only a fresh press on the node moves it.
+    const firstNode = await read<{ x: number; y: number }>('target()')
+    await press(firstNode.x, firstNode.y)
+    await rest()
+    const grabbed = await read<{ id: string; x: number; y: number }>('target()')
+    const above = await read<number>('scene().getBoundingClientRect().top - 8')
+    const source = await written()
+    for (const y of [above, grabbed.y]) {
+      await mouse('mousePressed', grabbed.x, y)
+      await mouse('mouseMoved', grabbed.x + 60, grabbed.y, { buttons: 1 })
+      await mouse('mouseReleased', grabbed.x + 60, grabbed.y)
+      await settled()
+      if (y === above) expect(await written()).toBe(source)
+      else expect((await written()).split(`%% @${grabbed.id} at `)).toHaveLength(2)
+    }
+
     // the two buttons beside the menu of samples: before the first one is the last, and the button keeps the keyboard
     const names = [...Object.keys(graphs), ...Object.keys(stories), ...Object.keys(trails)]
     await choose('Sample', names[0])

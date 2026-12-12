@@ -534,7 +534,7 @@ With `canvas: true` the scene takes the room its element has, and the reader mov
 | See what an actor of a story is linked to | Rest a pointer on it: [an actor under the pointer](#an-actor-under-the-pointer) |
 | Move an actor of a story | Drag it to another floor cell |
 | Put the actors of a story back | The button with the arrow that turns back, among the controls once an actor was dragged: every actor returns to where it stood before any was dragged, and the button goes, leaving the keyboard on the player |
-| Move a node of a graph view | Drag it: a drag that starts on a node moves it, any other turns the scene |
+| Move a node of a graph view | Press the node and drag it. A drag from the floor turns the scene. A drag that starts outside the scene leaves it alone |
 
 Give the element a height: a canvas fills it. The embed page and the live editor are canvases.
 
