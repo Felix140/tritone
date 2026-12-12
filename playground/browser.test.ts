@@ -6,8 +6,8 @@
  * The test starts the server as `pnpm run playground` starts it, opens its page in a headless Chrome, and drives it
  * over the port of the debugger, with a real mouse, real keys and a real wheel. A story first: its icons, its two
  * views, a step kept through an edit and in the address, a mistake marked on its line, two scenes on one step, the
- * dark theme, and the same case opened again from its address. Then every model on the four Mermaid texts of
- * `samples/`, and one diagram through a change of model, an edit, a mistake put right, a turn, a zoom and a press on a
+ * dark theme, and the same case opened again from its address. Then every model on the five Mermaid texts of
+ * `samples/`, the sequence diagram among them, which every model plays as a story, and one diagram through a change of model, an edit, a mistake put right, a turn, a zoom and a press on a
  * node, a second scene with the model the page registers, and the layout in a wide window and a narrow one.
  *
  * It reaches the page as a later end-to-end suite will. A control is found by its role and its accessible name, as
@@ -378,7 +378,7 @@ async function play(browser: string) {
     )
 
     // every model on every Mermaid text of the samples: a flowchart that comes back on itself, groups three deep, an
-    // architecture, a sankey
+    // architecture, a sankey, and a sequence diagram, which is a story whatever the model
     const mounts: Record<string, Record<string, Shown>> = {}
     for (const sample of Object.keys(graphs)) {
       await choose('Sample', sample)
@@ -553,26 +553,31 @@ async function play(browser: string) {
     expect(await read<string>("getComputedStyle(scene().querySelector('.station.rest .callout')).opacity")).toBe('0.4')
     await click('button Motion')
     expect(await read<number>("scene().querySelectorAll('.callout').length")).toBe(7)
-    // In the window of a 14-inch laptop the short trail has its cards: a line of one is still read. The long one
-    // would have them too small to read, so its stage is far: each station shows its sign, its number and its title,
-    // in place of its card, and a zoom brings the cards back. The whole player is in its scene, the narration under
-    // the road to its last line, with nothing to scroll to.
+    // In a wide window the short trail has its cards: a line of one is still read. In the window of a 14-inch
+    // laptop it would have them too small to read, and so would the long one, so the stage is far: each station
+    // shows its sign, its number and its title, in place of its card, and a zoom brings the cards back. The whole
+    // player is in its scene, with nothing to scroll to, and no narration is shown under the road: the words of the
+    // step are in a box of one pixel, which a screen reader is still told.
     const shows = `['.callout', '.sign'].map(part => getComputedStyle(scene().querySelector('.station ' + part)).opacity).join()`
     const far = "scene().querySelector('.tts-stage').classList.contains('far')"
-    await sized(1512, 817, false)
+    await sized(1800, 900, false)
     expect([await read<boolean>(far), await read<string>(shows)]).toEqual([false, '1,0'])
+    await sized(1512, 817, false)
+    await until(`${far} && ${shows} === '0,1'`)
     await send('Page.navigate', { url: `${address}?sample=roadmap` })
     await fresh()
     await until(`${far} && ${shows} === '0,1'`)
     expect(await read<number>("scene().querySelectorAll('.sign').length")).toBe(14)
     const fits = `(() => {
       const [side, keys] = ['.tts-side', '.tts-keys'].map(part => scene().querySelector(part).getBoundingClientRect())
-      return [scene().scrollHeight <= scene().clientHeight, Math.max(side.bottom, keys.bottom) <= innerHeight]
+      return [scene().scrollHeight <= scene().clientHeight, keys.bottom <= innerHeight, side.width * side.height <= 1,
+        scene().querySelector('.tts-side [aria-live]').textContent]
     })()`
-    expect(await read<boolean[]>(fits)).toEqual([true, true])
+    const said = 'This is where we are today. One depot each, a review every week, and 9,000 routes a night.'
+    expect(await read<unknown[]>(fits)).toEqual([true, true, true, `Step 7 / 14Private beta${said}`])
     // with the keys: the two buttons that zoom are not drawn where no pointer hovers
     await read('scene().focus()')
-    for (let press = 0; press < 3; press++) await key('+', 187)
+    for (let press = 0; press < 4; press++) await key('+', 187)
     await until(`!${far} && ${shows} === '1,0'`)
     await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
     await choose('View', 'floor')
@@ -717,6 +722,17 @@ check('every model mounts on a flowchart with a loop, groups three deep, an arch
     }
   }
 })
+
+check(
+  'a sequence diagram is played as a story in every model, on its first step: flat in `flat`, the floor in any other',
+  () => {
+    // the floor has the two actors of the first message, and the map has all four from its first step
+    for (const model of played!.models) {
+      const nodes = model === 'flat' ? 4 : 2
+      expect([model, played!.mounts.sequence[model]]).toEqual([model, { error: '', nodes, drawn: true }])
+    }
+  },
+)
 
 check('another model draws the same text another way, on a framing of its own, and the text stays as it was', () => {
   const [whole, near, back] = played!.framing

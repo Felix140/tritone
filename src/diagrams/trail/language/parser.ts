@@ -17,6 +17,24 @@ const MILESTONE =
 // build[Build] in lilac, after the word phase
 const PHASE = /^([\w-]+)(?:\[(.+)\])?(?:\s+in\s+([\w-]+))?$/
 
+// The statements, each the word its line starts with: the switch of `parseTrail` is typed with them, and reads no other
+const STATEMENTS = [
+  'subtitle',
+  'start',
+  'goal',
+  'phase',
+  'end',
+  'milestone',
+  '-',
+  'tag',
+  'by',
+  'owner',
+  'risk',
+  'say',
+  'set',
+  'now',
+] as const
+
 const unquote = (text: string) => text.replace(/^"(.*)"$/, '$1')
 
 /**
@@ -55,7 +73,7 @@ export function parseTrail(text: string, { TritoneError, TONES }: Handed): Trail
     }
     // what is said of a milestone needs one: the last that was written, in the phase that is open
     const of = () => at ?? fail(`"${word}" says something of a milestone: write a milestone before it`)
-    switch (word) {
+    switch (word as (typeof STATEMENTS)[number]) {
       case 'subtitle':
         trail.subtitle = unquote(rest)
         return
@@ -139,7 +157,13 @@ export function parseTrail(text: string, { TritoneError, TONES }: Handed): Trail
         return
       }
     }
-    fail(`cannot read "${line}"`)
+    // what the line shows of its mistake: a statement with a capital, a message of a story, and else what a line may be
+    const lower = word.toLowerCase() as (typeof STATEMENTS)[number]
+    if (lower !== word && STATEMENTS.includes(lower))
+      fail(`"${word}" is written in lower case: ${lower}${line.slice(word.length)}`)
+    if (line.includes('->'))
+      fail(`cannot read "${line}". A trail has no messages: its milestones follow one another as they are written`)
+    fail(`cannot read "${line}". A line of a trail starts with one of: ${STATEMENTS.join(', ')}`)
   })
 
   if (!started) throw new TritoneError(1, 'a trail starts with: trail <title>')

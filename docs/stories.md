@@ -845,4 +845,5 @@ mailer(service)[Mailer]
 | Say what the arrows are | A story of calls between systems names them: `legend -> request` and `legend --> response`. Any other keeps "goes" and "comes back" in its [legend](language.md#the-legend), or gives them words of its own |
 | Say what travels, when more than two things do | Give the story entries of its own, up to four, each with a colour and a shape: `legend parcel[The parcel] in amber`, then `as parcel` on the messages that carry it: see [the legend](language.md#the-legend) |
 | Show what is connected rather than what happens | That is not a story: draw it as Mermaid text in one of the [models](models.md) |
+| Show a plan, a roadmap or any way to a goal, with its dates | That is not a story either: write it as a [trail](trail.md), a milestone a line |
 | Explain a whole system | A map of its parts, then one story for each flow, each with only its own actors: see [a subject larger than one diagram](choosing.md#a-subject-larger-than-one-diagram) |

@@ -1,8 +1,10 @@
 import { expect, test } from 'bun:test'
+import type { Graph } from '../types'
 import { fromArchitecture } from './architecture'
 import { fromFlowchart } from './flowchart'
 import { parseMermaid } from './index'
 import { fromSankey } from './sankey'
+import { fromSequence } from './sequence'
 
 // the shape Mermaid's flowchart db returns from getData(): subgraphs last-closed first, nodes in writing order
 const flowDb = {
@@ -273,7 +275,10 @@ test('sankey: a name is a node, a row is an edge with its amount, and a note fin
     parse: async () => ({ diagramType: 'sankey' }),
     mermaidAPI: { getDiagramFromText: async () => ({ db: sankeyDb }) },
   }
-  const graph = await parseMermaid(mermaid, 'sankey-beta\n%% @Set aside: Kept for later.\nRevenue,Set aside,3000')
+  const graph = (await parseMermaid(
+    mermaid,
+    'sankey-beta\n%% @Set aside: Kept for later.\nRevenue,Set aside,3000',
+  )) as Graph
   expect(graph.nodes[1].note).toBe('Kept for later.')
   expect(graph.edges[0].value).toBe(3000)
 })
@@ -283,10 +288,13 @@ test('parseMermaid: picks the source by diagram type and attaches the notes', as
     parse: async () => ({ diagramType }),
     mermaidAPI: { getDiagramFromText: async () => ({ db: flowDb }) },
   })
-  const graph = await parseMermaid(mermaid('flowchart-v2'), 'flowchart TB\n%% @web: Renders pages.')
+  const graph = (await parseMermaid(mermaid('flowchart-v2'), 'flowchart TB\n%% @web: Renders pages.')) as Graph
   expect(graph.type).toBe('flowchart-v2')
   expect(graph.nodes[0].note).toBe('Renders pages.')
-  expect(parseMermaid(mermaid('pie'), 'pie')).rejects.toThrow('no 3D source for "pie"')
+  // a type that is not drawn is named, with those that are
+  expect(parseMermaid(mermaid('pie'), 'pie')).rejects.toThrow(
+    'Tritone: a "pie" diagram of Mermaid is not drawn yet. Those that are: flowchart, architecture-beta, sankey and sequenceDiagram',
+  )
 })
 
 test('parseMermaid: a text Mermaid cannot name is explained, any other mistake keeps its own words', async () => {
@@ -296,4 +304,286 @@ test('parseMermaid: a text Mermaid cannot name is explained, any other mistake k
   })
   expect(parseMermaid(failing('UnknownDiagramError'), 'sto')).rejects.toThrow('a story starts with: story <title>')
   expect(parseMermaid(failing('Error'), 'flowchart LR\n a -->')).rejects.toThrow("Mermaid's words")
+})
+
+// What Mermaid 12.3.0's sequence db names each record of getMessages(), and the db of a text, written by hand as it
+// hands it over: the participants in the order they come, the boxes with who is in each, and a record for each line
+const LINETYPE = {
+  SOLID: 0,
+  DOTTED: 1,
+  NOTE: 2,
+  SOLID_CROSS: 3,
+  DOTTED_CROSS: 4,
+  SOLID_OPEN: 5,
+  DOTTED_OPEN: 6,
+  LOOP_START: 10,
+  LOOP_END: 11,
+  ALT_START: 12,
+  ALT_ELSE: 13,
+  ALT_END: 14,
+  OPT_START: 15,
+  OPT_END: 16,
+  ACTIVE_START: 17,
+  ACTIVE_END: 18,
+  PAR_START: 19,
+  PAR_AND: 20,
+  PAR_END: 21,
+  RECT_START: 22,
+  RECT_END: 23,
+  SOLID_POINT: 24,
+  DOTTED_POINT: 25,
+  AUTONUMBER: 26,
+  CRITICAL_START: 27,
+  CRITICAL_OPTION: 28,
+  CRITICAL_END: 29,
+  BREAK_START: 30,
+  BREAK_END: 31,
+  PAR_OVER_START: 32,
+  BIDIRECTIONAL_SOLID: 33,
+  BIDIRECTIONAL_DOTTED: 34,
+  SOLID_TOP: 41,
+  SOLID_ARROW_TOP_REVERSE: 45,
+  STICK_TOP_DOTTED: 53,
+  STICK_ARROW_BOTTOM_REVERSE_DOTTED: 58,
+  CENTRAL_CONNECTION: 59,
+}
+type Line = [type: keyof typeof LINETYPE, from?: string, to?: string, message?: unknown]
+const sequenceDb = (
+  actors: Record<string, { description?: string; type?: string }>,
+  records: Line[],
+  boxes: { name?: string; actorKeys: string[] }[] = [],
+  title = '',
+) => ({
+  getActorKeys: () => Object.keys(actors),
+  getActors: () => new Map(Object.entries(actors)),
+  getBoxes: () => boxes,
+  getMessages: () =>
+    records.map(([type, from, to, message = ''], id) => ({ id: String(id), from, to, message, type: LINETYPE[type] })),
+  getDiagramTitle: () => title,
+  LINETYPE,
+})
+const none = new Map<string, number[]>()
+const empty = { say: [], notes: [], pops: [], set: [] }
+
+test('sequence: a participant is an actor in the kind of its type, a box a zone, and a message a step named after it', () => {
+  // actor U as User, W as Web app, then `box Backend` with S and a database, D: the title, and what only Mermaid draws
+  const story = fromSequence(
+    sequenceDb(
+      {
+        U: { description: 'User', type: 'actor' },
+        W: { description: 'Web<br/>app', type: 'participant' },
+        S: { description: 'Auth service', type: 'participant' },
+        D: { description: 'D', type: 'database' },
+      },
+      [
+        ['AUTONUMBER', undefined, undefined, { visible: true }],
+        ['SOLID', 'U', 'W', 'Open the page'],
+        ['ACTIVE_START', 'W'],
+        ['SOLID', 'W', 'S', 'POST /login'],
+        ['DOTTED', 'S', 'W', ''],
+        ['ACTIVE_END', 'W'],
+      ],
+      [{ name: 'Backend', actorKeys: ['S', 'D'] }],
+      'Sign in',
+    ),
+    none,
+  )
+  // strictly: no key holds nothing, as in a story that was written
+  expect(story).toStrictEqual({
+    title: 'Sign in',
+    actors: [
+      { id: 'U', kind: 'user', label: 'User' },
+      { id: 'W', kind: 'service', label: 'Web app' },
+      { id: 'S', kind: 'service', label: 'Auth service', zone: 'box 1' },
+      { id: 'D', kind: 'database', label: 'D', zone: 'box 1' },
+    ],
+    zones: [{ id: 'box 1', label: 'Backend', tone: 'sky' }],
+    steps: [
+      { ...empty, title: 'Open the page', messages: [{ from: 'U', to: 'W', kind: 'goes', label: 'Open the page' }] },
+      { ...empty, title: 'POST /login', messages: [{ from: 'W', to: 'S', kind: 'goes', label: 'POST /login' }] },
+      // a message that says nothing is a step with no title, and its arrow has no label
+      { ...empty, title: '', messages: [{ from: 'S', to: 'W', kind: 'returns', label: undefined }] },
+    ],
+  })
+})
+
+test('sequence: a text is one line, as Mermaid shows it: a <br> is a space, and every other sign stays as written', () => {
+  // Mermaid writes the text of a sequence diagram as it is, and breaks its line at a <br>, </br> or <br />, in any case
+  const story = fromSequence(
+    sequenceDb(
+      { A: { description: 'Orders<BR>API' }, B: {} },
+      [
+        ['SOLID', 'A', 'B', 'GET /orders?limit<10'],
+        ['NOTE', 'B', 'B', 'retries < 3, timeout > 5s'],
+        ['DOTTED', 'B', 'A', 'Map<String, Int><br />or <b>none</b>'],
+      ],
+      [{ name: 'Data <i>tier</i>', actorKeys: ['B'] }],
+      'Orders,</br>read',
+    ),
+    none,
+  )
+  expect([story.title, story.actors[0].label, story.zones[0].label]).toEqual([
+    'Orders, read',
+    'Orders API',
+    'Data <i>tier</i>',
+  ])
+  expect(story.steps.map(({ title, say, messages }) => [title, say, messages[0].label])).toEqual([
+    ['GET /orders?limit<10', ['B: retries < 3, timeout > 5s'], 'GET /orders?limit<10'],
+    ['Map<String, Int> or <b>none</b>', [], 'Map<String, Int> or <b>none</b>'],
+  ])
+})
+
+test('sequence: the kinds of the types, a box with no name, an id of a box that an actor has, and who is in a box together', () => {
+  const types = ['actor', 'participant', 'boundary', 'control', 'entity', 'database', 'collections', 'queue']
+  const story = fromSequence(
+    sequenceDb(
+      Object.fromEntries([...types.map((type) => [type, { type }]), ['box 1', {}]]),
+      [],
+      [
+        // declared apart in the text: the actors of a zone stand together, at the place of its first
+        { actorKeys: ['participant', 'queue'] },
+        { name: 'Data', actorKeys: ['database'] },
+      ],
+    ),
+    none,
+  )
+  expect(story.actors.map(({ id, kind, zone }) => [id, kind, zone])).toEqual([
+    ['actor', 'user', undefined],
+    ['participant', 'service', ':box 1'],
+    ['queue', 'queue', ':box 1'],
+    ['boundary', 'gateway', undefined],
+    ['control', 'service', undefined],
+    ['entity', 'service', undefined],
+    ['database', 'database', 'box 2'],
+    ['collections', 'fleet', undefined],
+    ['box 1', 'service', undefined],
+  ])
+  expect(story.zones).toEqual([
+    { id: ':box 1', label: '', tone: 'sky' },
+    { id: 'box 2', label: 'Data', tone: 'amber' },
+  ])
+  // a text of participants alone has no step
+  expect([story.title, story.steps]).toEqual(['', []])
+})
+
+test('sequence: a solid line goes, a dotted one comes back, two tips go both ways, a tip at the start turns it round', () => {
+  const arrows: [keyof typeof LINETYPE, string, string, string][] = [
+    ['SOLID', 'A', 'B', 'goes'],
+    ['SOLID_OPEN', 'A', 'B', 'goes'],
+    ['SOLID_CROSS', 'A', 'B', 'goes'],
+    ['SOLID_POINT', 'A', 'B', 'goes'],
+    ['SOLID_TOP', 'A', 'B', 'goes'],
+    ['DOTTED', 'A', 'B', 'returns'],
+    ['DOTTED_OPEN', 'A', 'B', 'returns'],
+    ['DOTTED_CROSS', 'A', 'B', 'returns'],
+    ['DOTTED_POINT', 'A', 'B', 'returns'],
+    ['STICK_TOP_DOTTED', 'A', 'B', 'returns'],
+    ['BIDIRECTIONAL_SOLID', 'A', 'B', 'both'],
+    ['BIDIRECTIONAL_DOTTED', 'A', 'B', 'both'],
+    // `A/|-B` and `A\\--B`: the tip is at A
+    ['SOLID_ARROW_TOP_REVERSE', 'B', 'A', 'goes'],
+    ['STICK_ARROW_BOTTOM_REVERSE_DOTTED', 'B', 'A', 'returns'],
+  ]
+  const story = fromSequence(
+    sequenceDb({ A: {}, B: {} }, [
+      ...arrows.map(([type]): Line => [type, 'A', 'B', type]),
+      // the other end of `A->>()B`, a record of its own with one participant: no message
+      ['CENTRAL_CONNECTION', 'B'],
+      // what a participant sends itself has no route: a step with no message, and a note on it
+      ['SOLID', 'A', 'A', 'Thinks'],
+      // a type a later Mermaid adds is a message that goes
+      ['SOLID', 'B', 'A', 'x'],
+    ]),
+    none,
+  )
+  expect(story.steps.slice(0, arrows.length).map(({ messages: [m] }) => [m.label, m.from, m.to, m.kind])).toEqual(
+    arrows,
+  )
+  expect(story.steps.slice(arrows.length)).toEqual([
+    { ...empty, title: 'Thinks', messages: [], notes: [{ actor: 'A', text: 'Thinks' }] },
+    { ...empty, title: 'x', messages: [{ from: 'B', to: 'A', kind: 'goes', label: 'x' }] },
+  ])
+})
+
+test('sequence: a note is of the message before it, or after it where a block starts; a step says the blocks it is in', () => {
+  const story = fromSequence(
+    sequenceDb({ A: { description: 'Alice' }, B: { description: 'Bob' } }, [
+      // at the start: of the first message
+      ['NOTE', 'A', 'A', 'Wakes up'],
+      ['SOLID', 'A', 'B', 'Hello'],
+      ['NOTE', 'B', 'B', 'Thinks<br/>twice'],
+      ['NOTE', 'A', 'B', 'They know each other'],
+      ['LOOP_START', undefined, undefined, 'Every minute'],
+      ['RECT_START', undefined, undefined, 'rgb(200, 220, 255)'],
+      ['ALT_START', undefined, undefined, 'Bob is in'],
+      ['NOTE', 'B', 'B', 'At his desk'],
+      ['DOTTED', 'B', 'A', 'Hi'],
+      ['ALT_ELSE', undefined, undefined, 'Bob is out'],
+      // no message comes in this part of the block: a step of its own
+      ['NOTE', 'A', 'A', 'Waits'],
+      ['ALT_END'],
+      ['RECT_END'],
+      ['LOOP_END'],
+      ['OPT_START', undefined, undefined, ''],
+      ['SOLID', 'A', 'B', 'Bye'],
+      ['OPT_END'],
+      ['PAR_START', undefined, undefined, 'Mail'],
+      ['SOLID', 'A', 'B', 'One'],
+      ['PAR_AND', undefined, undefined, 'Log'],
+      ['SOLID', 'A', 'B', 'Two'],
+      ['PAR_END'],
+      ['CRITICAL_START', undefined, undefined, 'Pay'],
+      ['SOLID', 'A', 'B', 'Three'],
+      ['CRITICAL_OPTION', undefined, undefined, 'No money'],
+      ['SOLID', 'A', 'B', 'Four'],
+      ['CRITICAL_END'],
+      ['BREAK_START', undefined, undefined, 'Bob left'],
+      ['SOLID', 'A', 'B', 'Five'],
+      ['BREAK_END'],
+      // at the end, after a block: a step of its own, in no block
+      ['NOTE', 'A', 'B', 'Done'],
+    ]),
+    none,
+  )
+  expect(
+    story.steps.map(({ title, say, notes }) => [title, say, notes.map(({ actor, text }) => `${actor}: ${text}`)]),
+  ).toEqual([
+    [
+      'Hello',
+      ['Alice: Wakes up', 'Bob: Thinks twice', 'Alice and Bob: They know each other'],
+      ['A: Wakes up', 'B: Thinks twice', 'A: They know each other'],
+    ],
+    // a rect is a colour, and says nothing
+    ['Hi', ['Loop: Every minute', 'If: Bob is in', 'Bob: At his desk'], ['B: At his desk']],
+    ['', ['Loop: Every minute', 'Otherwise: Bob is out', 'Alice: Waits'], ['A: Waits']],
+    ['Bye', ['Optional'], []],
+    ['One', ['In parallel: Mail'], []],
+    ['Two', ['In parallel: Log'], []],
+    ['Three', ['Critical: Pay'], []],
+    ['Four', ['Option: No money'], []],
+    ['Five', ['Break: Bob left'], []],
+    ['', ['Alice and Bob: Done'], ['A: Done']],
+  ])
+  // a text of notes alone is one step
+  const notes = fromSequence(sequenceDb({ A: {} }, [['NOTE', 'A', 'A', 'Alone']]), none)
+  expect(notes.steps).toEqual([
+    { ...empty, title: '', messages: [], say: ['A: Alone'], notes: [{ actor: 'A', text: 'Alone' }] },
+  ])
+})
+
+test('sequence: Mermaid says the text is one, and it is read as a story, with its actors on the cells a reader gave them', async () => {
+  const db = sequenceDb({ A: {}, B: {}, C: {} }, [['SOLID', 'A', 'B', 'Hi']])
+  const mermaid = {
+    parse: async () => ({ diagramType: 'sequence' }),
+    mermaidAPI: { getDiagramFromText: async () => ({ db }) },
+  }
+  // a cell is written as one of the map: two whole numbers of `flat`. Any other model's place is no cell, nor half a one
+  const text =
+    'sequenceDiagram\n  A->>B: Hi\n  %% @A at 2,-1,0 in flat\n  %% @B at 1,1,0 in planes\n  %% @C at 0.5,1,0 in flat'
+  const story = await parseMermaid(mermaid, text)
+  expect('steps' in story && story.actors).toEqual([
+    { id: 'A', kind: 'service', label: 'A', at: [2, -1] },
+    { id: 'B', kind: 'service', label: 'B' },
+    { id: 'C', kind: 'service', label: 'C' },
+  ])
 })

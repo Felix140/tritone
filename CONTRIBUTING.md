@@ -119,7 +119,8 @@ The page is made to be used by a test as by a person. Nothing in it has to be wa
 A test uses that page so, in a headless Chrome, with the real Mermaid. It starts the server and finds each control
 in the accessibility tree of the browser, by its role and its name: a control that is not there once fails it. It
 takes a story through its icons, its two views, a step, a mistake and its correction, two scenes, the dark theme
-and its address opened again; then it draws every model on the four Mermaid samples, and takes one diagram
+and its address opened again; then it draws every model on the five Mermaid samples, the sequence diagram among
+them, which every model plays as a story, and takes one diagram
 through a change of model, a node typed into the text, a mistake and its correction, a press on a node, a drag,
 the arrow keys and a zoom, opens the second scene, and measures the page in a wide window and in the window of a
 phone. A model you add is in it with no line to write, since it reads the menu of the page.
@@ -302,9 +303,9 @@ your word before anything is sent, and `/solve-issue <number>` takes an issue to
 - `icons/` is the kit of icons: the list of each pack, the licence of each set it is chosen from, and the script
   that writes the packs and their notices into `src/icons/`.
 - `samples/` has the texts the tests draw: a story a file, `<name>.tritone`, each one a story that showed a mistake
-  once, two trails, `trail.tritone` and `roadmap.tritone`, which is as much as one holds, and four Mermaid texts
-  to try a model on, `<name>.mmd`: a flowchart that comes back on itself, groups in groups, an architecture with
-  long names, a Sankey with unequal amounts.
+  once, two trails, `trail.tritone` and `roadmap.tritone`, which is as much as one holds, and five Mermaid texts,
+  `<name>.mmd`: four to try a model on, a flowchart that comes back on itself, groups in groups, an architecture with
+  long names, a Sankey with unequal amounts, and `sequence.mmd`, a sequence diagram, which is played as a story.
 - `playground/` is the page `pnpm run playground` serves: its markup, its script, its stylesheet, its server and
   the model `row`.
 - `docs/` is the documentation, in Markdown. The same pages are drawn at <https://tritonejs.com/docs/>, and a

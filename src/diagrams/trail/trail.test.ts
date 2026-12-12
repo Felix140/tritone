@@ -81,7 +81,9 @@ test('a mistake is said on its line', () => {
     ['trail x\nend', 2, '"end" closes a phase, and none is open'],
     ['trail x\n\nphase p[P]\nmilestone a', 3, 'the phase "p" is never closed'],
     ['trail x\nmilestone a\nset paying teams', 3, 'write a metric as: set <name> = <value>'],
-    ['trail x\nmilestone a\na -> b: hello', 3, 'cannot read "a -> b: hello"'],
+    ['trail x\nmilestone a\na -> b: hello', 3, 'cannot read "a -> b: hello". A trail has no messages'],
+    ['trail x\nMilestone a', 2, '"Milestone" is written in lower case: milestone a'],
+    ['trail x\ndue in May', 2, 'cannot read "due in May". A line of a trail starts with one of: subtitle, start, goal'],
   ]
   for (const [text, line, reason] of mistakes) {
     let thrown: unknown
@@ -258,7 +260,7 @@ test('the same text is the same picture, a road with its band under each walk an
   const lights = [...still.matchAll(/<radialGradient id="tritone-pool-(\w+)"/g)].map(([, tone]) => tone)
   expect(lights).toEqual(['sand', 'sky', 'lilac', 'coral'])
   expect(once.svg).toContain('<ellipse class="pool" rx="190" ry="110" fill="url(#tritone-pool-sky)"><animateMotion')
-  expect(still).toContain('<ellipse class="pool" cx="762" cy="0" rx="190" ry="110" fill="url(#tritone-pool-lilac)"/>')
+  expect(still).toContain('<ellipse class="pool" cx="1038" cy="0" rx="190" ry="110" fill="url(#tritone-pool-lilac)"/>')
   expect(still.match(/<g class="token" /g)).toHaveLength(7)
   expect(once.svg).toContain('<g class="walker"><animateMotion')
   // a title is written through `esc`, in a card as anywhere
@@ -294,14 +296,14 @@ test('a player is handed a sign for each station, its number and its title, whic
   expect(said.slice(0, 3)).toEqual(['START', '1 Problem interviews', '2 Clickable prototype'])
   expect(said.at(-1)).toBe('GOAL')
   expect(body).toContain(
-    '<text class="title" y="138.28">Problem</text><text class="title" y="196.28">interviews</text>',
+    '<text class="title" y="188.68">Problem</text><text class="title" y="268.68">interviews</text>',
   )
   // each over its station, on the side its card is, clear of the next one on that side, and all of it in the frame
   const [left, top, width, height] = viewBox.split(' ').map(Number)
   const boxes = signs.map(([, x, y, inner], i) => {
     const rows = [...inner.matchAll(/class="title[^"]*" y="([.\d]+)"/g)].map(([, row]) => Number(row))
     expect(Number(x)).toBe(feet.get(story.actors[i].id)![0])
-    return [Number(x) - 226, Number(x) + 226, Number(y), Number(y) + Math.max(...rows) + 12]
+    return [Number(x) - 308, Number(x) + 308, Number(y), Number(y) + Math.max(...rows) + 16]
   })
   for (const [i, [x, r, y, b]] of boxes.entries()) {
     expect([x >= left, r <= left + width, y >= top, b <= top + height]).toEqual([true, true, true, true])
@@ -351,6 +353,48 @@ test('marked words keep their stroke where a card breaks them in rows, and what 
   const { body } = ribbon(named, false, tools).draw(storyOf(named).story, { step: 0 })
   expect(body.match(/<rect class="hl"/g)).toHaveLength(1)
   for (const written of ['>==A== b<', '>==P0==<', '>==Ann==<', '>a risk<']) expect(body).toContain(written)
+})
+
+test('what is said of a milestone is on its card, a paragraph each under its tags, with its marked words', () => {
+  const said = ['We learn ==what a team pays for== before we build a way to charge for it.', 'Then <b>we</b> ship.']
+  const trail = read(`trail x\nmilestone a[A]\ntag P0\nsay ${said.join('\nsay ')}\n- one\nmilestone b[B]`)
+  const { story } = storyOf(trail)
+  for (const flat of [false, true]) {
+    const { body } = ribbon(trail, flat, tools).draw(story, { step: 0 })
+    const rows = [...body.matchAll(/<text class="(said|detail|badge tag)"[^>]*>([^<]*)</g)].map(
+      ([, cls, row]) => `${cls}: ${row}`,
+    )
+    // after its tag and before what it takes, broken in rows where the card ends, each written through `esc`
+    expect([rows[0], rows.at(-1)]).toEqual(['badge tag: P0', 'detail: one'])
+    const told = rows.slice(1, -1)
+    expect(told.length).toBeGreaterThan(2)
+    expect(told.every((row) => row.startsWith('said: '))).toBe(true)
+    expect(told.map((row) => row.slice(6)).join(' ')).toBe(
+      esc('We learn what a team pays for before we build a way to charge for it. Then <b>we</b> ship.'),
+    )
+    // what is marked in it has its stroke, a row at a time, and none of the signs
+    expect(body.match(/<rect class="hl"/g)!.length).toBeGreaterThan(0)
+    expect(body).toMatch(/<rect class="hl" [^>]*><text class="said" [^>]*textLength="[.\d]+">/)
+    expect(body).not.toContain('==')
+    // a paragraph is a part of the card: under Motion it comes by itself, after the tag and before what it takes
+    const slide = { step: 1, filmed: true, motion: true }
+    const parts = [
+      ...ribbon(trail, flat, tools)
+        .ground(
+          story,
+          slide,
+        )(slide)
+        .body.matchAll(/class="(said|detail)"/g),
+    ]
+    expect(parts.map(([, cls]) => cls).join(' ')).toMatch(/^(said )+detail$/)
+  }
+  // a long one ends at its sixth row, with an ellipsis
+  const long = read(`trail x\nmilestone a[A]\nsay ${'a word and another '.repeat(30)}`)
+  const cut = ribbon(long, false, tools).draw(storyOf(long).story, { step: 0 }).body
+  const six = [...cut.matchAll(/<text class="said"[^>]*>([^<]*)</g)].map(([, row]) => row)
+  expect([six.length, six.at(-1)!.endsWith('…')]).toEqual([6, true])
+  // and a screen reader is still told it, at the step of its milestone
+  expect(story.steps[1].say).toEqual(said)
 })
 
 test('under Motion a step is a slide: its station comes part by part on the clock, and the camera rests on it', () => {
@@ -465,7 +509,7 @@ test('under Motion a step is a slide: its station comes part by part on the cloc
     expect(rested).not.toContain('<animate')
     expect(
       rested.includes(
-        `<linearGradient id="tritone-veil-3s-g" gradientUnits="userSpaceOnUse" x2="215.9" gradientTransform="translate(${feet.get('beta')![0] + 14})">`,
+        `<linearGradient id="tritone-veil-3s-g" gradientUnits="userSpaceOnUse" x2="294.1" gradientTransform="translate(${feet.get('beta')![0] + 14})">`,
       ),
     ).toBe(!flat)
   }

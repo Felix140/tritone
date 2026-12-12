@@ -2,7 +2,8 @@
 
 A model decides where the nodes of a [Mermaid diagram](graph.md) stand: in space, or on the flat map of `flat`. The
 text stays the same: each model answers another question about it, so the one to choose is the one whose question
-you are asking.
+you are asking. A [sequence diagram](graph.md#sequencediagram) has no nodes to place: it is played as a story,
+flat with `flat` and on its floor with any other model.
 
 Mermaid is the most common way to write a diagram as text: a line such as `api --> db` says that the API is linked
 to the database, and a `subgraph` puts a few nodes in a group. GitHub draws it, and so do many documentation

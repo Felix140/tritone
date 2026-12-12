@@ -4,6 +4,7 @@ export interface Options {
    * Graph diagrams: name of a registered model (`planes`, `nodes`, `city`, `tree`, `ring`, `stages`, `lanes`,
    * `dominators`, `sankey`, `matrix`), or `flat`, the graph drawn as the flat map of stories. Story diagrams: `flat`
    * draws the story as a flat map, the same floor seen from straight above; any other is the floor, with no error.
+   * A sequence diagram of Mermaid is played as a story: flat with `flat`, on its floor with any model there is.
    */
   model?: string
   /**

@@ -48,6 +48,8 @@ A subject larger than that is not one story:
   title to choose a flow from. Its steps are counted in each flow, against the numbers above.
 - **What a system is made of**, its parts and what links them, is not a story at all: write it as Mermaid text and
   draw it in a [model](models.md), one group per layer, with what each part does in its [notes](graph.md#notes).
+- **A plan**, such as a roadmap or a migration with its dates, is not a story either: nothing travels between its
+  parts. Write it as a [trail](trail.md), the way to a goal milestone by milestone.
 - **Details**, such as file names, settings and every exception, belong in the text around a story, not in its
   steps.
 
@@ -552,6 +554,8 @@ step The bank asks for more
 - The words beside the scene have their stroke drawn across them as their step comes. In the scene a marked label
   comes as any label does, with its stroke.
 - A title, a name and a metric are not marked: there the signs are written as they are.
+- A [trail](trail.md#words-to-keep) marks words with the same sign: in what a milestone takes, in a risk and in a
+  sentence of `say`.
 
 ### Ways taken together, conditions and prizes
 
@@ -918,7 +922,11 @@ Every error names its line:
 ```text
 Tritone: line 9: "ap" is not declared. Declare it first, like ap(server)[Label]
 Tritone: line 4: "api" is declared twice
-Tritone: line 12: cannot read "api => db"
+Tritone: line 12: "=>" is not an arrow. Write one of: ->, -->, <->
+Tritone: line 13: cannot read "web -> api GET /orders". Write a message as: <actor> -> <actor>: <label>
+Tritone: line 8: "Step" is written in lower case: step Checkout
+Tritone: line 3: "db" needs a kind or a label to be an actor, like db(server)[Label]
+Tritone: line 3: cannot read "db(database)[Orders". Write an actor as: <id>(<kind>)[Label] icon <name> in <colour> at <col>,<row>
 Tritone: line 5: "red" is not a colour. Write one of: sky, amber, lilac, mint, coral, sand
 Tritone: line 14: "end" closes a zone, and none is open
 Tritone: line 15: "end" closes the zone opened last: write it alone on its line

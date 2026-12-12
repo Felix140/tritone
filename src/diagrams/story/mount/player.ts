@@ -251,7 +251,9 @@ export function mountStory(
   // beside the scene.
   // Only the words change with the step, so only they are announced. The words of every step are also there
   // unseen, one over the other: the player is as tall as its longest step, and nothing under the words moves
-  // when a step says less. A step of the row between Back and Next is a bar and nothing else: its title is the
+  // when a step says less. A trail shows none of them, since the card of a station says them on the stage: they are
+  // there for a screen reader alone, with no copy to give them a height. A step of the row between Back and Next is a
+  // bar and nothing else: its title is the
   // name of its button, and what a pointer that waits on it is shown. The control of Motion holds its two signs,
   // the camera and the square that stops it, one over the other: the stylesheet shows the one that applies. A story
   // with flows has a control under its title, the flow on screen, which opens the list of its flows right after it:
@@ -271,7 +273,7 @@ ${
     ? `<div class="tts-nav">${round('data-go="-1"', 'Previous step', 'M19 12H5m6-6-6 6 6 6')}<nav aria-label="Steps"><ol class="tts-steps">${steps.map((step, i) => `<li><button type="button" data-step="${i}" aria-label="Step ${i + 1}${step.title ? `: ${esc(step.title)}` : ''}" title="${esc(step.title)}"></button></li>`).join('')}</ol></nav><button type="button" class="tts-btn go" data-go="1">${sign('M5 12h14m-6-6 6 6-6 6')}</button>${!story.road && steps.some((step) => step.messages.length) ? `<button type="button" class="tts-btn" data-do="links">${sign(LINKS)}</button>` : ''}</div>`
     : ''
 }
-<div class="tts-side"><div aria-live="polite"></div>${steps.length > 1 ? steps.map((step, i) => `<div aria-hidden="true">${words(step, i)}</div>`).join('') : ''}</div>
+<div class="tts-side"><div aria-live="polite"></div>${steps.length > 1 && !story.road ? steps.map((step, i) => `<div aria-hidden="true">${words(step, i)}</div>`).join('') : ''}</div>
 ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step · R replay · Space pause${options.canvas ? ' · + − zoom · 0 fit' : ''}</p>` : ''}</div>`
   const stage = host.querySelector<HTMLElement>('.tts-stage')!
   const chart = story.road && options.model === 'flat'

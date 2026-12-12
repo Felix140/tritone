@@ -224,6 +224,7 @@ export function mountScene(
   stage.addEventListener(
     'keydown',
     (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return
       if (view?.key(e)) return
       const id = pick(e.target)
       if (id !== undefined && (e.key === 'Enter' || e.key === ' ')) {
