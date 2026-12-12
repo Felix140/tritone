@@ -52,9 +52,10 @@ const FULL = 'box-shadow:inset 0 0 0 99px #0000;color:#fff'
  * the controls, the story (title | metrics), the scene with the narration beside it, then Back and Next
  * under both. The controls are the first row, at its end, over the narration: from `LEVEL` on that column is as
  * wide as their row and the title stands beside them, and under it the title starts a row lower, so the two never
- * meet. A trail (`tts-trail`) is its road: the scene has the whole width, with the narration under Back and Next,
- * and its title is level with the controls from `BESIDE` on, since nothing stands under them but the scene. It has no
- * metrics: what a milestone sets is on its card. The row of Back and Next is never wider than `REACH`, and stands in the middle of the player at every width: on a
+ * meet. A trail (`tts-trail`) is its road: the scene has the whole width, and its title is level with the controls
+ * from `BESIDE` on, since nothing stands under them but the scene. It has no metrics and shows no narration: what a
+ * milestone sets and says is on its card, and the words of a step are in a box of one pixel, cut away, which a
+ * screen reader still reads when the step changes. The row of Back and Next is never wider than `REACH`, and stands in the middle of the player at every width: on a
  * phone it has the width of the scene, and in a wide window the two buttons are still one short move of the hand
  * apart, under the scene and the narration and not under the scene alone. At every width a
  * step of the row between them is a bar and nothing else, in the middle
@@ -160,13 +161,11 @@ export const playerCss = `${storyCss}
 .tts-body>.tts-stage{grid-row:4}
 .tts-body>.tts-side{grid-area:3/2/5}
 .tts-trail>.tts-stage{grid-column:1/-1}
-.tts-trail>.tts-side{grid-area:6/1/7/-1}
 .tts-trail>.tts-head{grid-row:1/3}
 .tritone-canvas>.tts-trail>.tts-stage::before{padding-top:clamp(180px,calc(var(--tts-shape,.5)*100%),var(--tritone-scene,540px))}
 .tts-body>.tts-zoom{grid-area:4/1/5/-1;justify-self:end}
 .tts-body>.tts-nav{grid-row:5}
 .tts-body>.tts-keys{grid-row:6}
-.tts-trail>.tts-keys{grid-row:7}
 .tts-body:has(>.tts-nav)>.tts-zoom{grid-area:5/1/6/-1;align-self:center;margin:-2px 0}
 .tritone-bare>.tts-body:has(>.tts-nav)>.tts-zoom{position:absolute;right:var(--pad);bottom:calc(var(--pad) + 1px);margin:0}
 .tritone-watch>.tts-body>.tts-head{grid-row:1/3}
@@ -319,6 +318,7 @@ ${TONES.map((tone) => `.tts-legend .k-${tone}{--k:var(--t-${tone})}`).join('')}
 .tritone-canvas .tts-body>:not(.tts-stage){position:relative;z-index:1}
 .tritone-canvas :is(.tts-head,.tts-chips,.tts-nav,.tts-side){margin:-6px -12px;padding:6px 12px;border-radius:12px;background:color-mix(in srgb,var(--t-paper) 72%,transparent);-webkit-backdrop-filter:blur(10px) saturate(1.5);backdrop-filter:blur(10px) saturate(1.5)}
 @container (min-width:${BESIDE}px){.tritone-canvas .tts-side{align-self:start}}
+.tritone-story .tts-trail>.tts-side{position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .tritone-canvas .tts-head{place-self:start}
 .tritone-canvas .tts-title{font-size:16px;line-height:1.25;letter-spacing:-.01em}
 .tritone-canvas .tts-sub{margin-top:2px;font-size:12.5px;line-height:1.4}

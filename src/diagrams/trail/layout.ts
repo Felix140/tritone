@@ -2,8 +2,9 @@ import type { Actor, Step, Story } from '../story/types'
 import type { Trail } from './types'
 
 /** A step is a station, in reading order: the first is where the way starts, where nothing walks yet, and each one
- * after it walks from the station before to its own. The story player owns navigation, narration and the clock, and is
- * handed no metric: what a milestone sets is on its card. The ribbon projection places the stations.
+ * after it walks from the station before to its own. The story player owns navigation and the clock, and is
+ * handed no metric: what a milestone sets is on its card. It shows no narration of a trail either: the words of a step
+ * are what a screen reader is told. The ribbon projection places the stations.
  * A station springs up when the walk has landed there, which is a `pop` of the step: the clock keeps the step on for
  * it, and under Motion the station comes part by part in that time (see `ribbon`). */
 export function storyOf(trail: Trail): { story: Story; opens: number } {

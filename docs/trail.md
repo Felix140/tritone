@@ -154,10 +154,10 @@ milestone launch[Launch]
 ```
 
 Words between two `==` are **marked**, as with a marker: the stroke of one lies under them, on every line of the
-card they reach. Mark the number or the two words a listener should keep, in an item, a risk or a sentence of
-`say`. It is the same sign as in [a story](language.md#marked-words), with the same rules: a run starts on a word
-and ends on one, and a `==` that is never closed is text. A title, a tag, a date, a metric and an owner are not
-marked: there the signs are written as they are.
+card they reach. Mark the number or the two words a listener should keep, in an item or a risk. It is the same
+sign as in [a story](language.md#marked-words), with the same rules: a run starts on a word and ends on one, and a
+`==` that is never closed is text. A title, a tag, a date, a metric and an owner are not marked: there the signs
+are written as they are.
 
 ### What is said at a station
 
@@ -171,10 +171,13 @@ milestone launch[Launch]
   say The launch is one week. What decides it is ==the month after==.
 ```
 
-`say` is narration: a sentence a speaker would say at that station. It is not on the card. The player shows it
-under the scene at the step of its milestone, as the narration of a [story](language.md#steps), so the first one
-comes with the first **Next**. Each `say` is a paragraph. The step of the start says the words of `start`, and the
-step of the goal those of `goal`. A trail shown as [an image](embedding.md#3-markdown-image) has no narration.
+`say` is a sentence a speaker would say at that station: a note of the talk, kept in the text with its milestone.
+It is on no card, and the player shows it nowhere: what a reader sees of a milestone is its card, and a
+[story](language.md#steps) alone has its narration beside its scene. A screen reader, which a card says nothing
+to, is told it at the step of its milestone, after the number of the step and its title, so the first one comes
+with the first **Next**. Each `say` is a paragraph. At the step of the start a screen reader is told the words of
+`start`, and at the step of the goal those of `goal`. A trail shown as
+[an image](embedding.md#3-markdown-image) has no narration.
 
 ### The shape of a station
 
@@ -254,9 +257,10 @@ phase grow[Grow] in coral
 end
 ```
 
-Each station is a step of the player, the start first: **Next** walks the road to the next station, and the words
-of that milestone are shown with the scene, as the narration of a [story](language.md) is. With Motion on, a trail
-is a talk: each step is [a slide](#a-trail-as-slides), and the road is what joins one to the next.
+Each station is a step of the player, the start first: **Next** walks the road to the next station, whose card
+says its milestone. No words are shown under the scene, as the narration of a [story](language.md) is: the room is
+the road's. With Motion on, a trail is a talk: each step is [a slide](#a-trail-as-slides), and the road is what
+joins one to the next.
 
 ## The statements
 
@@ -272,7 +276,7 @@ is a talk: each step is [a slide](#a-trail-as-slides), and the road is what join
 | `tag <text>` | A word or two on its card, under the title: a team, a size, a priority. As many as it needs, a line each |
 | `owner <who>` | Who carries it. One a milestone |
 | `risk <text>` | What could stop it. As many as it has, a line each |
-| `say <text>` | A sentence of narration, shown with the scene at its step. Each `say` is a paragraph |
+| `say <text>` | A sentence a speaker says at that station: a note of the talk, on no card and not shown. A screen reader is told it at its step. Each `say` is a paragraph |
 | `set <metric> = <value>` | A number the reader follows from milestone to milestone: a chip on the card of the milestone. A trail has no metrics beside its scene, as a story has: its cards say them |
 | `now` | Alone on its line, under a milestone: the team is here. The player opens on that step, and on the start where no milestone has it |
 | `phase <id>[Title] in <colour>` … `end` | The milestones between the two lines belong to a phase: they carry its name and share its colour |
@@ -396,8 +400,8 @@ A trail is made to be shown: the whole way first, then a milestone at a time. In
 | Read a card closer, with Motion off | Zoom in: a pinch, `Ctrl` and the wheel, the **+** button or the `+` key |
 | End | Walk to the goal: the last slide stays for as long as it is left there |
 
-What is written with `say` is under the scene at each step: the notes of the speaker, or the words for a reader
-who walks the trail alone.
+Nothing is written under the scene: at each step the card of its station says the milestone. What is written with
+`say` stays in the text, the notes of the speaker, and is what a screen reader is told at each step.
 
 ### How a trail plays
 

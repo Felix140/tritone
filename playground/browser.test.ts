@@ -555,8 +555,9 @@ async function play(browser: string) {
     expect(await read<number>("scene().querySelectorAll('.callout').length")).toBe(7)
     // In the window of a 14-inch laptop the short trail has its cards: a line of one is still read. The long one
     // would have them too small to read, so its stage is far: each station shows its sign, its number and its title,
-    // in place of its card, and a zoom brings the cards back. The whole player is in its scene, the narration under
-    // the road to its last line, with nothing to scroll to.
+    // in place of its card, and a zoom brings the cards back. The whole player is in its scene, with nothing to scroll
+    // to, and no narration is shown under the road: the words of the step are in a box of one pixel, which a screen
+    // reader is still told.
     const shows = `['.callout', '.sign'].map(part => getComputedStyle(scene().querySelector('.station ' + part)).opacity).join()`
     const far = "scene().querySelector('.tts-stage').classList.contains('far')"
     await sized(1512, 817, false)
@@ -567,9 +568,11 @@ async function play(browser: string) {
     expect(await read<number>("scene().querySelectorAll('.sign').length")).toBe(14)
     const fits = `(() => {
       const [side, keys] = ['.tts-side', '.tts-keys'].map(part => scene().querySelector(part).getBoundingClientRect())
-      return [scene().scrollHeight <= scene().clientHeight, Math.max(side.bottom, keys.bottom) <= innerHeight]
+      return [scene().scrollHeight <= scene().clientHeight, keys.bottom <= innerHeight, side.width * side.height <= 1,
+        scene().querySelector('.tts-side [aria-live]').textContent]
     })()`
-    expect(await read<boolean[]>(fits)).toEqual([true, true])
+    const said = 'This is where we are today. One depot each, a review every week, and 9,000 routes a night.'
+    expect(await read<unknown[]>(fits)).toEqual([true, true, true, `Step 7 / 14Private beta${said}`])
     // with the keys: the two buttons that zoom are not drawn where no pointer hovers
     await read('scene().focus()')
     for (let press = 0; press < 3; press++) await key('+', 187)
