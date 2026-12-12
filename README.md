@@ -86,7 +86,7 @@ an image, a custom element, a Markdown plugin, the image endpoint, the API.
 In a project with a bundler, `tritone` is 41.9 kB for a page of stories, and the code that draws Mermaid
 text, each of the ten models in space and the flat view of a story, which also draws the map of Mermaid text, are
 fetched the first time a text needs them. A page with no bundler takes the library as one file, `dist/tritone.js`
-of the package, with every part inside it: 73.8 kB compressed, one request. Or as the entry `dist/index.js` with
+of the package, with every part inside it: 73.9 kB compressed, one request. Or as the entry `dist/index.js` with
 the files beside it, which fetches as a bundler's would: see
 [what a page loads](docs/embedding.md#what-a-page-loads).
 

@@ -1,4 +1,5 @@
 import { type Step, type Story, TONES } from '../../story/types'
+import { decodeEntities } from './entities'
 
 /**
  * The part of Mermaid's sequence db this source reads. `getMessages()` is everything the text says in the order it
@@ -85,7 +86,7 @@ export function fromSequence(db: unknown, places: Map<string, number[]>): Story 
     let id = `box ${i + 1}`
     while (taken.has(id)) id = `:${id}`
     taken.add(id)
-    return { id, label: unbroken(box.name), tone: TONES[i % 5] }
+    return { id, label: decodeEntities(unbroken(box.name)), tone: TONES[i % 5] }
   })
 
   const actors = sequence.getActors()
