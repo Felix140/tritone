@@ -48,6 +48,7 @@ export type Pinch = {
   writes: number[]
 }
 export type Cases = {
+  graphKeys: [string, boolean, boolean][]
   /** What the stylesheet leaves to the browser of a finger on a story: once the finger has moved the view, then
    * once the browser took it to scroll the page. */
   scrolled: string[]
@@ -2276,7 +2277,33 @@ frame(
 const traced = frame('a story with every link, beside the maps', (host) => mountStory(host, tale, { links: true }), '')
 const routes = Array.from(traced.host.querySelectorAll('.tts-stage .route:not(.now)'))
 
+// Measure what the graph handles, not which shortcuts the browser itself intercepts before keydown.
+const keysHost = document.createElement('div')
+keysHost.style.cssText = 'width:720px;height:480px'
+document.body.append(keysHost)
+const keyedGraph = mountScene(keysHost, graph, blocks, { canvas: true })
+const keysStage = keysHost.querySelector('.tritone-stage')!
+const keyView = () => JSON.stringify([keyedGraph.view.camera, keysStage.querySelector('svg')?.getAttribute('viewBox')])
+const graphKeys: Cases['graphKeys'] = []
+for (const [label, key, modifiers] of [
+  ['Meta+-', '-', { metaKey: true }],
+  ['Meta+0', '0', { metaKey: true }],
+  ['Ctrl+Left', 'ArrowLeft', { ctrlKey: true }],
+  ['Alt+Right', 'ArrowRight', { altKey: true }],
+  ['Left', 'ArrowLeft', {}],
+  ['Shift+Right', 'ArrowRight', { shiftKey: true }],
+  ['Shift+plus', '+', { shiftKey: true }],
+] as const) {
+  const before = keyView()
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...modifiers })
+  keysStage.dispatchEvent(event)
+  await frames()
+  graphKeys.push([label, event.defaultPrevented, before !== keyView()])
+}
+keysHost.remove()
+
 const cases: Cases = {
+  graphKeys,
   hover,
   under,
   tidy,
