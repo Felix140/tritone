@@ -73,7 +73,7 @@ function unread(line: string, word: string): string {
   if (word === 'story') return 'a story is named once, on its first line'
   const lower = word.toLowerCase()
   if (WORDS.includes(lower)) return `"${word}" is written in lower case: ${lower}${line.slice(word.length)}`
-  if (/<->|--?>/.test(line)) return `cannot read "${line}". Write a message as: <actor> -> <actor>: <label>`
+  if (line.includes('->')) return `cannot read "${line}". Write a message as: <actor> -> <actor>: <label>`
   // an id alone, or with a clause, which the rule of an actor reads: what it lacks is what makes it one
   const [, id] = ACTOR.exec(line) ?? []
   if (id) return `"${id}" needs a kind or a label to be an actor, like ${id}(server)[Label]`

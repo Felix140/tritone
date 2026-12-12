@@ -161,7 +161,7 @@ export function parseTrail(text: string, { TritoneError, TONES }: Handed): Trail
     const lower = word.toLowerCase() as (typeof STATEMENTS)[number]
     if (lower !== word && STATEMENTS.includes(lower))
       fail(`"${word}" is written in lower case: ${lower}${line.slice(word.length)}`)
-    if (/<->|--?>/.test(line))
+    if (line.includes('->'))
       fail(`cannot read "${line}". A trail has no messages: its milestones follow one another as they are written`)
     fail(`cannot read "${line}". A line of a trail starts with one of: ${STATEMENTS.join(', ')}`)
   })
