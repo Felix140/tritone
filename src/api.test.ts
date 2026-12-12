@@ -20,8 +20,10 @@ test('detect: the keyword decides, comments aside; everything else is read as Me
   expect(detect(story)).toBe('story')
   expect(detect('%% note\n\n  story x')).toBe('story')
   expect(detect('%% note\r\n\r\n  story x\r\n')).toBe('story')
+  expect(detect('%% note\r\n\r\n  trail Test\r\nmilestone a[Launch]')).toBe('trail')
   expect(detect('flowchart TB\n  a --> b')).toBe('graph')
   expect(detect('storyboard')).toBe('graph')
+  expect(detect('trailer')).toBe('graph')
   // a text of blank lines is read once, not once after each of them
   const started = performance.now()
   expect(detect('\n'.repeat(250_000))).toBe('graph')
@@ -66,6 +68,9 @@ test('plugins: a registered diagram is asked first, a registered kind is drawn',
     mount: async () => {},
   })
   expect(detect('hello world')).toBe('hello')
+  // The image endpoint has its own readers for stories and trails. A page's diagram types stay on that page.
+  const image = await handleSvg(new Request(`https://d.example/svg/${encode('hello world')}.svg`))
+  expect(image.status).toBe(400)
   expect(detect(story)).toBe('story')
 })
 
@@ -441,7 +446,7 @@ test('svg endpoint: the address is the diagram; a bad one is an error picture, n
   expect((await handleSvg(new Request('https://d.example/svg/%%%.svg'))).status).toBe(400)
   expect((await handleSvg(new Request(`https://d.example/svg/${'a'.repeat(13000)}.svg`))).status).toBe(414)
 
-  // the endpoint carries the story code alone: a text that is not a story gets the words `render` has for it
+  // For Mermaid text and empty input the endpoint returns the same message as `render` without Mermaid.
   for (const text of ['flowchart TB\n  a --> b', ' \n']) {
     const refused = await handleSvg(new Request(`https://d.example/svg/${encode(text)}.svg`))
     expect(refused.status).toBe(400)
@@ -718,7 +723,7 @@ test('svg endpoint: an address that names a kept diagram is the picture of what 
   } finally {
     mounted.stop(true)
   }
-  // a kept text that is no story is told what a carried one is told
+  // A stored graph gets the same error as a graph carried in the address.
   const graph = await seal('graph TD\n  a --> b')
   shelf.set(graph.name, graph.bytes)
   const [kept, carried] = await Promise.all([
@@ -784,7 +789,8 @@ test('the image endpoint draws a trail, on the floor and flat, and says its mist
       200,
       'image/svg+xml; charset=utf-8',
     ])
-    const { svg } = await render(trail, { model: model ? 'flat' : undefined })
+    const { svg, type } = await render(trail, { model: model ? 'flat' : undefined })
+    expect(type).toBe('trail')
     expect(await image.text()).toBe(svg)
   }
   const bad = await handleSvg(new Request(`https://d.example/svg/${encode('trail x\nowner Ann')}.svg`))

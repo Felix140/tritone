@@ -1,10 +1,11 @@
 # Choosing a diagram
 
-Tritone draws two kinds of diagram, and each answers its own question. A **story** shows what happens, in order,
-between a few parts. A **graph**, Mermaid text drawn in a [model](models.md), shows what is there and what links
-it. Before the first line, decide what the reader should understand: this page says which diagram answers it, how
-much one diagram holds, and what to do with a subject too large for one. Give it to an agent with
-[the story language](language.md).
+Tritone draws three kinds of diagram, and each answers its own question. A **story** shows what happens, in
+order, between a few parts. A **trail** shows the way to a goal, milestone by milestone. A **graph**, Mermaid text
+drawn in a [model](models.md), shows what is there and what links it. Before the first line, decide what the
+reader should understand: this page says which diagram answers it, how much one diagram holds, and what to do
+with a subject too large for one. Give it to an agent with [the story language](language.md), and with
+[Trails](trail.md) for a plan.
 
 ## The question decides
 
@@ -23,6 +24,12 @@ much one diagram holds, and what to do with a subject too large for one. Give it
 A story answers **what happens**, and is short: [what one story holds](language.md#what-one-story-holds) has the
 numbers. A graph answers **what is there**, and holds much more: its parts stand in groups, the reader looks around
 it at their own pace, and what a part does waits in its panel until the reader selects it.
+
+A trail answers **what comes next**: a plan in time, one milestone after the other, with where the team is on it.
+Nothing travels between its stations but the walk from one to the next, so it is not the diagram of who talks to
+whom, which is a story. And it has one way and no fork: when the question is which task waits for which, draw the
+tasks as Mermaid text in [`stages`](models.md#stages). [What one trail holds](trail.md#what-one-trail-holds) has
+its numbers.
 
 A story drawn flat answers both at once, for one flow: the parts and their environments are a map, whole from the
 first frame, and the flow lights its way through it, step by step. It is the right one when the reader needs to see
@@ -162,6 +169,8 @@ Say what the reader should understand, and let the agent choose with this page. 
   the parts it goes through."
 - "Show me, as a Tritone story, what happens when a customer pays."
 - "Explain this incident as a Tritone story: one step for each thing that went wrong, in order."
+- "Write this launch plan as a Tritone trail: a milestone for each stage, with when it is due, who owns it and
+  what could stop it, and `now` under the one we are at."
 
 In a chat, the [MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server) draws stories only: a map of a whole system is out of its
 reach there. Ask for the flow that answers your question; the model offers the others.
@@ -183,6 +192,9 @@ In a story with [flows](language.md#flows) the steps are counted flow by flow, a
 letter. How many actors the story has decides what each flow starts with, and what its reader sees: up to 20, a
 flow plays as a story of its own, from an empty floor, with only the actors it names; past 20, every flow plays on
 the whole map, dimmed where the flow has not been yet, and on a phone that map is as small as any story past 12.
+
+A [trail](trail.md) is advised the same way, by `advise`: of more than 12 milestones, and of a card with more
+than 4 items.
 
 A story told flat with more than 40 actors is a system, not a flow, and Tritone says to draw what the system is made
 of as Mermaid text, in a model. [`flat`](models.md#flat) is the model that draws it as the same map: every group a

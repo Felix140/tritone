@@ -1,7 +1,8 @@
 # Tritone documentation
 
 Tritone turns a few lines of text into an animated isometric diagram: actors on a floor, messages travelling
-between them, and a narration that explains each step. It also reads Mermaid text and draws it in space.
+between them, and a narration that explains each step. It also draws the way to a goal as a road, milestone by
+milestone, and reads Mermaid text and draws it in space.
 
 A diagram is only text, so anything that writes text can draw one: you, a script, an AI agent. This page lists
 what there is to draw with, and what each part is for. Every example is a whole diagram, and the picture under it
@@ -433,14 +434,21 @@ step Load its data
 
 ## Trail
 
-Use a trail when the point is **the way to a goal**: a roadmap, a launch, a migration. A road winds from left to
-right across the floor, each milestone is a station with its shape by the road and a card of what it takes and
-when it is due, and each step of the player walks to the next one. With Motion on it is a talk: each step is a
-slide, the camera rides down the road with the walk to the station it lands at, the road comes out of a mist
-under it, and the station comes part by part, its card row by row: its badges, its title, what it takes with the
-words to keep marked, its numbers. From far, where its cards would be too small to read, a canvas shows the way
-as a map: the road, the way it goes, and each station as its number and its title. It has a language of its own,
-a few statements under the word `trail`, and is embedded and played as a story is.
+Use a trail when the point is **the way to a goal**: a roadmap, a launch, a migration, the first weeks of a
+newcomer. It says what comes next, when it is due, and how far the team is.
+
+A trail has a language of its own, a few statements under the word `trail`: a `milestone` line for each station,
+and under it when it is due (`by`), what it takes (`-`), who carries it (`owner`), what could stop it (`risk`) and,
+under one of them, `now`, where the team is. A road winds from left to right across the floor, each milestone is a
+station with its shape by the road and a card of what it takes and when it is due, and each step of the player
+walks to the next one. Asked for [flat](trail.md#two-views), the same text is a chart that folds into rows, to
+read in a document or on a phone.
+
+With Motion on it is a talk: each step is a slide, the camera rides down the road with the walk to the station it
+lands at, the road comes out of a mist under it, and the station comes part by part, its card row by row: its
+badges, its title, what it takes with the words to keep marked, its numbers. From far, where its cards would be
+too small to read, a canvas shows the way as a map: the road, the way it goes, and each station as its number and
+its title. A trail is embedded and played as a story is.
 
 ```tritone
 trail Open the second warehouse
@@ -463,7 +471,8 @@ by June
 - The hundred products that sell most
 ```
 
-[Trails](trail.md) has every statement, how a trail is drawn on the floor and flat, and how much one holds.
+[Trails](trail.md) teaches one a line at a time, and has every statement, the two views, how a trail is presented
+and embedded, a whole trail for each of four uses, and how much one holds.
 
 ## Mermaid in 3D
 
@@ -545,7 +554,7 @@ A diagram lives in its own address, so it goes wherever a link, a frame or an im
 | [The extension for VS Code and Cursor](embedding.md#in-vs-code-and-cursor) | The Markdown is a file in your editor, and the diagram should play in its preview |
 | [A Markdown image](embedding.md#3-markdown-image) | Only images are allowed: GitHub, npm. One SVG that plays by itself |
 | [An element](embedding.md#4-custom-element) | The diagram belongs in the flow of your page, with no frame around it |
-| [The API](embedding.md#5-api) | At build time or on a server: a story needs no browser to become an SVG |
+| [The API](embedding.md#5-api) | At build time or on a server: a story or a trail needs no browser to become an SVG |
 
 ## Words used in these pages
 
@@ -555,6 +564,8 @@ A diagram lives in its own address, so it goes wherever a link, a frame or an im
 | Actor | One part of a story, drawn as a shape: a program, a machine, a person |
 | Zone | An environment some actors of a story share, drawn on the floor around them: a cloud, a network, a company |
 | Step | One moment of a story. The reader goes from one to the next |
+| Trail | A diagram of the way to a goal: a road with a station for each milestone, written in a few statements of its own. [Trails](trail.md) |
+| Milestone | One station of a trail, with a card that says when it is due, what it takes, who carries it and what could stop it. Each is a step of its player |
 | Legend | The list over the scene of a story that says what travels: what each arrow is, and the things the story names of its own, each beside its sign. [The legend](language.md#the-legend) |
 | Isometric | Seen from above at an angle, with nothing smaller in the distance: the view of an architect's drawing or a city-building game |
 | Floor view, flat view | The two ways a story is drawn: on an isometric floor, which is the way unless another is asked for, and as a map, the same floor seen from straight above. [The flat view](language.md#the-flat-view) |

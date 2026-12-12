@@ -48,6 +48,8 @@ A subject larger than that is not one story:
   title to choose a flow from. Its steps are counted in each flow, against the numbers above.
 - **What a system is made of**, its parts and what links them, is not a story at all: write it as Mermaid text and
   draw it in a [model](models.md), one group per layer, with what each part does in its [notes](graph.md#notes).
+- **A plan**, such as a roadmap or a migration with its dates, is not a story either: nothing travels between its
+  parts. Write it as a [trail](trail.md), the way to a goal milestone by milestone.
 - **Details**, such as file names, settings and every exception, belong in the text around a story, not in its
   steps.
 
@@ -552,6 +554,8 @@ step The bank asks for more
 - The words beside the scene have their stroke drawn across them as their step comes. In the scene a marked label
   comes as any label does, with its stroke.
 - A title, a name and a metric are not marked: there the signs are written as they are.
+- A [trail](trail.md#words-to-keep) marks words with the same sign: in what a milestone takes, in a risk and in a
+  sentence of `say`.
 
 ### Ways taken together, conditions and prizes
 
