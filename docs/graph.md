@@ -90,7 +90,7 @@ the sixth say `If: The password is right` beside the scene, and the seventh `Oth
 | `participant api as Orders API`, or a name a message uses first | An actor, drawn as a service, named with its alias (its id when it has none) |
 | `actor user` | An actor of the kind `user` |
 | A participant with a type: `database`, `queue`, `collections`, `boundary` | An actor of the kind `database`, `queue`, `fleet`, `gateway`. A `control`, an `entity` and any other type are a service |
-| `box Backend … end` | A [zone](language.md#zones) named as the box, around the participants declared in it. Its colour is one of the theme, in turn, and not the one the box names |
+| `box Backend … end` | A [zone](language.md#zones) named as the box, around the participants declared in it. Its colour is one of the theme, in turn, and not the one the box names. A box with a colour and no name, as `box Aqua`, is a zone with no title |
 | A message, `web->>api: GET /orders` | A step, named with the text of the message, and in it a message from `web` to `api` with that text as its label |
 | A solid line: `->`, `->>`, `-x`, `-)`, and the half arrows | A message that goes |
 | A dotted line: `-->`, `-->>`, `--x`, `--)`, and the dotted half arrows | A message that comes back |
@@ -102,7 +102,7 @@ the sixth say `If: The password is right` beside the scene, and the seventh `Oth
 | `rect` | Its messages, with nothing said of it |
 | `title Signing in`, as a line of the diagram | The title of the story |
 | `activate` and `deactivate`, `+` and `-` on an arrow, `autonumber`, `create` and `destroy`, `link` and `links`, the colours of a `box` and of a `rect`, a `title` in the front matter | Ignored. The player numbers the steps, and an actor comes on the floor with the first step it plays in |
-| HTML in a text (`<br/>`) | Removed: labels are plain text |
+| A line break in a text, `<br>` or `<br/>` | A space: a label is one line. Every other sign stays as it is written, as Mermaid shows it: `Map<String, Int>` and `retries < 3` too |
 
 - **No model draws it.** With any [model](#models) the story plays on its floor, and with `flat` on the
   [flat view](language.md#the-flat-view) of a story: `model: 'flat'`, or `?model=flat`. A name no model has is

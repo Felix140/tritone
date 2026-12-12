@@ -9,9 +9,8 @@ interface FlowDb {
   }
 }
 
-// A label of Mermaid may carry HTML (`<br/>`) and markdown markers: the labels of Tritone are plain text. For every
-// source that reads one
-export const plain = (label?: string) =>
+// flowchart labels may carry HTML (`<br/>`) and markdown markers: the 3D labels are plain text
+const plain = (label?: string) =>
   (label ?? '')
     .replace(/<[^>]*>/g, ' ')
     .replace(/\s+/g, ' ')

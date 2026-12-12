@@ -62,11 +62,12 @@ async function build(text: string, name = settings.model) {
     import('./pipeline'),
     load ? undefined : seen('flat', true),
   ])
-  const graph = await pipeline.parseMermaid(mermaid, text)
+  const read = await pipeline.parseMermaid(mermaid, text)
   // A sequence diagram is a story, and no model draws it: it plays on the floor of stories, or flat when `flat` is
   // asked for, as a story does. The model that was named has been fetched all the same: Mermaid says what a text is
   // only once it has read it
-  if ('steps' in graph) return { told: graph, view: await seen(name), icons: await findIcons(iconNames(graph)) }
+  if ('steps' in read) return { told: read, projection: await seen(name), icons: await findIcons(iconNames(read)) }
+  const graph = read
   // the icons its nodes and groups name, found once, before the first drawing: every turn and zoom is drawn with them
   const named = [...graph.nodes, ...graph.groups, ...(graph.inner ?? [])].flatMap(({ icon }) => icon ?? [])
   // the scene as the model made it, or the map, and apart from it the nodes the text says were moved in this model
@@ -85,12 +86,12 @@ export const graph: Diagram = {
   render: async (text, options) => {
     const built = await build(text, options.model)
     if (built.told) {
-      const { told, icons } = built
+      const { told, icons, projection } = built
       const { step, paper = true, links } = options
       // as the picture of a story: every step in a loop, or with a `step` that one, settled
       const view =
         step === undefined ? { loop: true, paper, icons, links } : { step, motion: false, paper, icons, links }
-      return renderStory(told, view, built.view.draw(told, view))
+      return renderStory(told, view, projection.draw(told, view))
     }
     const { graph, scene, places, pipeline, map, icons } = built
     if (scene) return pipeline.renderSvg(graph, pipeline.shift(graph, scene, places), { camera: scene.camera, icons })
@@ -104,7 +105,7 @@ export const graph: Diagram = {
     const built = await build(text, options.model)
     // The player of stories, with its steps. An actor it moves is written as a cell of the map, `in flat`, whichever
     // view it was moved in: a cell is the same in both, and `fromSequence` reads that one line
-    if (built.told) return mountStory(element, built.told, { ...options, model: 'flat' }, built.icons, built.view)
+    if (built.told) return mountStory(element, built.told, { ...options, model: 'flat' }, built.icons, built.projection)
     const { graph, scene, places, name, pipeline, map, icons } = built
     const asked = { ...options, model: name }
     if (scene) return pipeline.mountScene(element, graph, scene, asked, places, icons)

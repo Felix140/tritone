@@ -2749,6 +2749,23 @@ test('renderer: a zone is a plate under the routes and the shapes, with its titl
   expect(plain).not.toContain('zone')
 })
 
+test('renderer: a zone with no name, as a box of Mermaid may be, has its plate and no title, on the floor and flat', () => {
+  // a zone of the language is named with its id at least: a story read from Mermaid may have one with no name
+  const told = parseStory(zoned)
+  told.zones.find((zone) => zone.id === 'app')!.label = ''
+  for (const seen of [isometric, flat(tools)]) {
+    for (const view of [{ loop: true }, { step: 1, motion: false }]) {
+      const svg = renderStory(told, view, seen.draw(told, view))
+      const plates = Array.from(svg.matchAll(/class="plate[^"]*" data-zone="([\w-]+)"/g), ([, id]) => id)
+      const titles = Array.from(svg.matchAll(/<g class="pill zone" data-zone="([\w-]+)"/g), ([, id]) => id)
+      expect([plates, titles]).toEqual([
+        ['app', 'aws', 'private'],
+        ['aws', 'private'],
+      ])
+    }
+  }
+})
+
 /** The zones whose plate a drawing shows, then those whose title it shows, each in the order it is written. */
 const zonesOf = (body: string) => [
   Array.from(body.matchAll(/<path class="plate[^"]*" data-zone="([\w-]+)"/g), ([, id]) => id),

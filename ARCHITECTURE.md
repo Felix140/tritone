@@ -216,12 +216,12 @@ flowchart LR
 
 The weights are minified and compressed with gzip, measured in December 2026 with Bun 1.3.9, each piece built on
 its own, as a bundler that splits code builds them. `pnpm run build` does not split: its one file holds every
-piece, 73.6 kB, and is the `dist/tritone.js` the package carries. [`size.test.ts`](tests/size.test.ts) builds every one of them and fails when a
+piece, 73.7 kB, and is the `dist/tritone.js` the package carries. [`size.test.ts`](tests/size.test.ts) builds every one of them and fails when a
 piece is more than 3% over the weight written there, so a model imported with a statement, or the whole library
 pulled into the highlighter, does not go unnoticed. It also fails when this page,
 [embedding](docs/embedding.md#what-a-page-loads) or the README gives a piece another weight than the one written there.
 Pieces share a little code (a model its helpers, the pipeline what it has in common with the story player), so a
-page fetches a little less than the sum: 54.3 kB for a graph in `planes`, all told, and 58.2 kB for one drawn
+page fetches a little less than the sum: 56.1 kB for a graph in `planes`, all told, and 59.9 kB for one drawn
 `flat`, which fetches the flat view in place of a model. The flat view shares much more with the floor, and imports
 none of it: it is handed it by `tritone` when it is fetched, so its 5.2 kB are all a page fetches for it, and a page
 of stories on the floor fetches the three files it did. Imported, that shared code would have left `tritone` for a

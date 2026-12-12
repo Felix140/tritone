@@ -407,6 +407,32 @@ test('sequence: a participant is an actor in the kind of its type, a box a zone,
   })
 })
 
+test('sequence: a text is one line, as Mermaid shows it: a <br> is a space, and every other sign stays as written', () => {
+  // Mermaid writes the text of a sequence diagram as it is, and breaks its line at a <br>, </br> or <br />, in any case
+  const story = fromSequence(
+    sequenceDb(
+      { A: { description: 'Orders<BR>API' }, B: {} },
+      [
+        ['SOLID', 'A', 'B', 'GET /orders?limit<10'],
+        ['NOTE', 'B', 'B', 'retries < 3, timeout > 5s'],
+        ['DOTTED', 'B', 'A', 'Map<String, Int><br />or <b>none</b>'],
+      ],
+      [{ name: 'Data <i>tier</i>', actorKeys: ['B'] }],
+      'Orders,</br>read',
+    ),
+    none,
+  )
+  expect([story.title, story.actors[0].label, story.zones[0].label]).toEqual([
+    'Orders, read',
+    'Orders API',
+    'Data <i>tier</i>',
+  ])
+  expect(story.steps.map(({ title, say, messages }) => [title, say, messages[0].label])).toEqual([
+    ['GET /orders?limit<10', ['B: retries < 3, timeout > 5s'], 'GET /orders?limit<10'],
+    ['Map<String, Int> or <b>none</b>', [], 'Map<String, Int> or <b>none</b>'],
+  ])
+})
+
 test('sequence: the kinds of the types, a box with no name, an id of a box that an actor has, and who is in a box together', () => {
   const types = ['actor', 'participant', 'boundary', 'control', 'entity', 'database', 'collections', 'queue']
   const story = fromSequence(

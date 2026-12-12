@@ -185,8 +185,9 @@ export function groundFlat(
       )
     })
     // the title of a zone stands on the top edge of its plate, from its left end, as a tab: over the floor its plate
-    // leaves above its actors, and under the names of the line above
-    const titles = zones.map(({ zone, box: [left, , top] }) => {
+    // leaves above its actors, and under the names of the line above. A zone with no name has none, as on the floor
+    const titled = zones.filter(({ zone }) => zone.label)
+    const titles = titled.map(({ zone, box: [left, , top] }) => {
       const [text, icon] = [clip(zone.label, 24), icons.get(zone.icon ?? '')]
       const title: Label = {
         x: left / size + 10 + width(text, icon) / 2,
@@ -301,7 +302,7 @@ export function groundFlat(
   const [y0, y1] = [Math.min(...ys) - 20, Math.max(...ys) + 20 + (time.loop ? 44 : 0)]
 
   // the camera holds each actor from the top of its ring to under its name, as wide as the wider of the two, and a
-  // zone as its plate and its title
+  // zone as its plate and its title, where it has one
   const called = labels.filter(({ cls }) => cls === 'name').map(boxOf)
   const held = new Map([
     ...story.actors.map((actor, i): [string, Box] => {
@@ -312,7 +313,8 @@ export function groundFlat(
       ]
     }),
     ...zones.map(({ zone, box }): [string, Box] => {
-      const [left, right, top, bottom] = boxOf(labels.find((label) => label.zone === zone.id)!)
+      const title = labels.find((label) => label.zone === zone.id)
+      const [left, right, top, bottom] = title ? boxOf(title) : box
       return [
         zone.id,
         [Math.min(left, box[0]), Math.max(right, box[1]), Math.min(top, box[2]), Math.max(bottom, box[3])],
