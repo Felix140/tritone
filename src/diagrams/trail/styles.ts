@@ -16,9 +16,9 @@ export const ribbonCss = `
 .tritone-story-scene.road .lane{fill:none;stroke:var(--t-paper);stroke-width:2.5;stroke-dasharray:9 10;opacity:.6}
 .tritone-story-scene.road .way{fill:none;stroke:var(--t-paper);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
 .tritone-story-scene.road .sign{opacity:0;pointer-events:none}
-.tritone-story-scene.road .sign .number{font-size:44px}
-.tritone-story-scene.road .title{font-size:54px;font-weight:700;letter-spacing:-.03em;text-anchor:middle;fill:var(--t-ink);stroke:var(--t-paper);stroke-width:9;stroke-linejoin:round;paint-order:stroke}
-.tritone-story-scene.road .title.end{font-size:36px;letter-spacing:.06em;fill:var(--t-soft)}
+.tritone-story-scene.road .sign .number{font-size:60px}
+.tritone-story-scene.road .title{font-size:74px;font-weight:700;letter-spacing:-.03em;text-anchor:middle;fill:var(--t-ink);stroke:var(--t-paper);stroke-width:12;stroke-linejoin:round;paint-order:stroke}
+.tritone-story-scene.road .title.end{font-size:49px;letter-spacing:.06em;fill:var(--t-soft)}
 .tritone-story-scene.road .ahead{opacity:.3}
 .tritone-story-scene.road .stem{fill:none;stroke:var(--accent);stroke-width:1.75}
 .tritone-story-scene.road .stop{fill:var(--t-paper);stroke:var(--accent);stroke-width:4}
@@ -27,7 +27,7 @@ export const ribbonCss = `
 .tritone-story-scene.road .heading{font-size:36px}.tritone-story-scene.road .subject{font-size:25px}
 .tritone-story-scene.road .endpoint{fill:var(--t-ink);font-weight:600;letter-spacing:-.02em;font-size:21px}
 .tritone-story-scene.road :is(.tab,.chip){fill:color-mix(in srgb,var(--k) 64%,var(--t-paper))}
-.tritone-story-scene.road .detail,.tritone-story-scene.road .subtitle{font-size:17px;fill:var(--t-ink)}
+.tritone-story-scene.road :is(.detail,.said),.tritone-story-scene.road .subtitle{font-size:17px;fill:var(--t-ink)}
 .tritone-story-scene.road .badge{font-weight:700;font-size:12.5px;text-anchor:middle;fill:var(--t-ink)}
 .tritone-story-scene.road :is(.phase,.here,.risk){letter-spacing:.05em}.tritone-story-scene.road .risk{font-size:11.5px}
 .tritone-story-scene.road .tag{font-size:13px;font-weight:600}.tritone-story-scene.road .who{font-size:12px}
@@ -38,7 +38,7 @@ export const ribbonCss = `
 .tritone-story-scene.road .gauge{fill:none;stroke:var(--accent);stroke-width:3;opacity:.25}
 .tritone-story-scene.road .gauge.so{opacity:1;stroke-linecap:round}
 .tritone-story-scene.road .badge.stat{font-size:16.5px}
-.tritone-story-scene.road .credit,.tritone-story-scene.road .subtitle{fill:var(--t-soft)}.tritone-story-scene.road .credit{font-size:15.5px}
+.tritone-story-scene.road .credit,.tritone-story-scene.road .subtitle{fill:var(--t-soft)}.tritone-story-scene.road .said{fill-opacity:.72}.tritone-story-scene.road .credit{font-size:15.5px}
 .tritone-story-scene.road .item-dot{fill:var(--accent)}
 .tritone-story-scene.road .illustration :is(path,ellipse,circle,line,polygon){vector-effect:none;stroke-width:2}
 .tritone-story-scene.road .route.now,.tritone-story-scene.road .walked{fill:none;stroke:var(--t-paper);stroke-width:3.5;stroke-linecap:round;opacity:1;marker:none}

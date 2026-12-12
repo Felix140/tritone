@@ -20,10 +20,10 @@ const MAX = 12_000 // longest source accepted, in characters of the address
  * addresses were packed. They hold three times the actors of the largest map that reads (`MOST.map` in advise.ts),
  * ten times the steps of the longest story that reads (`MOST.steps`), and the largest stories agents write.
  *
- * A trail is drawn as a story, and its cards say what no story holds: what each milestone takes, its tags, its risks
- * and its metrics, a row each. 60,000 items under one milestone are an address of 377 characters, and were a picture
+ * A trail is drawn as a story, and its cards say what no story holds: what each milestone takes, what is said of it,
+ * its tags, its risks and its metrics, a row each. 60,000 items under one milestone are an address of 377 characters, and were a picture
  * of 6.4 MB. `rows` counts them over the whole trail: four, as many items as a card reads with (`MOST.items`), at each
- * of the 120 stations, and six times what the trail at its fullest holds (`samples/roadmap.tritone`).
+ * of the 120 stations, and five times what the trail at its fullest holds (`samples/roadmap.tritone`).
  */
 const DRAWN = { actors: 120, zones: 40, steps: 120, messages: 240, notes: 240, pops: 240, rows: 480 }
 
@@ -121,8 +121,8 @@ export async function handleSvg(request: Request, store?: Pick<Store, 'get'>): P
       has.notes += step.notes.length
       has.pops += step.pops.length
     }
-    for (const { items, tags, risks, set } of trail?.milestones ?? [])
-      has.rows += items.length + tags.length + risks.length + set.length
+    for (const { items, tags, risks, set, say } of trail?.milestones ?? [])
+      has.rows += items.length + tags.length + risks.length + set.length + say.length
     // the first count past what a picture draws, said alone: the seven would not fit in the picture of a mistake
     const past = (Object.keys(DRAWN) as (keyof typeof DRAWN)[]).find((what) => has[what] > DRAWN[what])
     if (past)

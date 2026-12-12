@@ -442,7 +442,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 73.7 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 73.8 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash
@@ -515,9 +515,9 @@ What a story holds changes the layout too:
 - The hint about the keys is the last line of the player. It is left out where there is no pointer that hovers,
   on a phone, and by a page that says the keys somewhere of its own or gives the room to the scene: `keys: false`,
   as the live editor and [the embed page](#1-iframe) ask.
-- A [trail](trail.md) gives its scene the whole width of the player, at every width: its narration is under
-  **Back** and **Next**, it shows no metrics, which are on its cards, and no legend, and from 720px its title
-  stands beside its controls.
+- A [trail](trail.md) gives its scene the whole width of the player, at every width: it shows no narration and no
+  metrics, which its cards say, and no legend, and from 720px its title stands beside its controls. The words of
+  a step are still announced to a screen reader when it changes.
 
 ## The canvas
 

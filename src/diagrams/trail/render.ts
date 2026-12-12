@@ -41,12 +41,13 @@ const PALETTE = ['sky', 'lilac', 'coral', 'mint', 'amber']
 const at = (x: number, y: number): Floor => [x, y]
 
 // The floor of a trail. Its stations are `STEP` apart across the picture, on two lanes `RISE` apart, so the road
-// between two of them runs down a line of the floor, 30 degrees off level (see `sway`), and two cards on one side of
-// the road have half a card between them. The road is a slab `DEEP` thick, a line drawn on the floor (see
+// between two of them runs down a line of the floor, 30 degrees off level (see `sway`). A card with its panel is
+// narrower than `STEP`: each has a stretch of the road to itself, and two cards on one side of the road have a whole
+// card between them. The road is a slab `DEEP` thick, a line drawn on the floor (see
 // `FLOOR`). The shape of a station stands `BACK` behind it, as large as a story stands one, and its card has `PAD`
 // around its words and stands `OFF` clear of the shape or the plaza its tip points at.
-const STEP = 254
-const RISE = 110
+const STEP = 346
+const RISE = 150
 const DEEP = 7
 const BACK = 60
 const PAD = 24
@@ -55,8 +56,8 @@ const OFF = 30
  * From far a station is its sign: its number on a disc and its title, `SIGN` wide at most and written `TALL`, which
  * is read with a whole way of twelve in sight. A stage says when it is far: see the player.
  */
-const SIGN = 2 * STEP - 56
-const TALL = 54
+const SIGN = 2 * STEP - 76
+const TALL = 74
 const SMALL = 0.9
 const COS = Math.cos(Math.PI / 6)
 /**
@@ -127,8 +128,9 @@ function wrap(text: string, room: number, limit: number): string[] {
 /**
  * Typeset a callout before placing the road. Rows are baselines relative to its top left corner, and each belongs to
  * a part, which comes as one under Motion: each badge over the title (its phase, when it is due, that the team is
- * here), its title, each tag, each thing it takes, each risk, each metric, who carries it. The words of a thing it
- * takes and of a risk that a writer marked, `==like this==`, are found again in the rows they were broken in. A chart
+ * here), its title, each tag, each sentence said of it, each thing it takes, each risk, each metric, who carries it.
+ * The words of a sentence, of a thing it takes and of a risk that a writer marked, `==like this==`, are found again in
+ * the rows they were broken in. A chart
  * has a small picture of the station before the title; on the floor its shape stands by the road.
  */
 function callout(
@@ -145,10 +147,11 @@ function callout(
   /**
    * Words in rows, broken where the card ends: a twentieth of a row is kept for a font that writes wider than Arial,
    * and bold words are wider. Each marked run is told where it is in its row, `marks`: a sentence of a card has
-   * them, what it takes and a risk, and a title or a name is written as it is, as the player writes it.
+   * them, what is said of it, what it takes and a risk, and a title or a name is written as it is.
    */
   function block(said: string, cls: string, size: number, leading: number, indent = 0, bullet = false, limit = 2) {
-    const [text, runs] = cls === 'detail' ? marked(said) : [said, []]
+    const sentence = cls === 'detail' || cls === 'said'
+    const [text, runs] = sentence ? marked(said) : [said, []]
     // each letter of the text that is not a space, marked or not: a row is those letters again, in their order
     const lit: boolean[] = []
     let [u, run] = [0, 0]
@@ -158,7 +161,7 @@ function callout(
       u += ch.length
     }
     let letter = 0
-    const bold = cls !== 'detail' && cls !== 'credit'
+    const bold = !sentence && cls !== 'credit'
     for (const [i, row] of wrap(text, (width - indent) / size / (bold ? 1.16 : 1.05), limit).entries()) {
       const marks: number[][] = []
       let [from, to, v] = [-1, 0, 0]
@@ -213,6 +216,11 @@ function callout(
   y += 8
   pills(milestone?.tags.map((tag) => ['tag', tag]) ?? [], 13, 24)
   if (milestone?.tags.length) y += 12
+  // what is said of it, a paragraph each: the lead of the card, before what it takes
+  for (const said of milestone?.say ?? []) {
+    block(said, 'said', 17, 24, 0, false, 6)
+    y += 10
+  }
   for (const item of milestone?.items ?? []) {
     block(item, 'detail', 17, 23, 15, true)
     y += 6
@@ -265,7 +273,7 @@ function sway([x, y]: Floor, [next, down]: Floor): Floor[] {
 /** A turn at the outside of a flat row. The two quarter circles stay beyond the callouts. */
 function turn(a: Floor, b: Floor, side: number): Floor[] {
   const r = 34
-  const edge = a[0] + (side > 0 ? WIDTH + 44 : -34)
+  const edge = a[0] + (side > 0 ? WIDTH + 64 : -34)
   const points: Floor[] = [a]
   for (const lower of [false, true]) {
     for (let i = 0; i <= 12; i++) {
@@ -332,12 +340,12 @@ export function ribbon(trail: Trail, flat: boolean, tools: Tools): Projection {
       const card = cards[i]
       const row = Math.floor(i / cols)
       if (flat && i && i % cols === 0) {
-        level += rowHeight + (column ? 44 : 112)
+        level += rowHeight + (column ? 56 : 136)
         rowHeight = 0
       }
       rowHeight = Math.max(rowHeight, card.height)
       const col = row % 2 ? cols - 1 - (i % cols) : i % cols
-      const [x, y] = flat ? [col * (width + 72), level] : [i * STEP, i % 2 ? 0 : RISE]
+      const [x, y] = flat ? [col * (width + 120), level] : [i * STEP, i % 2 ? 0 : RISE]
       const foot = at(x, y)
       feet.set(actor.id, foot)
       if (i) {
@@ -391,14 +399,14 @@ export function ribbon(trail: Trail, flat: boolean, tools: Tools): Projection {
       // Its sign, for a stage that shows the way from far: where its card is, over its shape or before its plaza, the
       // number of a milestone over its title. An image is never far, and has none.
       const name = milestone ? wrap(milestone.title, SIGN / TALL / 1.16, 3) : [i ? 'GOAL' : 'START']
-      const head = milestone ? 94 : 0
-      const high = head + name.length * (TALL + 4)
+      const head = milestone ? 128 : 0
+      const high = head + name.length * (TALL + 6)
       const hung = over ? y - BACK + t * SMALL - OFF - high : y + 21 + OFF
       if (!flat && !image) signs.push([x - SIGN / 2, x + SIGN / 2, hung, hung + high])
       const sign =
         flat || image
           ? ''
-          : `<g class="sign" transform="translate(${x},${n(hung)})">${milestone ? `<circle class="disc" cy="40" r="40"/><text class="number" y="55">${i}</text>` : ''}${name.map((row, j) => `<text class="title${milestone ? '' : ' end'}" y="${head + TALL * 0.82 + j * (TALL + 4)}">${esc(row)}</text>`).join('')}</g>`
+          : `<g class="sign" transform="translate(${x},${n(hung)})">${milestone ? `<circle class="disc" cy="54" r="54"/><text class="number" y="75">${i}</text>` : ''}${name.map((row, j) => `<text class="title${milestone ? '' : ' end'}" y="${head + TALL * 0.82 + j * (TALL + 6)}">${esc(row)}</text>`).join('')}</g>`
       let art = ''
       if (card.picture) {
         const icon = glyph ?? badge
