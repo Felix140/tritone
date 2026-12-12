@@ -81,7 +81,9 @@ test('a mistake is said on its line', () => {
     ['trail x\nend', 2, '"end" closes a phase, and none is open'],
     ['trail x\n\nphase p[P]\nmilestone a', 3, 'the phase "p" is never closed'],
     ['trail x\nmilestone a\nset paying teams', 3, 'write a metric as: set <name> = <value>'],
-    ['trail x\nmilestone a\na -> b: hello', 3, 'cannot read "a -> b: hello"'],
+    ['trail x\nmilestone a\na -> b: hello', 3, 'cannot read "a -> b: hello". A trail has no messages'],
+    ['trail x\nMilestone a', 2, '"Milestone" is written in lower case: milestone a'],
+    ['trail x\ndue in May', 2, 'cannot read "due in May". A line of a trail starts with one of: subtitle, start, goal'],
   ]
   for (const [text, line, reason] of mistakes) {
     let thrown: unknown

@@ -323,6 +323,70 @@ test('models: a name fetches its own model, a registered one is drawn, an unknow
   }
 })
 
+test('a sequence diagram is played as a story: on the floor in any model, flat in `flat`, an actor moved is a cell', async () => {
+  // what Tritone asks of Mermaid, answered by hand as Mermaid 12.3.0 answers it: three participants, one in a box
+  // with no name, a message and its answer, and a note
+  const LINETYPE = { SOLID: 0, DOTTED: 1, NOTE: 2 }
+  let records = [
+    { from: 'web', to: 'api', message: 'GET /orders', type: 0 },
+    { from: 'api', to: 'api', message: 'Reads the cache', type: 2 },
+    { from: 'api', to: 'web', message: '200', type: 1 },
+  ]
+  const db = {
+    getActorKeys: () => ['web', 'api', 'db'],
+    getActors: () =>
+      new Map([
+        ['web', { description: 'Web app' }],
+        ['api', {}],
+        ['db', { type: 'database' }],
+      ]),
+    getBoxes: () => [{ actorKeys: ['db'] }],
+    getMessages: () => records,
+    getDiagramTitle: () => 'An order, read',
+    LINETYPE,
+  }
+  const text = 'sequenceDiagram\n  web->>api: GET /orders'
+  initialize({
+    mermaid: {
+      parse: async () => ({ diagramType: 'sequence' }),
+      mermaidAPI: { getDiagramFromText: async () => ({ db }) },
+    },
+  })
+  try {
+    // the picture of a story, every step in a loop: it is still Mermaid text, so its type is the graph's
+    const { svg, type } = await render(text)
+    expect(type).toBe('graph')
+    expect(svg).toStartWith('<svg xmlns="http://www.w3.org/2000/svg" class="tritone-story-scene"')
+    expect(svg).toContain('aria-label="An order, read"')
+    for (const words of ['>Web app<', '>GET /orders<', '>Reads the cache<', '>200<'])
+      expect([words, svg.includes(words)]).toEqual([words, true])
+    expect(svg).toContain('repeatCount="indefinite"')
+    // no model draws it: every one of them is the floor of stories, and `flat` its flat view
+    expect((await render(text, { model: 'ring' })).svg).toBe(svg)
+    const flat = (await render(text, { model: 'flat' })).svg
+    expect(flat).toStartWith('<svg xmlns="http://www.w3.org/2000/svg" class="tritone-story-scene"')
+    expect(flat).not.toBe(svg)
+    await expect(render(text, { model: 'nope' })).rejects.toThrow('unknown model "nope"')
+    // with a step it is that one, still, as a story is: the first has the request and not its answer yet
+    const first = (await render(text, { step: 0 })).svg
+    expect(first).not.toContain('repeatCount="indefinite"')
+    expect([first.includes('>GET /orders<'), first.includes('>200<')]).toEqual([true, false])
+    expect((await render(text, { paper: false })).svg).not.toContain('<rect class="paper"')
+    // An actor a reader moved is a line of the text, a cell of the map whichever view it was moved in: both read it,
+    // and an actor with no place of its own has no line
+    const moved = arrange(text, { id: 'api', at: { web: [], api: [3, 1], db: [] }, model: 'flat' })
+    expect(moved).toBe(`${text}\n  %% @api at 3,1,0 in flat\n`)
+    const there = (await render(moved)).svg
+    expect(there).not.toBe(svg)
+    expect((await render(moved, { model: 'flat' })).svg).not.toBe(flat)
+    // participants and nothing else: the floor with nobody on it yet, and no mistake
+    records = []
+    expect((await render(text)).svg).toStartWith('<svg ')
+  } finally {
+    initialize({ mermaid: undefined }) // the other tests are of a page with no Mermaid
+  }
+})
+
 test('markdown-it: a tritone fence becomes an iframe or an image, other fences are left alone', () => {
   const tokens = [
     { info: 'tritone', content: story },

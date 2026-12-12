@@ -911,7 +911,9 @@ A mistake is said with its line, as in a story:
 
 | The text says | The answer |
 | --- | --- |
-| A line that is no statement | `cannot read "…"` |
+| A line that is no statement | `cannot read "…". A line of a trail starts with one of: subtitle, start, goal, phase, end, milestone, -, tag, by, owner, risk, say, set, now` |
+| A statement with a capital | `"Milestone" is written in lower case: milestone beta` |
+| A message, as a story has | `cannot read "…". A trail has no messages: its milestones follow one another as they are written` |
 | A milestone or a phase that is not written as one, as a title with no brackets | `write a milestone as: milestone <id>[Title](kind) icon <name> in <colour>` |
 | The same id twice, for two milestones, two phases or one of each | `"beta" is declared twice` |
 | A kind before the title and another after it | `"beta" has two kinds: write one, like beta[Private beta](crowd)` |

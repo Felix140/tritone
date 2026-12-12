@@ -356,8 +356,8 @@ Options:
 
 | Option | For | Meaning |
 | --- | --- | --- |
-| `model` | All built-in types | For Mermaid text, the model that places the graph: one in space, or [`flat`](models.md#flat), a map. For a story, `flat` draws it [flat](language.md#the-flat-view), and any other its floor. For a trail, `flat` draws it as [a chart](trail.md#two-views) |
-| `step` | Stories and trails | The step to open on, counted from 0, through the [flows](language.md#flows) of a story that has some. In a [trail](trail.md) 0 is its start and 1 its first milestone, and with no `step` its player opens on the milestone marked `now` |
+| `model` | All built-in types | For Mermaid text, the model that places the graph: one in space, or [`flat`](models.md#flat), a map. For a story, and for a [sequence diagram](graph.md#sequencediagram) of Mermaid, which is played as one, `flat` draws it [flat](language.md#the-flat-view), and any other its floor. For a trail, `flat` draws it as [a chart](trail.md#two-views) |
+| `step` | Stories and trails | The step to open on, counted from 0, through the [flows](language.md#flows) of a story that has some. In a [trail](trail.md) 0 is its start and 1 its first milestone, and with no `step` its player opens on the milestone marked `now`. A sequence diagram of Mermaid is a story for every option of this table that is for stories |
 | `canvas` | All built-in types | `true` shows the scene as a [canvas](#the-canvas) |
 | `view` | All built-in types | The `view` of the handle of the diagram that was in the element, to open where the reader was |
 | `keys` | Stories and trails | `false` leaves out the line under the player that says its keys, for a page that says them itself, or has no room for them |
@@ -412,21 +412,23 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#5-api), and all a story needs | 41.4 kB |
+| `tritone` | The [API](#5-api), and all a story needs | 41.9 kB |
 | `tritone/highlight` | `highlight` | 0.8 kB |
-| `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 5.7 kB |
+| `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 6.0 kB |
 | `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.5 kB |
-| `tritone/server` | `handleSvg` draws a [Markdown image](#3-markdown-image) of a story or a [trail](trail.md). `iconsOf` returns packs holding just the [icons](plugins.md#icon-packs) it names. `handleStore` serves [diagrams kept sealed](#a-diagram-kept-sealed) | 24.4 kB |
+| `tritone/server` | `handleSvg` draws a [Markdown image](#3-markdown-image) of a story or a [trail](trail.md). `iconsOf` returns packs holding just the [icons](plugins.md#icon-packs) it names. `handleStore` serves [diagrams kept sealed](#a-diagram-kept-sealed) | 24.8 kB |
 
 If `detect(text)` returns `graph`, load [Mermaid](graph.md) before calling `render` or `mount`. The page supplies
 Mermaid. Tritone fetches its own drawing code with `import()` as it needs it.
 
-- A graph in space needs the graph pipeline once, 13.5 kB, and the model the text is drawn in, 0.8 to 1.5 kB
+- A graph in space needs the graph pipeline once, 14.6 kB, and the model the text is drawn in, 0.8 to 1.5 kB
   for a built-in model. A model added with [`registerModel`](plugins.md#models) is there from the start.
 - A graph drawn as a map uses the graph pipeline and the [flat view](language.md#the-flat-view) of a story.
   Tritone fetches that view the first time a story or a graph is asked for flat, 5.2 kB.
+- A [sequence diagram](graph.md#sequencediagram) uses the graph pipeline and is drawn as a story is: on its floor,
+  or with the flat view when it is asked flat. The model it is asked in is fetched too, though none draws it.
 - Stories and [trails](trail.md) need neither Mermaid nor the graph pipeline. Tritone fetches the trail pipeline
-  at the first trail, 10.3 kB. It draws both the road and the flat chart.
+  at the first trail, 10.4 kB. It draws both the road and the flat chart.
 
 `tritone/server` also fetches the trail pipeline at the first trail and the flat view of a story at the first
 flat story. `detect`, `arrange`, `encode` and `decode` answer at once and fetch nothing.
@@ -440,7 +442,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 71.9 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 73.7 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash
@@ -451,7 +453,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-44.9 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+45.4 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 

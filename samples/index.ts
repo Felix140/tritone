@@ -1,6 +1,6 @@
 /**
- * The samples of the package: the stories its tests draw, each one a text that showed a mistake once, a trail, and four
- * Mermaid texts a model is tried on. Each is a file of this folder, `<name>.tritone` or `<name>.mmd`, read as it is
+ * The samples of the package: the stories its tests draw, each one a text that showed a mistake once, a trail, four
+ * Mermaid texts a model is tried on, and one that is played as a story. Each is a file of this folder, `<name>.tritone` or `<name>.mmd`, read as it is
  * written, so a test and a page read the same text.
  */
 import { readdirSync, readFileSync } from 'node:fs'
@@ -27,6 +27,7 @@ export const stories = own('story')
 export const trails = own('trail')
 /**
  * The Mermaid texts: `cycle`, a flowchart that comes back on itself; `nested`, groups in groups, three deep;
- * `architecture`, with names that fill a line; `sankey`, with amounts from 6 to 46.
+ * `architecture`, with names that fill a line; `sankey`, with amounts from 6 to 46; and `sequence`, a sequence diagram
+ * with what one may hold: an actor, a database in a box, a note, a branch and a message to oneself.
  */
 export const graphs = read('.mmd')

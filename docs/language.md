@@ -922,7 +922,11 @@ Every error names its line:
 ```text
 Tritone: line 9: "ap" is not declared. Declare it first, like ap(server)[Label]
 Tritone: line 4: "api" is declared twice
-Tritone: line 12: cannot read "api => db"
+Tritone: line 12: "=>" is not an arrow. Write one of: ->, -->, <->
+Tritone: line 13: cannot read "web -> api GET /orders". Write a message as: <actor> -> <actor>: <label>
+Tritone: line 8: "Step" is written in lower case: step Checkout
+Tritone: line 3: "db" needs a kind or a label to be an actor, like db(server)[Label]
+Tritone: line 3: cannot read "db(database)[Orders". Write an actor as: <id>(<kind>)[Label] icon <name> in <colour> at <col>,<row>
 Tritone: line 5: "red" is not a colour. Write one of: sky, amber, lilac, mint, coral, sand
 Tritone: line 14: "end" closes a zone, and none is open
 Tritone: line 15: "end" closes the zone opened last: write it alone on its line

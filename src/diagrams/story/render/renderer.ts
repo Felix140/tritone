@@ -866,8 +866,9 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
       )
     })
     // The title of a zone stands under the corner of its plate nearest the eye, and makes room as a name does. It
-    // comes with its zone, and stays
-    const titles = zones.map(({ zone, corners }): Label => {
+    // comes with its zone, and stays. A zone with no name, as a box of Mermaid may be, has its plate and no title
+    const titled = zones.filter(({ zone }) => zone.label)
+    const titles = titled.map(({ zone, corners }): Label => {
       const [x, y] = iso(...corners[2])
       return {
         x: x / size,
@@ -1055,7 +1056,8 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
   })
 
   // the camera holds each actor from the top of its shape to under its name, as wide as the wider of the two, and a
-  // zone as its plate and its title. The names are the first labels, in the order the shapes are drawn in
+  // zone as its plate and its title, where it has one. The names are the first labels, in the order the shapes are
+  // drawn in
   const held = new Map([
     ...story.actors.map((actor, i): [string, Box] => {
       const [left, right, top] = boxes[i]
@@ -1068,7 +1070,9 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
     }),
     ...zones.map(({ zone, corners }): [string, Box] => {
       const [xs, ys] = [0, 1].map((axis) => corners.map((corner) => iso(...corner)[axis]))
-      const [left, right, top, bottom] = boxOf(labels.find((label) => label.zone === zone.id)!)
+      // the box of its title, or one that holds nothing: the plate alone
+      const title = labels.find((label) => label.zone === zone.id)
+      const [left, right, top, bottom] = title ? boxOf(title) : [Infinity, -Infinity, Infinity, -Infinity]
       return [zone.id, [Math.min(left, ...xs), Math.max(right, ...xs), Math.min(top, ...ys), Math.max(bottom, ...ys)]]
     }),
   ])

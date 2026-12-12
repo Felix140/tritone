@@ -1,0 +1,20 @@
+sequenceDiagram
+  title Signing in
+  actor user as User
+  participant web as Web app
+  box Backend
+    participant auth as Auth service
+    participant db@{ "type": "database", "alias": "Users DB" }
+  end
+  user->>web: Opens the sign-in page
+  web->>auth: POST /login
+  Note right of auth: Checks the password
+  auth->>db: SELECT user
+  db-->>auth: One row
+  alt The password is right
+    auth-->>web: 200, a token
+    web->>web: Keeps the token
+  else It is wrong
+    auth-->>web: 401
+  end
+  web-->>user: Signed in, or asked again

@@ -130,6 +130,72 @@ test('parser: mistakes name their line', () => {
   expect(line('story x\na(server)\npop a')).toContain('line 3: write what springs up as: pop')
 })
 
+test('parser: a line that is not read says what it shows of its mistake, and how to write it', () => {
+  const said = (line: string) => {
+    try {
+      parseStory(`story x\nweb(server)\napi(server)\n${line}`)
+    } catch (error) {
+      return (error as Error).message.replace('Tritone: line 4: ', '')
+    }
+  }
+  // An arrow the language does not have, between two names: it is named, with the arrows there are. `->>` and `-->>`
+  // are read, and said as `->` and `-->`
+  const arrows = 'Write one of: ->, -->, <->'
+  for (const [line, sign] of [
+    ['web => api: GET /orders', '=>'],
+    ['web=>api', '=>'],
+    ['web ==> api', '==>'],
+    ['web <- api: 200', '<-'],
+    ['web <-- api', '<--'],
+    ['web <--> api', '<-->'],
+    ['web ~> api', '~>'],
+    ['web → api', '→'],
+    ['web -- api', '--'],
+    ['web - api', '-'],
+    ['web -x api', '-'],
+    ['if web => api: paid', '=>'],
+    ['and web => api', '=>'],
+  ])
+    expect([line, said(line)]).toEqual([line, `"${sign}" is not an arrow. ${arrows}`])
+  expect(said('web ->> api: asks')).toBeUndefined()
+  expect(said('web -->> api: answers')).toBeUndefined()
+  // a dash with no space before it is part of an id: `web-api` is a name, and one with no kind
+  expect(said('web-api')).toBe('"web-api" needs a kind or a label to be an actor, like web-api(server)[Label]')
+  expect(said('web')).toContain('"web" needs a kind or a label')
+  expect(said('db in coral')).toContain('"db" needs a kind or a label')
+  // an arrow of the language, and a message that is not one: an end missing, a label with no colon before it
+  const message = 'Write a message as: <actor> -> <actor>: <label>'
+  for (const line of [
+    'web -> api GET /orders',
+    'web ->',
+    '-> api: hi',
+    'web -> : hi',
+    'web.app -> api: hi',
+    'web -> api:',
+  ])
+    expect([line, said(line)]).toEqual([line, `cannot read "${line}". ${message}`])
+  // a word of the language with a capital, said as it is written
+  expect(said('Step Checkout')).toBe('"Step" is written in lower case: step Checkout')
+  expect(said('NOTE web: hi -> there')).toBe('"NOTE" is written in lower case: note web: hi -> there')
+  expect(said('If web -> api: paid')).toBe('"If" is written in lower case: if web -> api: paid')
+  // the words that go before a message, with none after them
+  expect(said('else')).toBe('"else" comes before a message: else <actor> -> <actor>: <label>')
+  expect(said('story again')).toBe('a story is named once, on its first line')
+  // an actor whose brackets or clauses are written another way
+  const actor = 'Write an actor as: <id>(<kind>)[Label] icon <name> in <colour> at <col>,<row>'
+  for (const line of [
+    'db(database)[Orders DB',
+    'my db(database)',
+    'db(database) in sky icon postgres',
+    'db[Orders] at 2',
+  ])
+    expect([line, said(line)]).toEqual([line, `cannot read "${line}". ${actor}`])
+  // and a line that shows nothing of what it was meant to be is told what a line may be
+  expect(said('whatever this is')).toBe(
+    'cannot read "whatever this is". A line is an actor, like api(server)[API], a message, like web -> api: label, or a statement, like say <text>',
+  )
+})
+
 test('parser: a long line is read at once, a \\r in it too, and a text with Windows line ends reads as with \\n alone', () => {
   // Each took seconds: a `.` stops at a \r, a \u2028 or a \u2029, and the regex then tried every way to share the
   // spaces before it. Each line is read, or is a mistake said on its line
@@ -143,6 +209,10 @@ test('parser: a long line is read at once, a \\r in it too, and a text with Wind
     `pop a:${spaces}x\u2029y`,
     `legend${spaces}x\ry`,
     `legend ->${spaces}x\ry`,
+    // and a line that is not read, where an arrow is looked for among dashes and names
+    `a${'-'.repeat(100_000)}!`,
+    `${'a-'.repeat(50_000)}!`,
+    `a${spaces}${'='.repeat(100_000)}!`,
   ]) {
     const started = performance.now()
     try {
@@ -2677,6 +2747,23 @@ test('renderer: a zone is a plate under the routes and the shapes, with its titl
   const plain = renderStory(parseStory('story x\na(server)\nb(server)\nstep s\n  a -> b: go'))
   expect(plain).not.toContain('plate')
   expect(plain).not.toContain('zone')
+})
+
+test('renderer: a zone with no name, as a box of Mermaid may be, has its plate and no title, on the floor and flat', () => {
+  // a zone of the language is named with its id at least: a story read from Mermaid may have one with no name
+  const told = parseStory(zoned)
+  told.zones.find((zone) => zone.id === 'app')!.label = ''
+  for (const seen of [isometric, flat(tools)]) {
+    for (const view of [{ loop: true }, { step: 1, motion: false }]) {
+      const svg = renderStory(told, view, seen.draw(told, view))
+      const plates = Array.from(svg.matchAll(/class="plate[^"]*" data-zone="([\w-]+)"/g), ([, id]) => id)
+      const titles = Array.from(svg.matchAll(/<g class="pill zone" data-zone="([\w-]+)"/g), ([, id]) => id)
+      expect([plates, titles]).toEqual([
+        ['app', 'aws', 'private'],
+        ['aws', 'private'],
+      ])
+    }
+  }
 })
 
 /** The zones whose plate a drawing shows, then those whose title it shows, each in the order it is written. */

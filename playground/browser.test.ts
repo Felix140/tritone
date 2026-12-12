@@ -6,8 +6,8 @@
  * The test starts the server as `pnpm run playground` starts it, opens its page in a headless Chrome, and drives it
  * over the port of the debugger, with a real mouse, real keys and a real wheel. A story first: its icons, its two
  * views, a step kept through an edit and in the address, a mistake marked on its line, two scenes on one step, the
- * dark theme, and the same case opened again from its address. Then every model on the four Mermaid texts of
- * `samples/`, and one diagram through a change of model, an edit, a mistake put right, a turn, a zoom and a press on a
+ * dark theme, and the same case opened again from its address. Then every model on the five Mermaid texts of
+ * `samples/`, the sequence diagram among them, which every model plays as a story, and one diagram through a change of model, an edit, a mistake put right, a turn, a zoom and a press on a
  * node, a second scene with the model the page registers, and the layout in a wide window and a narrow one.
  *
  * It reaches the page as a later end-to-end suite will. A control is found by its role and its accessible name, as
@@ -378,7 +378,7 @@ async function play(browser: string) {
     )
 
     // every model on every Mermaid text of the samples: a flowchart that comes back on itself, groups three deep, an
-    // architecture, a sankey
+    // architecture, a sankey, and a sequence diagram, which is a story whatever the model
     const mounts: Record<string, Record<string, Shown>> = {}
     for (const sample of Object.keys(graphs)) {
       await choose('Sample', sample)
@@ -717,6 +717,17 @@ check('every model mounts on a flowchart with a loop, groups three deep, an arch
     }
   }
 })
+
+check(
+  'a sequence diagram is played as a story in every model, on its first step: flat in `flat`, the floor in any other',
+  () => {
+    // the floor has the two actors of the first message, and the map has all four from its first step
+    for (const model of played!.models) {
+      const nodes = model === 'flat' ? 4 : 2
+      expect([model, played!.mounts.sequence[model]]).toEqual([model, { error: '', nodes, drawn: true }])
+    }
+  },
+)
 
 check('another model draws the same text another way, on a framing of its own, and the text stays as it was', () => {
   const [whole, near, back] = played!.framing

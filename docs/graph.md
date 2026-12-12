@@ -2,7 +2,9 @@
 
 Tritone tries [registered diagram types](plugins.md#diagram-types) first, then [stories](language.md) and
 [trails](trail.md). It reads the remaining text as **Mermaid**. A **model** draws the graph in space or, with
-[`flat`](#drawn-flat), as a map. The same file still renders as a normal 2D diagram wherever Mermaid does.
+[`flat`](#drawn-flat), as a map. The same file still renders as a normal 2D diagram wherever Mermaid does. A
+[sequence diagram](#sequencediagram) is the one that no model draws: it says who speaks to whom and in which order,
+so it is played as a story, a message a step.
 
 Stories and trails have their own parsers. For a graph, Mermaid must be loaded on the page first: version **12.3.0**.
 Tritone pins the version because it reads a parsed flowchart through a function Mermaid marks internal, which a
@@ -52,7 +54,70 @@ what enters the diagram, and each of its links says its own amount and its share
 amount of a node is the larger of what comes in and what goes out. The [`sankey`](models.md#sankey) model draws
 them: a block as long as its amount, a band as wide as its own.
 
-Any other Mermaid diagram type is refused with a message that names it.
+### `sequenceDiagram`
+
+A sequence diagram is a story already: who speaks to whom, in which order. So it is **played**, by the player of a
+[story](language.md), with its steps, its keys, its narration beside the scene and Motion. One message is one step.
+
+```tritone
+sequenceDiagram
+  title Signing in
+  actor user as User
+  participant web as Web app
+  box Backend
+    participant auth as Auth service
+    participant db@{ "type": "database", "alias": "Users DB" }
+  end
+  user->>web: Opens the sign-in page
+  web->>auth: POST /login
+  Note right of auth: Checks the password
+  auth->>db: SELECT user
+  db-->>auth: One row
+  alt The password is right
+    auth-->>web: 200, a token
+    web->>web: Keeps the token
+  else It is wrong
+    auth-->>web: 401
+  end
+  web-->>user: Signed in, or asked again
+```
+
+That text plays in eight steps: `Opens the sign-in page`, `POST /login`, and so on to the answer. The fifth and
+the sixth say `If: The password is right` beside the scene, and the seventh `Otherwise: It is wrong`.
+
+| In Mermaid | In Tritone |
+| --- | --- |
+| `participant api as Orders API`, or a name a message uses first | An actor, drawn as a service, named with its alias (its id when it has none) |
+| `actor user` | An actor of the kind `user` |
+| A participant with a type: `database`, `queue`, `collections`, `boundary` | An actor of the kind `database`, `queue`, `fleet`, `gateway`. A `control`, an `entity` and any other type are a service |
+| `box Backend … end` | A [zone](language.md#zones) named as the box, around the participants declared in it. Its colour is one of the theme, in turn, and not the one the box names. A box with a colour and no name, as `box Aqua`, is a zone with no title |
+| A message, `web->>api: GET /orders` | A step, named with the text of the message, and in it a message from `web` to `api` with that text as its label |
+| A solid line: `->`, `->>`, `-x`, `-)`, and the half arrows | A message that goes |
+| A dotted line: `-->`, `-->>`, `--x`, `--)`, and the dotted half arrows | A message that comes back |
+| A tip at both ends: `<<->>`, `<<-->>` | A message both ways |
+| A message to oneself, `api->>api: Validates the order` | A step with no message, where `api` wears the text as a note: a story draws no route from an actor to itself |
+| `Note right of api: …`, `Note left of api: …`, `Note over api,db: …` | A note pinned on the participant, the first of two, at the step of the message before it. It is also said beside the scene, after the name of who it is on: `Orders API: …`, `Orders API and Orders DB: …` |
+| A note before the first message of the text, or of a part of a block | At the step of the message after it. With no message after it in its part, it has a step of its own |
+| `loop`, `alt` and `else`, `opt`, `par` and `and`, `critical` and `option`, `break` | Flattened: their messages are steps in the order they are written, every branch one after the other. Each step says the block it is in beside the scene, the outermost first: `Loop: …`, `If: …`, `Otherwise: …`, `Optional: …`, `In parallel: …`, `Critical: …`, `Option: …`, `Break: …` |
+| `rect` | Its messages, with nothing said of it |
+| `title Signing in`, as a line of the diagram | The title of the story |
+| `activate` and `deactivate`, `+` and `-` on an arrow, `autonumber`, `create` and `destroy`, `link` and `links`, the colours of a `box` and of a `rect`, a `title` in the front matter | Ignored. The player numbers the steps, and an actor comes on the floor with the first step it plays in |
+| A line break in a text, `<br>` or `<br/>` | A space: a label is one line. Every other sign stays as it is written, as Mermaid shows it: `Map<String, Int>` and `retries < 3` too |
+
+- **No model draws it.** With any [model](#models) the story plays on its floor, and with `flat` on the
+  [flat view](language.md#the-flat-view) of a story: `model: 'flat'`, or `?model=flat`. A name no model has is
+  still refused.
+- **`mount` gives the handle of a story**: `step`, `show(step)` and the rest of what a
+  [story gives](embedding.md#5-api). A page tells a sequence diagram from a graph by that `step`.
+- **Labels are a story's**: a label of a message and a note on the floor are cut at 36 characters, the name of an
+  actor and of a zone at 24. The title of a step and what is said beside the scene are whole.
+- **The limits of a story are not checked**: a diagram of many participants and messages plays whole, however long.
+  [What one story holds](language.md#what-one-story-holds) says what reads best. `advise` says nothing of Mermaid
+  text.
+- A [note of a node](#notes), `%% @api: …`, is for a graph, and a sequence diagram shows none: write a `Note`.
+- An actor a reader moves is written as [a moved node](#moved-nodes) of `flat` is.
+
+Any other Mermaid diagram type is refused with a message that names it, and the types that are read.
 
 ## A group in a group
 
@@ -166,6 +231,9 @@ comment, which the live editor writes for you:
   Two nodes explicitly assigned the same cell produce an error naming both.
 - Only nodes move. A bar of `matrix` stands for the links of two groups: it stays where it is, and a drag that
   starts on it turns the scene.
+- An actor of a [sequence diagram](#sequencediagram) is moved as an actor of a story is, to another cell, and its
+  line is the one of the map, whichever view it was moved in: `%% @auth at 2,-1,0 in flat`. A cell is the same on
+  the floor and flat, so both views read that line. The button that puts the actors back takes the lines out.
 
 ## Labels
 
@@ -228,7 +296,8 @@ handed the graph. Nothing of it turns: it is seen from straight above, and a rea
 
 ## Models
 
-A model decides where everything goes. There are eleven: ten in space, `planes`, `nodes`, `city`, `tree`, `ring`,
+A model decides where everything goes, for every type but a [sequence diagram](#sequencediagram), which is played
+as a story whatever the model. There are eleven: ten in space, `planes`, `nodes`, `city`, `tree`, `ring`,
 `stages`, `lanes`, `dominators`, `sankey` and `matrix`, and [`flat`](#drawn-flat), the map. A diagram that names
 none gets `planes`. [Models](models.md) says what each one is for, shows each one live, and lists the ways to
 choose one. A page that offers the choice asks the library for the names, `modelNames()`, and gets these eleven

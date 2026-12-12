@@ -94,8 +94,10 @@ const measured: Record<string, number> = {
   // 40097 before a trail was drawn with the parts of a story: the card of a station, the band of its road, and a
   // route that goes the way it is given; 40750 before words could be marked, in a label and a note, with a box under
   // them, and in the words beside the scene, where the player writes a `<mark>`; 41335 before the stage of a trail
-  // was far where its cards are too small to read, and showed the sign of each station
-  'index.ts': 41417,
+  // was far where its cards are too small to read, and showed the sign of each station; 41417 before a line that is
+  // not read said what it shows of its mistake: an arrow the language does not have, a message or an actor half written;
+  // 41800 before a sequence diagram of Mermaid was handed to the drawing and the player of stories
+  'index.ts': 41918,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   // 655 before the statements of a trail, 789 before `tag`
@@ -109,8 +111,9 @@ const measured: Record<string, number> = {
   // 4370 before it was told the model a story is drawn in, and said of a flat one what a map holds; 4504 before a story
   // could have flows, whose steps it counts flow by flow, and the parser said what it refuses of one
   // 5214 before it counted the milestones of a trail and the items of each, on its lines; 5528 before the parser
-  // took the signs of marked words out of a label and a note
-  'advise.ts': 5665,
+  // took the signs of marked words out of a label and a note; 5665 before a line that is not read said what it shows
+  // of its mistake
+  'advise.ts': 6018,
   'markdown-it.ts': 531, // 454 with two modes: `element`, the third, writes the text itself and has to escape it
   // 12051 before that search; 13172 before those statements, which an image draws too; 14341 before the two that
   // zoom stood at the edge of the player, and 14446 while the stylesheet of the player, which an image never shows,
@@ -140,8 +143,8 @@ const measured: Record<string, number> = {
   // 24789 before a trail image used its own projection; 23997 before the defs of the floor and the curve of a dot
   // were handed to a trail
   // 23819 before the image of a trail, with the card of a station and the band of its road; 24027 before words
-  // could be marked, which an image draws too
-  'server.ts': 24385,
+  // could be marked, which an image draws too; 24385 before a line that is not read said what it shows of its mistake
+  'server.ts': 24833,
   // what `index.ts` fetches the first time a story is asked flat: the layout and the drawing of the flat view. What it
   // shares with the floor, the clock, the routes, the labels and the kinds, it is handed by the page that fetched it,
   // and imports none of: this is all a page fetches for it, and a page of stories on the floor the files it did.
@@ -169,8 +172,9 @@ const measured: Record<string, number> = {
   // is walked, its station come part by part, and sparks at the end of the way
   // 8566 before a card had badges, tags, a ring around its number and the stroke of a marker under its words, all
   // measured with the widths of Arial, which it carries, and the road of a slide came out of a mist; 9843 before
-  // the arrows on the road and the sign of a station, which a stage shows from far
-  'diagrams/trail/pipeline.ts': 10255,
+  // the arrows on the road and the sign of a station, which a stage shows from far; 10255 before a line that is not
+  // read was told what a line of a trail starts with
+  'diagrams/trail/pipeline.ts': 10447,
   // what `index.ts` fetches later, when a text is Mermaid: the pipeline once, and the model the text is drawn in
   // 10123 before that canvas, which it is weighed with; 10606 before the labels of a canvas held their size on
   // the screen and made room for each other; 10934 before its control that shows everything was a compass; 11082
@@ -183,8 +187,9 @@ const measured: Record<string, number> = {
   // 12932 before a map checked saved cells and gave Sankey plates their own IDs; 13176 before an edge said that it
   // goes both ways, which a map streams each way and the panel of a node says; 13269 before a group in a group had a
   // colour of its own, a link the colour of the group it leaves, and a link both ways two messages of two colours;
-  // 13457 before its control that shows everything was four arrows that point out
-  'diagrams/graph/pipeline.ts': 13474,
+  // 13457 before its control that shows everything was four arrows that point out; 13514 before the source of a
+  // sequence diagram, which reads its participants, its messages, its notes and its blocks into a story
+  'diagrams/graph/pipeline.ts': 14646,
   // 901 before the nodes of a group in a group stood on a tile of their own, in a rectangle of the grid
   'diagrams/graph/models/planes.ts': 1376,
   'diagrams/graph/models/nodes.ts': 823,
