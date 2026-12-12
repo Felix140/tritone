@@ -68,7 +68,7 @@ src/
 ├── diagrams/
 │   ├── story/         Tritone's own language
 │   ├── trail/         the way to a goal, read by its own parser and drawn as a story
-│   └── graph/         Mermaid text drawn in space, or as the map of a flat story
+│   └── graph/         Mermaid text drawn in space, or as the map of a flat story; a sequence diagram, read as a story
 └── icons/             the packs of the kit, each an entry of JSON, and their NOTICES.txt
 ```
 
@@ -203,10 +203,10 @@ flowchart LR
 
 | Piece | Fetched | Weight |
 | --- | --- | --- |
-| `tritone`: the API, the story diagram, the names of the models | With the page | 41.8 kB |
+| `tritone`: the API, the story diagram, the names of the models | With the page | 41.9 kB |
 | The flat view of a story, which also draws Mermaid text as a map | The first time a story or a graph is asked flat | 5.2 kB |
 | The trail pipeline | At the first trail | 10.4 kB |
-| The graph pipeline | At the first Mermaid text | 13.5 kB |
+| The graph pipeline | At the first Mermaid text | 14.6 kB |
 | A model | The first time a text is drawn in it | 0.8 kB (`ring`) to 1.5 kB (`sankey`) |
 | `tritone/highlight` | By a page that shows code | 0.8 kB |
 | `tritone/advise` | By a page where a story is written: the editor, the MCP server | 6.0 kB |
@@ -216,7 +216,7 @@ flowchart LR
 
 The weights are minified and compressed with gzip, measured in December 2026 with Bun 1.3.9, each piece built on
 its own, as a bundler that splits code builds them. `pnpm run build` does not split: its one file holds every
-piece, 71.9 kB, and is the `dist/tritone.js` the package carries. [`size.test.ts`](tests/size.test.ts) builds every one of them and fails when a
+piece, 73.6 kB, and is the `dist/tritone.js` the package carries. [`size.test.ts`](tests/size.test.ts) builds every one of them and fails when a
 piece is more than 3% over the weight written there, so a model imported with a statement, or the whole library
 pulled into the highlighter, does not go unnoticed. It also fails when this page,
 [embedding](docs/embedding.md#what-a-page-loads) or the README gives a piece another weight than the one written there.
@@ -304,7 +304,8 @@ far past it.
 ### `graph`: [`diagrams/graph/`](src/diagrams/graph)
 
 A graph is placed by a model and drawn by its own renderer, or, asked `flat`, made a story of one step and drawn
-and played as stories are.
+and played as stories are. A sequence diagram is no graph: its source reads Mermaid's data into a `Story` of a
+step a message, and `index.ts` hands it to the drawing and the player of stories, on the floor or flat.
 
 ```mermaid
 flowchart LR
@@ -312,12 +313,14 @@ flowchart LR
   graphs --> model["models/: one file a model"] --> scene{{Scene}} --> shift["shift.ts"] --> render["render/"] --> widget["mount/widget.ts"]
   text --> notes["sources/notes.ts: notes, moved nodes"] --> shift
   graphs -.->|"asked flat"| map["map.ts"] --> one{{"A Story of one step"}} --> stories["The flat view and the player of stories"]
+  sources -.->|"a sequence diagram"| told{{"A Story, a step a message"}} --> played["The floor or the flat view, and the player of stories"]
   widget -.->|"a drag is a line, written by arrange"| text
 ```
 
 | Stage | Where | In | Out |
 | --- | --- | --- | --- |
 | Read | `sources/` | Mermaid's parsed diagram | `Graph`: nodes, groups and the groups inside them, edges, and the icons the text names |
+| Read, a sequence diagram | `sources/sequence.ts`, in place of every stage below | Mermaid's parsed diagram, and the cells of the actors a reader moved | A `Story`: an actor a participant, a zone a box, a step a message, which the drawing and the player of stories are handed by `index.ts` |
 | Notes | `sources/notes.ts` | Text | A note per node, and how far each moved node went |
 | Icons | `shared/icons.ts`, asked once by `index.ts` before the first drawing | The names of icons in the `Graph` | The icons the packs of the page have for them |
 | Place | `models/`, a file per model, and what they share in `models/shared/` | `Graph` | `Scene`: primitives in space |
@@ -439,6 +442,7 @@ of the trail typography or geometry. See [what a page fetches](#what-a-page-fetc
 | **A route that passes over no actor** | A route was the cheapest of the ways with two turns at most, and passing under an actor was a cost like any other: where the way around was five cells longer, the line ran under a third actor, and read as a line to it. Two samples of the editor had one. The cell of every other actor is now closed to a route, which `route` in `layout.ts` says first, and the route is searched for: the shortest way through what is left, then the one with the fewest turns, along the lines the actors stand on and one beyond them on each side, in whole numbers, so the same floor gives the same route. A way around makes the drawing larger, which is the price taken: the frame holds every turn. An actor with a neighbour on all four sides has no line to leave by, and a line halfway between two cells, which nothing closes, costs 64 times as much: it is taken there and nowhere else, so there is always a way. `story.test.ts` holds it on a row, on a full square of nine and on 40 floors of eight actors |
 | **Routes side by side** | Each route is searched for alone, so two of them often came out along the same line of the floor, one drawn over the other: from a hub, every route left along the same stretch, and nothing said which line went where. A route along the edge of a plate was drawn on the edge. The search is left as it is, since a cost that keeps routes apart makes each depend on the order they are found in and sends some the long way round. What changes is the drawing: `abreast` in `render/renderer.ts` takes the routes as found, and every stretch that shares its line with a stretch of another, or with an edge of a plate, is moved off it, 0.24 units of the floor from the next. An edge stays where it is; routes among themselves share the room around their line. A route that turns to one side at the ends of a stretch is put on that side, which keeps two that part there from crossing: an order, and no search for the fewest crossings. It is done on the floor, before a turn is rounded, so the line, what runs along it, the label and the camera all read the same route, in both views. A route that shares no line is where it was: a story with none of them is the same picture to the byte |
 | **One flat drawing, two languages** | A flowchart an agent wrote for a platform over four repositories, 79 nodes, 153 links and 7 subgraphs with 16 more inside them, was a tangle in every model: each puts a graph in space, and from any angle its links cross each other and pass over the blocks. The flat map of a story was the picture its reader asked for, but a story of 79 actors is past what one holds. So `flat` is a model of Mermaid text, and its drawing is that map: `map.ts` makes the graph a story of one step, every group a zone and every edge a message of the step, all playing at once, in a loop, and the flat view and the player of stories draw it, with nothing written a second time. A model that returns a `Scene` seen from straight above was the other way: `planes` with the camera at a pitch of 90 lays its planes on each other, and a real one needs plates in plates, routes with turns, which an item of a scene cannot say, a `shift` that searches the routes again and a second way to place names, all of which stories already have. The player gained what a graph view has and a story did not: a node that a press, `Enter` or `Space` selects, which stays lit, and a side that says what the panel of the widget says, the markup of `mount/panel.ts`, which the widget writes too. It is handed that markup and knows nothing of graphs, and a story is handed nothing: no actor of a story takes the keyboard, and its pictures are the same to the byte. Two edges between the same two nodes are one route, as two messages between two actors are, and the label of an edge is in the side and not on the map: a hundred labels at once are no map |
+| **A sequence diagram of Mermaid is a story, read by a source** | Mermaid's most written diagram after the flowchart was refused, and it is the one that says what a story says: who speaks to whom, in which order. Drawing it in a model would lose the order, the only thing it has. So `sources/sequence.ts` reads Mermaid's data into a `Story`, a step a message, and the story's own drawing and player do the rest: nothing of the language, the layout or the player knows where the story came from, and no Mermaid syntax is read here (rule 3). A block (`loop`, `alt`, `par`) is flattened and said beside the scene, since a story has one line of time; a note is pinned and said too, since a label on the floor is cut. It stays a text of the type `graph`, which is what `detect` can say before Mermaid has read it: so the model that was named is fetched all the same, and a page tells it from a graph by the handle `mount` gives, which has a `step`. An actor moved is a cell, written as a place of `flat` whichever view it was moved in, so the two views read one line. [`sequenceDiagram`](docs/graph.md#sequencediagram) |
 | **A stream along every link of a map** | The map of Mermaid text played as a story of one step plays: every link ran one dot at once, each landed and stood on its tip for the rest of the loop, and the whole map went off and on again every four seconds. A map has no step to follow and no order to tell: what a reader asks of a link is which way it goes, at any moment they look. So a view may ask for a stream (`stream` of a `StoryView`, which the model `flat` asks for and a story never does): what runs along a route is then small dots one after the other, the way its message goes, for as long as the step is on screen. A stream is the line of its route drawn once more, in dashes of no length with round ends, which are dots, in a deep shade of its colour: with a contour in the ink, as it was first drawn, a dot was black at the size a map is read at. The place the dashes start at goes down the line on the clock of the story, by a whole number of dots in what the drawing shows, so the loop has no seam and every stream goes at one speed whatever the length of its route. That is one animation and one element a stream, where a dot for each place along a route would be a dozen elements a link. Mermaid says which way an edge goes and the sources now read it: `a <--> b` is an edge with `both`, the message of a map that goes both ways, and it streams both ways. First it did on one line, coral the way it was written and mint back, and so did every link: a map of forty links was one colour, and the dots of the two ways passed through each other. Now a link of a map is a message one way with a route of its own (`tone` of a `Message`, which `pair` reads), so `a <--> b` is two arrows: `paths` gives the way back the route of the way there, turned round, and `abreast` puts the two side by side. And a link has the colour of the group its sender stands in directly, the colour of that group's plate, in its line, its tip and its dots: a node reached from three groups is reached in three colours, and a reader follows a colour back to where it comes from. A group in a group has a colour of its own for that, never the one around it, or a system drawn inside one cloud would be one colour again. The way back never has the colour of the way there: between two nodes of one group it is mint, or coral beside mint. The shade is the pastel of the theme made deep on light paper and bright on dark, with `oklch(from …)` where a browser reads it and a mix with the ink where it does not. Two edges the same way are one link. A stream is under a label at every second, so the patch of a label is not made sheer for it (see the row on what runs along a route): a dot goes under a name and comes out, as a thing that passes under does. Reading the dotted and the thick edges of a flowchart was left out: nothing on the map would say what either means. Then the dots of every link at once were too many: on a map of forty links a reader saw dots, and no line under them to follow. The line of each link is now broken in dashes that go down it the way it goes, `DRIFT` units a second, slower than the dots, and a whole number of dashes in what the drawing shows, so its loop has no seam either: one animation on the line that was already there. The streams are still in the drawing, and a rule of `streamCss` hides them, which the player lifts for the links of the node it lights, under a pointer, on the keyboard or picked: the dots say what that node sends and gets, where a reader looks. The thin route under a line is hidden on a map too, where every link plays and the gaps between the dashes would show it. Those rules are in the drawing, and a drawing in a page is a stylesheet of the whole page: each names the drawing that asked for streams by a class of its root, `streams`, or a story beside a map lost the routes it draws. And an image plays its animations whatever its reader asked, so a rule of the same stylesheet holds the dashes where they start under `prefers-reduced-motion`, with `!important`, the one weight an animation of SVG does not take over |
 | **Every link at once, as a view** | A story shows a flow, and on the floor an actor comes with the step that first names it, while a map dims what the story has not reached: neither shows the wiring of a system whole, which is what a reader of an architecture asks first. The other tools have a control for it. It is a view, `links`, and no second drawing: `paths` keeps every route from the first second and has everyone take part from it, so everything the drawings already do with those seconds follows, on the floor and flat, in the player and in a picture, and one rule, which a drawing carries only then, draws a route nothing plays on at 0.6 of the ink. The player has its control after **Next**, where the hand is, and keeps the choice as a class of the element, as it keeps the scene alone |
 | **A map takes its channels** | On the floor a route runs along the lines the actors stand on, and a line halfway between two costs 64 times as much: it is the way out of a full square and nothing else. A map is read the other way: its zones fill it, every line has somebody on it, and a route went out to open floor and around a whole zone to reach a neighbour two cells away. Flat, such a line costs twice a line of the grid, so a route goes between two rows sooner than around them all. It is the same search, `route`, told the floor is `open`: one router, and a cost that is the view's own |
@@ -499,8 +503,8 @@ Tritone loads Mermaid, unmodified, and uses two of its functions:
 
 Because of the second, the Mermaid version is **pinned to 12.3.0**: a page that loads Mermaid for Tritone names
 that version, with its integrity hash, as the live editor does, and a project that carries Mermaid as a file pins
-the same. To move it, pin the new version in `devDependencies`, load the four Mermaid texts of `samples/` in the playground,
-a flowchart, groups in groups, an architecture and a sankey diagram, and look at each. The tests of the sources use hand-made stand-ins and will not notice a change in Mermaid.
+the same. To move it, pin the new version in `devDependencies`, load the five Mermaid texts of `samples/` in the playground,
+a flowchart, groups in groups, an architecture, a sankey diagram and a sequence diagram, and look at each. The tests of the sources use hand-made stand-ins and will not notice a change in Mermaid: `playground/browser.test.ts` mounts the five with the real one, and reads no more of a sequence diagram than its actors.
 
 Mermaid is not a dependency of the package: a page loads it, and only when a text is not a story. It is one of its
 development tools, at that same version, for the playground alone: no file of `src` imports it.
@@ -542,6 +546,13 @@ development tools, at that same version, for the playground alone: no file of `s
   there for the whole step, as an actor's is, where the plate on the floor answers from the second the message
   lands; the MCP server draws stories on the floor only; on a line of the map two neighbours make a wide and low box, which a
   stage shows as large as its height allows, so a shot of Motion on two neighbours is a close one.
+- **A sequence diagram of Mermaid**: a block is flattened, so the branches of an `alt` and the parts of a `par` play
+  one after the other, and a `loop` once; activations, `autonumber`, `create` and `destroy`, the links of a
+  participant and the colours of a `box` and of a `rect` are not read; a `title` in the front matter is not the
+  title, since Mermaid hands it to its own drawing alone; a message to oneself is a note and no route; a label on the
+  floor is cut at 36 characters, a name at 24; the limits of a story are not checked, and `advise` says nothing of
+  it; `detect` says `graph`, and the model named with it is fetched though none draws; it has no image from the image
+  endpoint, as no Mermaid text has.
 - **The map of Mermaid text**: drawn `flat`, two edges the same way between the same two nodes are one route,
   where side by side would say two links; the colour of a link says the group it leaves and nothing of the one it
   reaches; there are five colours, so the sixth group of a map has the colour of the first; a dotted or a thick edge of a flowchart is drawn as any other;

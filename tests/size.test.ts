@@ -95,8 +95,9 @@ const measured: Record<string, number> = {
   // route that goes the way it is given; 40750 before words could be marked, in a label and a note, with a box under
   // them, and in the words beside the scene, where the player writes a `<mark>`; 41335 before the stage of a trail
   // was far where its cards are too small to read, and showed the sign of each station; 41417 before a line that is
-  // not read said what it shows of its mistake: an arrow the language does not have, a message or an actor half written
-  'index.ts': 41800,
+  // not read said what it shows of its mistake: an arrow the language does not have, a message or an actor half written;
+  // 41800 before a sequence diagram of Mermaid was handed to the drawing and the player of stories
+  'index.ts': 41918,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   // 655 before the statements of a trail, 789 before `tag`
@@ -186,8 +187,9 @@ const measured: Record<string, number> = {
   // 12932 before a map checked saved cells and gave Sankey plates their own IDs; 13176 before an edge said that it
   // goes both ways, which a map streams each way and the panel of a node says; 13269 before a group in a group had a
   // colour of its own, a link the colour of the group it leaves, and a link both ways two messages of two colours;
-  // 13457 before its control that shows everything was four arrows that point out
-  'diagrams/graph/pipeline.ts': 13474,
+  // 13457 before its control that shows everything was four arrows that point out; 13514 before the source of a
+  // sequence diagram, which reads its participants, its messages, its notes and its blocks into a story
+  'diagrams/graph/pipeline.ts': 14646,
   // 901 before the nodes of a group in a group stood on a tile of their own, in a rectangle of the grid
   'diagrams/graph/models/planes.ts': 1376,
   'diagrams/graph/models/nodes.ts': 823,

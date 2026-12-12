@@ -476,6 +476,11 @@ own. A [group in a group](graph.md#a-group-in-a-group), a VPC in an AWS account,
 group it is in. With the model [`flat`](models.md#flat) the same text is a map instead, drawn as a story is drawn
 [flat](#flat-view): a large system, every part of it in sight.
 
+A `sequenceDiagram` is the one Mermaid text that is order and not structure: who speaks to whom, and when. So no
+model draws it. It is [played as a story](graph.md#sequencediagram), a message a step, with its participants as
+actors, its boxes as zones and its notes on who they are about: a sequence diagram you already have is animated
+as it is.
+
 ```tritone
 flowchart TB
   subgraph edge[Edge]

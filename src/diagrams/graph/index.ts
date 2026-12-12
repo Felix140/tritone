@@ -1,10 +1,10 @@
 import type { Diagram } from '../../shared/diagram'
 import { findIcons } from '../../shared/icons'
-import { mountStory, renderStory, seen } from '../story'
+import { iconNames, mountStory, renderStory, seen } from '../story'
 import type { MermaidLike } from './sources'
 import { parsePlaces, writePlaces } from './sources/notes'
 import { unread } from './sources/unread'
-import type { Graph, Model } from './types'
+import type { Model } from './types'
 
 // A name and the way to its model. A built-in one is fetched the first time a text is drawn in it, so a page pays
 // for the models it shows and for no other; a registered one is already there.
@@ -62,7 +62,11 @@ async function build(text: string, name = settings.model) {
     import('./pipeline'),
     load ? undefined : seen('flat', true),
   ])
-  const graph: Graph = await pipeline.parseMermaid(mermaid, text)
+  const graph = await pipeline.parseMermaid(mermaid, text)
+  // A sequence diagram is a story, and no model draws it: it plays on the floor of stories, or flat when `flat` is
+  // asked for, as a story does. The model that was named has been fetched all the same: Mermaid says what a text is
+  // only once it has read it
+  if ('steps' in graph) return { told: graph, view: await seen(name), icons: await findIcons(iconNames(graph)) }
   // the icons its nodes and groups name, found once, before the first drawing: every turn and zoom is drawn with them
   const named = [...graph.nodes, ...graph.groups, ...(graph.inner ?? [])].flatMap(({ icon }) => icon ?? [])
   // the scene as the model made it, or the map, and apart from it the nodes the text says were moved in this model
@@ -72,13 +76,23 @@ async function build(text: string, name = settings.model) {
 
 /**
  * `graph`: Mermaid text (flowchart, architecture-beta, sankey) drawn in space by a model, or as a map by `flat`: the
- * flat map of stories, with a stream along every link, the way it goes (see `mapOf`). Takes whatever is not claimed.
+ * flat map of stories, with a stream along every link, the way it goes (see `mapOf`). A sequence diagram is played as
+ * a story, a message a step (see `fromSequence`). Takes whatever is not claimed.
  */
 export const graph: Diagram = {
   id: 'graph',
   detect: () => true,
   render: async (text, options) => {
-    const { graph, scene, places, pipeline, map, icons } = await build(text, options.model)
+    const built = await build(text, options.model)
+    if (built.told) {
+      const { told, icons } = built
+      const { step, paper = true, links } = options
+      // as the picture of a story: every step in a loop, or with a `step` that one, settled
+      const view =
+        step === undefined ? { loop: true, paper, icons, links } : { step, motion: false, paper, icons, links }
+      return renderStory(told, view, built.view.draw(told, view))
+    }
+    const { graph, scene, places, pipeline, map, icons } = built
     if (scene) return pipeline.renderSvg(graph, pipeline.shift(graph, scene, places), { camera: scene.camera, icons })
     // as a picture of a story with no step plays: its one step in a loop, with every link and a stream along each, on
     // its paper but where the page asks for none
@@ -87,7 +101,11 @@ export const graph: Diagram = {
     return renderStory(told, view, map!.draw(told, view))
   },
   mount: async (element, text, options) => {
-    const { graph, scene, places, name, pipeline, map, icons } = await build(text, options.model)
+    const built = await build(text, options.model)
+    // The player of stories, with its steps. An actor it moves is written as a cell of the map, `in flat`, whichever
+    // view it was moved in: a cell is the same in both, and `fromSequence` reads that one line
+    if (built.told) return mountStory(element, built.told, { ...options, model: 'flat' }, built.icons, built.view)
+    const { graph, scene, places, name, pipeline, map, icons } = built
     const asked = { ...options, model: name }
     if (scene) return pipeline.mountScene(element, graph, scene, asked, places, icons)
     // the player of stories, handed the panel of a node as the side of the one that is picked
