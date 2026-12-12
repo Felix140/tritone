@@ -154,10 +154,10 @@ milestone launch[Launch]
 ```
 
 Words between two `==` are **marked**, as with a marker: the stroke of one lies under them, on every line of the
-card they reach. Mark the number or the two words a listener should keep, in an item or a risk. It is the same
-sign as in [a story](language.md#marked-words), with the same rules: a run starts on a word and ends on one, and a
-`==` that is never closed is text. A title, a tag, a date, a metric and an owner are not marked: there the signs
-are written as they are.
+card they reach. Mark the number or the two words a listener should keep, in an item, a risk or a sentence of
+`say`. It is the same sign as in [a story](language.md#marked-words), with the same rules: a run starts on a word
+and ends on one, and a `==` that is never closed is text. A title, a tag, a date, a metric and an owner are not
+marked: there the signs are written as they are.
 
 ### What is said at a station
 
@@ -171,13 +171,14 @@ milestone launch[Launch]
   say The launch is one week. What decides it is ==the month after==.
 ```
 
-`say` is a sentence a speaker would say at that station: a note of the talk, kept in the text with its milestone.
-It is on no card, and the player shows it nowhere: what a reader sees of a milestone is its card, and a
-[story](language.md#steps) alone has its narration beside its scene. A screen reader, which a card says nothing
-to, is told it at the step of its milestone, after the number of the step and its title, so the first one comes
-with the first **Next**. Each `say` is a paragraph. At the step of the start a screen reader is told the words of
-`start`, and at the step of the goal those of `goal`. A trail shown as
-[an image](embedding.md#3-markdown-image) has no narration.
+`say` is a sentence a speaker would say at that station: why the milestone matters, before what it takes. It is
+on the card, a paragraph under the title and the tags, in a lighter ink than the items, with its marked words
+under the stroke of a marker. Each `say` is a paragraph of up to six lines, and a longer one ends with an
+ellipsis. Under [Motion](#a-trail-as-slides) it comes with its card, before the items.
+
+A [story](language.md#steps) has its narration beside its scene. A trail has none there: the card of each station
+says it all, and the room under the scene is the road's. A screen reader, which a card says nothing to, is told
+the step that comes: its number, its title and what `say` writes.
 
 ### The shape of a station
 
@@ -258,8 +259,8 @@ end
 ```
 
 Each station is a step of the player, the start first: **Next** walks the road to the next station, whose card
-says its milestone. No words are shown under the scene, as the narration of a [story](language.md) is: the room is
-the road's. With Motion on, a trail is a talk: each step is [a slide](#a-trail-as-slides), and the road is what
+says its milestone, what is said of it too. No words are shown under the scene, as the narration of a
+[story](language.md) is: the room is the road's. With Motion on, a trail is a talk: each step is [a slide](#a-trail-as-slides), and the road is what
 joins one to the next.
 
 ## The statements
@@ -276,7 +277,7 @@ joins one to the next.
 | `tag <text>` | A word or two on its card, under the title: a team, a size, a priority. As many as it needs, a line each |
 | `owner <who>` | Who carries it. One a milestone |
 | `risk <text>` | What could stop it. As many as it has, a line each |
-| `say <text>` | A sentence a speaker says at that station: a note of the talk, on no card and not shown. A screen reader is told it at its step. Each `say` is a paragraph |
+| `say <text>` | A sentence said of the milestone: a paragraph on its card, under its title and its tags. Each `say` is a paragraph, of up to six lines |
 | `set <metric> = <value>` | A number the reader follows from milestone to milestone: a chip on the card of the milestone. A trail has no metrics beside its scene, as a story has: its cards say them |
 | `now` | Alone on its line, under a milestone: the team is here. The player opens on that step, and on the start where no milestone has it |
 | `phase <id>[Title] in <colour>` … `end` | The milestones between the two lines belong to a phase: they carry its name and share its colour |
@@ -302,6 +303,7 @@ the top, and what is not a sentence is a badge:
 | Its phase, when it is due, and `now` | Three badges over the title: the phase in its colour, the date in an outline, and **NOW** on the ink for the milestone the team is at |
 | Its title | The largest line of the card, up to three lines. On the floor it stands on a tinted tab |
 | Each `tag` | A grey pill under the title, in the order they are written |
+| What is said of it | A paragraph for each `say`, in a lighter ink, up to six lines. An ellipsis marks a longer one |
 | What it takes | A bullet each, up to two lines. An ellipsis marks a longer item |
 | A risk | After a coral badge, **RISK**, up to three lines |
 | Each metric it sets | A chip in its colour: the number of the slide |
@@ -372,15 +374,15 @@ Both are walked step by step, and both are [slides](#a-trail-as-slides) under Mo
 ### From far, a map
 
 A long trail with every card written is a wall of text on a stage that shows it whole: in a scene 600 pixels wide
-a way of twelve milestones has its lines under 3 pixels tall. So a canvas shows a trail the way a map is read. Where a
+a way of twelve milestones has its lines 2 pixels tall. So a canvas shows a trail the way a map is read. Where a
 line of a card would be under 5.5 pixels the stage is far, and each station shows its **sign** in place of its
 card: the number of the milestone on a disc in its colour, and its title in large letters. What is left is what a
 reader looks for first: the road, the way it goes, the steps and their names, and where the team is.
 
 Zoom in, with a pinch, `Ctrl` and the wheel or the buttons, and the cards come back as soon as they are a size to
 read; turn Motion on, and each slide is a card, close. The way of four milestones of
-[all of it, in one trail](#all-of-it-in-one-trail) is far under 569 pixels, and the one
-[at its fullest](#a-trail-at-its-fullest) under 1226. An image is never far: it has every card. Neither is a
+[all of it, in one trail](#all-of-it-in-one-trail) is far under 771 pixels, and the one
+[at its fullest](#a-trail-at-its-fullest) under 1666. An image is never far: it has every card. Neither is a
 chart: it has no signs, and its cards stay.
 
 ## Present it
@@ -400,8 +402,8 @@ A trail is made to be shown: the whole way first, then a milestone at a time. In
 | Read a card closer, with Motion off | Zoom in: a pinch, `Ctrl` and the wheel, the **+** button or the `+` key |
 | End | Walk to the goal: the last slide stays for as long as it is left there |
 
-Nothing is written under the scene: at each step the card of its station says the milestone. What is written with
-`say` stays in the text, the notes of the speaker, and is what a screen reader is told at each step.
+Nothing is written under the scene: at each step the card of its station says the milestone, and what is written
+with `say` is the first thing on it, under its title.
 
 ### How a trail plays
 
@@ -945,8 +947,10 @@ whole as far as the way has been walked. A pool of light in the colour of the st
 way has got to, in a chart too.
 
 The floor has air. A card is 288 units wide with 24 around its words, a line of what it takes is written 17 units
-tall and its title 25. Two stations on one side of the road are 508 apart, so their cards have half a card between
-them, and the tip of a card stops 30 short of the shape or the plaza it points at. A card of a chart is 248 wide.
+tall and its title 25. The stations are 346 apart, further than a card is wide: each card has a stretch of the
+road to itself, with a whole card of floor between two cards on one side of the road, and the tip of a card stops
+30 short of the shape or the plaza it points at. A card of a chart is 248 wide, with 120 between two columns and
+136 from the longest card of a row to the next row.
 
 **Flat** uses a dotted line that folds around the outside of rows of up to four stations. Each coloured
 circle leads down to its text along a short rule. The height of the tallest callout determines where the
@@ -962,12 +966,12 @@ walks. **Show the whole diagram** fits the entire column.
   between them.
 - **Stations are not dragged.** A trail places its stations itself, and nothing a reader moves is written back to
   the text.
-- **A wide floor.** Each new station extends the drawing to the right, 254 units a station. Long trails need more
+- **A wide floor.** Each new station extends the drawing to the right, 346 units a station. Long trails need more
   width in a slide. The flat chart fits the same milestones into several rows.
 - **Far is a canvas's word.** A player that is no canvas, a figure in a page, never says its stage is far, and
   writes every card at any width, as an image does. A chart has no signs: its cards stay.
 - **An image draws so much.** The cards of a picture say up to 480 rows over the whole trail, a row for each item,
-  tag, risk and metric. Past that the picture is the mistake, as for a story with
+  sentence, tag, risk and metric. Past that the picture is the mistake, as for a story with
   [more than an image draws](embedding.md#3-markdown-image).
 - **An icon needs a pack.** Where no pack the page registered has its name, an icon is not drawn: see
   [the shape of a station](#the-shape-of-a-station).

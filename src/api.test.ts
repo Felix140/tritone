@@ -549,15 +549,17 @@ test('svg endpoint: a packed address is the same picture, and a story past what 
       expect.stringContaining(`Tritone: an image draws up to ${said}`) as never,
     ])
   }
-  // The cards of a trail say what no story holds, a row each: what a milestone takes, its tags, its risks and its
-  // metrics. They are counted over the whole trail, which a short address could fill with tens of thousands
+  // The cards of a trail say what no story holds, a row each: what a milestone takes, what is said of it, its tags,
+  // its risks and its metrics. They are counted over the whole trail, which a short address could fill with tens of
+  // thousands
+  const card = '- a\ntag a\nrisk a\nset a = 1\nsay a'
   const carded = async (cards: number) =>
-    at(await pack(['trail x', 'milestone a', ...lines(cards, () => '- a\ntag a\nrisk a\nset a = 1')].join('\n')))
-  expect((await carded(120)).status).toBe(200)
-  const rows = await carded(121)
+    at(await pack(['trail x', 'milestone a', ...lines(cards, () => card)].join('\n')))
+  expect((await carded(96)).status).toBe(200)
+  const rows = await carded(97)
   expect([rows.status, await rows.text()]).toEqual([
     413,
-    expect.stringContaining('Tritone: an image draws up to 480 rows, and this trail has 484') as never,
+    expect.stringContaining('Tritone: an image draws up to 480 rows, and this trail has 485') as never,
   ])
   const many = await pack(`trail x\nmilestone a\n${'- a\n'.repeat(60_000)}`)
   expect([many.length < 400, (await at(many)).status]).toEqual([true, 413])

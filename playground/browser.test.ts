@@ -553,15 +553,17 @@ async function play(browser: string) {
     expect(await read<string>("getComputedStyle(scene().querySelector('.station.rest .callout')).opacity")).toBe('0.4')
     await click('button Motion')
     expect(await read<number>("scene().querySelectorAll('.callout').length")).toBe(7)
-    // In the window of a 14-inch laptop the short trail has its cards: a line of one is still read. The long one
-    // would have them too small to read, so its stage is far: each station shows its sign, its number and its title,
-    // in place of its card, and a zoom brings the cards back. The whole player is in its scene, with nothing to scroll
-    // to, and no narration is shown under the road: the words of the step are in a box of one pixel, which a screen
-    // reader is still told.
+    // In a wide window the short trail has its cards: a line of one is still read. In the window of a 14-inch
+    // laptop it would have them too small to read, and so would the long one, so the stage is far: each station
+    // shows its sign, its number and its title, in place of its card, and a zoom brings the cards back. The whole
+    // player is in its scene, with nothing to scroll to, and no narration is shown under the road: the words of the
+    // step are in a box of one pixel, which a screen reader is still told.
     const shows = `['.callout', '.sign'].map(part => getComputedStyle(scene().querySelector('.station ' + part)).opacity).join()`
     const far = "scene().querySelector('.tts-stage').classList.contains('far')"
-    await sized(1512, 817, false)
+    await sized(1800, 900, false)
     expect([await read<boolean>(far), await read<string>(shows)]).toEqual([false, '1,0'])
+    await sized(1512, 817, false)
+    await until(`${far} && ${shows} === '0,1'`)
     await send('Page.navigate', { url: `${address}?sample=roadmap` })
     await fresh()
     await until(`${far} && ${shows} === '0,1'`)
@@ -575,7 +577,7 @@ async function play(browser: string) {
     expect(await read<unknown[]>(fits)).toEqual([true, true, true, `Step 7 / 14Private beta${said}`])
     // with the keys: the two buttons that zoom are not drawn where no pointer hovers
     await read('scene().focus()')
-    for (let press = 0; press < 3; press++) await key('+', 187)
+    for (let press = 0; press < 4; press++) await key('+', 187)
     await until(`!${far} && ${shows} === '1,0'`)
     await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
     await choose('View', 'floor')
