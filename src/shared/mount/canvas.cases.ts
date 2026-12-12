@@ -52,6 +52,9 @@ export type Cases = {
   /** What the stylesheet leaves to the browser of a finger on a story: once the finger has moved the view, then
    * once the browser took it to scroll the page. */
   scrolled: string[]
+  /** A finger moves a shape before the browser takes it to scroll. The next drag ends with a release. */
+  cancelled: { preview: number; restored: number; touch: string; moves: number[] }[]
+  restoredCells: string[]
   /** A drag of the view in more moves than a frame holds: how many times the view was written while they came and
    * by the frame that followed, and how far the point that was under the pointer ended from it, in pixels. */
   burst: { writes: number[]; off: number }
@@ -532,6 +535,28 @@ const gone = (stage: Element, from: Point) => {
   return ((x - from[0]) * 12 + (y - from[1]) * 6) / Math.hypot(12, 6)
 }
 const actor = () => floor.querySelector('[data-actor=db]')!
+
+// A position is only final on release. Measure the shape itself, which each redraw replaces.
+async function cancelDrag(stage: HTMLElement, selector: string, told: { moves: number }) {
+  const shape = () => stage.querySelector(selector)!
+  const from = middle(shape())
+  const to: Point = [from[0], from[1] + 90]
+  send(shape(), 'pointerdown', 1, from)
+  send(stage, 'pointermove', 1, to)
+  await frames()
+  const preview = far(from, middle(shape()))
+  send(stage, 'pointercancel', 1, to)
+  await frames()
+  const restored = far(from, middle(shape()))
+  const touch = getComputedStyle(stage).touchAction
+  const moves = [told.moves]
+  send(shape(), 'pointerdown', 1, from)
+  send(stage, 'pointermove', 1, to)
+  send(stage, 'pointerup', 1, to)
+  await frames()
+  moves.push(told.moves)
+  return { preview, restored, touch, moves }
+}
 
 // one finger goes up the floor and the browser takes it to scroll the page, which it says once the finger has moved
 const [fx, fy] = middle(floor)
@@ -1326,6 +1351,22 @@ const shown = frame('graph', (host) => {
 })
 const stage = shown.host.querySelector<HTMLElement>('.tritone-stage')!
 const yaw = () => scene!.view.camera.yaw
+
+const rows = parseStory('story Rows\na[A] at 0,0\nb[B] at 18,1\nc[C]')
+const actors = frame('cancel a drag on a story', (host) =>
+  mountStory(host, rows, { canvas: true }, new Map(), flat(tools)),
+)
+const nodes = frame('cancel a drag on a graph', (host) =>
+  mountScene(host, graph, blocks, { canvas: true }, new Map([['api', [1, 0, 0]]])),
+)
+const restoredCells: string[] = []
+actors.host.addEventListener('pointercancel', () => {
+  restoredCells.push(...rows.actors.map((actor) => String(actor.at)))
+})
+const cancelled = [
+  await cancelDrag(actors.host.querySelector('.tts-stage')!, '[data-actor=a]', actors.told),
+  await cancelDrag(nodes.host.querySelector('.tritone-stage')!, '[data-id=api]', nodes.told),
+]
 
 const turned = [yaw()]
 const onNode = { ...(await pinch(stage, stage.querySelector('[data-id=api]')!)), moves: shown.told.moves }
@@ -2313,6 +2354,8 @@ const cases: Cases = {
   runs,
   expand,
   scrolled,
+  cancelled,
+  restoredCells,
   burst,
   glide,
   calm,

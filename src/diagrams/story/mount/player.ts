@@ -1074,7 +1074,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
   // shortcut: pointer only; from the keyboard a place is written in the text.
   // On a large flat map the rows and the columns it stood on since it was pressed stay whole until it is let go,
   // `kept`: the map opens where the actor comes and never closes under the pointer.
-  let moving: { id: string; dx: number; dy: number; moved: boolean; kept: number[][] } | undefined
+  let moving: { id: string; dx: number; dy: number; from?: Actor['at'][]; kept: number[][] } | undefined
   // A pointer that hovers lights the actor it is over: see `light`. In a canvas, and on a map that is handed in in a
   // page too, where its links say whom a node talks to. A finger does not hover, and an actor that is being dragged
   // stays lit, wherever the stage says the pointer is while it holds it.
@@ -1110,7 +1110,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
         const kept = [spot.map((value) => Math.round(value / CELL))]
         const [x, y] = projection.of(story, kept).at(...spot)
         const pressed = view.units(event.clientX, event.clientY)
-        moving = { id, dx: pressed.x - x, dy: pressed.y - y, moved: false, kept }
+        moving = { id, dx: pressed.x - x, dy: pressed.y - y, kept }
         stage.setPointerCapture(event.pointerId)
       },
       on,
@@ -1127,8 +1127,9 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
         // The frame of the drawing follows the actors: it stays still until this one is let go. Held from the
         // first cell the actor reaches and not from the press, so two fingers still pinch when one is on an actor.
         view.hold()
+        // A move gives every actor a cell, even one whose place the text leaves to the layout.
+        moving.from ??= story.actors.map((actor) => actor.at)
         for (const actor of story.actors) actor.at = cells.get(actor.id)
-        moving.moved = true
         draw(false, moving.kept)
         view.apply()
       },
@@ -1141,9 +1142,12 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
           const moved = moving
           moving = undefined
           view.release()
-          if (!moved?.moved) return
+          if (!moved?.from) return
+          if (end === 'pointercancel') {
+            for (const [i, actor] of story.actors.entries()) actor.at = moved.from[i]
+          }
           show(at)
-          tell(moved.id)
+          if (end === 'pointerup') tell(moved.id)
         },
         on,
       )

@@ -442,7 +442,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 73.8 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 73.9 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash
@@ -793,8 +793,10 @@ the drawing it follows them at once, and so does the wheel, which a trackpad alr
 way stops where it is the moment a pointer lands or the wheel turns. With `prefers-reduced-motion` there is none
 of it: the view is at once where it was sent, and a label of a story is at once at its new place.
 
-What was dragged stays there for as long as the diagram is on screen. To keep it, write it into the text: a place
-is a line of it, [`at col,row`](language.md#where-actors-stand) for an actor and a
+When you release an actor or a node, it stays where you dropped it. If the browser cancels the drag, the
+diagram restores the positions it had at the start of the gesture and fires no `tritone:move` event.
+
+To keep a move, write it into the text with [`at col,row`](language.md#where-actors-stand) for an actor or a
 [comment](graph.md#moved-nodes) for a node. The element fires `tritone:move`, and `arrange` writes what its
 `detail` says:
 
@@ -958,7 +960,8 @@ Alt, Ctrl and Command combinations are left to the browser or the page.
 - On touch screens, a horizontal drag rotates a graph view and a vertical one scrolls the page. In a canvas two
   fingers pinch, wherever they land: the view grows about the point between them and follows it, and no actor or
   node moves with them. While the whole drawing is in sight one finger that goes up or down still scrolls the page
-  past it, so an actor is dragged sideways first; once the view is zoomed or moved, a drag belongs to the scene.
+  past it, even when it lands on an actor or a node. Start a drag sideways to move one. Once the view is zoomed
+  or moved, a drag belongs to the scene.
 - On the map of Mermaid text drawn [`flat`](models.md#flat) every node is a button, named for it, which Tab reaches in
   the order of the text and `Enter` or `Space` selects: the side says its note and its links, each a button too, and
   the side is announced when it changes. `Esc` lets it go. The node the keyboard is on wears a ring in the ink of the
