@@ -23,7 +23,7 @@ later version may change.
 | Edge `a --> b`, `a -->|text| b` | An edge from `a` to `b`, with its label |
 | Edge `a <--> b` | An edge from `a` to `b` that goes both ways: [drawn flat](#drawn-flat) it runs both ways, and the other models draw it as any edge |
 | An edge that starts or ends on a subgraph | Dropped |
-| HTML in labels (`<br/>`) | Removed, and HTML entities written by DOMPurify (`&lt;`, `&gt;`, `&quot;`, `&#39;`, `&nbsp;`, `&amp;` last) are decoded back to plain text |
+| HTML in labels (`<br/>`) | Removed; HTML entities written by DOMPurify (`&lt;`, `&gt;`, `&quot;`, `&#39;`, `&nbsp;`, `&amp;`) are decoded back to plain text (also applied to `sankey-beta` node names and `sequenceDiagram` box titles) |
 | Node shape, `form`, `img`, `style`, `classDef`, direction, `click` | Ignored |
 
 ### `architecture-beta`
