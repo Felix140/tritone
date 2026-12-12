@@ -203,9 +203,9 @@ The id is everything up to the first colon. The id of a sankey node is its name,
 
 ## Moved nodes
 
-A model places every node. In a [canvas](embedding.md#the-canvas) a reader can take a node somewhere else: a drag
-that starts on a node moves it, one that starts anywhere else turns the scene. Where the node went is one more
-comment, which the live editor writes for you:
+A model places every node. In a [canvas](embedding.md#the-canvas) a reader can press a node and drag it somewhere
+else. A drag from the floor turns the scene. Dragging into the scene from outside leaves even a selected node
+where it stands. The live editor records a move in a comment like this one.
 
 ```text
 %% @worker at 3.75,-1.5,0 in planes

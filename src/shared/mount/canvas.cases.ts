@@ -316,6 +316,8 @@ export type Cases = {
   graph: Pinch & { moves: number; yaw: number[] }
   /** One finger alone on a graph view still turns it: the angle before and after. */
   turn: number[]
+  /** Moves reported after a press ended, then on a drag interrupted by a different pointer. */
+  nodeMoves: number[]
   /** A graph view whose side is under its stage, in the light theme, and one whose side is beside it, in the dark. */
   fill: { narrow: Fill; wide: Fill }
   /** A graph view in a page, not a canvas: what cuts its drawing, and the patch and the place of its side. */
@@ -1338,6 +1340,28 @@ send(stage, 'pointermove', 1, [at[0] + 60, at[1]])
 send(stage, 'pointerup', 1, [at[0] + 60, at[1]])
 turn.push(yaw())
 
+// A pressed pointer entering the stage never inherits a node from a previous press.
+await frames()
+const nodeMoves: number[] = []
+const api = stage.querySelector('[data-id=api]')!
+const across: Point = [at[0] + 60, at[1]]
+for (const end of ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture']) {
+  send(api, 'pointerdown', 1, at)
+  send(stage, end, 1, at)
+  send(stage, 'pointermove', 1, across)
+  send(stage, 'pointerup', 1, across)
+  nodeMoves.push(shown.told.moves)
+}
+// A different pointer can neither move the node nor end the drag. Transferring capture to the stage is safe.
+send(api, 'pointerdown', 1, at)
+send(stage, 'pointermove', 2, across)
+send(stage, 'pointerup', 2, across)
+send(stage, 'pointermove', 1, across)
+send(api, 'lostpointercapture', 1, at)
+nodeMoves.push(shown.told.moves)
+send(stage, 'pointerup', 1, across)
+nodeMoves.push(shown.told.moves)
+
 // A stage with no player, 300 by 200, and a drawing 600 by 200 in it. What `canvas` tells of the pixels of a unit,
 // each time beside what the page says: fitted, zoomed, in a stage half as wide, then with a drawing twice as wide.
 let pixels = 0
@@ -2331,6 +2355,7 @@ const cases: Cases = {
   graph: { ...onNode, yaw: turned },
   names,
   turn,
+  nodeMoves,
   fill: { narrow, wide },
   page,
   traced: [routes.length, routes.filter((route) => getComputedStyle(route).visibility === 'visible').length],
