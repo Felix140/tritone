@@ -44,7 +44,8 @@ const said = (word = '', text: string) => (word && text ? `${word}: ${text}` : w
 /**
  * A text on one line, as Mermaid shows it: it writes the text of a sequence diagram as it is, every sign of it, and
  * breaks its line at a `<br>`, which is a space here, since a label of Tritone is one line. `Map<String, Int>` and
- * `retries < 3, timeout > 5s` stay whole.
+ * `retries < 3, timeout > 5s` stay whole. The name of a box and the title are the two texts Mermaid hands sanitized,
+ * `a &lt; b`, as it does a label of a flowchart: `decodeEntities` gives them back as they were written.
  */
 const unbroken = (text?: string) =>
   (text ?? '')
@@ -146,7 +147,7 @@ export function fromSequence(db: unknown, places: Map<string, number[]>): Story 
   part()
 
   return {
-    title: unbroken(sequence.getDiagramTitle?.()),
+    title: decodeEntities(unbroken(sequence.getDiagramTitle?.())),
     actors: [...new Set(keys.flatMap((key) => boxes[boxOf.get(key) ?? -1]?.actorKeys ?? [key]))].map((id) => {
       const [col, row] = places.get(id) ?? []
       return {
