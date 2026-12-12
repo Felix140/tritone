@@ -469,6 +469,18 @@ async function play(
 const cases = chrome ? await play(chrome) : undefined
 const check = test.skipIf(!cases)
 
+check('graph commands leave browser shortcuts alone without losing ordinary keys or Shift pan', () => {
+  expect(cases!.graphKeys).toEqual([
+    ['Meta+-', false, false],
+    ['Meta+0', false, false],
+    ['Ctrl+Left', false, false],
+    ['Alt+Right', false, false],
+    ['Left', true, true],
+    ['Shift+Right', true, true],
+    ['Shift+plus', true, true],
+  ])
+})
+
 check('two fingers that part zoom on the point between them, in a story and in a graph view', () => {
   for (const name of ['story', 'onActor', 'graph'] as const) {
     const { parted, grew, off } = cases![name]

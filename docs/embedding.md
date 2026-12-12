@@ -923,6 +923,8 @@ reads `--tritone-scheme` and `--tritone-paper` like any diagram.
 | `+` `-` `0` | Zoom in, zoom out, show everything, in a canvas | The same |
 | `Shift` `←` `→` `↑` `↓` | Move the view, in a canvas | The same |
 
+Alt, Ctrl and Command combinations are left to the browser or the page.
+
 - Every control is a real button; the narration and the node panel are announced when they change. The metrics
   and the legend of a story are lists named for a screen reader: **Metrics** and **Legend**. A sign of the legend
   is for the eye, and a screen reader reads its words; what is at rest at a step is only fainter.
