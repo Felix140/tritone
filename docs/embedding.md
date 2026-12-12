@@ -409,16 +409,16 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#5-api), and all a story needs | 41.4 kB |
+| `tritone` | The [API](#5-api), and all a story needs | 41.8 kB |
 | `tritone/highlight` | `highlight` | 0.8 kB |
-| `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 5.7 kB |
+| `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 6.0 kB |
 | `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.5 kB |
-| `tritone/server` | `handleSvg`, which answers for a [Markdown image](#3-markdown-image), `iconsOf`, the [icons a story names](plugins.md#icon-packs) as packs that hold nothing else, and `handleStore`, the store of the [diagrams kept sealed](#a-diagram-kept-sealed): stories and [trails](trail.md) | 24.4 kB |
+| `tritone/server` | `handleSvg`, which answers for a [Markdown image](#3-markdown-image), `iconsOf`, the [icons a story names](plugins.md#icon-packs) as packs that hold nothing else, and `handleStore`, the store of the [diagrams kept sealed](#a-diagram-kept-sealed): stories and [trails](trail.md) | 24.8 kB |
 
 `tritone` does not carry the code that draws Mermaid text. `render` and `mount` fetch it with `import()` the first
 time a text is not a story: the graph pipeline once, 13.5 kB, and the model the text is drawn in, 0.8 to 1.5 kB
 each. A page of stories never asks for either, and a graph asks for its own model and no other. The parser and the layout
-of a [trail](trail.md) are fetched the same way, the trail pipeline at the first trail, 10.3 kB. Nor does it carry
+of a [trail](trail.md) are fetched the same way, the trail pipeline at the first trail, 10.4 kB. Nor does it carry
 the [flat view](language.md#the-flat-view) of a story, which they fetch the first time a story or a graph is asked
 for flat, 5.2 kB: what it shares with the floor, the clock, the routes, the labels and the shapes of the kinds, it is handed
 by the page's own copy, and a page of stories on the floor fetches the files it did. Nothing changes in

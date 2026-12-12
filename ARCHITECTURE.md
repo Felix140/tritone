@@ -203,15 +203,15 @@ flowchart LR
 
 | Piece | Fetched | Weight |
 | --- | --- | --- |
-| `tritone`: the API, the story diagram, the names of the models | With the page | 41.4 kB |
+| `tritone`: the API, the story diagram, the names of the models | With the page | 41.8 kB |
 | The flat view of a story, which also draws Mermaid text as a map | The first time a story or a graph is asked flat | 5.2 kB |
-| The trail pipeline | At the first trail | 10.3 kB |
+| The trail pipeline | At the first trail | 10.4 kB |
 | The graph pipeline | At the first Mermaid text | 13.5 kB |
 | A model | The first time a text is drawn in it | 0.8 kB (`ring`) to 1.5 kB (`sankey`) |
 | `tritone/highlight` | By a page that shows code | 0.8 kB |
-| `tritone/advise` | By a page where a story is written: the editor, the MCP server | 5.7 kB |
+| `tritone/advise` | By a page where a story is written: the editor, the MCP server | 6.0 kB |
 | `tritone/markdown-it` | By a Markdown renderer | 0.5 kB |
-| `tritone/server` | By a server that answers for images | 24.4 kB |
+| `tritone/server` | By a server that answers for images | 24.8 kB |
 | A pack of the [kit](docs/icons.md) | The first time a text names one of its icons | 10.6 kB (`k8s`) to 61.8 kB (`tech`) |
 
 The weights are minified and compressed with gzip, measured in December 2026 with Bun 1.3.9, each piece built on

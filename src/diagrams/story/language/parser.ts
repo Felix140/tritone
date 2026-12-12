@@ -51,7 +51,36 @@ const ARROWS: Record<string, MessageKind> = {
   '<->': 'both',
 }
 
+// the arrows as a writer is told them: `->>` and `-->>` are `->` and `-->`, as in Mermaid
+const SIGNS = Object.keys(ARROWS).filter((arrow) => !arrow.endsWith('>>'))
+// What stands between two names where an arrow would, `web => api`: a run of the signs arrows are drawn with. A dash
+// alone with no space before it is part of an id, `web-api`
+const BETWEEN = /^(?:(?:and|if|else)\s+)?[\w-]*\w(\s*)([-=~<>|\u2190-\u21ff]+)\s*\w/
+
 const unquote = (text: string) => text.replace(/^"(.*)"$/, '$1')
+
+/**
+ * What is wrong with a line that is no statement, no message and no actor, where the line shows it, and how to write
+ * what it was meant to be: an arrow the language does not have, a word that goes before a message, a statement with a
+ * capital, a message with a part missing, an actor with no kind or with its clauses in another order. A line that
+ * shows none of them is told the three things a line may be.
+ */
+function unread(line: string, word: string): string {
+  const [, gap, sign] = BETWEEN.exec(line) ?? []
+  if (sign && (sign !== '-' || gap) && !ARROWS[sign])
+    return `"${sign}" is not an arrow. Write one of: ${SIGNS.join(', ')}`
+  if (/^(and|if|else)$/.test(word)) return `"${word}" comes before a message: ${word} <actor> -> <actor>: <label>`
+  if (word === 'story') return 'a story is named once, on its first line'
+  const lower = word.toLowerCase()
+  if (WORDS.includes(lower)) return `"${word}" is written in lower case: ${lower}${line.slice(word.length)}`
+  if (/<->|--?>/.test(line)) return `cannot read "${line}". Write a message as: <actor> -> <actor>: <label>`
+  // an id alone, or with a clause, which the rule of an actor reads: what it lacks is what makes it one
+  const [, id] = ACTOR.exec(line) ?? []
+  if (id) return `"${id}" needs a kind or a label to be an actor, like ${id}(server)[Label]`
+  if (/[([]/.test(line))
+    return `cannot read "${line}". Write an actor as: <id>(<kind>)[Label] icon <name> in <colour> at <col>,<row>`
+  return `cannot read "${line}". A line is an actor, like api(server)[API], a message, like web -> api: label, or a statement, like say <text>`
+}
 
 /**
  * The same text with each actor of `cells` standing on its cell: its `at col,row` is written, or written again.
@@ -300,7 +329,6 @@ export function parseStory(text: string): Story {
       })
       return
     }
-    if (/^(and|if|else)\s/.test(line)) fail(`"${word}" comes before a message: ${word} <actor> -> <actor>: <label>`)
     const actor = ACTOR.exec(line)
     if (actor && (actor[2] || actor[3])) {
       const [, id, kind = 'service', label = id, icon, tone, col, row] = actor
@@ -321,7 +349,7 @@ export function parseStory(text: string): Story {
       })
       return
     }
-    fail(`cannot read "${line}"`)
+    fail(unread(line, word))
   })
 
   if (!started) throw new TritoneError(1, 'a story starts with: story <title>')

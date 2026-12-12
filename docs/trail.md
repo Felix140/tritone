@@ -393,7 +393,9 @@ A mistake is said with its line, as in a story:
 
 | The text says | The answer |
 | --- | --- |
-| A line that is no statement | `cannot read "…"` |
+| A line that is no statement | `cannot read "…". A line of a trail starts with one of: subtitle, start, goal, phase, end, milestone, -, tag, by, owner, risk, say, set, now` |
+| A statement with a capital | `"Milestone" is written in lower case: milestone beta` |
+| A message, as a story has | `cannot read "…". A trail has no messages: its milestones follow one another as they are written` |
 | The same id twice | `"beta" is declared twice` |
 | `by`, `-`, `tag`, `owner`, `risk`, `say`, `set` or `now` before the first milestone | `"owner" says something of a milestone: write a milestone before it` |
 | A colour that is none | `"pink" is not a colour. Write one of: sky, amber, lilac, mint, coral, sand` |
