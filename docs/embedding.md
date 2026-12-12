@@ -2,7 +2,7 @@
 
 Five ways to put a diagram somewhere, from the most isolated to the most integrated. The first three need a
 hosted Tritone: the public one at <https://live.tritonejs.com>, whose **Share** window writes the iframe of a
-diagram and the image of a story. The image has an endpoint the library lets you run on
+diagram and the image of a story or of a trail. The image has an endpoint the library lets you run on
 [a server of your own](https://tritonejs.com/docs/hosting.html#the-image-endpoint-elsewhere). The Markdown plugin can also do without a host, and
 [write an element](#2-markdown-plugin). The plugin, the element and the API are the library itself, the package
 `tritone` on npm: `npm install tritone`.
@@ -81,22 +81,23 @@ https://your-host/embed.html?model=<model>&step=<n>&motion&play&watch&links#<sou
 - `model`: for Mermaid text, `planes` (default), `nodes`, `city`, `tree`, `ring`, `stages`, `lanes`,
   `dominators`, `sankey`, `matrix`, or `flat`, a map: see [models](models.md). For a story, `flat` draws it
   [flat](language.md#the-flat-view), as a map, and any other model draws it on its floor.
-- `step`: for stories only. The step to open on, counted from 1, through the [flows](language.md#flows) of a story
+- `step`: for stories and trails. The step to open on, counted from 1, through the [flows](language.md#flows) of a story
   that has some: the first step of the second flow is the one after the last step of the first.
-- `motion`: for stories only. The story opens under [Motion](#motion), as a film, and a film starts when its
+- `motion`: for stories and trails. The player opens under [Motion](#motion), as a film, and a film starts when its
   reader gets to it: the step is played again the first time half of the frame is in sight, so a story framed far
   down a page has not ended before anybody saw it. It changes nothing for a reader who asked for
   [less motion](#keyboard-and-accessibility).
-- `play`: for stories only. The story opens as [a film](#a-film): under Motion, and from step to step by itself,
+- `play`: for stories and trails. The player opens as [a film](#a-film): under Motion, and from step to step by itself,
   until its reader presses it. It is the option `play` of `mount`.
-- `watch`: for stories only. The story opens as [a film only to watch](#a-film): a film with no control of its
+- `watch`: for stories and trails. The player opens as [a film only to watch](#a-film): a film with no control of its
   own, which the page around the frame holds with a message, `{ hold: true }`, and lets play on with
   `{ hold: false }`. It is the options `play` and `controls: false` of `mount`.
 - `links`: for stories only. The story opens with [every link at once](#every-link-at-once): everyone on the stage
   and every route drawn, from the first step, as a map is read. It is the option `links` of `mount`.
 
-A [trail](trail.md) takes what a story takes: `flat` as its model, and a `step`, counted from its start, with
-none of which it opens on the milestone marked `now`, or on its start where none is.
+For a [trail](trail.md), `model=flat` draws a chart. The start is `step=1` and the first milestone is `step=2`.
+With no `step` the trail opens on the milestone marked `now`, or on its start if none is marked.
+`motion` opens it as [a deck of slides](trail.md#a-trail-as-slides).
 
 The page shows the diagram as a [canvas](#the-canvas): it fills the frame, whatever its size, and the reader
 zooms and moves around in it. It writes no line about the keys under the scene, whose room a frame needs: the keys
@@ -239,9 +240,9 @@ with `as: 'element'` and a script that mounts each block: in the preview of a Ma
 the player, as a [canvas](#the-canvas), in the theme of the editor.
 
 - Every edit draws the new text on the step and the view its reader was at.
-- A block that is not a story is read as Mermaid text and drawn in 3D, in the model named after the tag, as in
-  ```` ```tritone city ````, or as a map, with ```` ```tritone flat ````. The preview may not fetch Mermaid, so Mermaid is a file of the extension, the version
-  the live editor loads: the script asks for it the first time a block needs it, and a file of stories never does.
+- A Mermaid block is drawn in 3D in the model named after the tag, as in ```` ```tritone city ````, or as a
+  map with ```` ```tritone flat ````. The preview may not fetch Mermaid, so the extension includes the version
+  the live editor loads. The script asks for it at the first graph. Stories and trails need no Mermaid.
 - An actor that was dragged stays there until the next edit. The preview cannot write `at col,row` into the file:
   write it by hand to keep it.
 - Cursor also shows a `.md` file as rendered text in the editor itself. That view is Cursor's own and runs no
@@ -252,8 +253,8 @@ editor has the [Markdown image](#3-markdown-image).
 
 ## 3. Markdown image
 
-A story can be a single SVG file that plays by itself, with no script. An image is the one thing every Markdown
-renderer keeps:
+A story can be a single SVG file that plays by itself, with no script, and so can a [trail](trail.md). An image
+is the one thing every Markdown renderer keeps:
 
 ```markdown
 [![How an order is placed](https://your-host/svg/c3Rvcnkg….svg)](https://your-host/live.html?view#c3Rvcnkg…)
@@ -321,8 +322,9 @@ a(laptop)[You]
 </tritone-diagram>
 ```
 
-The element reads its own text and an optional `model` attribute: the model of Mermaid text, or `flat` for a story
-drawn [flat](language.md#the-flat-view). It renders into itself, with no shadow root, so the page's
+The element reads its own text and an optional `model` attribute. This selects the model for Mermaid text.
+For a story, `flat` draws a [map](language.md#the-flat-view), and for a trail, a [chart](trail.md#two-views).
+The element renders into itself, with no shadow root, so the page's
 [theme properties](#theming) reach it. This is the recommended bridge to React, Vue, Svelte and the
 rest: they all render custom elements.
 
@@ -335,9 +337,9 @@ Everything is exported from `src/index.ts` of the package.
 
 | Function | Does |
 | --- | --- |
-| `detect(text)` | Returns the diagram type that will draw the text: `story`, `graph`, or a registered one |
-| `render(text, options)` | Returns `{ svg, type }`: a complete SVG that needs no script, with its own paper. A story plays every step in a loop, or with `step` (counted from 0) is that step alone, still; `paper: false` leaves its paper out. Works without a DOM for stories. For Mermaid text it first fetches [what draws it](#what-a-page-loads) |
-| `mount(element, text, options)` | Puts the interactive diagram in the element. Mounting again replaces it, whatever type of diagram was there. It resolves to the diagram's handle: `view`, and for a story `show(step)`, `step`, the one on screen, and `hold(on)`, which holds the story where it is or lets it play on, for a page with a button of its own: see [a film](#a-film). For Mermaid text it first fetches [what draws it](#what-a-page-loads) |
+| `detect(text)` | Returns the diagram type that will draw the text: `story`, `trail`, `graph`, or a registered one |
+| `render(text, options)` | Returns `{ svg, type }`. The SVG needs no script. Stories and trails render without a DOM or Mermaid. They play every step in a loop, or show one still step with `step` (counted from 0). Use `paper: false` to leave out their paper. For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads) |
+| `mount(element, text, options)` | Puts the interactive diagram in the element, replacing any previous diagram. The handle has a `view`. For a story or trail it also has `show(step)`, the current `step` and `hold(on)` to pause and resume [a film](#a-film). For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads) |
 | `arrange(text, moved)` | Returns the text with what a reader moved written into it: `moved` is the `detail` of a `tritone:move` event. The rest of the text is untouched |
 | `run({ querySelector })` | Mounts every matching element. Default selector: `.tritone` |
 | `defineElement(name)` | Defines the custom element. Default name: `tritone-diagram` |
@@ -354,13 +356,13 @@ Options:
 
 | Option | For | Meaning |
 | --- | --- | --- |
-| `model` | Both | For Mermaid text, the model that places the graph: one in space, or [`flat`](models.md#flat), a map. For a story, `flat` draws it [flat](language.md#the-flat-view), and any other its floor |
-| `step` | Stories | The step to open on, counted from 0, through the [flows](language.md#flows) of a story that has some |
-| `canvas` | Both | `true` shows the scene as a [canvas](#the-canvas) |
-| `view` | Both | The `view` of the handle of the diagram that was in the element, to open where the reader was |
-| `keys` | Stories | `false` leaves out the line under the player that says its keys, for a page that says them itself, or has no room for them |
-| `play` | Stories, as a canvas | `true` plays the story as [a film](#a-film): Motion is on, and each step goes on to the next by itself |
-| `controls` | Stories | `false` draws the player with no control of its own: no button, no row of steps and no line of keys, for [a film only to watch](#a-film), which its page pauses with a button of its own |
+| `model` | All built-in types | For Mermaid text, the model that places the graph: one in space, or [`flat`](models.md#flat), a map. For a story, `flat` draws it [flat](language.md#the-flat-view), and any other its floor. For a trail, `flat` draws it as [a chart](trail.md#two-views) |
+| `step` | Stories and trails | The step to open on, counted from 0, through the [flows](language.md#flows) of a story that has some. In a [trail](trail.md) 0 is its start and 1 its first milestone, and with no `step` its player opens on the milestone marked `now` |
+| `canvas` | All built-in types | `true` shows the scene as a [canvas](#the-canvas) |
+| `view` | All built-in types | The `view` of the handle of the diagram that was in the element, to open where the reader was |
+| `keys` | Stories and trails | `false` leaves out the line under the player that says its keys, for a page that says them itself, or has no room for them |
+| `play` | Stories and trails on a canvas | `true` starts [a film](#a-film) with Motion on and each step going on to the next by itself |
+| `controls` | Stories and trails | `false` draws the player with no control of its own: no button, no row of steps and no line of keys, for [a film only to watch](#a-film), which its page pauses with a button of its own |
 | `links` | Stories | `true` shows [every link at once](#every-link-at-once): everyone on the stage and every route in the ink, at every step. Given to `render`, the picture has it |
 
 Two more functions have an entry of their own, so a page that only shows code does not load the rest, and a page that only shows diagrams does not load either:
@@ -372,7 +374,8 @@ pre.innerHTML = highlight(text) // one <span class="ln"> per line, the text esca
 ```
 
 It paints story text for a `<pre>`: a class per kind of token (`k` statement, `t` title, `a` actor, `d` kind, `s`
-label, `o` arrow, `n` value, `c` comment), and no colours of its own. Mermaid text gets its comments painted and
+label, `o` arrow, `n` value, `c` comment), and no colours of its own. The text of a [trail](trail.md) is painted
+with the same classes, a milestone as an actor and a phase as a zone. Mermaid text gets its comments painted and
 nothing else. The live editor and these pages use it.
 
 A page where a story is written, not only read, can say when it is too large to follow:
@@ -413,18 +416,20 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 | `tritone/highlight` | `highlight` | 0.8 kB |
 | `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 5.7 kB |
 | `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.5 kB |
-| `tritone/server` | `handleSvg`, which answers for a [Markdown image](#3-markdown-image), `iconsOf`, the [icons a story names](plugins.md#icon-packs) as packs that hold nothing else, and `handleStore`, the store of the [diagrams kept sealed](#a-diagram-kept-sealed): stories and [trails](trail.md) | 24.4 kB |
+| `tritone/server` | `handleSvg` draws a [Markdown image](#3-markdown-image) of a story or a [trail](trail.md). `iconsOf` returns packs holding just the [icons](plugins.md#icon-packs) it names. `handleStore` serves [diagrams kept sealed](#a-diagram-kept-sealed) | 24.4 kB |
 
-`tritone` does not carry the code that draws Mermaid text. `render` and `mount` fetch it with `import()` the first
-time a text is not a story: the graph pipeline once, 13.5 kB, and the model the text is drawn in, 0.8 to 1.5 kB
-each. A page of stories never asks for either, and a graph asks for its own model and no other. The parser and the layout
-of a [trail](trail.md) are fetched the same way, the trail pipeline at the first trail, 10.3 kB. Nor does it carry
-the [flat view](language.md#the-flat-view) of a story, which they fetch the first time a story or a graph is asked
-for flat, 5.2 kB: what it shares with the floor, the clock, the routes, the labels and the shapes of the kinds, it is handed
-by the page's own copy, and a page of stories on the floor fetches the files it did. Nothing changes in
-the way they are called: both already returned a promise. `detect`, `arrange`, `encode` and `decode` answer at
-once and fetch nothing, and a model added with [`registerModel`](plugins.md#models) is there from the start.
-`tritone/server` asks for the flat view the same way, for the first picture an address asks for flat.
+If `detect(text)` returns `graph`, load [Mermaid](graph.md) before calling `render` or `mount`. The page supplies
+Mermaid. Tritone fetches its own drawing code with `import()` as it needs it.
+
+- A graph in space needs the graph pipeline once, 13.5 kB, and the model the text is drawn in, 0.8 to 1.5 kB
+  for a built-in model. A model added with [`registerModel`](plugins.md#models) is there from the start.
+- A graph drawn as a map uses the graph pipeline and the [flat view](language.md#the-flat-view) of a story.
+  Tritone fetches that view the first time a story or a graph is asked for flat, 5.2 kB.
+- Stories and [trails](trail.md) need neither Mermaid nor the graph pipeline. Tritone fetches the trail pipeline
+  at the first trail, 10.3 kB. It draws both the road and the flat chart.
+
+`tritone/server` also fetches the trail pipeline at the first trail and the flat view of a story at the first
+flat story. `detect`, `arrange`, `encode` and `decode` answer at once and fetch nothing.
 
 The packs of the [kit of icons](icons.md) are entries too, `tritone/icons/general`, `tritone/icons/tech` and
 `tritone/icons/k8s`, a pack each, 10.6 kB (`k8s`) to 61.8 kB (`tech`). `tritone` registers none: a page that
@@ -508,6 +513,9 @@ What a story holds changes the layout too:
 - The hint about the keys is the last line of the player. It is left out where there is no pointer that hovers,
   on a phone, and by a page that says the keys somewhere of its own or gives the room to the scene: `keys: false`,
   as the live editor and [the embed page](#1-iframe) ask.
+- A [trail](trail.md) gives its scene the whole width of the player, at every width: its narration is under
+  **Back** and **Next**, it shows no metrics, which are on its cards, and no legend, and from 720px its title
+  stands beside its controls.
 
 ## The canvas
 
@@ -696,10 +704,9 @@ gets one, in one zone or in several, however far apart, and does not move until 
 A [trail](trail.md) under Motion is a deck of slides, and its camera does not hold both ends of a walk: it rides
 with it. It leaves the station the walk leaves, goes down the road a little ahead of what walks, as the road comes
 out of a mist under it, and is at the station it lands at before it lands, where it rests on that station alone
-while the station comes part by part.
-It rests on the last station as on any other, and at the first step on the start, where nothing walks. A trail is
-walked at the pace it has with no camera, 1.3
-seconds, and waits for nothing before it: see [A trail as slides](trail.md#a-trail-as-slides).
+while the station comes part by part. It rests on the last station as on any other, and at the first step on the
+start, where nothing walks. A trail is walked at the pace it has with no camera, 1.3 seconds, and waits for
+nothing before it: see [A trail as slides](trail.md#a-trail-as-slides).
 
 A step takes its time under Motion: a message is one and a half times as long on its way, about two seconds. No
 shot is closer than 200 by 180 units of the drawing, a shape with its name and what is said over it, and a stage

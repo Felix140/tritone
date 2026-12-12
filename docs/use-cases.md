@@ -19,6 +19,7 @@ with a request you can give an agent as it is.
 | [Map who does what](#map-who-does-what) | [`lanes`](models.md#lanes), or a story [between people](stories.md#a-process-between-people) | A frame in the handbook |
 | [Show where money or time goes](#show-where-money-or-time-goes) | [`sankey`](models.md#sankey) | A link, or a frame in the report |
 | [Put work in order](#put-work-in-order) | [`stages`](models.md#stages) | A link in the plan |
+| [Show the way to a goal](#show-the-way-to-a-goal) | A [trail](trail.md) | A link in the plan, or the screen of the meeting |
 | [Teach an idea](#teach-an-idea) | A story, [an idea taught](stories.md#an-idea-taught) | A picture that plays in the page |
 | [Follow the money](#follow-the-money) | A story, [money between parties](stories.md#money-between-parties) | A link in the memo, or the answer in a chat |
 | [Understand a document before reading it](#understand-a-document-before-reading-it) | A story, [a document read for you](stories.md#a-document-read-for-you), or its sections in [`planes`](models.md#planes) | A link beside the document |
@@ -160,8 +161,16 @@ start now, and what can happen at the same time.
 A roadmap in a table says what and when, and not how far along anybody is. A [trail](trail.md) is the road
 itself: a station for each milestone, with what it takes, who carries it and what could stop it, and a mark where
 the team stands now. The reader walks it one milestone at a time, and sees the whole way from the first frame. It
-serves a launch plan, a migration, the first weeks of a newcomer, a plan handed to a client. Before a room it is
-the deck too: with Motion on, each milestone is [a slide](trail.md#a-trail-as-slides) the road leads to.
+serves a launch plan, a migration, the first weeks of a newcomer, a plan handed to a client.
+
+- **Draw** a [trail](trail.md): a `milestone` line for each stage, in order, and under it when it is due, what it
+  takes, who carries it and what could stop it, with `now` under the one the team is at. A trail has one way: when
+  the question is which task waits for which, [put the work in order](#put-work-in-order) instead.
+- **Hand it over** as a link in the plan, written again as the team moves on, or as a picture in a README. Before
+  a room it is the deck too: with **Motion** on, each milestone is [a slide](trail.md#a-trail-as-slides) the road
+  leads to.
+- **Ask your agent:** "Write our migration plan as a Tritone trail: a milestone for each stage, with its date, its
+  owner and its main risk, and `now` under the stage we are in."
 
 ## Teach an idea
 
@@ -264,4 +273,5 @@ how much each diagram holds.
 | --- | --- |
 | What happens, in what order | A [story](stories.md): the kinds there cover most needs |
 | What is connected to what | Mermaid text in one of the [models](models.md): each one answers another question about the same text |
+| What comes next on the way to a goal, and how far along it is | A [trail](trail.md): a milestone a station, in order |
 | Both | A model for the map, then a story for the trip through it, as in [showing a newcomer the system](#show-a-newcomer-the-system) |

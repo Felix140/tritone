@@ -130,7 +130,7 @@ built only to work on it.
 | | [docs/README.md](docs/README.md) | Every component of Tritone, each with what it is for and a drawn example |
 | Reference | [docs/language.md](docs/language.md) | The story language, statement by statement |
 | | [docs/stories.md](docs/stories.md) | The kinds of story, each with an example and what it is good for |
-| | [docs/trail.md](docs/trail.md) | A trail, the way to a goal milestone by milestone: its statements, how it is drawn and how it plays |
+| | [docs/trail.md](docs/trail.md) | A trail, the way to a goal milestone by milestone: how to write one a line at a time, its statements, a trail for each use, how it is presented and embedded |
 | | [docs/graph.md](docs/graph.md) | Mermaid input, node notes, moved nodes and how to write a model |
 | | [docs/models.md](docs/models.md) | The models, ten in 3D and a flat map: what each one is for, and how to choose one |
 | | [docs/icons.md](docs/icons.md) | The kit of icons: how a page registers its packs, and every name |

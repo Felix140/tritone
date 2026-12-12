@@ -227,11 +227,10 @@ none of it: it is handed it by `tritone` when it is fetched, so its 5.2 kB are a
 of stories on the floor fetches the three files it did. Imported, that shared code would have left `tritone` for a
 file of its own, and such a page would have fetched five files and a kilobyte more.
 
-The highlighter and the image endpoint import the story code they use, not `index.ts`: the first asks only
-whether a text is a story, which is [`detect.ts`](src/diagrams/story/language/detect.ts), and
-the second parses and draws one. Neither takes the player: its stylesheet is in `mount/`, apart from the one the
-drawing carries, which an image needs. The image endpoint reaches the flat view as `index.ts` does: behind an
-`import()`, for the first address that asks for a picture flat, and handed the tools of the process that serves it.
+The highlighter and the image endpoint import the detectors of [stories](src/diagrams/story/language/detect.ts)
+and [trails](src/diagrams/trail/language/detect.ts) directly. Neither imports the player. The image endpoint
+draws a story with the story renderer and fetches its flat view with `import()` on the first request for a flat
+story. For a trail it fetches the trail pipeline, which draws both the road and the flat chart.
 
 ## The three built-in diagram types
 
@@ -502,8 +501,8 @@ that version, with its integrity hash, as the live editor does, and a project th
 the same. To move it, pin the new version in `devDependencies`, load the four Mermaid texts of `samples/` in the playground,
 a flowchart, groups in groups, an architecture and a sankey diagram, and look at each. The tests of the sources use hand-made stand-ins and will not notice a change in Mermaid.
 
-Mermaid is not a dependency of the package: a page loads it, and only when a text is not a story. It is one of its
-development tools, at that same version, for the playground alone: no file of `src` imports it.
+A page supplies Mermaid for the built-in `graph` type. Stories and trails have their own parsers. The package
+pins Mermaid as a development tool for the playground alone. No file of `src` imports it.
 
 ## Known limits
 
@@ -577,10 +576,10 @@ development tools, at that same version, for the playground alone: no file of `s
   sankey are in the panel only, so a picture of one, with no panel, shows them as widths and says no number; its
   nodes take their colour from the name their amount leaves, since the text has no groups; a node whose name has
   a colon cannot be given a note. The `matrix` model sizes its columns by the number of letters in the names of the groups, not by measuring them.
-- **Images**: stories only. The endpoint carries the story code alone, so it draws no diagram type added with
-  `registerDiagram` either. It draws the icons of the packs registered in the process that mounts `handleSvg`:
-  none by default, so a picture falls back to the kinds. Whether an animated SVG plays inside a given Markdown host has not been tested host by
-  host.
+- **Images**: `handleSvg` draws stories and trails only. It accepts `?model=flat` for a story as a map or a
+  trail as a chart. It has no Mermaid parser and never consults the types added with `registerDiagram`.
+  It draws icons from packs registered in the process that serves the request. With no packs, the default,
+  a picture falls back to the kinds. Playback of animated SVGs has not been tested in every Markdown host.
 - **The kit of icons**: a page draws none of it until it registers a pack; the stories of
   [icons](docs/icons.md) are pictures its script draws, not blocks the site draws; there is no pack of the products of AWS, Google Cloud or Azure, whose vendors' terms
   keep their sets to diagrams; `tech` is 61.8 kB, as a hundred marks in their colours are; a bare name fetches every
