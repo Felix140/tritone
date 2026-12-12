@@ -502,6 +502,17 @@ check('a finger the browser took to scroll the page leaves the drawing whole: th
   expect(cases!.scrolled).toEqual(['none', 'pan-y'])
 })
 
+check('scrolling restores the actor or node under the finger and only a completed drag reports a move', () => {
+  for (const { preview, restored, touch, moves } of cases!.cancelled) {
+    expect(preview).toBeGreaterThan(10)
+    expect(restored).toBeLessThan(1)
+    expect(touch).toBe('pan-y')
+    expect(moves).toEqual([0, 1])
+  }
+  // The last actor had no explicit place before the drag.
+  expect(cases!.restoredCells).toEqual(['0,0', '18,1', 'undefined'])
+})
+
 check('what the events of a frame come to is written once, by that frame: a drag, a pinch', () => {
   const { burst, story, onActor, graph } = cases!
   // Nothing is written while events come, so nothing a handler asks makes the browser lay the drawing out again:
