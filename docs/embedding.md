@@ -442,7 +442,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 73.9 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 74.0 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash
@@ -794,7 +794,8 @@ way stops where it is the moment a pointer lands or the wheel turns. With `prefe
 of it: the view is at once where it was sent, and a label of a story is at once at its new place.
 
 When you release an actor or a node, it stays where you dropped it. If the browser cancels the drag, the
-diagram restores the positions it had at the start of the gesture and fires no `tritone:move` event.
+diagram restores the positions it had at the start of the gesture and fires no `tritone:move` event. To move
+the actor or node after that, press it again.
 
 To keep a move, write it into the text with [`at col,row`](language.md#where-actors-stand) for an actor or a
 [comment](graph.md#moved-nodes) for a node. The element fires `tritone:move`, and `arrange` writes what its

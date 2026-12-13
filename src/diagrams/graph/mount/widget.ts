@@ -198,11 +198,14 @@ export function mountScene(
     stage.addEventListener(
       end,
       () => {
-        if (!view || !drag?.node || !drag.moved) return
+        const node = drag?.moved ? drag.node : undefined
+        // A cancelled press is over even if the pointer never crossed the drag threshold.
+        if (end === 'pointercancel') drag = undefined
+        if (!view || !node) return
         view.release()
-        if (end !== 'pointerup') {
+        if (end === 'pointercancel') {
           // The browser took the finger to scroll. Undo even a move already drawn in an earlier frame.
-          const { id, from } = drag.node
+          const { id, from } = node
           if (from) offsets.set(id, from)
           else offsets.delete(id)
           scene = shift(graph, base, offsets)
@@ -212,7 +215,7 @@ export function mountScene(
         // A place is a line of the text, written by whoever holds it: see `arrange`. Every moved node is given.
         const at = Object.fromEntries(graph.nodes.map((node) => [node.id, offsets.get(node.id)]))
         host.dispatchEvent(
-          new CustomEvent('tritone:move', { bubbles: true, detail: { id: drag.node.id, at, model: options.model } }),
+          new CustomEvent('tritone:move', { bubbles: true, detail: { id: node.id, at, model: options.model } }),
         )
       },
       on,

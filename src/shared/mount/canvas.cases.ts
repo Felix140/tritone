@@ -52,8 +52,8 @@ export type Cases = {
   /** What the stylesheet leaves to the browser of a finger on a story: once the finger has moved the view, then
    * once the browser took it to scroll the page. */
   scrolled: string[]
-  /** A finger moves a shape before the browser takes it to scroll. The next drag ends with a release. */
-  cancelled: { preview: number; restored: number; touch: string; moves: number[] }[]
+  /** After a scroll, a pointer comes in from outside. Only a fresh press on the shape can move it. */
+  cancelled: { preview: number; restored: number; reentered: number; touch: string; moves: number[] }[]
   restoredCells: string[]
   /** A drag of the view in more moves than a frame holds: how many times the view was written while they came and
    * by the frame that followed, and how far the point that was under the pointer ended from it, in pixels. */
@@ -550,12 +550,18 @@ async function cancelDrag(stage: HTMLElement, selector: string, told: { moves: n
   const restored = far(from, middle(shape()))
   const touch = getComputedStyle(stage).touchAction
   const moves = [told.moves]
+  // The press was outside the stage. Neither the move nor the release belongs to the cancelled drag.
+  send(stage, 'pointermove', 1, to)
+  send(stage, 'pointerup', 1, to)
+  await frames()
+  const reentered = far(from, middle(shape()))
+  moves.push(told.moves)
   send(shape(), 'pointerdown', 1, from)
   send(stage, 'pointermove', 1, to)
   send(stage, 'pointerup', 1, to)
   await frames()
   moves.push(told.moves)
-  return { preview, restored, touch, moves }
+  return { preview, restored, reentered, touch, moves }
 }
 
 // one finger goes up the floor and the browser takes it to scroll the page, which it says once the finger has moved

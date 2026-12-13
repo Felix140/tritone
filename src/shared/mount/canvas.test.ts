@@ -503,11 +503,12 @@ check('a finger the browser took to scroll the page leaves the drawing whole: th
 })
 
 check('scrolling restores the actor or node under the finger and only a completed drag reports a move', () => {
-  for (const { preview, restored, touch, moves } of cases!.cancelled) {
+  for (const { preview, restored, reentered, touch, moves } of cases!.cancelled) {
     expect(preview).toBeGreaterThan(10)
     expect(restored).toBeLessThan(1)
+    expect(reentered).toBeLessThan(1)
     expect(touch).toBe('pan-y')
-    expect(moves).toEqual([0, 1])
+    expect(moves).toEqual([0, 0, 1])
   }
   // The last actor had no explicit place before the drag.
   expect(cases!.restoredCells).toEqual(['0,0', '18,1', 'undefined'])
