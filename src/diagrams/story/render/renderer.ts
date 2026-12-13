@@ -399,6 +399,18 @@ export const SHAPES = [
   ['cross', 'M-2.5-7h5v4.5h4.5v5h-4.5v4.5h-5v-4.5h-4.5v-5h4.5z'],
 ]
 
+/**
+ * The class shared by a message, its line and its label. An entry takes its shape from its place in the legend.
+ * Only its colour and shape reach the drawing, never the id the writer gave it.
+ */
+export function signOf(m: Message, entries?: Entry[]) {
+  if (m.carries && entries) {
+    const i = entries.findIndex(({ id }) => id === m.carries)
+    if (i >= 0) return { way: `k-${entries[i].tone}`, shape: SHAPES[i] }
+  }
+  return { way: m.kind }
+}
+
 /** How far apart the dots of a stream are along their route, and how far they go in a second: see `stream` of a view. */
 const BEAT = 18
 const PACE = 34
@@ -469,7 +481,8 @@ export function playing(
       }
       // the way of the message, from who sends it to who gets it, which its line grows along and its dot runs along
       const d = `M${through(m.from === r.from ? r.path : [...r.path].reverse(), at)}`
-      const heavy = `<path class="route now${m.kind === 'no' ? ' no' : ''}" d="${d}"${m.kind === 'both' ? ' marker-start="url(#tritone-tip)"' : ''} marker-end="url(#tritone-tip)"/>`
+      const { way, shape } = signOf(m, entries)
+      const heavy = `<path class="route now ${way}" d="${d}"${m.kind === 'both' ? ' marker-start="url(#tritone-tip)"' : ''} marker-end="url(#tritone-tip)"/>`
       if (!motion || b <= from || a >= to) {
         lines += within(a, ends[i], heavy)
         return
@@ -485,18 +498,14 @@ export function playing(
           : within(
               a,
               b,
-              `<path class="route now" d="${d}" pathLength="1" stroke-dasharray="1 2"><animate attributeName="stroke-dashoffset" ${eases} ${times} values="1;1;0;0"/></path>`,
+              `<path class="route now ${way}" d="${d}" pathLength="1" stroke-dasharray="1 2"><animate attributeName="stroke-dashoffset" ${eases} ${times} values="1;1;0;0"/></path>`,
             ) + within(Math.min(b, ends[i] - hop / 100), ends[i], heavy)
       const move = `<animateMotion ${eases} keyPoints="0;0;1;1" ${times} path="${d}"/>`
-      // the place of the entry it carries among the story's, which is the place of its shape: an entry is told by
-      // its colour and its shape, never by its id, which is the writer's and no class
-      const carried = entries.findIndex(({ id }) => id === m.carries)
-      const packet =
-        carried >= 0
-          ? `<path class="pkt k-${entries[carried].tone} ${SHAPES[carried][0]}" d="${SHAPES[carried][1]}">${move}</path>`
-          : m.kind === 'yes' || m.kind === 'no'
-            ? `<path class="pkt ${m.kind}" d="M0-7 7 0 0 7-7 0z">${move}</path>`
-            : `<circle class="pkt ${m.kind}" r="5.5">${move}</circle>`
+      const packet = shape
+        ? `<path class="pkt ${way} ${shape[0]}" d="${shape[1]}">${move}</path>`
+        : m.kind === 'yes' || m.kind === 'no'
+          ? `<path class="pkt ${m.kind}" d="M0-7 7 0 0 7-7 0z">${move}</path>`
+          : `<circle class="pkt ${m.kind}" r="5.5">${move}</circle>`
       packets += within(a, b === landed(i, step.messages.length) ? ends[i] : b, packet)
     })
   })
@@ -944,7 +953,6 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
           if (!m.label) return []
           const [x, y] = iso(...along(routes.get(pair(m))!.path, 0.5))
           const [a, b] = [starts[i] + wait + rounds[i][j] * hop, ends[i]]
-          const way = m.kind === 'yes' || m.kind === 'no' ? m.kind : undefined
           const label = {
             x: x / size,
             y: y / size - 22,
@@ -952,7 +960,7 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
             cls: 'message',
             a,
             b,
-            way,
+            way: signOf(m, story.entries).way,
             marks: m.marks,
           }
           return [settle(taken, label, around)]

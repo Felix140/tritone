@@ -306,7 +306,7 @@ test('models: a name fetches its own model, a registered one is drawn, an unknow
     const rules = map.slice(map.indexOf('<style>'), map.indexOf('</style>'))
     expect(rules).toContain('.tritone-story-scene.streams .route:not(.now){visibility:hidden}')
     expect(rules).not.toMatch(/\.tritone-story-scene [^{]*\.(stream|way)\b/)
-    expect(rules).not.toContain('.tritone-story-scene marker path{fill:context-stroke}')
+    expect(rules).toContain('.tritone-story-scene marker path{fill:var(--t-ink);fill:context-stroke}')
     expect(map).toMatch(/<animate attributeName="stroke-dashoffset"[^>]*repeatCount="indefinite"/)
     expect(rules).toContain(
       '@media (prefers-reduced-motion:reduce){.tritone-story-scene.streams :is(.stream,.way){stroke-dashoffset:0!important}}',

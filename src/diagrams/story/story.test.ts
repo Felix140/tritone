@@ -673,13 +673,13 @@ test('parser: an entry of the legend, and what a message carries, each say their
 })
 
 test('renderer: what runs along a route is the shape of its entry, in its colour, at the same seconds as a dot', () => {
-  // the same story with no entry: the sign that runs along the route of a message that carries one is all that
-  // changes, with the rule that colours it. Every message that carries one there goes, and runs a dot without
+  // Without an entry each of these messages runs a dot. Only its sign and the colour of its line and label change.
   const bare = SOCIAL.replace(/^legend \w.*\n/gm, '').replaceAll(/ as \w+/g, '')
   expect(bare).not.toMatch(/ as |legend \w/)
   const dot = (svg: string) =>
     svg
       .replace(entryCss, '')
+      .replaceAll(/class="(route now|pill message) k-\w+"/g, 'class="$1 goes"')
       .replaceAll(
         /<path class="pkt k-\w+ \w+" d="[^"]+">(<animateMotion [^>]+\/>)<\/path>/g,
         '<circle class="pkt goes" r="5.5">$1</circle>',
@@ -1216,7 +1216,7 @@ test('renderer: what runs along a route passes under every label, and the patch 
   // A dot, and where it is at each hundredth of its seconds: on the line of its message on the drawing, which goes the
   // way the message goes, as far along it as `eased` says
   const hop = 1.3
-  const route = /<path class="route now" d="M([^"]+)"[^>]*\/>/g
+  const route = /<path class="route now [\w-]+" d="M([^"]+)"[^>]*\/>/g
   const lines = Array.from(body.matchAll(route), ([, d]) => d.split('L').map((point) => point.split(',').map(Number)))
   const box = pills(body).find(({ label }) => label === 'read order')!
   const inside = ([x, y]: number[], by: number) => Math.abs(x - box.x) < box.w / 2 + by && Math.abs(y - box.y) < 11 + by
@@ -1386,7 +1386,7 @@ test('renderer: a drawing says which line is the route of which two ends, for a 
   ])
   // and its line as the drawing writes it: the thin line of the route, and the heavy one of a message that plays on it
   for (const { d } of ways) expect(body.split(`<path class="route" d="${d}"`)).toHaveLength(2)
-  expect(body).toContain(`<path class="route now" d="${ways[2].d}"`)
+  expect(body).toContain(`<path class="route now returns" d="${ways[2].d}"`)
   // a route says nothing of its ends in its markup: an id is the writer's, and is no part of a line
   expect(body).not.toMatch(/<path class="route[^>]*data-/)
   // on the floor a route comes with the step that first uses it: at the first step the last two are no lines yet
@@ -1433,8 +1433,8 @@ step s
   expect(body.match(/<circle class="pkt goes"/g)).toHaveLength(2)
   expect(body.match(/<path class="route now no"/g)).toHaveLength(1)
   // the three others grow from who sends them, then are whole, with their tip
-  expect(body.match(/<path class="route now" d="[^"]+" pathLength="1"/g)).toHaveLength(3)
-  expect(body.match(/<path class="route now" d="[^"]+" marker-end=/g)).toHaveLength(3)
+  expect(body.match(/<path class="route now (?:goes|yes)" d="[^"]+" pathLength="1"/g)).toHaveLength(3)
+  expect(body.match(/<path class="route now (?:goes|yes)" d="[^"]+" marker-end=/g)).toHaveLength(3)
   expect(body).toMatch(/<g class="pill message yes" [^>]+>.*?<text y="4">go<\/text>/)
   expect(body).toMatch(/<g class="pill message no" [^>]+>.*?<text y="4">back<\/text>/)
   // What springs up is written large, with no box, in a group that grows past its size and back from the moment
@@ -1476,11 +1476,12 @@ test('renderer: the label of a message and a note come in, and what springs or p
   // tenths of a second; what runs, its line, a pop, which springs, and the caption of a step are there at once. A name
   // and the title of a zone come with what they name: here, from the first frame
   expect(comes(drawStory(told, { loop: true }).body)).toEqual([
-    ...Array(4).fill(['route now', 0]),
+    ...Array(2).fill(['route now goes', 0]),
+    ...Array(2).fill(['route now returns', 0]),
     ['pkt goes', 0],
     ['pkt returns', 0],
-    ['pill message', 0.3],
-    ['pill message', 0.3],
+    ['pill message goes', 0.3],
+    ['pill message returns', 0.3],
     ['pill note', 0.3],
     ['pill pop', 0],
     ['pill caption', 0],
@@ -1490,7 +1491,7 @@ test('renderer: the label of a message and a note come in, and what springs or p
   // that plays nothing, and a player brings in what is new at a step
   for (const step of [0, 1]) {
     const { body } = drawStory(told, { step })
-    expect(comes(body).filter(([cls]) => cls !== 'route now' && cls !== 'pill pop')).toEqual([])
+    expect(comes(body).filter(([cls]) => !String(cls).startsWith('route now ') && cls !== 'pill pop')).toEqual([])
     expect(pills(body).filter(({ cls }) => cls === 'message' || cls === 'note')).toHaveLength(step + 1)
   }
 })
@@ -1500,7 +1501,7 @@ test('renderer: no line is drawn over an actor, and a filmed step has more secon
   const { body } = drawStory(told, { step: 0 })
   // The heavy line of the message that plays is written before every shape, as the thin line of its route is: a
   // shape hides the end of a line that reaches it from behind, and neither its tip nor its tail lies on an actor
-  expect(body).toContain('class="route now"')
+  expect(body).toContain('class="route now goes"')
   expect(body.lastIndexOf('class="route')).toBeLessThan(body.indexOf('class="token'))
   // one message, and the step is as long as it takes to cross: it leaves at once
   expect(body).toContain('dur="1.30s"')
@@ -1516,7 +1517,7 @@ test('renderer: no line is drawn over an actor, and a filmed step has more secon
   // its line and what runs along it are there as the wait ends, and its label comes from then, in three tenths
   expect(filmed.body.split(`keyTimes="0;${left};${left};1.0000;1.0000;1"`)).toHaveLength(3)
   const solid = ((wait + 0.3) / (wait + hop)).toFixed(4)
-  expect(filmed.body).toContain(`keyTimes="0;${left};${solid};1.0000;1.0000;1"/><g class="pill message"`)
+  expect(filmed.body).toContain(`keyTimes="0;${left};${solid};1.0000;1.0000;1"/><g class="pill message goes"`)
   // and a point along a line is counted by its length: an L of two legs has its turn halfway
   const bend = [
     [0, 0],
@@ -1548,11 +1549,16 @@ step s
     when,
   ])
   expect(runs).toHaveLength(5)
+  const kinds = ['goes', 'returns', 'both', 'yes', 'no']
+  expect(Array.from(body.matchAll(/class="pill message (\w+)"/g), ([, kind]) => kind)).toEqual(kinds)
+  expect(Array.from(body.matchAll(/class="route now (\w+)"/g), ([, kind]) => kind)).toEqual(
+    kinds.flatMap((kind) => (kind === 'no' ? [kind] : [kind, kind])),
+  )
   // Every line but the way a condition does not take grows along the way its dot runs, at the same seconds: a dash as
   // long as the line, which starts a line behind it and ends where the line starts
   const grows = Array.from(
     body.matchAll(
-      /<path class="route now" d="M([^"]+)" pathLength="1" stroke-dasharray="1 2"><animate attributeName="stroke-dashoffset" [^>]*keyTimes="([^"]+)" values="1;1;0;0"\/><\/path>/g,
+      /<path class="route now [\w-]+" d="M([^"]+)" pathLength="1" stroke-dasharray="1 2"><animate attributeName="stroke-dashoffset" [^>]*keyTimes="([^"]+)" values="1;1;0;0"\/><\/path>/g,
     ),
     ([, d, when]) => [d, when],
   )
@@ -1563,7 +1569,7 @@ step s
   // its dot lands, or a hundredth of a hop before where the step ends with it
   const whole = Array.from(
     body.matchAll(
-      /keyTimes="0;([\d.]+);[^"]*"\/><path class="route now" d="M([^"]+)"((?: marker-\w+="url\(#tritone-tip\)")+)\/>/g,
+      /keyTimes="0;([\d.]+);[^"]*"\/><path class="route now [\w-]+" d="M([^"]+)"((?: marker-\w+="url\(#tritone-tip\)")+)\/>/g,
     ),
     ([, comes, d, tips]) => ({ comes: Number(comes), d, tips: tips.match(/marker-\w+/g) }),
   )
@@ -1619,7 +1625,7 @@ test('renderer: what runs along a route sets off slowly and slows down to land, 
     // each dot and each line that grows under one: the curve of its seconds, the seconds, and its way
     const [dots, lines] = [
       /<animateMotion [^>]*calcMode="spline" keySplines="([^"]+)" keyPoints="0;0;1;1" keyTimes="([^"]+)" path="M([^"]+)"\/>/g,
-      /<path class="route now" d="M([^"]+)" pathLength="1" stroke-dasharray="1 2"><animate attributeName="stroke-dashoffset" [^>]*calcMode="spline" keySplines="([^"]+)" keyTimes="([^"]+)" values="1;1;0;0"\/>/g,
+      /<path class="route now [\w-]+" d="M([^"]+)" pathLength="1" stroke-dasharray="1 2"><animate attributeName="stroke-dashoffset" [^>]*calcMode="spline" keySplines="([^"]+)" keyTimes="([^"]+)" values="1;1;0;0"\/>/g,
     ].map((pattern, i) =>
       Array.from(body.matchAll(pattern), (found) => {
         const [splines, times, d] = i ? [found[2], found[3], found[1]] : [found[1], found[2], found[3]]
@@ -1685,7 +1691,7 @@ test('renderer: the frame is as wide as what is drawn in it, and no wider', () =
 const pills = (body: string) =>
   Array.from(
     body.matchAll(
-      /<g class="pill (\w+)"(?: data-zone="[\w-]+")? (?:transform="translate\(([-\d.]+),([-\d.]+)\)"|style="translate:([-\d.]+)px ([-\d.]+)px;scale:([\d.]+);transform:translate\(([-\d.]+)px,([-\d.]+)px\)")>.*?width="([\d.]+)".*?<text y="4"(?: x="[\d.]+")?>(.*?)<\/text>/g,
+      /<g class="pill (\w+)(?: [\w-]+)?"(?: data-zone="[\w-]+")? (?:transform="translate\(([-\d.]+),([-\d.]+)\)"|style="translate:([-\d.]+)px ([-\d.]+)px;scale:([\d.]+);transform:translate\(([-\d.]+)px,([-\d.]+)px\)")>.*?width="([\d.]+)".*?<text y="4"(?: x="[\d.]+")?>(.*?)<\/text>/g,
     ),
     ([, cls, x, y, ownX, ownY, size, dx, dy, w, label]) =>
       size
@@ -1996,7 +2002,7 @@ test('renderer: labels of another size make room for the shapes and for each oth
       // and a drawing says where its labels go at any other size: there, to the digit, where one drawn at that
       // size has them, in the order they are written. Before them, the line of each label of a message
       const written = Array.from(
-        body.matchAll(/class="(?:lead" d="M0 0H1|pill \w+)" style="([^"]+)"/g),
+        body.matchAll(/class="(?:lead" d="M0 0H1|pill \w+(?: [\w-]+)?)" style="([^"]+)"/g),
         ([, style]) => style,
       )
       expect(written).toHaveLength(labels.length + labels.filter(({ cls }) => cls === 'message').length)
@@ -2050,7 +2056,7 @@ test('renderer: a label far from its route is tied to it by a line, which lies u
   const clock = (cls: string) =>
     Array.from(playing.matchAll(new RegExp(`(<animate [^>]+>)<(?:path|g) class="${cls}"`, 'g')), ([, timing]) => timing)
   expect(clock('lead')).toHaveLength(2)
-  expect(clock('lead')).toEqual(clock('pill message'))
+  expect(clock('lead')).toEqual(clock('pill message (?:goes|returns)'))
 
   // In a player every label of a message has its line, for a zoom to stretch: the one of a label by its route is
   // stretched to nothing. Whatever the size of the labels, a line starts at its label and ends at the middle
@@ -2182,7 +2188,7 @@ test('renderer: a route turns along a curve, and its middle and what runs along 
   const placed = placeActors(story)
   const [start, corner, end] = route(placed, 'b', 'd').map((p) => iso(...p))
   const { body } = drawStory(story, { step: 0, labels: 1 })
-  const ways = Array.from(body.matchAll(/<path class="route( now)?" d="M([^"]+)"/g), ([, now, d]) => ({
+  const ways = Array.from(body.matchAll(/<path class="route( now \w+)?" d="M([^"]+)"/g), ([, now, d]) => ({
     now: Boolean(now),
     d,
     points: d.split('L').map((point) => point.split(',').map(Number)),
@@ -2215,7 +2221,7 @@ test('renderer: a route turns along a curve, and its middle and what runs along 
   // what runs along it runs along the curve
   expect(body).toContain(`path="M${ways[0].d}"`)
   // and the label of its message has its place 22 over a point of the curve, not over the corner
-  const [x, y] = /class="pill message" style="translate:([-\d.]+)px ([-\d.]+)px/.exec(body)!.slice(1).map(Number)
+  const [x, y] = /class="pill message goes" style="translate:([-\d.]+)px ([-\d.]+)px/.exec(body)!.slice(1).map(Number)
   const off = Math.min(
     ...bent.slice(1).map((b, i) => {
       const a = bent[i]
@@ -2857,7 +2863,7 @@ test('renderer: the title of a zone that has not come takes no room from the lab
   for (const labels of [1.2, 1.6, 2]) {
     const { body } = drawStory(told, { step: 0, labels })
     // it went nowhere from its own place for a title that is not on the stage
-    const moved = /<g class="pill message" style="[^"]*;transform:translate\(([-\d.]+)px,([-\d.]+)px\)"/.exec(body)
+    const moved = /<g class="pill message goes" style="[^"]*;transform:translate\(([-\d.]+)px,([-\d.]+)px\)"/.exec(body)
     expect([labels, moved?.slice(1)]).toEqual([labels, ['0.0', '0.0']])
   }
 })

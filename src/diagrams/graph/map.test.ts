@@ -147,7 +147,7 @@ test('a stream: one along each link in its colour, two side by side for a link b
   // a view that asks for none has a dot on each link and no colour of a stream, and a reader who asked for less
   // motion sees no stream
   const plain = renderStory(map, { loop: true, links: true }, flat.draw(map, { loop: true, links: true }))
-  expect([plain.includes('stream'), plain.includes(' way'), plain.match(/animateMotion/g)?.length]).toEqual([
+  expect([plain.includes('pkt stream'), plain.includes(' way'), plain.match(/animateMotion/g)?.length]).toEqual([
     false,
     false,
     7,
@@ -222,7 +222,7 @@ test('the map is drawn by the flat view of stories: a plate for every group, a p
   // two edges the same way between the same two nodes are one link: five routes, all in the ink, and a message on each
   expect(svg).toContain('class="tritone-story-scene links"')
   expect(svg.match(/class="route"/g)).toHaveLength(5)
-  expect(svg.match(/class="route now" d="[^"]+" marker/g)).toHaveLength(5)
+  expect(svg.match(/class="route now goes" d="[^"]+" marker/g)).toHaveLength(5)
   // and it loops: what runs along a route starts again
   expect(svg).toContain('repeatCount="indefinite"')
   expect(svg).toContain('animateMotion')

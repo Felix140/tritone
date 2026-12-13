@@ -420,6 +420,34 @@ const wires = (body: string, playing = false) =>
     d.split('L').map((point) => point.split(',').map(Number)),
   )
 
+test('the line, its tip and the label keep the colour of the message, with or without motion', () => {
+  const told = parseStory(`story Back and forth
+legend no[Receipt] in lilac
+a(server)
+b(server)
+step Send
+  a -> b: ask
+  b --> a: answer
+  a <-> b: both
+  if a -> b: yes
+  else a -> b: no
+  b --> a as no: receipt`)
+  const signs = ['goes', 'returns', 'both', 'yes', 'no', 'k-lilac']
+  for (const motion of [true, false]) {
+    const { body } = draw(told, { step: 0, motion })
+    expect(body.match(/class="route"/g)).toHaveLength(1)
+    expect(Array.from(body.matchAll(/class="pill message ([\w-]+)"/g), ([, sign]) => sign)).toEqual(signs)
+    const paths = Array.from(body.matchAll(/class="route now ([\w-]+)" d="[^"]+" (\S+)=/g), ([, sign, attr]) => [
+      sign,
+      attr,
+    ])
+    expect(paths.filter(([, attr]) => attr.startsWith('marker-')).map(([sign]) => sign)).toEqual(signs)
+    expect(paths.filter(([, attr]) => attr === 'pathLength').map(([sign]) => sign)).toEqual(
+      motion ? signs.filter((sign) => sign !== 'no') : [],
+    )
+  }
+})
+
 test('labels: the label of a message keeps off the routes its step plays on, so nothing that runs crosses its words', () => {
   const stories = [
     nurse,

@@ -94,7 +94,7 @@ export function groundFlat(
   placed = placeFlat(story, tools),
 ): (view?: StoryView) => Drawing {
   const { clock, paths, pair, taking, along, line, wiring, edges, playing, crossed, framing, captions, named } = tools
-  const { TIP, FADE, ringCss, contour } = tools
+  const { TIP, FADE, ringCss, contour, signOf } = tools
   const { settle, boxOf, clip, width, write, places, CELL, UNIT, plates, kindOf, bounds, n, esc, own, symbols, use } =
     tools
   const { most } = roomOf(story, tools)
@@ -236,7 +236,6 @@ export function groundFlat(
           if (!m.label) return []
           const [x, y] = at(...along(routes.get(pair(m))!.path, 0.5))
           const [a, b] = [starts[i] + wait + rounds[i][j] * hop, ends[i]]
-          const way = m.kind === 'yes' || m.kind === 'no' ? m.kind : undefined
           const label = {
             x: x / size,
             y: y / size - 22,
@@ -244,7 +243,7 @@ export function groundFlat(
             cls: 'message',
             a,
             b,
-            way,
+            way: signOf(m, story.entries).way,
             marks: m.marks,
           }
           return [settle(taken, label, [...shapes, ...tracks])]

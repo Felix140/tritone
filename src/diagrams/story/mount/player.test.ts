@@ -441,6 +441,20 @@ check('an entry has the same sign in the legend and along a route, in its colour
   }
 })
 
+check('the growing and landed lines, tip and label follow each sign and read in both themes', () => {
+  const themes = cases.find(({ colours }) => colours)!.colours!
+  expect(themes).toHaveLength(2)
+  for (const paints of themes) {
+    expect(new Set(paints.map(({ sign }) => sign)).size).toBe(9)
+    expect(new Set(paints.map(({ stroke }) => stroke)).size).toBe(6)
+    for (const { sign, stroke, growing, tip, packet, patch, line, words, mark } of paints) {
+      expect([sign, growing, tip, patch]).toEqual([sign, sign === 'no' ? undefined : stroke, 'context-stroke', packet])
+      expect(line).toBeGreaterThanOrEqual(3)
+      expect(Math.min(words, mark)).toBeGreaterThanOrEqual(4.5)
+    }
+  }
+})
+
 check('no reader is shown the name the code gives a kind of message, but where the story or the legend says it', () => {
   // in the words of the player, its labels and its titles: the legend says "comes back" and never "returns", and
   // "request" when the story does
