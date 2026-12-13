@@ -502,7 +502,7 @@ check('a finger the browser took to scroll the page leaves the drawing whole: th
   expect(cases!.scrolled).toEqual(['none', 'pan-y'])
 })
 
-check('scrolling restores the actor or node under the finger and only a completed drag reports a move', () => {
+check('an interrupted drag restores the actor or node and only a completed drag reports a move', () => {
   for (const { preview, restored, reentered, touch, moves } of cases!.cancelled) {
     expect(preview).toBeGreaterThan(10)
     expect(restored).toBeLessThan(1)
@@ -1223,6 +1223,10 @@ check('a second finger leaves an actor to the finger that drags it', () => {
 
 check('one finger alone still turns a graph view', () => {
   expect(cases!.turn[1]).not.toBe(cases!.turn[0])
+})
+
+check('only the pointer that pressed a graph node can move it, and only until the press ends', () => {
+  expect(cases!.nodeMoves).toEqual([0, 0, 0, 0, 0, 1])
 })
 
 check('a graph view as a canvas is cut by the edge of its widget, and by nothing before it', () => {

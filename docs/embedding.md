@@ -453,7 +453,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-45.4 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+45.5 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 
@@ -534,7 +534,7 @@ With `canvas: true` the scene takes the room its element has, and the reader mov
 | See what an actor of a story is linked to | Rest a pointer on it: [an actor under the pointer](#an-actor-under-the-pointer) |
 | Move an actor of a story | Drag it to another floor cell |
 | Put the actors of a story back | The button with the arrow that turns back, among the controls once an actor was dragged: every actor returns to where it stood before any was dragged, and the button goes, leaving the keyboard on the player |
-| Move a node of a graph view | Drag it: a drag that starts on a node moves it, any other turns the scene |
+| Move a node of a graph view | Press the node and drag it. A drag from the floor turns the scene. A drag from outside the scene leaves both the node and the view in place |
 
 Give the element a height: a canvas fills it. The embed page and the live editor are canvases.
 
@@ -795,7 +795,8 @@ of it: the view is at once where it was sent, and a label of a story is at once 
 
 When you release an actor or a node, it stays where you dropped it. If the browser cancels the drag, the
 diagram restores the positions it had at the start of the gesture and fires no `tritone:move` event. To move
-the actor or node after that, press it again.
+the actor or node after that, press it again. In a graph view, if another element takes the pointer during
+a drag, the node returns to its starting position too.
 
 To keep a move, write it into the text with [`at col,row`](language.md#where-actors-stand) for an actor or a
 [comment](graph.md#moved-nodes) for a node. The element fires `tritone:move`, and `arrange` writes what its

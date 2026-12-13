@@ -304,6 +304,37 @@ async function play(browser: string) {
     await fresh()
     const opened = { kept: await read<Case>('kept()'), reached: await reached() }
 
+    // Click a node, then press in the strip above the scene and drag in. Only a fresh press on the node moves it.
+    const firstNode = await read<{ x: number; y: number }>('target()')
+    await press(firstNode.x, firstNode.y)
+    await rest()
+    const grabbed = await read<{ id: string; x: number; y: number }>('target()')
+    const [left, topEdge, right] = await read<Box>('box(scene())')
+    const above = topEdge - 8
+    const centre = (left + right) / 2
+    const source = await written()
+    const viewBox = "scene().querySelector('svg').getAttribute('viewBox')"
+    const initialView = await read<string>(viewBox)
+    for (const start of ['outside', 'after pan', 'node']) {
+      if (start === 'after pan') {
+        // Leave the stage before a Shift drag captures the mouse. The next press starts outside.
+        await mouse('mousePressed', centre, topEdge + 2, { modifiers: 8 })
+        await mouse('mouseMoved', centre, above, { buttons: 1, modifiers: 8 })
+        await mouse('mouseReleased', centre, above, { modifiers: 8 })
+      }
+      const y = start === 'node' ? grabbed.y : above
+      await mouse('mousePressed', grabbed.x, y)
+      await mouse('mouseMoved', grabbed.x + 60, grabbed.y, { buttons: 1 })
+      await mouse('mouseReleased', grabbed.x + 60, grabbed.y)
+      await settled()
+      if (start === 'node') expect((await written()).split(`%% @${grabbed.id} at `)).toHaveLength(2)
+      else {
+        await rest()
+        expect(await written()).toBe(source)
+        expect(await read<string>(viewBox)).toBe(initialView)
+      }
+    }
+
     // the two buttons beside the menu of samples: before the first one is the last, and the button keeps the keyboard
     const names = [...Object.keys(graphs), ...Object.keys(stories), ...Object.keys(trails)]
     await choose('Sample', names[0])

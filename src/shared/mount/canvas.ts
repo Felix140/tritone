@@ -17,6 +17,21 @@ const NUDGE: Record<string, [x: number, y: number] | undefined> = {
 export const EXPAND =
   'M8 4.4 3 3l1.4 5M3 3l6.5 6.5M16 4.4 21 3l-1.4 5M21 3l-6.5 6.5M8 19.6 3 21l1.4-5M3 21l6.5-6.5M16 19.6 21 21l-1.4-5M21 21l-6.5-6.5'
 
+/** A pointer can leave before the stage captures it, or another element can take capture during a drag. */
+export function onPointerEnd(stage: HTMLElement, signal: AbortSignal, finish: (event: PointerEvent) => void) {
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture'] as const) {
+    stage.addEventListener(
+      type,
+      (event) => {
+        // A touch transfers capture from the pressed shape to the stage as the drag begins.
+        if (type === 'lostpointercapture' && event.target !== stage) return
+        finish(event)
+      },
+      { signal },
+    )
+  }
+}
+
 /**
  * A scene the reader moves around in. `stage` holds the `<svg>`, and the part of the drawing on screen is its
  * viewBox: a pinch or Ctrl and the wheel zoom on the pointer, a drag moves the view, and so does the wheel alone
@@ -202,8 +217,9 @@ export function canvas(
     'pointerdown',
     (event) => {
       stay()
-      // the first pointer of its kind: one still counted never said it left, and must not turn this press into a pinch
-      if (event.isPrimary) down.clear()
+      // Forget stale presses before a new gesture. A mouse and a finger can both be primary, so keep
+      // the first pointer while it is moving a shape.
+      if (event.isPrimary && !shaping) down.clear()
       down.set(event.pointerId, { x: event.clientX, y: event.clientY })
       if (down.size === 1) {
         lead = event.pointerId
@@ -244,32 +260,26 @@ export function canvas(
     },
     { signal },
   )
-  for (const end of ['pointerup', 'pointercancel'] as const) {
-    stage.addEventListener(
-      end,
-      (event) => {
-        if (event.pointerId !== lead && down.has(event.pointerId)) event.stopImmediatePropagation()
-        down.delete(event.pointerId)
-        // A finger the browser takes to scroll the page has moved the view a little before it says so. The drawing
-        // is whole again: left moved, it would keep the next finger from scrolling the page.
-        if (event.type === 'pointercancel' && whole && !pinched) fit()
-        // A floor let go while it was moving, three frames ago at most and faster than a hand that wobbles: the
-        // view is sent as far as that speed takes it while a frame leaves it GLIDE of it, and goes there as slowly.
-        // Now is read on the clock frames are handed, which `performance.now()` is not in a frame loaded lazily.
-        else if (
-          motion &&
-          event.type === 'pointerup' &&
-          !down.size &&
-          Number(document.timeline.currentTime) - then < 50 &&
-          Math.hypot(...speed) > 0.2
-        ) {
-          ease(GLIDE)
-          move((speed[0] * FRAME) / (1 - GLIDE), (speed[1] * FRAME) / (1 - GLIDE))
-        }
-      },
-      { signal },
-    )
-  }
+  onPointerEnd(stage, signal, (event) => {
+    if (!down.delete(event.pointerId)) return
+    if (event.pointerId !== lead) event.stopImmediatePropagation()
+    // A finger the browser takes to scroll the page has moved the view a little before it says so. The drawing
+    // is whole again: left moved, it would keep the next finger from scrolling the page.
+    if (event.type === 'pointercancel' && event.pointerId === lead && whole && !pinched) fit()
+    // A floor let go while it was moving, three frames ago at most and faster than a hand that wobbles: the
+    // view is sent as far as that speed takes it while a frame leaves it GLIDE of it, and goes there as slowly.
+    // Now is read on the clock frames are handed, which `performance.now()` is not in a frame loaded lazily.
+    else if (
+      motion &&
+      event.type === 'pointerup' &&
+      !down.size &&
+      Number(document.timeline.currentTime) - then < 50 &&
+      Math.hypot(...speed) > 0.2
+    ) {
+      ease(GLIDE)
+      move((speed[0] * FRAME) / (1 - GLIDE), (speed[1] * FRAME) / (1 - GLIDE))
+    }
+  })
   apply()
   // The size of the stage is not a gesture's to ask: the page says it here, once it has laid the stage out, and
   // again when it changes. That is also when a drawing fitted in the stage takes other pixels for a unit.
