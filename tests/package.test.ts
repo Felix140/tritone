@@ -128,7 +128,11 @@ test('a diagram that draws with another reaches it through its index.ts, and tak
 })
 
 test('one esc: no other file writes a character as a number or as an entity', () => {
-  expect(files.filter((file) => /&#|&(?:amp|lt|gt|quot|apos);/.test(code(file)))).toEqual(['shared/escape.ts'])
+  // entities.ts decodes DOMPurify entities back to plain text rather than writing markup
+  expect(files.filter((file) => /&#|&(?:amp|lt|gt|quot|apos);/.test(code(file)))).toEqual([
+    'diagrams/graph/sources/entities.ts',
+    'shared/escape.ts',
+  ])
 })
 
 test('a kind is in the file of its family, and the families are the five of docs/README.md, in its order', async () => {
