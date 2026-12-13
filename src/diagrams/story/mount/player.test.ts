@@ -117,7 +117,7 @@ const wide = (each: Case) => each.width >= BESIDE
 const each = (only: (each: Case) => boolean = () => true) => cases.filter(only).map((one) => [name(one), one] as const)
 
 check('every case was measured', () => {
-  // 11 stories, mounted 3 ways (in a page, as a canvas in a frame, as a chat frames it), at 10 widths
+  // 11 stories, including metrics that wrap in plain and reset across flows, mounted 3 ways (in a page, as a canvas in a frame, as a chat frames it), at 10 widths
   expect(cases).toHaveLength(330)
 })
 
@@ -165,15 +165,17 @@ check('from BESIDE on, each row means one thing: story, scene and words, steps',
     if (width >= LEVEL) same('the controls start with the title', ctl.y, head.y)
     else expect([label, head.y >= bottom(ctl)]).toEqual([label, true])
     expect([label, ctl.x >= right(head) || head.y >= bottom(ctl)]).toEqual([label, true])
-    // the step: the scene under its legend, and beside both the narration
-    same('narration starts with the legend', side.y, legend.y)
-    same('the legend is as wide as the scene', legend.w, stage.w)
+    // The scene starts with the narration and has the space beside the legend as well.
+    same('narration starts with the scene', side.y, stage.y)
+    same('the legend starts under the narration', legend.x, side.x)
+    same('the legend is as wide as the narration', legend.w, side.w)
+    expect([label, bottom(legend) <= bottom(stage) + 1]).toEqual([label, true])
     expect([label, side.x > right(stage)]).toEqual([label, true])
     // No part lies over another: down the side of the scene, and down the side of the narration. Back and Next,
     // with the steps between them, are under both
     for (const column of [
-      [head, legend, stage, nav],
-      [ctl, chips, side, nav],
+      [head, stage, nav],
+      [ctl, chips, side, legend, nav],
     ]) {
       for (const [i, part] of column.entries()) {
         if (i) expect([label, i, part.y >= bottom(column[i - 1])]).toEqual([label, i, true])
@@ -343,9 +345,13 @@ check('a step of the row is a bar and nothing else, at every width: no number an
 })
 
 check('nothing moves from step to step: the player is as tall as its longest step', () => {
-  for (const [label, { nav, tall }] of each((one) => one.story !== 'bare')) {
+  for (const [label, { nav, tall, fixed }] of each((one) => one.story !== 'bare')) {
     expect([label, nav.length > 1, new Set(nav.map(Math.round)).size]).toEqual([label, true, 1])
     expect([label, new Set(tall.map(Math.round)).size]).toEqual([label, 1])
+    for (const step of fixed) {
+      expect([label, step.every(Boolean)]).toEqual([label, true])
+      expect([label, step]).toEqual([label, fixed[0]])
+    }
   }
 })
 
@@ -398,6 +404,19 @@ const LEGENDS: Record<Case['story'], string[]> = {
   zones: ['goes', 'comes back'],
   flows: ['goes', 'comes back'],
 }
+
+check('the legend fills up to two columns from the top and has its own patch on a canvas', () => {
+  for (const [label, { items, parts, mode, patch }] of each((one) => one.story !== 'bare')) {
+    expect([label, patch]).toEqual([label, mode !== 'page'])
+    const columns = new Set(items.map((item) => item.x))
+    expect([label, columns.size]).toEqual([label, parts.legend!.w >= 232 ? 2 : 1])
+    for (const [i, item] of items.entries()) {
+      const before = items[i - 1]
+      if (!before || item.x > before.x) expect([label, item.y]).toEqual([label, parts.legend!.y])
+      else expect([label, item.x, item.y >= bottom(before)]).toEqual([label, before.x, true])
+    }
+  }
+})
 
 check('the legend is named, and says what each arrow does, or the words the story gives it, as text', () => {
   for (const [label, { story, legend }] of each()) {
@@ -636,14 +655,12 @@ check(
   },
 )
 
-check('in a frame that grows with it, the scene is as tall as its drawing: no empty band around it', () => {
+check('in a frame that grows with it, the scene fits the taller of the drawing and the column beside it', () => {
   for (const [label, one] of each((one) => one.mode === 'chat')) {
-    const { stage, side } = one.parts as Record<string, Box | undefined>
-    const asks = Math.min(Math.min(440, one.width), Math.max(180, stage!.w * one.shape))
-    expect([label, stage!.h >= asks - 1]).toEqual([label, true])
-    // and exactly that, unless the narration beside it is taller than the scene
-    if (!wide(one) || !side || side.h <= stage!.h)
-      expect([label, Math.round(stage!.h)]).toEqual([label, Math.round(asks)])
+    const { stage, side, legend } = one.parts
+    const asks = Math.min(440, one.width, Math.max(180, stage!.w * one.shape))
+    const beside = wide(one) && side ? bottom(legend ?? side) - side.y : 0
+    expect([label, Math.round(stage!.h)]).toEqual([label, Math.round(Math.max(asks, beside))])
   }
 })
 

@@ -412,7 +412,7 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#5-api), and all a story needs | 42.3 kB |
+| `tritone` | The [API](#5-api), and all a story needs | 42.4 kB |
 | `tritone/highlight` | `highlight` | 0.8 kB |
 | `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 6.0 kB |
 | `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.5 kB |
@@ -442,7 +442,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 74.2 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 74.4 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash
@@ -453,7 +453,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-45.7 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+45.9 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 
@@ -467,8 +467,8 @@ it is a narrow player.
 
 | Width of the element | Layout |
 | --- | --- |
-| Under 720px | One column, in the order a reader needs: the controls of the scene, at the right, then title, metrics, the legend, which says what travels in the story, the scene, **Back** and **Next** with the steps as a line between them, then the narration |
-| From 720px | The narration stands beside the scene, in a column 200 to 380px wide, with the metrics above it and the controls of the scene above those, in the top right corner of the player. **Back** and **Next** are under both, in the middle of the player, with the steps as a line between them |
+| Under 720px | One column, in the order a reader needs: the controls of the scene, at the right, then title, metrics, the legend in one or two columns, the scene, **Back** and **Next** with the steps as a line between them, then the narration |
+| From 720px | The narration stands beside the scene, in a column 200 to 380px wide, with metrics above it and the legend below it. The scene spans both the narration and the legend. The controls stay in the top right corner. **Back** and **Next** are under both, in the middle of the player, with the steps as a line between them |
 | From 1230px | The title is level with the controls, beside them: the column they stand over is by then as wide as their row. Under that width the title starts a row lower |
 
 The controls are round buttons with a sign on them. Each says what it does to a screen reader, and to a pointer that
@@ -480,7 +480,8 @@ thing in the player, in its top right corner, and they stay there whatever else 
 puts the words away moves none of them, and the pointer is still on it. A frame narrower than a phone has the room
 for all of them. In a canvas the two that zoom, **−** and **+**, stand apart and low, as on a map, at the right edge
 the controls end at: on the line of **Back** and **Next**, at its end, from 720px, and over the bottom of the scene
-in a narrower player or one with no **Back** and **Next**. They are there for a pointer that hovers: on a touch
+in a narrower player or one with no **Back** and **Next**. With the legend beside the scene and no
+**Back** or **Next**, they stay in the corner of the scene, clear of the legend. They are there for a pointer that hovers: on a touch
 screen a pinch zooms, and they are not shown. **Back** and **Next** are the two larger ones, 34px wide and 44px
 where the pointer is a finger, at the two ends of the row of steps. That row is never wider than 400px, so that the
 two buttons are one short move of the hand apart in a wide window too, and it stands in the middle of the player at
@@ -502,10 +503,11 @@ group opens. So at every step something moves: the bar of the step inside its gr
 
 What a story holds changes the layout too:
 
-- A story with nothing to say (a still picture) gives the whole width to its scene.
-- A long narration makes the player taller, never wider. The player is as tall as its longest step needs, at
-  every step: nothing under or beside the narration moves when a step says less, and a frame that follows the
-  height of the player, as a chat's does, keeps its height from step to step. The words of the next step come in,
+- A story with no narration gives the whole width to its scene. If it has a legend, it sits above the scene.
+- Read the legend down each column. Each entry has its own line, and long words wrap beside the sign.
+- The narration has room for its longest step. Each metric has room for its tallest value across all flows.
+  A value that takes another line leaves the legend, the narration and the drawing in place. A frame that
+  follows the height of the player, as a chat's does, keeps its height from step to step. The words of the next step come in,
   in three tenths of a second, rising a little, and so does a metric that changes; in the scene a label the next
   step shows again glides to its new place, and the others come and go as fast. See
   [how a story plays](language.md#how-a-story-plays).
@@ -539,7 +541,7 @@ With `canvas: true` the scene takes the room its element has, and the reader mov
 Give the element a height: a canvas fills it. The embed page and the live editor are canvases.
 
 A story as a canvas is a floor with the drawing on it. The drawing is fitted in its scene, as in a page, but the
-grid of the floor goes on to the edges of the player, under the title, the metrics, the steps and the narration,
+grid of the floor goes on to the edges of the player, under the title, the metrics, the legend, the steps and the narration,
 and so does a drawing the reader has moved or zoomed. Each of those parts stands on a patch of the paper that
 lets the floor through, blurred, so the words read whatever lies under them. The title of the story and the line
 under it are small in a canvas, 16 and 12.5 pixels, where in a page the title is the largest text of the player,

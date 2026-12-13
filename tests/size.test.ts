@@ -98,7 +98,8 @@ const measured: Record<string, number> = {
   // not read said what it shows of its mistake: an arrow the language does not have, a message or an actor half written;
   // 41800 before a sequence diagram of Mermaid was handed to the drawing and the player of stories
   // 41918 before each message coloured its line, tips and label with the colour of its sign
-  'index.ts': 42283,
+  // 42283 before the player reserved room for each metric and put the legend beside the scene
+  'index.ts': 42438,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   // 655 before the statements of a trail, 789 before `tag`

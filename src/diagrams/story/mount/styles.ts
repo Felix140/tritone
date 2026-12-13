@@ -49,7 +49,7 @@ const FULL = 'box-shadow:inset 0 0 0 99px #0000;color:#fff'
  * A narrow player is one column in the order of the markup: the controls of the scene, the story, the legend, which
  * says what each arrow is, the scene, Back and Next with the steps as a line between them, then the narration. The two buttons a reader presses most are
  * right under the scene they change, so on a phone both are on screen together. From `BESIDE` on it is a grid:
- * the controls, the story (title | metrics), the scene with the narration beside it, then Back and Next
+ * the controls, the story (title | metrics), the scene beside the narration and legend, then Back and Next
  * under both. The controls are the first row, at its end, over the narration: from `LEVEL` on that column is as
  * wide as their row and the title stands beside them, and under it the title starts a row lower, so the two never
  * meet. A trail (`tts-trail`) is its road: the scene has the whole width, and its title is level with the controls
@@ -63,13 +63,15 @@ const FULL = 'box-shadow:inset 0 0 0 99px #0000;color:#fff'
  * fit, a bar of 12px each and 4px between two, nothing in the row scrolls: it holds the steps of the group the reader
  * is in, and for each other group one bar twice as long, `group`, done or not yet as a step is. The player puts the
  * other steps of a group away, and where even that does not fit, says how far apart the bars are, as it shrinks
- * them. The narration is as tall as its longest step, so nothing moves when a step says less. Every measure follows the player's own width (`cqi`),
+ * them. The narration is as tall as its longest step. Each metric stacks its values in one cell, so a change
+ * neither wraps the row nor moves the scene. Every measure follows the player's own width (`cqi`),
  * not the window's: a player in a narrow column of a wide page is a narrow player.
  *
- * The legend is a line of words that wraps, each beside its sign: a dot, a ring or a diamond for an arrow, drawn here,
- * and for an entry of a story's own the path of its shape, in its colour, as large as a dot and with its line, so it
- * is the sign that runs along the route. In a story with entries the player marks what no message of the step
- * carries, `rest`: it is as faint as an actor that stands back.
+ * The legend fills one or two columns from the top, under the narration in a wide player and above the scene
+ * when there is no narration or the player is narrow. Each entry keeps its sign beside its words. For an arrow
+ * the sign is a dot, a ring or a diamond drawn here. An entry uses the same path and colour as on its route.
+ * In a story with entries the player marks what no message of the step carries, `rest`. Each such entry is as
+ * faint as an actor that stands back.
  *
  * With the class `tritone-bare` on its element the player shows the scene alone: the story, its metrics, the
  * legend, the narration and the keys are put away, and what is left is one column at every width, the controls,
@@ -125,7 +127,7 @@ const FULL = 'box-shadow:inset 0 0 0 99px #0000;color:#fff'
  *
  * As a canvas the player is a floor with the drawing on it and the words over it. The drawing is fitted in its
  * stage, as in a page, but the floor goes on past the stage to the edges of the player, and so does a drawing the
- * reader has moved: the stage does not cut it. What is written (the story, its metrics, the steps, the narration)
+ * reader has moved: the stage does not cut it. What is written (the story, its metrics, the legend, the steps, the narration)
  * then stands on a patch of paper that lets the floor through, blurred, so it reads whatever lies under it. A
  * patch reaches a little past its words on every side and takes no room: every part is where it is in a page.
  * The title of the story and the line under it are small there, the size of a label and no more, and their part is
@@ -134,7 +136,8 @@ const FULL = 'box-shadow:inset 0 0 0 99px #0000;color:#fff'
  * the controls over the scene do, and low, as on a map. From `BESIDE` on they are on the line of Back and Next, at
  * its end, where the row has the room: in the grid they share that row, and in the one column of the scene alone
  * they are laid over the bottom corner of the player. Narrower, or with no Back and Next, a negative margin lifts
- * them over the bottom of the scene. They make no row taller. Where no pointer hovers they are not shown: a finger
+ * them over the bottom of the scene. With a legend beside it and no row of steps they stay in the corner
+ * of the scene, clear of the legend. They make no row taller. Where no pointer hovers they are not shown: a finger
  * pinches.
  *
  * As a canvas the scene takes the height its element leaves, and never less than its drawing asks at the width it
@@ -157,13 +160,16 @@ export const playerCss = `${storyCss}
 .tts-body>.tts-ctl{grid-area:1/1/2/-1;place-self:start end}
 .tts-body>.tts-head{grid-row:2}
 .tts-body>.tts-chips{grid-area:2/2;align-self:end}
-.tts-body>.tts-legend{grid-row:3}
-.tts-body>.tts-stage{grid-row:4}
-.tts-body>.tts-side{grid-area:3/2/5}
+.tts-body>.tts-side{grid-area:3/2}
+.tts-body>.tts-legend{grid-area:4/2;align-self:start}
+.tts-body>.tts-stage{grid-row:3/5}
+.tts-body:has(>.tts-side[hidden])>.tts-legend{grid-row:3}
+.tts-body:has(>.tts-side[hidden])>.tts-stage{grid-row:4}
 .tts-trail>.tts-stage{grid-column:1/-1}
 .tts-trail>.tts-head{grid-row:1/3}
 .tritone-canvas>.tts-trail>.tts-stage::before{padding-top:clamp(180px,calc(var(--tts-shape,.5)*100%),var(--tritone-scene,540px))}
 .tts-body>.tts-zoom{grid-area:4/1/5/-1;justify-self:end}
+.tts-body:not(:has(>.tts-side[hidden],>.tts-legend:empty,>.tts-nav))>.tts-zoom{grid-column-end:2}
 .tts-body>.tts-nav{grid-row:5}
 .tts-body>.tts-keys{grid-row:6}
 .tts-body:has(>.tts-nav)>.tts-zoom{grid-area:5/1/6/-1;align-self:center;margin:-2px 0}
@@ -190,14 +196,16 @@ export const playerCss = `${storyCss}
 .tts-flows i{font:500 10.5px/1.5 ${MONO};letter-spacing:.08em;text-transform:uppercase}
 @supports not selector(:popover-open){.tts-flow{display:none}}
 .tts-chips{display:flex;flex-wrap:wrap;gap:8px 32px;margin:0;padding:0;list-style:none;font-family:${MONO}}
+.tts-chips li{display:grid;align-content:start;min-width:0}
+.tts-chips span{visibility:hidden}
 .tts-chips small{display:block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--t-soft)}
-.tts-chips b{font-size:17px;font-weight:600;color:var(--t-soft)}
+.tts-chips :is(b,span){grid-area:2/1;font-size:17px;font-weight:600;color:var(--t-soft)}
 .tts-chips li.is-new b{color:var(--t-ink)}
 .tts-stage{align-content:center}
-.tts-legend{display:flex;flex-wrap:wrap;gap:4px 10px;margin:0;padding:0;list-style:none;font:11.5px/1.5 ${MONO};color:var(--t-soft)}
+.tts-legend{columns:2 110px;column-gap:12px;margin:0;padding:0;list-style:none;font:11.5px/1.5 ${MONO};color:var(--t-soft)}
 .tts-legend:empty{display:none}
-.tts-legend li{display:flex;align-items:center;gap:5px}
-.tts-legend i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--t-ink)}
+.tts-legend li{display:flex;align-items:center;gap:5px;break-inside:avoid;padding:2px 0}
+.tts-legend i{flex:none;width:8px;height:8px;border-radius:50%;border:1.5px solid var(--t-ink)}
 .tts-legend .goes i{background:var(--t-coral)}
 .tts-legend :is(.returns,.yes) i{background:var(--t-mint)}
 .tts-legend .no i{background:var(--t-coral)}
@@ -316,7 +324,7 @@ ${TONES.map((tone) => `.tts-legend .k-${tone}{--k:var(--t-${tone})}`).join('')}
 @media (prefers-reduced-motion:no-preference){.tts-stage :is(.token,.pill.name).aside,.tritone-map .tts-stage .ring{transition:opacity .2s .1s}.tts-stage .road .ribbon :is(.callout,.sign){transition:opacity .3s}.tts-stage .token .rim *{transition:stroke-width .2s}.tts-stage .token .shadow{transition:.2s;transition-property:fill,stroke-opacity,opacity,scale}.tts-stage :is(.token>rect:first-child,.pill:is(.name,.zone) :is(rect,text),.plate){transition:.2s;transition-property:fill,fill-opacity,stroke,stroke-width}}
 .tritone-canvas>.tts-body{position:relative;min-height:100%;overflow:clip;border-radius:inherit}
 .tritone-canvas .tts-body>:not(.tts-stage){position:relative;z-index:1}
-.tritone-canvas :is(.tts-head,.tts-chips,.tts-nav,.tts-side){margin:-6px -12px;padding:6px 12px;border-radius:12px;background:color-mix(in srgb,var(--t-paper) 72%,transparent);-webkit-backdrop-filter:blur(10px) saturate(1.5);backdrop-filter:blur(10px) saturate(1.5)}
+.tritone-canvas :is(.tts-head,.tts-chips,.tts-legend,.tts-nav,.tts-side){margin:-6px -12px;padding:6px 12px;border-radius:12px;background:color-mix(in srgb,var(--t-paper) 72%,transparent);-webkit-backdrop-filter:blur(10px) saturate(1.5);backdrop-filter:blur(10px) saturate(1.5)}
 @container (min-width:${BESIDE}px){.tritone-canvas .tts-side{align-self:start}}
 .tritone-story .tts-trail>.tts-side{position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .tritone-canvas .tts-head{place-self:start}

@@ -38,10 +38,11 @@ means is in [the story language](language.md).
 
 On this page every story plays by itself, each step in turn, and starts again. In the live editor, and wherever a
 story is embedded as a player, the reader moves through it step by step instead, with the narration of each step
-beside the drawing and its numbers above it: that is what the `say`, `idea` and `set` lines write. Over the scene
-its legend says what each arrow is, goes and comes back, or request and response in a story of calls between
-systems that [names them so](language.md#the-legend), and what each sign of the story's own is: a parcel, money, a
-brief. At each step it says what travels then, and the rest of it waits, faint. **Open in the live editor**, under
+beside the drawing and its numbers above it: that is what the `say`, `idea` and `set` lines write. Look for the
+legend under the narration, or above the scene in a narrow player or a story with no narration. Read down each
+column. The arrows mean goes and comes back, or request and response in a story of calls between systems that
+[names them so](language.md#the-legend). The legend also names the things a story carries, such as a parcel, money
+or a brief. At each step it says what travels then, and the rest of it waits, faint. **Open in the live editor**, under
 each example, shows it that way.
 
 ## A request, hop by hop

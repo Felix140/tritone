@@ -38,6 +38,11 @@ export type Case = {
   /** Where Back and Next are from the top of the player, and how tall the player is, at each step in turn. */
   nav: number[]
   tall: number[]
+  /** At each step, the parts that must stay put even when the value of a metric wraps. */
+  fixed: Box[][]
+  /** The entries in reading order and the patch of the legend in a canvas. */
+  items: Box[]
+  patch: boolean
   /** At the last step, whether the list of steps shows that step. */
   current: boolean
   /**
@@ -397,7 +402,7 @@ step After
   api --> you: 200 OK
   say Prices now come from a cache.
   idea Cache what you read twice.
-  set Checkout = 35 ms
+  set Checkout = 35 ms after the first read of the price list
 
 step Later
   you <-> api: keep-alive
@@ -640,6 +645,7 @@ step He asks for his money
 step The money goes back
   orders -> bank: give it back
   orders -> db: mark it refunded
+  set Refunds = 1 parcel refunded in full this week
 
 flow Every night
 
@@ -789,7 +795,7 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
         ground.top <= frame.top &&
         ground.bottom >= frame.bottom
       const scene = svg.getBoundingClientRect()
-      const covered = ['.tts-head', '.tts-chips', '.tts-nav', '.tts-side'].filter((selector) => {
+      const covered = ['.tts-head', '.tts-chips', '.tts-legend', '.tts-nav', '.tts-side'].filter((selector) => {
         const patch = host.querySelector(selector)?.getBoundingClientRect()
         return (
           patch?.width &&
@@ -812,6 +818,9 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
         })
       const nav: number[] = []
       const tall: number[] = []
+      const fixed: Box[][] = []
+      const legend = host.querySelector('.tts-legend')!
+      const items = Array.from(legend.children, (item) => box(item)!)
       const hidden: string[] = []
       const edge: string[] = []
       // What the player shows a reader: every word, to the eye and to a screen reader, and what a pointer that waits on
@@ -828,6 +837,10 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
       const shown = [told()]
       const rests: string[][] = []
       const steps = host.querySelectorAll<HTMLElement>('[data-step]')
+      // The browser in plain and Orders across all three flows stand on the same cell throughout.
+      const actor = story === 'plain' ? 'you' : story === 'flows' ? 'orders' : undefined
+      const steady = ['.tts-chips', '.tts-legend', '.tts-side', '.tts-stage']
+      if (actor) steady.push(`[data-actor="${actor}"]`)
       for (const step of steps) {
         step.click()
         shown.push(told())
@@ -835,6 +848,7 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
         const at = box(host.querySelector('.tts-nav'))
         if (at) nav.push(at.y)
         tall.push(host.getBoundingClientRect().height)
+        fixed.push(steady.map((part) => box(host.querySelector(part))!))
         // Where the browser draws each shape, less the shadow it stands on, and the box of each label: a pixel of
         // one over the other is the line around them, more is a label over a shape.
         // Not a shape that leaves the stage, as one does when a flow opens after another: it shrinks into its place
@@ -1180,6 +1194,9 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
         round,
         nav,
         tall,
+        fixed,
+        items,
+        patch: getComputedStyle(legend).backdropFilter !== 'none',
         current,
         steps: bars,
         grouped,

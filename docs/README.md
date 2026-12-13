@@ -292,8 +292,9 @@ step Answer
 
 ## Legend
 
-Over the scene the player says what each arrow of the story is: **goes**, **comes back** and **both ways**, and
-**yes** and **no** for the two ways out of a condition. Those words are true of any story. A story gives an arrow
+The legend sits under the narration beside the scene, or above the scene in a narrow player or a story with
+no narration. Read down each column. The arrows say **goes**, **comes back** and **both ways**, with **yes**
+and **no** for the two ways out of a condition. Those words are true of any story. A story gives an arrow
 words of its own with `legend`, before its first step: the one above is a story of calls between systems, so it
 names its arrows request, response and handshake. A story about money, goods or people keeps the words of the
 player, or says its own.
@@ -324,7 +325,7 @@ step Pay
 ```
 
 The invoice is the lilac square that runs along its route, and the money the amber triangle. The legend of the
-player says so over the scene; a picture, as on this page, has no legend.
+player says so. A picture, as on this page, has no legend.
 
 | Write | Use it for |
 | --- | --- |
@@ -567,7 +568,7 @@ A diagram lives in its own address, so it goes wherever a link, a frame or an im
 | Step | One moment of a story. The reader goes from one to the next |
 | Trail | A diagram of the way to a goal: a road with a station for each milestone, written in a few statements of its own. [Trails](trail.md) |
 | Milestone | One station of a trail, with a card that says when it is due, what it takes, who carries it and what could stop it. Each is a step of its player |
-| Legend | The list over the scene of a story that says what travels: what each arrow is, and the things the story names of its own, each beside its sign. [The legend](language.md#the-legend) |
+| Legend | The list beside or above the scene that says what travels, what each arrow is, and the things the story names of its own, each beside its sign. [The legend](language.md#the-legend) |
 | Isometric | Seen from above at an angle, with nothing smaller in the distance: the view of an architect's drawing or a city-building game |
 | Floor view, flat view | The two ways a story is drawn: on an isometric floor, which is the way unless another is asked for, and as a map, the same floor seen from straight above. [The flat view](language.md#the-flat-view) |
 | Mermaid | The most common way to write a diagram as text. GitHub draws it, and so do many documentation tools; Tritone draws it in 3D |
