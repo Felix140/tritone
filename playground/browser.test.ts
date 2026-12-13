@@ -485,6 +485,26 @@ async function play(browser: string) {
       id: small.id,
       pressed: await read<string>(`document.querySelector('[data-testid$="scene"] [aria-pressed="true"]')?.dataset.id`),
     }
+    // Let Chrome take a vertical gesture on a node to scroll the page after the first few pixels of a drag.
+    await send('Page.navigate', { url: `${address}?sample=cycle` })
+    await fresh()
+    await send('Emulation.setTouchEmulationEnabled', { enabled: true })
+    await read("scene().querySelector('svg [data-id]').scrollIntoView({ block: 'center' })")
+    const finger = await read<{ x: number; y: number }>('target()')
+    const top = await read<number>('scrollY')
+    const original = await written()
+    for (let dy = 0; dy <= 72; dy += 4) {
+      await send('Input.dispatchTouchEvent', {
+        type: dy ? 'touchMove' : 'touchStart',
+        touchPoints: [{ x: finger.x, y: finger.y + dy, id: 1 }],
+      })
+    }
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await until(`scrollY < ${top}`)
+    await settled()
+    expect(await written()).toBe(original)
+    await send('Emulation.setTouchEmulationEnabled', { enabled: false })
+
     // The trail as a presenter sees it, then in a phone canvas. Measure the actual type and its footprint in
     // Chrome, including the registered icons. A resize keeps the step and puts the current leg in reading range.
     await send('Page.navigate', { url: `${address}?sample=trail` })

@@ -141,7 +141,7 @@ export function mountScene(
         moved: boolean
         pans: boolean
         // the node under the press, where it had been taken so far, and the press in the units of the drawing
-        node?: { id: string; from: Vec3; x: number; y: number }
+        node?: { id: string; from?: Vec3; x: number; y: number }
       }
     | undefined
   let queued = false
@@ -157,10 +157,7 @@ export function mountScene(
         ...camera,
         moved: false,
         pans,
-        node:
-          typeof id === 'string' && pressed
-            ? { id, from: offsets.get(id) ?? [0, 0, 0], x: pressed.x, y: pressed.y }
-            : undefined,
+        node: typeof id === 'string' && pressed ? { id, from: offsets.get(id), x: pressed.x, y: pressed.y } : undefined,
       }
     },
     on,
@@ -180,7 +177,7 @@ export function mountScene(
         const under = view.units(e.clientX, e.clientY)
         const by = unproject(camera, (under.x - drag.node.x) / UNIT, (under.y - drag.node.y) / UNIT, floor)
         // a quarter of a unit at a time, so nodes can be lined up by eye
-        const to = drag.node.from.map((value, k) => Math.round((value + by[k]) * 4) / 4) as Vec3
+        const to = (drag.node.from ?? [0, 0, 0]).map((value, k) => Math.round((value + by[k]) * 4) / 4) as Vec3
         if (to.some((value) => value)) offsets.set(drag.node.id, to)
         else offsets.delete(drag.node.id)
         scene = shift(graph, base, offsets)
@@ -201,12 +198,24 @@ export function mountScene(
     stage.addEventListener(
       end,
       () => {
-        if (!view || !drag?.node || !drag.moved) return
+        const node = drag?.moved ? drag.node : undefined
+        // A cancelled press is over even if the pointer never crossed the drag threshold.
+        if (end === 'pointercancel') drag = undefined
+        if (!view || !node) return
         view.release()
+        if (end === 'pointercancel') {
+          // The browser took the finger to scroll. Undo even a move already drawn in an earlier frame.
+          const { id, from } = node
+          if (from) offsets.set(id, from)
+          else offsets.delete(id)
+          scene = shift(graph, base, offsets)
+          if (!queued) draw()
+          return
+        }
         // A place is a line of the text, written by whoever holds it: see `arrange`. Every moved node is given.
         const at = Object.fromEntries(graph.nodes.map((node) => [node.id, offsets.get(node.id)]))
         host.dispatchEvent(
-          new CustomEvent('tritone:move', { bubbles: true, detail: { id: drag.node.id, at, model: options.model } }),
+          new CustomEvent('tritone:move', { bubbles: true, detail: { id: node.id, at, model: options.model } }),
         )
       },
       on,
