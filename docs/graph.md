@@ -23,7 +23,7 @@ later version may change.
 | Edge `a --> b`, `a -->|text| b` | An edge from `a` to `b`, with its label |
 | Edge `a <--> b` | An edge from `a` to `b` that goes both ways: [drawn flat](#drawn-flat) it runs both ways, and the other models draw it as any edge |
 | An edge that starts or ends on a subgraph | Dropped |
-| HTML in labels (`<br/>`) | Removed: 3D labels are plain text |
+| HTML in labels (`<br/>`) | Removed; HTML entities written by DOMPurify (`&lt;`, `&gt;`, `&quot;`, `&#39;`, `&nbsp;`, `&amp;`) are decoded back to plain text (also applied to `sankey-beta` node names and `sequenceDiagram` box titles) |
 | Node shape, `form`, `img`, `style`, `classDef`, direction, `click` | Ignored |
 
 ### `architecture-beta`
@@ -204,8 +204,8 @@ The id is everything up to the first colon. The id of a sankey node is its name,
 ## Moved nodes
 
 A model places every node. In a [canvas](embedding.md#the-canvas) a reader can press a node and drag it somewhere
-else. A drag from the floor turns the scene. Dragging into the scene from outside leaves even a selected node
-where it stands. The live editor records a move in a comment like this one.
+else. A drag from the floor turns the scene. A drag that starts outside the scene leaves the view and even
+a selected node in place. The live editor records a move in a comment like this one.
 
 ```text
 %% @worker at 3.75,-1.5,0 in planes
@@ -222,7 +222,9 @@ where it stands. The live editor records a move in a comment like this one.
   `dominators`) the node moves in the plane of the screen: turn the scene to move it in depth.
 - A link follows its two ends. The model is not asked again, so a long move can leave a link passing where the
   model would not have drawn it.
-- A node dragged back to its place loses its line.
+- A node dragged back to its place loses its line. If the browser takes the gesture to scroll the page or
+  another element takes the pointer before release, the node goes back to where it stood when pressed and
+  its line stays as it was.
 - On the map of [`flat`](#drawn-flat) a node stands on a cell, and its line says which: `%% @api at 3,2,0 in flat`
   is the cell in column 3 and row 2 of the map, counted from 0, as `at col,row` of a story, and a 0 for the third
   number. That is a place, not a distance: it is the same cell whatever the rest of the map does. A node dropped on

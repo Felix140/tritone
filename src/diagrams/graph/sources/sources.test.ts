@@ -587,3 +587,49 @@ test('sequence: Mermaid says the text is one, and it is read as a story, with it
     { id: 'C', kind: 'service', label: 'C' },
   ])
 })
+
+test('flowchart, sankey and sequence box decode HTML entities left by DOMPurify', () => {
+  const flow = fromFlowchart({
+    getData: () => ({
+      nodes: [
+        { id: 's', label: 'R&amp;D &lt; 2', isGroup: true },
+        { id: 'check', label: 'retries &lt; 3 and timeout &gt; 5s', parentId: 's' },
+        { id: 'lit', label: '&amp;lt;literal&amp;gt; &quot;ok&quot; &#39;x&#39;' },
+        { id: 'br', label: 'x<br>y&nbsp;z' },
+      ],
+      edges: [{ start: 'check', end: 'lit', label: 'x &lt; 3' }],
+    }),
+  })
+  expect(flow.groups[0]?.label).toBe('R&D < 2')
+  expect(flow.nodes.map((n) => n.label)).toEqual([
+    'retries < 3 and timeout > 5s',
+    '&lt;literal&gt; "ok" \'x\'',
+    'x y z',
+  ])
+  expect(flow.edges[0]?.label).toBe('x < 3')
+
+  const sankey = fromSankey({
+    getGraph: () => ({
+      nodes: [{ id: 'a &lt; b &amp; c' }, { id: 'Out' }],
+      links: [{ source: 'a &lt; b &amp; c', target: 'Out', value: 3 }],
+    }),
+  })
+  expect(sankey.nodes.map((n) => [n.id, n.label])).toEqual([
+    ['a < b & c', 'a < b & c'],
+    ['Out', 'Out'],
+  ])
+  expect(sankey.groups).toEqual([{ id: 'a < b & c', label: 'a < b & c' }])
+  expect(sankey.edges).toEqual([{ from: 'a < b & c', to: 'Out', value: 3 }])
+
+  const seq = fromSequence(
+    {
+      LINETYPE: { SOLID: 0 },
+      getActorKeys: () => ['A'],
+      getActors: () => new Map([['A', { description: 'A', type: 'participant' }]]),
+      getBoxes: () => [{ name: 'a &lt; b &amp; c', actorKeys: ['A'] }],
+      getMessages: () => [{ type: 0, from: 'A', to: 'A', message: 'Hi' }],
+    },
+    new Map(),
+  )
+  expect(seq.zones?.[0]?.label).toBe('a < b & c')
+})

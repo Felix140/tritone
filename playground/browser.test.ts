@@ -309,15 +309,30 @@ async function play(browser: string) {
     await press(firstNode.x, firstNode.y)
     await rest()
     const grabbed = await read<{ id: string; x: number; y: number }>('target()')
-    const above = await read<number>('scene().getBoundingClientRect().top - 8')
+    const [left, topEdge, right] = await read<Box>('box(scene())')
+    const above = topEdge - 8
+    const centre = (left + right) / 2
     const source = await written()
-    for (const y of [above, grabbed.y]) {
+    const viewBox = "scene().querySelector('svg').getAttribute('viewBox')"
+    const initialView = await read<string>(viewBox)
+    for (const start of ['outside', 'after pan', 'node']) {
+      if (start === 'after pan') {
+        // Leave the stage before a Shift drag captures the mouse. The next press starts outside.
+        await mouse('mousePressed', centre, topEdge + 2, { modifiers: 8 })
+        await mouse('mouseMoved', centre, above, { buttons: 1, modifiers: 8 })
+        await mouse('mouseReleased', centre, above, { modifiers: 8 })
+      }
+      const y = start === 'node' ? grabbed.y : above
       await mouse('mousePressed', grabbed.x, y)
       await mouse('mouseMoved', grabbed.x + 60, grabbed.y, { buttons: 1 })
       await mouse('mouseReleased', grabbed.x + 60, grabbed.y)
       await settled()
-      if (y === above) expect(await written()).toBe(source)
-      else expect((await written()).split(`%% @${grabbed.id} at `)).toHaveLength(2)
+      if (start === 'node') expect((await written()).split(`%% @${grabbed.id} at `)).toHaveLength(2)
+      else {
+        await rest()
+        expect(await written()).toBe(source)
+        expect(await read<string>(viewBox)).toBe(initialView)
+      }
     }
 
     // the two buttons beside the menu of samples: before the first one is the last, and the button keeps the keyboard
@@ -501,6 +516,26 @@ async function play(browser: string) {
       id: small.id,
       pressed: await read<string>(`document.querySelector('[data-testid$="scene"] [aria-pressed="true"]')?.dataset.id`),
     }
+    // Let Chrome take a vertical gesture on a node to scroll the page after the first few pixels of a drag.
+    await send('Page.navigate', { url: `${address}?sample=cycle` })
+    await fresh()
+    await send('Emulation.setTouchEmulationEnabled', { enabled: true })
+    await read("scene().querySelector('svg [data-id]').scrollIntoView({ block: 'center' })")
+    const finger = await read<{ x: number; y: number }>('target()')
+    const top = await read<number>('scrollY')
+    const original = await written()
+    for (let dy = 0; dy <= 72; dy += 4) {
+      await send('Input.dispatchTouchEvent', {
+        type: dy ? 'touchMove' : 'touchStart',
+        touchPoints: [{ x: finger.x, y: finger.y + dy, id: 1 }],
+      })
+    }
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await until(`scrollY < ${top}`)
+    await settled()
+    expect(await written()).toBe(original)
+    await send('Emulation.setTouchEmulationEnabled', { enabled: false })
+
     // The trail as a presenter sees it, then in a phone canvas. Measure the actual type and its footprint in
     // Chrome, including the registered icons. A resize keeps the step and puts the current leg in reading range.
     await send('Page.navigate', { url: `${address}?sample=trail` })

@@ -1,4 +1,5 @@
 import type { Graph, GraphGroup } from '../types'
+import { decodeEntities } from './entities'
 import { standing } from './standing'
 
 /** The part of Mermaid's flowchart db this source reads: `getData()` is what Mermaid hands to its own layouts. */
@@ -11,8 +12,7 @@ interface FlowDb {
 
 // flowchart labels may carry HTML (`<br/>`) and markdown markers: the 3D labels are plain text
 const plain = (label?: string) =>
-  (label ?? '')
-    .replace(/<[^>]*>/g, ' ')
+  decodeEntities((label ?? '').replace(/<[^>]*>/g, ' '))
     .replace(/\s+/g, ' ')
     .trim()
 

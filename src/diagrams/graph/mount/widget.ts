@@ -1,7 +1,7 @@
 import type { Options } from '../../../shared/diagram'
 import { esc } from '../../../shared/escape'
 import type { FoundIcon } from '../../../shared/icons'
-import { canvas, EXPAND } from '../../../shared/mount/canvas'
+import { canvas, EXPAND, onPointerEnd } from '../../../shared/mount/canvas'
 import { claim } from '../../../shared/mount/host'
 import { UNIT, unproject } from '../render/project'
 import { drawScene, renderSvg, tone } from '../render/svg'
@@ -28,7 +28,7 @@ const find = (key: string | number) =>
 /**
  * Puts the interactive diagram in `host`: the scene, the panel of the selected node or bar and the group legend.
  * As a canvas the scene takes the room that is left, and the reader zooms, moves around in it and drags nodes: a
- * drag that starts on a node moves that node, one that starts anywhere else, on a bar too, still turns the scene.
+ * drag from a node moves that node, one from the floor or a bar turns the scene.
  * `base` is the scene as the model made it, and `places` how far the text says each moved node went from there.
  * `icons` are those the graph names that the page has: every turn and every zoom is drawn with them.
  */
@@ -141,7 +141,7 @@ export function mountScene(
         pitch: number
         pans: boolean
         // the node under the press, where it had been taken so far, and the press in the units of the drawing
-        node?: { id: string; from: Vec3; x: number; y: number }
+        node?: { id: string; from?: Vec3; x: number; y: number }
       }
     | undefined
   let moved = false // the click after a drag must not select a node
@@ -159,10 +159,7 @@ export function mountScene(
         y: e.clientY,
         ...camera,
         pans,
-        node:
-          typeof id === 'string' && pressed
-            ? { id, from: offsets.get(id) ?? [0, 0, 0], x: pressed.x, y: pressed.y }
-            : undefined,
+        node: typeof id === 'string' && pressed ? { id, from: offsets.get(id), x: pressed.x, y: pressed.y } : undefined,
       }
     },
     on,
@@ -183,7 +180,7 @@ export function mountScene(
         const under = view.units(e.clientX, e.clientY)
         const by = unproject(camera, (under.x - drag.node.x) / UNIT, (under.y - drag.node.y) / UNIT, floor)
         // a quarter of a unit at a time, so nodes can be lined up by eye
-        const to = drag.node.from.map((value, k) => Math.round((value + by[k]) * 4) / 4) as Vec3
+        const to = (drag.node.from ?? [0, 0, 0]).map((value, k) => Math.round((value + by[k]) * 4) / 4) as Vec3
         if (to.some((value) => value)) offsets.set(drag.node.id, to)
         else offsets.delete(drag.node.id)
         scene = shift(graph, base, offsets)
@@ -200,26 +197,26 @@ export function mountScene(
     },
     on,
   )
-  for (const end of ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture'] as const) {
-    stage.addEventListener(
-      end,
-      (e) => {
-        const drag = active
-        if (!drag || drag.pointer !== e.pointerId) return
-        // A touch transfers capture from the pressed shape to the stage as the drag begins.
-        if (end === 'lostpointercapture' && e.target !== stage) return
-        active = undefined
-        if (!view || !drag.node || !moved) return
-        view.release()
-        // A place is a line of the text, written by whoever holds it: see `arrange`. Every moved node is given.
-        const at = Object.fromEntries(graph.nodes.map((node) => [node.id, offsets.get(node.id)]))
-        host.dispatchEvent(
-          new CustomEvent('tritone:move', { bubbles: true, detail: { id: drag.node.id, at, model: options.model } }),
-        )
-      },
-      on,
+  onPointerEnd(stage, on.signal, (e) => {
+    if (active?.pointer !== e.pointerId) return
+    const node = active.node
+    active = undefined
+    if (!view || !node || !moved) return
+    view.release()
+    if (e.type !== 'pointerup') {
+      // Scrolling or losing capture can interrupt a move already drawn in an earlier frame.
+      if (node.from) offsets.set(node.id, node.from)
+      else offsets.delete(node.id)
+      scene = shift(graph, base, offsets)
+      if (!queued) draw()
+      return
+    }
+    // A place is a line of the text, written by whoever holds it: see `arrange`. Every moved node is given.
+    const at = Object.fromEntries(graph.nodes.map((node) => [node.id, offsets.get(node.id)]))
+    host.dispatchEvent(
+      new CustomEvent('tritone:move', { bubbles: true, detail: { id: node.id, at, model: options.model } }),
     )
-  }
+  })
   stage.addEventListener(
     'click',
     (e) => {
