@@ -252,7 +252,7 @@ export type Cases = {
   /**
    * From one step to the next of a story of its own, where the request is made again at the second step, piled on the
    * answer. In pixels, how far the label of the request is from where it was: as the second step is drawn, once it has
-   * glided, and how far 26 units of the drawing are; then stepping back, from where it was at the second step, and once
+   * glided, and how far 26 units of the label are; then stepping back, from where it was at the second step, and once
    * it has glided, from where it was at the first. The labels that come, a line as `lead`, how solid the answer is at
    * moments of the change, and the animations of the words beside the scene and of the metric. Stepping back, the
    * labels that leave, how solid the answer is at those moments, and how many are left once they have gone. How many
@@ -1202,8 +1202,8 @@ slim.querySelector<HTMLElement>('[data-do=motion]')!.click()
 await still()
 
 // The same story flat, as `mount` draws a story asked for flat, which fetches the flat view: the camera of Motion on
-// the map, in a frame as wide as the floor's, with the clock of the drawing held where a shot is to be read. The text
-// of the story is the one the drawing was made of, written back
+// the map, with the clock of the drawing held where a shot is to be read. Give the shot enough width to fit by
+// height even on a taller stage, where the legend is beside it and a device without hover leaves out the keys.
 const told = `story A film
 
 you(laptop)[Browser]
@@ -1223,7 +1223,7 @@ step Read
 step Answer
   api --> you: 200 OK
 `
-const map = frame('story, Motion, flat', () => {}, 'width:900px;height:600px').host
+const map = frame('story, Motion, flat', () => {}, 'width:1024px;height:600px').host
 await stories.mount(map, told, { canvas: true, model: 'flat' })
 const mapStage = () => map.querySelector<HTMLElement>('.tts-stage')!
 const mapReel = () => mapStage().querySelector('svg')!
@@ -1642,7 +1642,7 @@ const talk = frame(
 const desk = () => talk.querySelector<HTMLElement>('.tts-stage')!
 const hear = holding(desk)
 const pillOf = (text: string) => () =>
-  Array.from(desk().querySelectorAll('.pill')).find((pill) => pill.textContent === text)
+  Array.from(desk().querySelectorAll<SVGGElement>('.pill')).find((pill) => pill.textContent === text)
 const [request, answer] = [pillOf('POST /checkout'), pillOf('503')]
 /** The words of the labels of a stage marked so, a line as `lead`. */
 const marking = (stage: Element, mark: string) =>
@@ -1680,7 +1680,8 @@ hear(0)
 said.glided.push(far(middle(request()!), asked))
 said.comes = [0, 0.15, 0.3].map((t) => hear(t, answer)[0])
 hear(0.5)
-said.glided.push(far(middle(request()!), asked), 26 * size(desk()))
+// A row is 26 units of the label. Once its text reaches 14 pixels the drawing can still grow, but the row cannot.
+said.glided.push(far(middle(request()!), asked), 26 * request()!.getScreenCTM()!.a)
 await frames()
 const piled = middle(request()!)
 talk.querySelector<HTMLElement>('[data-go="-1"]')!.click()
