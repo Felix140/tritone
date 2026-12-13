@@ -433,6 +433,15 @@ test('sequence: a text is one line, as Mermaid shows it: a <br> is a space, and 
   ])
 })
 
+test('sequence: the title, which Mermaid 12.3.0 hands sanitized as it does the name of a box, is as written', () => {
+  // `title retries < 3 & more`, and a message, which Mermaid hands as it is written
+  const story = fromSequence(
+    sequenceDb({ A: {}, B: {} }, [['SOLID', 'A', 'B', 'x < 3 & y']], [], 'retries &lt; 3 &amp; more'),
+    none,
+  )
+  expect([story.title, story.steps[0].title]).toEqual(['retries < 3 & more', 'x < 3 & y'])
+})
+
 test('sequence: the kinds of the types, a box with no name, an id of a box that an actor has, and who is in a box together', () => {
   const types = ['actor', 'participant', 'boundary', 'control', 'entity', 'database', 'collections', 'queue']
   const story = fromSequence(
