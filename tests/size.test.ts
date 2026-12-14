@@ -97,9 +97,8 @@ const measured: Record<string, number> = {
   // was far where its cards are too small to read, and showed the sign of each station; 41417 before a line that is
   // not read said what it shows of its mistake: an arrow the language does not have, a message or an actor half written;
   // 41800 before a sequence diagram of Mermaid was handed to the drawing and the player of stories
-  // 41918 before each message coloured its line, tips and label with the colour of its sign
-  // 42283 before the line of a message took the colour of its sender
-  // 42420 before the legend showed the same filled and open signs as the drawing
+  // 41918 before a message took the colour of its sender, or of the entry it carries, on its line, its tip, what runs
+  // along it and its label, and a return or an `else` an open sign, which the legend shows too
   'index.ts': 42499,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
@@ -147,9 +146,7 @@ const measured: Record<string, number> = {
   // were handed to a trail
   // 23819 before the image of a trail, with the card of a station and the band of its road; 24027 before words
   // could be marked, which an image draws too; 24385 before a line that is not read said what it shows of its mistake
-  // 24833 before message lines and labels took the colour of their sign in an image too
-  // 25059 before the line of a message took the colour of its sender in an image
-  // 25192 before the packets, labels and tips distinguished a return by shape
+  // 24833 before a message took the colour of its sender and a return an open sign, which an image draws too
   'server.ts': 25266,
   // what `index.ts` fetches the first time a story is asked flat: the layout and the drawing of the flat view. What it
   // shares with the floor, the clock, the routes, the labels and the kinds, it is handed by the page that fetched it,
@@ -170,8 +167,7 @@ const measured: Record<string, number> = {
   // out its line of light and its gloss with its marks
   // 5298 with the trail column in this projection; the trail now draws its own chart; 5200 before it handed a label
   // and a note their marked words
-  // 5216 before it shared the sign of a message with the floor
-  // 5189 before the label took its sender's colour too
+  // 5216 before a message on a map took the colour of its sender and the sign the floor gives it
   'diagrams/story/flat/render.ts': 5193,
   // what `index.ts` and the image endpoint fetch the first time a text is a trail: its parser and its layout, handed
   // the mistake of a text and the colours of a story by who fetched them
