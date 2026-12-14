@@ -23,7 +23,7 @@ later version may change.
 | Edge `a --> b`, `a -->|text| b` | An edge from `a` to `b`, with its label |
 | Edge `a <--> b` | An edge from `a` to `b` that goes both ways: [drawn flat](#drawn-flat) it runs both ways, and the other models draw it as any edge |
 | An edge that starts or ends on a subgraph | Dropped |
-| HTML in labels (`<br/>`) | Removed; HTML entities written by DOMPurify (`&lt;`, `&gt;`, `&quot;`, `&#39;`, `&nbsp;`, `&amp;`) are decoded back to plain text (also applied to `sankey-beta` node names, and to `sequenceDiagram` box titles and the title of the diagram) |
+| HTML in labels (`<br/>`) | Removed; HTML entities written by DOMPurify (`&lt;`, `&gt;`, `&quot;`, `&#39;`, `&nbsp;`, `&amp;`) and Mermaid entity codes (`#9829;`, `#quot;`, `#amp;`, `#lt;`, `#gt;`, `#apos;`, `#nbsp;`, `#infin;`) are decoded back to plain text. `sankey-beta` node names only decode DOMPurify HTML entities; `architecture-beta` titles only decode Mermaid entity codes; `sequenceDiagram` box titles and diagram titles decode both |
 | Node shape, `form`, `img`, `style`, `classDef`, direction, `click` | Ignored |
 
 ### `architecture-beta`
@@ -102,7 +102,7 @@ the sixth say `If: The password is right` beside the scene, and the seventh `Oth
 | `rect` | Its messages, with nothing said of it |
 | `title Signing in`, as a line of the diagram | The title of the story |
 | `activate` and `deactivate`, `+` and `-` on an arrow, `autonumber`, `create` and `destroy`, `link` and `links`, the colours of a `box` and of a `rect`, a `title` in the front matter | Ignored. The player numbers the steps, and an actor comes on the floor with the first step it plays in |
-| A line break in a text, `<br>` or `<br/>` | A space: a label is one line. Every other sign stays as it is written, as Mermaid shows it: `Map<String, Int>` and `retries < 3` too |
+| A line break in a text, `<br>` or `<br/>` | A space: a label is one line. Mermaid entity codes (`#digits;` for valid XML characters, plus `#quot;`, `#amp;`, `#lt;`, `#gt;`, `#apos;`, `#nbsp;`, `#infin;`) are decoded to plain text; every other sign stays as it is written, as Mermaid shows it: `Map<String, Int>` and `retries < 3` too |
 
 - **No model draws it.** With any [model](#models) the story plays on its floor, and with `flat` on the
   [flat view](language.md#the-flat-view) of a story: `model: 'flat'`, or `?model=flat`. A name no model has is
