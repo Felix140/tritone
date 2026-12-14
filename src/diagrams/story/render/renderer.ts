@@ -400,7 +400,17 @@ export const SHAPES = [
 ]
 
 /**
- * The class shared by a message, its line and its label. An entry takes its shape from its place in the legend.
+ * The colour of each sender, shared by its shape and the lines it sends. An icon keeps the tone of the
+ * actor it stands for. A zone without a tint sends from a grey plate, so its lines take the neutral sand.
+ */
+export function tonesOf(story: Story, icons: Map<string, FoundIcon>) {
+  const tones = new Map(story.zones.map(({ id, tone }) => [id, tone ?? 'sand']))
+  for (const actor of story.actors) tones.set(actor.id, actor.tone ?? kindOf(actor.kind, icons).tone)
+  return tones
+}
+
+/**
+ * The class shared by a message and its label. An entry takes its shape from its place in the legend.
  * Only its colour and shape reach the drawing, never the id the writer gave it.
  */
 export function signOf(m: Message, entries?: Entry[]) {
@@ -429,8 +439,9 @@ const DRIFT = 12
  * stays where it landed until the step ends, as it did when the step ended with it.
  *
  * The heavy line goes from who sends the message to who gets it, with its tip at who gets it, and at both ends for
- * what goes both ways. It grows from its tail to its head under what runs along it, at the same seconds and on the
- * same curve, `eased`, so its head is under what runs at every moment, and has its tip once that lands: a line told it
+ * what goes both ways. The line and tip take the colour of the sender. A message both ways has no single
+ * sender, so its line takes the colour of its sign. It grows from its tail at the same seconds and on the same
+ * curve, `eased`, so its head is under what runs at every moment, and has its tip once that lands: a line told it
  * is one long, `pathLength`, drawn as a dash as long as itself whose start the clock slides to the start of the line.
  * A broken line has dashes of its own, so the way a condition does not take comes into sight over those seconds
  * instead. With no motion every line is there whole, from the start of its round.
@@ -451,6 +462,7 @@ export function playing(
   at: At,
   entries: Entry[] = [],
   stream = false,
+  tones?: Map<string, string>,
 ): [lines: string, packets: string] {
   const { steps, starts, ends, wait, hop, rounds, motion, from, to, timing, share, within, landed, span } = time
   let lines = ''
@@ -482,7 +494,9 @@ export function playing(
       // the way of the message, from who sends it to who gets it, which its line grows along and its dot runs along
       const d = `M${through(m.from === r.from ? r.path : [...r.path].reverse(), at)}`
       const { way, shape } = signOf(m, entries)
-      const heavy = `<path class="route now ${way}" d="${d}"${m.kind === 'both' ? ' marker-start="url(#tritone-tip)"' : ''} marker-end="url(#tritone-tip)"/>`
+      const tone = m.kind !== 'both' && tones?.get(m.from)
+      const tail = tone ? `${m.kind} k-${tone}` : way
+      const heavy = `<path class="route now ${tail}" d="${d}"${m.kind === 'both' ? ' marker-start="url(#tritone-tip)"' : ''} marker-end="url(#tritone-tip)"/>`
       if (!motion || b <= from || a >= to) {
         lines += within(a, ends[i], heavy)
         return
@@ -498,7 +512,7 @@ export function playing(
           : within(
               a,
               b,
-              `<path class="route now ${way}" d="${d}" pathLength="1" stroke-dasharray="1 2"><animate attributeName="stroke-dashoffset" ${eases} ${times} values="1;1;0;0"/></path>`,
+              `<path class="route now ${tail}" d="${d}" pathLength="1" stroke-dasharray="1 2"><animate attributeName="stroke-dashoffset" ${eases} ${times} values="1;1;0;0"/></path>`,
             ) + within(Math.min(b, ends[i] - hop / 100), ends[i], heavy)
       const move = `<animateMotion ${eases} keyPoints="0;0;1;1" ${times} path="${d}"/>`
       const packet = shape
@@ -762,6 +776,7 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
   const { steps, wait, hop, rounds, starts, ends, landed, flow } = time
   const placed = placeActors(story)
   const icons = asked.icons ?? new Map<string, FoundIcon>()
+  const tones = tonesOf(story, icons)
   // each zone that has a plate, an outer one before the ones in it, with the four corners of its plate on the floor:
   // the far one, the right one, the one nearest the eye, the left one
   const rects = plates(story, placed)
@@ -1059,7 +1074,7 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
       : ''
     return {
       id: actor.id,
-      markup: `<g class="token k-${actor.tone ?? kind.tone}" data-actor="${esc(actor.id)}">${shadow}<g transform="scale(${SMALL})">${rim}${drawn[i]}</g>${standing}${badge}</g>`,
+      markup: `<g class="token k-${tones.get(actor.id)}" data-actor="${esc(actor.id)}">${shadow}<g transform="scale(${SMALL})">${rim}${drawn[i]}</g>${standing}${badge}</g>`,
     }
   })
 
@@ -1137,7 +1152,7 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
       const used = walk.used.get(key) ?? Number.POSITIVE_INFINITY
       body += mapped ? dim(used, markup) : within(used, Infinity, markup)
     }
-    const [lines, packets] = playing(time, routes, iso, story.entries, view.stream)
+    const [lines, packets] = playing(time, routes, iso, story.entries, view.stream, tones)
     body += lines
     steps.forEach((step, i) => {
       for (const id of new Set(taking(step))) if (rings.has(id)) body += within(starts[i], ends[i], rings.get(id)!)

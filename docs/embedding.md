@@ -412,11 +412,11 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#5-api), and all a story needs | 42.4 kB |
+| `tritone` | The [API](#5-api), and all a story needs | 42.6 kB |
 | `tritone/highlight` | `highlight` | 0.8 kB |
 | `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 6.0 kB |
 | `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.5 kB |
-| `tritone/server` | `handleSvg` draws a [Markdown image](#3-markdown-image) of a story or a [trail](trail.md). `iconsOf` returns packs holding just the [icons](plugins.md#icon-packs) it names. `handleStore` serves [diagrams kept sealed](#a-diagram-kept-sealed) | 25.1 kB |
+| `tritone/server` | `handleSvg` draws a [Markdown image](#3-markdown-image) of a story or a [trail](trail.md). `iconsOf` returns packs holding just the [icons](plugins.md#icon-packs) it names. `handleStore` serves [diagrams kept sealed](#a-diagram-kept-sealed) | 25.2 kB |
 
 If `detect(text)` returns `graph`, load [Mermaid](graph.md) before calling `render` or `mount`. The page supplies
 Mermaid. Tritone fetches its own drawing code with `import()` as it needs it.
@@ -442,7 +442,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 74.4 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 74.6 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash
@@ -453,7 +453,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-45.9 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+46.0 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 
@@ -909,7 +909,7 @@ their default.
 | `--tritone-grid` | Floor grid |
 | `--tritone-mark` | The stroke under [marked words](language.md#marked-words): yellow by default, light under dark words and deeper under light words. On a note the stroke is a lighter amber, whatever this says |
 | `--tritone-red`, `--tritone-cyan` | The two colours of the band of [Motion](#motion), a pink and a blue unless you set them: they keep the names of its first colours. What is written on a band that fills its control is always white, which darker colours make easier to read |
-| `--tritone-sky`, `--tritone-amber`, `--tritone-lilac`, `--tritone-mint`, `--tritone-coral`, `--tritone-sand` | The six colour families of the shapes. Coral and mint also colour what goes and what comes back, and the two ways out of a condition; sky, amber, lilac and sand the entries of a story's own [legend](language.md#the-legend), in the legend and along a route. The label takes the colour of the sign. Its line and tips take a deeper shade on light paper and a lighter one on dark paper |
+| `--tritone-sky`, `--tritone-amber`, `--tritone-lilac`, `--tritone-mint`, `--tritone-coral`, `--tritone-sand` | The six colour families of the shapes. Coral and mint also colour what goes and what comes back, and the two ways out of a condition; sky, amber, lilac and sand the entries of a story's own [legend](language.md#the-legend), in the legend and along a route. The label matches its sign. The line and tip use the sender's colour, deeper on light paper and lighter on dark paper. A two-way line follows the sign |
 
 | Graph views | |
 | --- | --- |

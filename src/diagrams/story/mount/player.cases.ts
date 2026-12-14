@@ -141,6 +141,8 @@ export type Case = {
   /** The lines and labels of every sign, with the contrast of each on its background in both themes. */
   colours?: {
     sign: string
+    source: string
+    tone: string
     stroke: string
     growing?: string
     tip: string
@@ -469,7 +471,8 @@ legend <-> both sides
 
 you(laptop)[You]
 shop(store)[Shop]
-bank(bank)[Bank]
+bank(bank)[Bank] in amber
+card(lock)[Card] in lilac
 carrier(truck)[Carrier]
 
 step Order
@@ -478,7 +481,7 @@ step Order
   say You order a lamp, in a session the two of you keep open.
 
 step Pay
-  you -> bank as no: ==40== EUR
+  card -> bank as no: ==40== EUR
   shop -> bank: is it ==paid==?
   bank --> shop as no: 40 EUR
   say The money goes through the bank.
@@ -1126,13 +1129,19 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
         colours = ['light', 'dark'].map((scheme) => {
           host.style.setProperty('--tritone-scheme', scheme)
           const paper = getComputedStyle(host).backgroundColor
-          return parsed.steps.flatMap((_, at) => {
+          return parsed.steps.flatMap((step, at) => {
             host.querySelector<HTMLElement>(`[data-step="${at}"]`)!.click()
             const svg = host.querySelector('.tts-stage svg')!
-            return Array.from(svg.querySelectorAll('.route.now[marker-end]:not(.out)'), (path) => {
-              const sign = path.classList[2]
-              const growing = svg.querySelector(`.route.${sign}[pathLength]:not(.out)`)
-              const packet = getComputedStyle(svg.querySelector(`.pkt.${sign}`)!)
+            const packets = svg.querySelectorAll('.pkt')
+            return Array.from(svg.querySelectorAll('.route.now[marker-end]:not(.out)'), (path, i) => {
+              const { from, kind } = step.messages[i]
+              const sign = packets[i].classList[1]
+              const source = kind === 'both' ? packets[i] : svg.querySelector(`[data-actor="${from}"]`)!
+              // The order and the two-way session share their path, but only the order has a sender.
+              const growing = svg.querySelector(
+                `.route.now.${path.classList[2]}[pathLength][d="${path.getAttribute('d')}"]:not(.out)`,
+              )
+              const packet = getComputedStyle(packets[i])
               const label = svg.querySelector(`.pill.message.${sign}:not(.out)`)!
               const patch = getComputedStyle(label.querySelector('rect:not(.drop)')!).fill
               const mark = label.querySelector('.hl')
@@ -1140,6 +1149,8 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
               const stroke = getComputedStyle(path).stroke
               return {
                 sign,
+                source: getComputedStyle(source).getPropertyValue('--k'),
+                tone: getComputedStyle(path).getPropertyValue('--k'),
                 stroke,
                 growing: growing ? getComputedStyle(growing).stroke : undefined,
                 tip: getComputedStyle(svg.querySelector('marker path')!).fill,

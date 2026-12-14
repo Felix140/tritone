@@ -301,7 +301,8 @@ player, or says its own.
 
 When more than two things travel, or the arrows say too little of what moves, a story names the things themselves:
 up to four entries of its own, each with a colour and a shape, the same in the legend and along a route. A message
-says which it carries with `as`. Its line, tip and label match the colour of the sign.
+says which it carries with `as`. Its label matches the sign. The line and tip match the sender. A line with
+arrows at both ends has no single sender, so it matches the sign.
 At each step the legend says what travels then, and the rest of it waits, faint.
 
 ```tritone

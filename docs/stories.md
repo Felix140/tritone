@@ -32,7 +32,7 @@ means is in [the story language](language.md).
 | On screen | It is |
 | --- | --- |
 | A shape on the floor | An **actor**: a part of the system, a person, a service someone else runs. The shape says what kind of thing it is: a cylinder is a database, a figure is a person |
-| A packet travelling between two shapes, with a label | A **message**: a coral dot for what goes and a mint one for what comes back, a ring for what two sides do together, a diamond for a way out of a condition. A square, a triangle, a hexagon or a cross is a thing of the story's own, which its legend names. Follow the colour from the sign to the label, line and arrowhead |
+| A packet travelling between two shapes, with a label | A **message**: a coral dot for what goes and a mint one for what comes back, a ring for what two sides do together, a diamond for a way out of a condition. A square, a triangle, a hexagon or a cross is a thing of the story's own, which its legend names. Match the label to the sign to see what travels. The line and arrowhead match the actor that sent it. A two-way line matches the sign |
 | A label above a shape | A **note**: a fact about that actor while the step lasts |
 | The caption under the floor | The number and the title of the **step** that is playing |
 

@@ -111,6 +111,7 @@ export function groundFlat(
   const time = clock(story, asked)
   const { steps, wait, hop, rounds, starts, ends, landed } = time
   const icons = asked.icons ?? new Map<string, FoundIcon>()
+  const tones = tools.tonesOf(story, icons)
   const rects = plates(story, placed)
   // the routes of a map go between two rows as readily as along one, and stand side by side where they share a line;
   // and who takes part, and the routes used, in the flow of each step
@@ -154,7 +155,7 @@ export function groundFlat(
     const rim = contour(shape)
     const put = `translate(${n(x - (fit * (left + right)) / 2)},${n(y - (fit * (top + bottom)) / 2)}) scale(${n(fit)})`
     return {
-      markup: `<g class="token k-${actor.tone ?? kind.tone}" data-actor="${esc(actor.id)}">${hit}<g transform="${put}">${rim}${shape}</g></g>`,
+      markup: `<g class="token k-${tones.get(actor.id)}" data-actor="${esc(actor.id)}">${hit}<g transform="${put}">${rim}${shape}</g></g>`,
       box,
     }
   })
@@ -387,7 +388,7 @@ export function groundFlat(
       body += `<rect class="plate${zone.tone ? ` k-${zone.tone}` : ''}" data-zone="${esc(zone.id)}" x="${n(left)}" y="${n(top)}" width="${n(right - left)}" height="${n(bottom - top)}" rx="12"/>`
     }
     for (const { key, markup } of traced) body += dim(walk.used.get(key) ?? Number.POSITIVE_INFINITY, markup)
-    const [lines, packets] = playing(time, routes, at, story.entries, view.stream)
+    const [lines, packets] = playing(time, routes, at, story.entries, view.stream, tones)
     body += lines
     rings.forEach((all, i) => {
       for (const ring of all) body += within(starts[i], ends[i], ring)
