@@ -23,9 +23,9 @@ ${TONES.map((tone) => `.tritone-story-scene .k-${tone}{--k:var(--t-${tone})}`).j
 
 /**
  * Rules for the drawing. They travel inside the SVG, so an exported SVG looks the same anywhere. The shapes are
- * the only things with an outline. A message takes its colour from what runs along its route. Its label has that
- * colour and its line a stronger shade, deep enough on light paper even for mint and sand. The tip takes the
- * stroke of its own line, including on a route in the ink. A road and a stream have their own rules.
+ * the only things with an outline. A message and its label share the colour of the sign. On a line the sender's
+ * k- class takes precedence over the arrow's default colour. A stronger shade reads even for mint and sand.
+ * The tip takes the stroke of its line, including on a route in the ink. A road and a stream have their own rules.
  * A fine stroke behind dark letters keeps them clear of dark paper when a patch lets a dot through.
  *
  * A shape has two lines. Its edges are a pixel wide at any size, which is what `vector-effect` asks for. Its
@@ -67,8 +67,8 @@ export const storyCss = `${tokens}
 .tritone-story-scene .route.now{opacity:1;stroke-width:3}
 .tritone-story-scene .route.no{stroke-dasharray:1 7}
 .tritone-story-scene marker path{fill:var(--t-ink);fill:context-stroke}
-.tritone-story-scene :is(.goes,.no){--k:var(--t-coral)}
-.tritone-story-scene :is(.returns,.both,.yes){--k:var(--t-mint)}
+.tritone-story-scene :where(.goes,.no){--k:var(--t-coral)}
+.tritone-story-scene :where(.returns,.both,.yes){--k:var(--t-mint)}
 .tritone-story-scene:not(.road,.streams) .route.now{stroke:color-mix(in srgb,var(--k) 55%,var(--t-ink))}
 @supports (color:oklch(from red l c h)){
 .tritone-story-scene:not(.road,.streams) .route.now{stroke:light-dark(oklch(from var(--k) calc(l - .26) calc(c*2.2) h),oklch(from var(--k) calc(l + .2) calc(c*1.6) h))}}

@@ -98,7 +98,8 @@ const measured: Record<string, number> = {
   // not read said what it shows of its mistake: an arrow the language does not have, a message or an actor half written;
   // 41800 before a sequence diagram of Mermaid was handed to the drawing and the player of stories
   // 41918 before each message coloured its line, tips and label with the colour of its sign
-  'index.ts': 42283,
+  // 42283 before the line of a message took the colour of its sender
+  'index.ts': 42420,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   // 655 before the statements of a trail, 789 before `tag`
@@ -146,7 +147,8 @@ const measured: Record<string, number> = {
   // 23819 before the image of a trail, with the card of a station and the band of its road; 24027 before words
   // could be marked, which an image draws too; 24385 before a line that is not read said what it shows of its mistake
   // 24833 before message lines and labels took the colour of their sign in an image too
-  'server.ts': 25059,
+  // 25059 before the line of a message took the colour of its sender in an image
+  'server.ts': 25192,
   // what `index.ts` fetches the first time a story is asked flat: the layout and the drawing of the flat view. What it
   // shares with the floor, the clock, the routes, the labels and the kinds, it is handed by the page that fetched it,
   // and imports none of: this is all a page fetches for it, and a page of stories on the floor the files it did.
@@ -167,7 +169,7 @@ const measured: Record<string, number> = {
   // 5298 with the trail column in this projection; the trail now draws its own chart; 5200 before it handed a label
   // and a note their marked words
   // 5216 before it shared the sign of a message with the floor
-  'diagrams/story/flat/render.ts': 5187,
+  'diagrams/story/flat/render.ts': 5189,
   // what `index.ts` and the image endpoint fetch the first time a text is a trail: its parser and its layout, handed
   // the mistake of a text and the colours of a story by who fetched them
   // 5417 before the floor of a trail was a road on the floor of a story, a slab with the shape of each station by it

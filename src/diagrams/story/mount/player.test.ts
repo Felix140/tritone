@@ -441,13 +441,14 @@ check('an entry has the same sign in the legend and along a route, in its colour
   }
 })
 
-check('the growing and landed lines, tip and label follow each sign and read in both themes', () => {
+check('the line and tip follow the sender, the label follows the sign and both read in either theme', () => {
   const themes = cases.find(({ colours }) => colours)!.colours!
   expect(themes).toHaveLength(2)
   for (const paints of themes) {
     expect(new Set(paints.map(({ sign }) => sign)).size).toBe(9)
     expect(new Set(paints.map(({ stroke }) => stroke)).size).toBe(6)
-    for (const { sign, stroke, growing, tip, packet, patch, line, words, mark } of paints) {
+    for (const { sign, source, tone, stroke, growing, tip, packet, patch, line, words, mark } of paints) {
+      expect([sign, tone]).toEqual([sign, source])
       expect([sign, growing, tip, patch]).toEqual([sign, sign === 'no' ? undefined : stroke, 'context-stroke', packet])
       expect(line).toBeGreaterThanOrEqual(3)
       expect(Math.min(words, mark)).toBeGreaterThanOrEqual(4.5)

@@ -222,7 +222,7 @@ test('the map is drawn by the flat view of stories: a plate for every group, a p
   // two edges the same way between the same two nodes are one link: five routes, all in the ink, and a message on each
   expect(svg).toContain('class="tritone-story-scene links"')
   expect(svg.match(/class="route"/g)).toHaveLength(5)
-  expect(svg.match(/class="route now goes" d="[^"]+" marker/g)).toHaveLength(5)
+  expect(svg.match(/class="route now goes k-\w+" d="[^"]+" marker/g)).toHaveLength(5)
   // and it loops: what runs along a route starts again
   expect(svg).toContain('repeatCount="indefinite"')
   expect(svg).toContain('animateMotion')
