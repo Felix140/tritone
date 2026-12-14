@@ -94,7 +94,7 @@ export function groundFlat(
   placed = placeFlat(story, tools),
 ): (view?: StoryView) => Drawing {
   const { clock, paths, pair, taking, along, line, wiring, edges, playing, crossed, framing, captions, named } = tools
-  const { TIP, FADE, ringCss, contour } = tools
+  const { TIP, FADE, ringCss, contour, signOf } = tools
   const { settle, boxOf, clip, width, write, places, CELL, UNIT, plates, kindOf, bounds, n, esc, own, symbols, use } =
     tools
   const { most } = roomOf(story, tools)
@@ -111,6 +111,7 @@ export function groundFlat(
   const time = clock(story, asked)
   const { steps, wait, hop, rounds, starts, ends, landed } = time
   const icons = asked.icons ?? new Map<string, FoundIcon>()
+  const tones = tools.tonesOf(story, icons)
   const rects = plates(story, placed)
   // the routes of a map go between two rows as readily as along one, and stand side by side where they share a line;
   // and who takes part, and the routes used, in the flow of each step
@@ -154,7 +155,7 @@ export function groundFlat(
     const rim = contour(shape)
     const put = `translate(${n(x - (fit * (left + right)) / 2)},${n(y - (fit * (top + bottom)) / 2)}) scale(${n(fit)})`
     return {
-      markup: `<g class="token k-${actor.tone ?? kind.tone}" data-actor="${esc(actor.id)}">${hit}<g transform="${put}">${rim}${shape}</g></g>`,
+      markup: `<g class="token k-${tones.get(actor.id)}" data-actor="${esc(actor.id)}">${hit}<g transform="${put}">${rim}${shape}</g></g>`,
       box,
     }
   })
@@ -236,7 +237,6 @@ export function groundFlat(
           if (!m.label) return []
           const [x, y] = at(...along(routes.get(pair(m))!.path, 0.5))
           const [a, b] = [starts[i] + wait + rounds[i][j] * hop, ends[i]]
-          const way = m.kind === 'yes' || m.kind === 'no' ? m.kind : undefined
           const label = {
             x: x / size,
             y: y / size - 22,
@@ -244,7 +244,7 @@ export function groundFlat(
             cls: 'message',
             a,
             b,
-            way,
+            way: signOf(m, story.entries, tones).way,
             marks: m.marks,
           }
           return [settle(taken, label, [...shapes, ...tracks])]
@@ -388,7 +388,7 @@ export function groundFlat(
       body += `<rect class="plate${zone.tone ? ` k-${zone.tone}` : ''}" data-zone="${esc(zone.id)}" x="${n(left)}" y="${n(top)}" width="${n(right - left)}" height="${n(bottom - top)}" rx="12"/>`
     }
     for (const { key, markup } of traced) body += dim(walk.used.get(key) ?? Number.POSITIVE_INFINITY, markup)
-    const [lines, packets] = playing(time, routes, at, story.entries, view.stream)
+    const [lines, packets] = playing(time, routes, at, story.entries, view.stream, tones)
     body += lines
     rings.forEach((all, i) => {
       for (const ring of all) body += within(starts[i], ends[i], ring)

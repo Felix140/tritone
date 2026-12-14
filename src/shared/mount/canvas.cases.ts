@@ -52,6 +52,9 @@ export type Cases = {
   /** What the stylesheet leaves to the browser of a finger on a story: once the finger has moved the view, then
    * once the browser took it to scroll the page. */
   scrolled: string[]
+  /** After a drag is interrupted, only a fresh press on the shape can move it. */
+  cancelled: { preview: number; restored: number; reentered: number; touch: string; moves: number[] }[]
+  restoredCells: string[]
   /** A drag of the view in more moves than a frame holds: how many times the view was written while they came and
    * by the frame that followed, and how far the point that was under the pointer ended from it, in pixels. */
   burst: { writes: number[]; off: number }
@@ -249,7 +252,7 @@ export type Cases = {
   /**
    * From one step to the next of a story of its own, where the request is made again at the second step, piled on the
    * answer. In pixels, how far the label of the request is from where it was: as the second step is drawn, once it has
-   * glided, and how far 26 units of the drawing are; then stepping back, from where it was at the second step, and once
+   * glided, and how far 26 units of the label are; then stepping back, from where it was at the second step, and once
    * it has glided, from where it was at the first. The labels that come, a line as `lead`, how solid the answer is at
    * moments of the change, and the animations of the words beside the scene and of the metric. Stepping back, the
    * labels that leave, how solid the answer is at those moments, and how many are left once they have gone. How many
@@ -316,6 +319,8 @@ export type Cases = {
   graph: Pinch & { moves: number; yaw: number[] }
   /** One finger alone on a graph view still turns it: the angle before and after. */
   turn: number[]
+  /** Moves reported after a press ended, then on a drag interrupted by a different pointer. */
+  nodeMoves: number[]
   /** A graph view whose side is under its stage, in the light theme, and one whose side is beside it, in the dark. */
   fill: { narrow: Fill; wide: Fill }
   /** A graph view in a page, not a canvas: what cuts its drawing, and the patch and the place of its side. */
@@ -532,6 +537,34 @@ const gone = (stage: Element, from: Point) => {
   return ((x - from[0]) * 12 + (y - from[1]) * 6) / Math.hypot(12, 6)
 }
 const actor = () => floor.querySelector('[data-actor=db]')!
+
+// A position is only final on release. Measure the shape itself, which each redraw replaces.
+async function cancelDrag(stage: HTMLElement, selector: string, told: { moves: number }, end: string) {
+  const shape = () => stage.querySelector(selector)!
+  const from = middle(shape())
+  const to: Point = [from[0], from[1] + 90]
+  send(shape(), 'pointerdown', 1, from)
+  send(stage, 'pointermove', 1, to)
+  await frames()
+  const preview = far(from, middle(shape()))
+  send(stage, end, 1, to)
+  await frames()
+  const restored = far(from, middle(shape()))
+  const touch = getComputedStyle(stage).touchAction
+  const moves = [told.moves]
+  // The press was outside the stage. Neither the move nor the release belongs to the cancelled drag.
+  send(stage, 'pointermove', 1, to)
+  send(stage, 'pointerup', 1, to)
+  await frames()
+  const reentered = far(from, middle(shape()))
+  moves.push(told.moves)
+  send(shape(), 'pointerdown', 1, from)
+  send(stage, 'pointermove', 1, to)
+  send(stage, 'pointerup', 1, to)
+  await frames()
+  moves.push(told.moves)
+  return { preview, restored, reentered, touch, moves }
+}
 
 // one finger goes up the floor and the browser takes it to scroll the page, which it says once the finger has moved
 const [fx, fy] = middle(floor)
@@ -1169,8 +1202,8 @@ slim.querySelector<HTMLElement>('[data-do=motion]')!.click()
 await still()
 
 // The same story flat, as `mount` draws a story asked for flat, which fetches the flat view: the camera of Motion on
-// the map, in a frame as wide as the floor's, with the clock of the drawing held where a shot is to be read. The text
-// of the story is the one the drawing was made of, written back
+// the map, with the clock of the drawing held where a shot is to be read. Give the shot enough width to fit by
+// height even on a taller stage, where the legend is beside it and a device without hover leaves out the keys.
 const told = `story A film
 
 you(laptop)[Browser]
@@ -1190,7 +1223,7 @@ step Read
 step Answer
   api --> you: 200 OK
 `
-const map = frame('story, Motion, flat', () => {}, 'width:900px;height:600px').host
+const map = frame('story, Motion, flat', () => {}, 'width:1024px;height:600px').host
 await stories.mount(map, told, { canvas: true, model: 'flat' })
 const mapStage = () => map.querySelector<HTMLElement>('.tts-stage')!
 const mapReel = () => mapStage().querySelector('svg')!
@@ -1327,6 +1360,24 @@ const shown = frame('graph', (host) => {
 const stage = shown.host.querySelector<HTMLElement>('.tritone-stage')!
 const yaw = () => scene!.view.camera.yaw
 
+const rows = parseStory('story Rows\na[A] at 0,0\nb[B] at 18,1\nc[C]')
+const actors = frame('cancel a drag on a story', (host) =>
+  mountStory(host, rows, { canvas: true }, new Map(), flat(tools)),
+)
+const restoredCells: string[] = []
+actors.host.addEventListener('pointercancel', () => {
+  restoredCells.push(...rows.actors.map((actor) => String(actor.at)))
+})
+const cancelled = [
+  await cancelDrag(actors.host.querySelector('.tts-stage')!, '[data-actor=a]', actors.told, 'pointercancel'),
+]
+for (const end of ['pointercancel', 'pointerleave', 'lostpointercapture']) {
+  const nodes = frame(`interrupt a drag on a graph with ${end}`, (host) =>
+    mountScene(host, graph, blocks, { canvas: true }, new Map([['api', [1, 0, 0]]])),
+  )
+  cancelled.push(await cancelDrag(nodes.host.querySelector('.tritone-stage')!, '[data-id=api]', nodes.told, end))
+}
+
 const turned = [yaw()]
 const onNode = { ...(await pinch(stage, stage.querySelector('[data-id=api]')!)), moves: shown.told.moves }
 turned.push(yaw())
@@ -1337,6 +1388,32 @@ send(stage, 'pointerdown', 1, at)
 send(stage, 'pointermove', 1, [at[0] + 60, at[1]])
 send(stage, 'pointerup', 1, [at[0] + 60, at[1]])
 turn.push(yaw())
+
+// A pressed pointer entering the stage never inherits a node from a previous press.
+await frames()
+const nodeMoves: number[] = []
+const api = stage.querySelector('[data-id=api]')!
+const across: Point = [at[0] + 60, at[1]]
+for (const end of ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture']) {
+  send(api, 'pointerdown', 1, at)
+  send(stage, end, 1, at)
+  send(stage, 'pointermove', 1, across)
+  send(stage, 'pointerup', 1, across)
+  nodeMoves.push(shown.told.moves)
+}
+// A different pointer can neither move the node nor end the drag. Transferring capture to the stage is safe.
+send(api, 'pointerdown', 1, at)
+send(stage, 'pointermove', 2, across)
+send(stage, 'pointerup', 2, across)
+send(stage, 'pointermove', 1, across)
+send(api, 'lostpointercapture', 1, at)
+// A mouse pressing the floor while a finger moves the node is also a primary pointer.
+for (const type of ['pointerdown', 'pointerup']) {
+  stage.dispatchEvent(new PointerEvent(type, { pointerId: 3, pointerType: 'mouse', isPrimary: true }))
+}
+nodeMoves.push(shown.told.moves)
+send(stage, 'pointerup', 1, across)
+nodeMoves.push(shown.told.moves)
 
 // A stage with no player, 300 by 200, and a drawing 600 by 200 in it. What `canvas` tells of the pixels of a unit,
 // each time beside what the page says: fitted, zoomed, in a stage half as wide, then with a drawing twice as wide.
@@ -1565,7 +1642,7 @@ const talk = frame(
 const desk = () => talk.querySelector<HTMLElement>('.tts-stage')!
 const hear = holding(desk)
 const pillOf = (text: string) => () =>
-  Array.from(desk().querySelectorAll('.pill')).find((pill) => pill.textContent === text)
+  Array.from(desk().querySelectorAll<SVGGElement>('.pill')).find((pill) => pill.textContent === text)
 const [request, answer] = [pillOf('POST /checkout'), pillOf('503')]
 /** The words of the labels of a stage marked so, a line as `lead`. */
 const marking = (stage: Element, mark: string) =>
@@ -1603,7 +1680,8 @@ hear(0)
 said.glided.push(far(middle(request()!), asked))
 said.comes = [0, 0.15, 0.3].map((t) => hear(t, answer)[0])
 hear(0.5)
-said.glided.push(far(middle(request()!), asked), 26 * size(desk()))
+// A row is 26 units of the label. Once its text reaches 14 pixels the drawing can still grow, but the row cannot.
+said.glided.push(far(middle(request()!), asked), 26 * request()!.getScreenCTM()!.a)
 await frames()
 const piled = middle(request()!)
 talk.querySelector<HTMLElement>('[data-go="-1"]')!.click()
@@ -2313,6 +2391,8 @@ const cases: Cases = {
   runs,
   expand,
   scrolled,
+  cancelled,
+  restoredCells,
   burst,
   glide,
   calm,
@@ -2331,6 +2411,7 @@ const cases: Cases = {
   graph: { ...onNode, yaw: turned },
   names,
   turn,
+  nodeMoves,
   fill: { narrow, wide },
   page,
   traced: [routes.length, routes.filter((route) => getComputedStyle(route).visibility === 'visible').length],

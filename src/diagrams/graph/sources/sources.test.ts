@@ -433,6 +433,15 @@ test('sequence: a text is one line, as Mermaid shows it: a <br> is a space, and 
   ])
 })
 
+test('sequence: the title, which Mermaid 12.3.0 hands sanitized as it does the name of a box, is as written', () => {
+  // `title retries < 3 & more`, and a message, which Mermaid hands as it is written
+  const story = fromSequence(
+    sequenceDb({ A: {}, B: {} }, [['SOLID', 'A', 'B', 'x < 3 & y']], [], 'retries &lt; 3 &amp; more'),
+    none,
+  )
+  expect([story.title, story.steps[0].title]).toEqual(['retries < 3 & more', 'x < 3 & y'])
+})
+
 test('sequence: the kinds of the types, a box with no name, an id of a box that an actor has, and who is in a box together', () => {
   const types = ['actor', 'participant', 'boundary', 'control', 'entity', 'database', 'collections', 'queue']
   const story = fromSequence(
@@ -586,4 +595,122 @@ test('sequence: Mermaid says the text is one, and it is read as a story, with it
     { id: 'B', kind: 'service', label: 'B' },
     { id: 'C', kind: 'service', label: 'C' },
   ])
+})
+
+test('flowchart, sankey and sequence box decode HTML entities left by DOMPurify', () => {
+  const flow = fromFlowchart({
+    getData: () => ({
+      nodes: [
+        { id: 's', label: 'R&amp;D &lt; 2', isGroup: true },
+        { id: 'check', label: 'retries &lt; 3 and timeout &gt; 5s', parentId: 's' },
+        { id: 'lit', label: '&amp;lt;literal&amp;gt; &quot;ok&quot; &#39;x&#39;' },
+        { id: 'br', label: 'x<br>y&nbsp;z' },
+      ],
+      edges: [{ start: 'check', end: 'lit', label: 'x &lt; 3' }],
+    }),
+  })
+  expect(flow.groups[0]?.label).toBe('R&D < 2')
+  expect(flow.nodes.map((n) => n.label)).toEqual([
+    'retries < 3 and timeout > 5s',
+    '&lt;literal&gt; "ok" \'x\'',
+    'x y z',
+  ])
+  expect(flow.edges[0]?.label).toBe('x < 3')
+
+  const sankey = fromSankey({
+    getGraph: () => ({
+      nodes: [{ id: 'a &lt; b &amp; c' }, { id: 'Out' }],
+      links: [{ source: 'a &lt; b &amp; c', target: 'Out', value: 3 }],
+    }),
+  })
+  expect(sankey.nodes.map((n) => [n.id, n.label])).toEqual([
+    ['a < b & c', 'a < b & c'],
+    ['Out', 'Out'],
+  ])
+  expect(sankey.groups).toEqual([{ id: 'a < b & c', label: 'a < b & c' }])
+  expect(sankey.edges).toEqual([{ from: 'a < b & c', to: 'Out', value: 3 }])
+
+  const seq = fromSequence(
+    {
+      LINETYPE: { SOLID: 0 },
+      getActorKeys: () => ['A'],
+      getActors: () => new Map([['A', { description: 'A', type: 'participant' }]]),
+      getBoxes: () => [{ name: 'a &lt; b &amp; c', actorKeys: ['A'] }],
+      getMessages: () => [{ type: 0, from: 'A', to: 'A', message: 'Hi' }],
+    },
+    new Map(),
+  )
+  expect(seq.zones?.[0]?.label).toBe('a < b & c')
+})
+
+test('flowchart, architecture and sequence decode Mermaid entity-code placeholders', () => {
+  const flow = fromFlowchart({
+    getData: () => ({
+      nodes: [
+        { id: 's', label: 'Rﬂ°amp¶ßD', isGroup: true },
+        { id: 'a', label: 'A double quote:ﬂ°quot¶ß', parentId: 's' },
+        { id: 'b', label: 'A dec char:ﬂ°°9829¶ß ﬂ°infin¶ß' },
+        { id: 'c', label: 'ﬂ°lt¶ßbﬂ°gt¶ß is bold' },
+        { id: 'd', label: 'ﬂ°amp¶ßlt;bﬂ°amp¶ßgt;' },
+        { id: 'e', label: 'x &lt; y ﬂ°lt¶ß z' },
+        {
+          id: 'f',
+          label: 'issue ﬂ°°12¶ß ﬂ°°0¶ß ﬂ°°999999999¶ß ﬂ°unknown¶ß ﬂ°constructor¶ß ﬂ°toString¶ß',
+        },
+        { id: 'g', label: 'line1ﬂ°°10¶ßline2' },
+      ],
+      edges: [{ start: 'a', end: 'b', label: 'I ﬂ°°9829¶ß you' }],
+    }),
+  })
+  expect(flow.groups[0]?.label).toBe('R&D')
+  expect(flow.nodes.map((n) => n.label)).toEqual([
+    'A double quote:"',
+    'A dec char:♥ ∞',
+    '<b> is bold',
+    '&lt;b&gt;',
+    'x < y < z',
+    'issue #12; #0; #999999999; #unknown; #constructor; #toString;',
+    'line1 line2',
+  ])
+  expect(flow.edges[0]?.label).toBe('I ♥ you')
+
+  const arch = fromArchitecture({
+    getGroups: () => [{ id: 'g', title: 'Cloud ﬂ°amp¶ß Edge' }],
+    getServices: () => [
+      { id: 'api', title: 'APIﬂ°°10¶ßGateway ﬂ°°9829¶ß', in: 'g' },
+      { id: 'db', title: 'DB' },
+    ],
+    getEdges: () => [{ lhsId: 'api', rhsId: 'db', rhsInto: true, title: 'x ﬂ°lt¶ß y' }],
+  })
+  expect(arch.groups[0]?.label).toBe('Cloud & Edge')
+  expect(arch.nodes.map((n) => n.label)).toEqual(['API Gateway ♥', 'DB'])
+  expect(arch.edges[0]?.label).toBe('x < y')
+
+  const seq = fromSequence(
+    {
+      LINETYPE: { SOLID: 0, NOTE: 1, LOOP_START: 2, LOOP_END: 3 },
+      getDiagramTitle: () => 'ﬂ°amp¶ßltﬂ°°59¶ß I ﬂ°°9829¶ß Mermaid',
+      getActorKeys: () => ['Aﬂ°°9829¶ß', 'B'],
+      getActors: () =>
+        new Map([
+          ['Aﬂ°°9829¶ß', { description: 'Alice ﬂ°°9829¶ß', type: 'participant' }],
+          ['B', { description: 'Bob', type: 'participant' }],
+        ]),
+      getBoxes: () => [{ name: 'Rﬂ°amp¶ßD ﬂ°amp¶ßlt;', actorKeys: ['Aﬂ°°9829¶ß'] }],
+      getMessages: () => [
+        { type: 2, message: 'every ﬂ°°9829¶ß beat' },
+        { type: 0, from: 'Aﬂ°°9829¶ß', to: 'B', message: 'I ﬂ°°9829¶ß you ﬂ°lt¶ß3' },
+        { type: 1, from: 'B', to: 'B', message: 'ﬂ°quot¶ßHiﬂ°quot¶ßﬂ°°59¶ß said Bob' },
+        { type: 3 },
+      ],
+    },
+    new Map(),
+  )
+  expect(seq.title).toBe('&lt; I ♥ Mermaid')
+  expect(seq.actors[0]?.id).toBe('Aﬂ°°9829¶ß')
+  expect(seq.actors[0]?.label).toBe('Alice ♥')
+  expect(seq.zones?.[0]?.label).toBe('R&D &lt;')
+  expect(seq.steps[0]?.title).toBe('I ♥ you <3')
+  expect(seq.steps[0]?.say[0]).toBe('Loop: every ♥ beat')
+  expect(seq.steps[0]?.notes[0]?.text).toBe('"Hi"; said Bob')
 })

@@ -21,8 +21,10 @@ import {
   pair,
   paths,
   playing,
+  signOf,
   TIP,
   taking,
+  tonesOf,
   wiring,
 } from './renderer'
 import { ringCss } from './styles'
@@ -47,6 +49,8 @@ export const tools = {
   wiring,
   edges,
   playing,
+  signOf,
+  tonesOf,
   crossed,
   framing,
   captions,

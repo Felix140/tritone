@@ -263,6 +263,8 @@ test('the same text is the same picture, a road with its band under each walk an
   expect(still).toContain('<ellipse class="pool" cx="1038" cy="0" rx="190" ry="110" fill="url(#tritone-pool-lilac)"/>')
   expect(still.match(/<g class="token" /g)).toHaveLength(7)
   expect(once.svg).toContain('<g class="walker"><animateMotion')
+  expect(once.svg).toContain('.road .route.now,.tritone-story-scene.road .walked{fill:none;stroke:var(--t-paper)')
+  expect(once.svg).toContain('.road .pkt.goes{fill:var(--t-ink);stroke:var(--t-paper)')
   // a title is written through `esc`, in a card as anywhere
   const { svg } = await render('trail <b>x</b>\nmilestone a[<i>A</i> & B]\n- <script>alert(1)</script>')
   for (const tag of ['<b>', '<i>', '<script>']) expect(svg).not.toContain(tag)

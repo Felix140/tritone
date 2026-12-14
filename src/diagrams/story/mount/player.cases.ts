@@ -38,6 +38,11 @@ export type Case = {
   /** Where Back and Next are from the top of the player, and how tall the player is, at each step in turn. */
   nav: number[]
   tall: number[]
+  /** At each step, the parts that must stay put even when the value of a metric wraps. */
+  fixed: Box[][]
+  /** The entries in reading order and the patch of the legend in a canvas. */
+  items: Box[]
+  patch: boolean
   /** At the last step, whether the list of steps shows that step. */
   current: boolean
   /**
@@ -118,8 +123,7 @@ export type Case = {
   wired?: Wired
   /**
    * In the release on the floor, at the step it goes to production, in the light theme and then in the dark: the
-   * colours the browser gives the edge production answers with, the patch over its title, and the ink, as the line of
-   * a message that plays has it.
+   * colours the browser gives the edge production answers with, the patch over its title, and the ink of a route at rest.
    */
   answers?: string[][]
   /**
@@ -134,6 +138,25 @@ export type Case = {
    * and whether the two are drawn with the same path.
    */
   entries?: { legend: string; route: string; same: boolean }[][]
+  /** The lines and labels of every sign, with the contrast of each on its background in both themes. */
+  colours?: {
+    sign: string
+    source: string
+    tone: string
+    packetTone: string
+    labelTone: string
+    paper: string
+    outline: string
+    filled?: boolean
+    stroke: string
+    growing?: string
+    tip: string
+    packet: string
+    patch: string
+    line: number
+    words: number
+    mark: number
+  }[][]
 }
 /**
  * Where the two controls that zoom stand, in pixels, read from the browser as it is: the margin that lifts them over
@@ -386,7 +409,7 @@ step After
   api --> you: 200 OK
   say Prices now come from a cache.
   idea Cache what you read twice.
-  set Checkout = 35 ms
+  set Checkout = 35 ms after the first read of the price list
 
 step Later
   you <-> api: keep-alive
@@ -452,18 +475,19 @@ legend rest[A notice] in lilac
 legend <-> both sides
 
 you(laptop)[You]
-shop(store)[Shop]
-bank(bank)[Bank]
-carrier(truck)[Carrier]
+shop(store)[Shop] in coral
+bank(bank)[Bank] in amber
+card(lock)[Card] in lilac
+carrier(truck)[Carrier] in mint
 
 step Order
-  you -> shop as now: one lamp
+  you -> shop as now: ==one== lamp
   and you <-> shop: a session
   say You order a lamp, in a session the two of you keep open.
 
 step Pay
-  you -> bank as no: 40 EUR
-  shop -> bank: is it paid?
+  card -> bank as no: ==40== EUR
+  shop -> bank: is it ==paid==?
   bank --> shop as no: 40 EUR
   say The money goes through the bank.
   set Paid = 40 EUR
@@ -476,7 +500,7 @@ step Paid, or not
 step On its way
   shop -> carrier as route: the lamp
   carrier -> you as rest: arriving today
-  carrier --> shop: delivered
+  carrier --> shop: ==delivered==
   say The carrier tells you when, and the shop when it is done.
 
 step Done
@@ -629,6 +653,7 @@ step He asks for his money
 step The money goes back
   orders -> bank: give it back
   orders -> db: mark it refunded
+  set Refunds = 1 parcel refunded in full this week
 
 flow Every night
 
@@ -778,7 +803,7 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
         ground.top <= frame.top &&
         ground.bottom >= frame.bottom
       const scene = svg.getBoundingClientRect()
-      const covered = ['.tts-head', '.tts-chips', '.tts-nav', '.tts-side'].filter((selector) => {
+      const covered = ['.tts-head', '.tts-chips', '.tts-legend', '.tts-nav', '.tts-side'].filter((selector) => {
         const patch = host.querySelector(selector)?.getBoundingClientRect()
         return (
           patch?.width &&
@@ -801,6 +826,9 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
         })
       const nav: number[] = []
       const tall: number[] = []
+      const fixed: Box[][] = []
+      const legend = host.querySelector('.tts-legend')!
+      const items = Array.from(legend.children, (item) => box(item)!)
       const hidden: string[] = []
       const edge: string[] = []
       // What the player shows a reader: every word, to the eye and to a screen reader, and what a pointer that waits on
@@ -817,6 +845,10 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
       const shown = [told()]
       const rests: string[][] = []
       const steps = host.querySelectorAll<HTMLElement>('[data-step]')
+      // The browser in plain and Orders across all three flows stand on the same cell throughout.
+      const actor = story === 'plain' ? 'you' : story === 'flows' ? 'orders' : undefined
+      const steady = ['.tts-chips', '.tts-legend', '.tts-side', '.tts-stage']
+      if (actor) steady.push(`[data-actor="${actor}"]`)
       for (const step of steps) {
         step.click()
         shown.push(told())
@@ -824,6 +856,7 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
         const at = box(host.querySelector('.tts-nav'))
         if (at) nav.push(at.y)
         tall.push(host.getBoundingClientRect().height)
+        fixed.push(steady.map((part) => box(host.querySelector(part))!))
         // Where the browser draws each shape, less the shadow it stands on, and the box of each label: a pixel of
         // one over the other is the line around them, more is a label over a shape.
         // Not a shape that leaves the stage, as one does when a flow opens after another: it shrinks into its place
@@ -1076,11 +1109,82 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
               host.querySelector<HTMLElement>('[data-step="1"]')!.click()
               const paint = (selector: string, what: 'stroke' | 'fill') =>
                 getComputedStyle(host.querySelector(`.tts-stage ${selector}`)!)[what]
-              return [paint('.edge', 'stroke'), paint('.pill.zone .on', 'fill'), paint('.route.now', 'stroke')]
+              return [paint('.edge', 'stroke'), paint('.pill.zone .on', 'fill'), paint('.route:not(.now)', 'stroke')]
             })
           : undefined
       // and so do the colours of the signs of the entries, in the legend and along a route, at a step that carries each
       const parsed = parseStory(STORIES[story])
+      let colours: Case['colours']
+      if (story === 'entries' && width === 900 && mode === 'page') {
+        // Resolve relative colours and colour mixes to the same sRGB pixels as the theme defaults.
+        const pen = document.createElement('canvas').getContext('2d')!
+        const luminance = (paint: string) => {
+          pen.fillStyle = paint
+          pen.fillRect(0, 0, 1, 1)
+          const [r, g, b] = Array.from(pen.getImageData(0, 0, 1, 1).data, (v) => {
+            const c = v / 255
+            return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+          })
+          return 0.05 + 0.2126 * r + 0.7152 * g + 0.0722 * b
+        }
+        const contrast = (a: string, b: string) => {
+          const ratio = luminance(a) / luminance(b)
+          return Math.max(ratio, 1 / ratio)
+        }
+        colours = ['light', 'dark'].map((scheme) => {
+          host.style.setProperty('--tritone-scheme', scheme)
+          const paper = getComputedStyle(host).backgroundColor
+          return parsed.steps.flatMap((step, at) => {
+            host.querySelector<HTMLElement>(`[data-step="${at}"]`)!.click()
+            const svg = host.querySelector('.tts-stage svg')!
+            const packets = svg.querySelectorAll('.pkt')
+            return Array.from(svg.querySelectorAll<SVGPathElement>('.route.now[marker-end]:not(.out)'), (path, i) => {
+              const { from, kind, carries } = step.messages[i]
+              const sign = packets[i].classList[1]
+              const entry = parsed.entries!.findIndex(({ id }) => id === carries)
+              const source =
+                entry >= 0
+                  ? host.querySelectorAll('.tts-legend li')[entry]
+                  : kind === 'both'
+                    ? svg.querySelector('.pkt.both')!
+                    : svg.querySelector(`[data-actor="${from}"]`)!
+              const key = carries ? undefined : getComputedStyle(host.querySelector(`.tts-legend .${kind} i`)!)
+              // An order and a two-way session can share the same path.
+              const growing = svg.querySelector(
+                `.route.now.${path.classList[2]}[pathLength][d="${path.getAttribute('d')}"]:not(.out)`,
+              )
+              const packet = getComputedStyle(packets[i])
+              const label = svg.querySelectorAll('.pill.message:not(.out)')[i]
+              const rect = getComputedStyle(label.querySelector('rect:not(.drop)')!)
+              const patch = rect.fill
+              const mark = label.querySelector('.hl')
+              const words = getComputedStyle(label.querySelector('text')!).fill
+              // A marker resolves currentColor against its own ink. The line must supply an independent stroke.
+              path.style.color = paper
+              const tip = path.getAttribute('marker-end')!.slice(4, -1)
+              const stroke = getComputedStyle(path).stroke
+              return {
+                sign,
+                source: getComputedStyle(source).getPropertyValue('--k'),
+                tone: getComputedStyle(path).getPropertyValue('--k'),
+                packetTone: packet.getPropertyValue('--k'),
+                labelTone: getComputedStyle(label).getPropertyValue('--k'),
+                paper,
+                outline: rect.stroke,
+                filled: key && key.backgroundColor === key.borderTopColor,
+                stroke,
+                growing: growing ? getComputedStyle(growing).stroke : undefined,
+                tip: getComputedStyle(svg.querySelector(`${tip} path`)!).fill,
+                packet: sign === 'returns' || sign === 'no' ? packet.stroke : packet.fill,
+                patch,
+                line: contrast(stroke, paper),
+                words: contrast(words, patch),
+                mark: contrast(words, mark ? getComputedStyle(mark).fill : patch),
+              }
+            })
+          })
+        })
+      }
       const entries =
         story === 'entries'
           ? ['light', 'dark'].map((scheme) => {
@@ -1122,6 +1226,9 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
         round,
         nav,
         tall,
+        fixed,
+        items,
+        patch: getComputedStyle(legend).backdropFilter !== 'none',
         current,
         steps: bars,
         grouped,
@@ -1171,6 +1278,7 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
         icons,
         answers,
         entries,
+        colours,
       })
       part.hidden = true
     }

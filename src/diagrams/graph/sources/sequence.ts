@@ -1,4 +1,5 @@
 import { type Step, type Story, TONES } from '../../story/types'
+import { decodeEntities, decodeMermaidCodes } from './entities'
 
 /**
  * The part of Mermaid's sequence db this source reads. `getMessages()` is everything the text says in the order it
@@ -43,11 +44,20 @@ const said = (word = '', text: string) => (word && text ? `${word}: ${text}` : w
 /**
  * A text on one line, as Mermaid shows it: it writes the text of a sequence diagram as it is, every sign of it, and
  * breaks its line at a `<br>`, which is a space here, since a label of Tritone is one line. `Map<String, Int>` and
- * `retries < 3, timeout > 5s` stay whole.
+ * `retries < 3, timeout > 5s` stay whole. An entity code is the character it names, `#9829;` a `♥`, as in Mermaid's
+ * drawing: it is read before the spaces are gathered, so `#10;` is a space.
  */
 const unbroken = (text?: string) =>
-  (text ?? '')
-    .replace(/<\/?br\s*\/?>/gi, ' ')
+  decodeMermaidCodes((text ?? '').replace(/<\/?br\s*\/?>/gi, ' '))
+    .replace(/\s+/g, ' ')
+    .trim()
+/**
+ * The name of a box or the title, the two texts Mermaid hands sanitized, `a &lt; b`, as it does a label of a
+ * flowchart, on one line and as they were written: `decodeEntities` reads them before the entity codes are read, so
+ * `#amp;lt;` is `&lt;` and not `<`.
+ */
+const written = (text?: string) =>
+  decodeMermaidCodes(decodeEntities((text ?? '').replace(/<\/?br\s*\/?>/gi, ' ')))
     .replace(/\s+/g, ' ')
     .trim()
 
@@ -85,7 +95,7 @@ export function fromSequence(db: unknown, places: Map<string, number[]>): Story 
     let id = `box ${i + 1}`
     while (taken.has(id)) id = `:${id}`
     taken.add(id)
-    return { id, label: unbroken(box.name), tone: TONES[i % 5] }
+    return { id, label: written(box.name), tone: TONES[i % 5] }
   })
 
   const actors = sequence.getActors()
@@ -145,7 +155,7 @@ export function fromSequence(db: unknown, places: Map<string, number[]>): Story 
   part()
 
   return {
-    title: unbroken(sequence.getDiagramTitle?.()),
+    title: written(sequence.getDiagramTitle?.()),
     actors: [...new Set(keys.flatMap((key) => boxes[boxOf.get(key) ?? -1]?.actorKeys ?? [key]))].map((id) => {
       const [col, row] = places.get(id) ?? []
       return {

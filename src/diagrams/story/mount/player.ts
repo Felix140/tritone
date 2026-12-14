@@ -150,7 +150,20 @@ export function mountStory(
   const take = () => {
     if (!watch) rolling = host.classList.toggle('tritone-film', false)
   }
-  const metrics = [...new Set(steps.flatMap((step) => step.set.map((s) => s.metric)))]
+  // Reserve one cell per metric, as wide and tall as any of its values across all flows. The dash is the
+  // value before the first set in a flow. Only the current value is read and animated.
+  const values = new Map<string, Set<string>>()
+  for (const step of steps) {
+    for (const { metric, value } of step.set) {
+      if (!values.has(metric)) values.set(metric, new Set(['—']))
+      values.get(metric)!.add(value)
+    }
+  }
+  const metrics = [...values]
+  const counters = metrics.map(([metric, all]) => {
+    const sizes = Array.from(all, (value) => `<span aria-hidden="true">${esc(value)}</span>`)
+    return `<li><small>${esc(metric)}</small>${sizes.join('')}<b></b></li>`
+  })
   // What the legend lists, in its order: the entries of the story's own that a message carries, as they are declared,
   // each a sign in its colour and its shape, then each arrow whose own sign runs along a route, in the order of
   // `LEGEND`. Each with the messages it is the sign of, for a step to say which of them travel in it: see `show`
@@ -264,7 +277,7 @@ export function mountStory(
   host.innerHTML = `<div class="tts-body${story.road ? ' tts-trail' : ''}">
 <div class="tts-ctl">${options.canvas ? `${motion && !handed ? `<button type="button" class="tts-btn tts-motion" data-do="motion" aria-label="Motion"><i>${sign(FILM)}${sign(STOP)}</i><span>Motion</span></button>` : ''}<button type="button" class="tts-btn" data-do="bare"></button>${round('data-do="fit"', 'Show the whole diagram', EXPAND)}${round('data-do="reset" hidden', 'Put the actors back', 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11')}` : ''}<button type="button" class="tts-btn" data-do="play"${handed && !motion ? ' hidden' : ''}></button></div>
 ${head}
-<ul class="tts-chips" aria-label="Metrics">${metrics.map((metric) => `<li><small>${esc(metric)}</small><b></b></li>`).join('')}</ul>
+<ul class="tts-chips" aria-label="Metrics">${counters.join('')}</ul>
 <ul class="tts-legend" aria-label="Legend">${signs.map(({ item }) => item).join('')}</ul>
 <div class="tts-stage"></div>
 ${options.canvas ? `<div class="tts-zoom">${round('data-do="out"', 'Zoom out', 'M5 12h14')}${round('data-do="in"', 'Zoom in', 'M5 12h14M12 5v14')}</div>` : ''}
@@ -891,7 +904,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     // in, `came`, but at the first drawing and for less motion: the stylesheet says how, and how one the step gives
     // eases into the ink
     const [first] = span(flowOf[at])
-    metrics.forEach((metric, i) => {
+    metrics.forEach(([metric], i) => {
       const value =
         steps
           .slice(first, at + 1)
@@ -1074,7 +1087,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
   // shortcut: pointer only; from the keyboard a place is written in the text.
   // On a large flat map the rows and the columns it stood on since it was pressed stay whole until it is let go,
   // `kept`: the map opens where the actor comes and never closes under the pointer.
-  let moving: { id: string; dx: number; dy: number; moved: boolean; kept: number[][] } | undefined
+  let moving: { id: string; dx: number; dy: number; from?: Actor['at'][]; kept: number[][] } | undefined
   // A pointer that hovers lights the actor it is over: see `light`. In a canvas, and on a map that is handed in in a
   // page too, where its links say whom a node talks to. A finger does not hover, and an actor that is being dragged
   // stays lit, wherever the stage says the pointer is while it holds it.
@@ -1110,7 +1123,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
         const kept = [spot.map((value) => Math.round(value / CELL))]
         const [x, y] = projection.of(story, kept).at(...spot)
         const pressed = view.units(event.clientX, event.clientY)
-        moving = { id, dx: pressed.x - x, dy: pressed.y - y, moved: false, kept }
+        moving = { id, dx: pressed.x - x, dy: pressed.y - y, kept }
         stage.setPointerCapture(event.pointerId)
       },
       on,
@@ -1127,8 +1140,9 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
         // The frame of the drawing follows the actors: it stays still until this one is let go. Held from the
         // first cell the actor reaches and not from the press, so two fingers still pinch when one is on an actor.
         view.hold()
+        // A move gives every actor a cell, even one whose place the text leaves to the layout.
+        moving.from ??= story.actors.map((actor) => actor.at)
         for (const actor of story.actors) actor.at = cells.get(actor.id)
-        moving.moved = true
         draw(false, moving.kept)
         view.apply()
       },
@@ -1141,9 +1155,12 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
           const moved = moving
           moving = undefined
           view.release()
-          if (!moved?.moved) return
+          if (!moved?.from) return
+          if (end === 'pointercancel') {
+            for (const [i, actor] of story.actors.entries()) actor.at = moved.from[i]
+          }
           show(at)
-          tell(moved.id)
+          if (end === 'pointerup') tell(moved.id)
         },
         on,
       )

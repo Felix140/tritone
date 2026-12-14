@@ -32,16 +32,17 @@ means is in [the story language](language.md).
 | On screen | It is |
 | --- | --- |
 | A shape on the floor | An **actor**: a part of the system, a person, a service someone else runs. The shape says what kind of thing it is: a cylinder is a database, a figure is a person |
-| A packet travelling between two shapes, with a label | A **message**: a coral dot for what goes and a mint one for what comes back, a ring for what two sides do together, a diamond for a way out of a condition. A square, a triangle, a hexagon or a cross is a thing of the story's own, which its legend names |
+| A packet travelling between two shapes, with a label | A **message** takes the colour of its sender. A solid dot goes out, a ring comes back and two dots mean both ways. A solid or open diamond marks a choice. A square, triangle, hexagon or cross carries a named entry in the colour of that entry |
 | A label above a shape | A **note**: a fact about that actor while the step lasts |
 | The caption under the floor | The number and the title of the **step** that is playing |
 
 On this page every story plays by itself, each step in turn, and starts again. In the live editor, and wherever a
 story is embedded as a player, the reader moves through it step by step instead, with the narration of each step
-beside the drawing and its numbers above it: that is what the `say`, `idea` and `set` lines write. Over the scene
-its legend says what each arrow is, goes and comes back, or request and response in a story of calls between
-systems that [names them so](language.md#the-legend), and what each sign of the story's own is: a parcel, money, a
-brief. At each step it says what travels then, and the rest of it waits, faint. **Open in the live editor**, under
+beside the drawing and its numbers above it: that is what the `say`, `idea` and `set` lines write. Look for the
+legend under the narration, or above the scene in a narrow player or a story with no narration. Read down each
+column. The arrows mean goes and comes back, or request and response in a story of calls between systems that
+[names them so](language.md#the-legend). The legend also names the things a story carries, such as a parcel, money
+or a brief. At each step it says what travels then, and the rest of it waits, faint. **Open in the live editor**, under
 each example, shows it that way.
 
 ## A request, hop by hop

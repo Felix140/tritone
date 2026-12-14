@@ -508,9 +508,9 @@ number is shown without it: the second step written as `step 2. Save the order`,
 | `a --> b: label` | What **comes back**: an answer, a result, a receipt. `-->>` is the same |
 | `a <-> b: label` | What two sides do **both ways**, together: open a connection, sign. The route gets an arrow at both ends |
 | `and a -> b: label` | The message plays **together with the one before it**, not after it: two ways taken at once |
-| `if a -> b: label` | The way taken **when a condition holds**. Its label and what runs along it are mint |
-| `else a -> c: label` | The **other way out** of the `if` before it in the step: coral, on a broken line, and played together with it |
-| `a -> b as <id>: label` | The message **carries** an entry of [the legend](#the-legend): what runs along its route is that entry's sign. Any arrow takes it, after the second actor; `if` and `else` do not |
+| `if a -> b: label` | The way taken **when a condition holds**. Its diamond and label are filled |
+| `else a -> c: label` | The **other way out** of the `if` before it in the step: an open diamond and an outlined label on a broken line, played together with it |
+| `a -> b as <id>: label` | The message **carries** an entry of [the legend](#the-legend): the whole message takes the colour of the entry. Any arrow takes it, after the second actor; `if` and `else` do not |
 | `pop <actor>: <emoji>` | Something **springs up** over an actor: a prize, a result. Most often one emoji |
 | `say <text>` | Narration, read beside the drawing: a sentence or two. Each `say` is a paragraph |
 | `idea <text>` | The one thing to remember. One per step; the last one wins |
@@ -591,7 +591,7 @@ step Ready, or not yet?
 
 - `and` needs a message before it in the step, and `else` an `if`. An `if` may stand alone, and several `else`
   may follow one.
-- The story does not decide anything: both ways are drawn, each in its colour, and the words say which is which.
+- The story draws both ways. Their diamonds and labels tell them apart even when both lines leave the same actor.
   Say the condition in the title of the step.
 - A `pop` comes when the message written before it has landed, or as the step starts when none is. It stays until
   the step ends, over its actor and over a note there. More than eight characters are cut.
@@ -690,17 +690,28 @@ going through it. Here is the same step, with the shop grown to 22 parts:
 
 ## The legend
 
-Over the scene the player lists what runs along the routes of the story, each beside its sign. With nothing written
-it lists the arrows the story uses, in words that are true of any story: a call to an API and its answer, an
-invoice and its payment, a brief and the numbers a month later.
+The player lists what travels, each entry beside its sign. Read down the first column and then the second
+where there is room for two. From 720px wide the legend sits below the narration beside the scene. In a narrower
+player or a story with no narration it sits above the scene.
 
-| Written | Runs along the route | The legend says |
+By default the legend lists the arrows the story uses, in words that work for a call to an API and its answer,
+an invoice and its payment, or a brief and the numbers a month later.
+
+**Colour follows the sender.** The line, arrowhead, moving sign and label all use the colour of the actor
+that sends the message, either its [own colour](#colours) or the one you give it with `in`. When an amber
+actor sends a message to a blue one, an amber dot goes out. When the blue actor answers, a blue ring comes back.
+
+**Shape tells you what travels.** The legend shows the signs in ink so they work for every sender. Even if
+both actors are blue, the solid dot and the open ring tell the two messages apart. The same distinction stays
+on the labels and arrowheads when nothing moves.
+
+| Written | Sign and label | The legend says |
 | --- | --- | --- |
-| `a -> b` | A coral dot | goes |
-| `a --> b` | A mint dot | comes back |
-| `a <-> b` | A mint ring | both ways |
-| `if a -> b` | A mint diamond | yes |
-| `else a -> c` | A coral diamond, on a broken line | no |
+| `a -> b` | Solid dot and filled label | goes |
+| `a --> b` | Ring and outlined label | comes back |
+| `a <-> b` | Two dots, with a tip at each end of the line. The colour is neutral sand since both sides send | both ways |
+| `if a -> b` | Solid diamond and filled label | yes |
+| `else a -> c` | Open diamond and outlined label on a broken line | no |
 
 A story says more with `legend`, in two forms: its own words for an arrow, and entries of its own, the things that
 travel in it.
@@ -760,7 +771,7 @@ step The numbers come back
 ```
 
 In the player its legend reads "A brief", "Work to approve", "Numbers" and "a hand-off", each beside its sign: a
-lilac square, an amber triangle, a sky hexagon and the coral dot of the arrow. A picture, as on this page, has no
+lilac square, an amber triangle, a sky hexagon and the solid dot of the arrow. A picture, as on this page, has no
 legend.
 
 - **Give a story entries of its own** when what travels is not what the arrows say: a story that is not about
@@ -769,13 +780,13 @@ legend.
   calls between systems needs none: its arrows are its requests and its responses.
 - **A sign for each**: an entry has a colour and a shape, the same in the legend and on the route, so it is told
   apart without its colour too. The shapes are a square, a triangle, a hexagon and a cross, in the order the entries
-  are declared. The colours are `sky`, `amber`, `lilac` and `sand`, as the [theme](embedding.md#theming) draws them:
-  coral and mint are the arrows'. Two entries never share a colour; an entry and an actor may.
+  are declared. The colours are `sky`, `amber`, `lilac` and `sand`, as the [theme](embedding.md#theming) draws them.
+  Each entry has its own colour. An actor can have the same colour as an entry.
 - **Four at most**, each declared once, with a label cut at 24 characters as a name is. The legend lists the
   entries a message carries first, in the order they are declared, then each arrow whose own sign runs along a route.
-- **The arrow keeps its job**: which way a message goes, and the tips of its route. `as` changes what runs along it,
-  and nothing else, and not when: a sign runs at the seconds a dot would. A way out of a condition keeps its
-  diamond, and takes no `as`.
+- **The arrow keeps its job**: which way a message goes, and the tips of its route. With `as`, the sign runs at the
+  same seconds as a dot would. The colour of the entry replaces the sender's colour on the sign, line, tips
+  and label. A way out of a condition keeps its diamond and takes no `as`.
 - **The legend says what travels at each step**: in a story with entries of its own, a sign of the legend that runs
   along no route of the step on screen, an entry's or an arrow's, is drawn at rest, faint, as the actors that take
   no part are under [Motion](embedding.md#motion). A step that plays no message rests nothing, and a story with no
@@ -791,14 +802,15 @@ it, has none, and shows the signs of the entries with nothing that says what the
 
 - The messages of a step play **one after the other**, in the order written, 1.3 seconds each. One written with
   `and` or `else` plays with the one before it, in the same 1.3 seconds.
-- What runs along a route is a dot, a ring for what two sides do together, and a diamond for the two ways out of
-  a condition, in the colours of [the legend](#the-legend), which says what each is, or the sign of the entry of the
-  legend the message carries, at the same seconds. It sets off slowly, is fastest halfway and slows down to land.
+- The sign of a message in [the legend](#the-legend) runs along its route. It sets off slowly, is fastest
+  halfway and slows down to land.
   The last to land stays where it landed until the step ends.
 - The line of a message grows behind what runs along it, from who sends it, at the same pace, so its head is under
   what runs all the way, and has its tip as that lands: at the end where the message arrives, and at both for what
   two sides do together. The way a condition does not take is a broken line, which comes into sight over those
-  seconds instead.
+  seconds instead. A line keeps its colour as it grows, when the message lands and as it fades into its tip.
+  The shade is deeper on light paper and lighter on dark paper. A line from a zone uses its tint, or `sand`
+  for a zone with a grey plate.
 - In a story with entries of its own the legend follows the steps: what the step on screen carries stands out, and
   every other entry and arrow is at rest.
 - What `pop` writes springs up in half a second, past its size and back, and the step lasts 0.9 seconds longer
@@ -811,7 +823,7 @@ it, has none, and shows the signs of the entries with nothing that says what the
 - [Flat](#the-flat-view), every actor, every zone and every route a message will use is there from the first
   frame, and an actor and its name, and a route, are dimmed until they take part. This is the one thing the two
   views play differently: what comes on the floor lights up on the map, at the same second.
-- A route stays on the floor once a message has used it, with a tip at each end a message reaches. The line of a
+- A route stays on the floor in faint ink once used, with a tip at each end a message reaches. The line of a
   message of the current step is drawn stronger over it: twice as wide, with a tip twice as large where that message
   lands, and on a map about one and a half times. They lie on the floor as every route does, under the shapes: no
   line is drawn over an actor.
@@ -874,9 +886,9 @@ it, has none, and shows the signs of the entries with nothing that says what the
   crosses a word, and several labels in one place are stacked, the first one lowest. No label, of a step, of an
   actor or of a zone, lies over the end of a route on the edge of a plate, with its tip and the dot that lands
   there: an arrow that ends on a zone is in sight at any size.
-- The label of a message comes as its message sets off, and a note as its step starts, from nothing in three tenths
-  of a second, where the eye is already going; a name and the title of a zone come with what they name. A label on
-  screen from the first frame of a step to its last is there at once, as in a picture that plays nothing.
+- The label of a message comes on a patch the colour of its sign as the message sets off. A note comes on amber
+  as its step starts. Both fade in over three tenths of a second. A name and the title of a zone come with what
+  they name. A label on screen from the first frame of a step to its last is there at once, as in a still picture.
 - What runs along a route, the dot of a message or the sign of what it carries, passes over the shapes and under
   every label: no dot ever covers a word. A label it passes under lets it through: the patch of the label is sheer
   for as long as the dot is under it, and solid before and after, while its words stay as they are, over the dot.
@@ -901,7 +913,9 @@ it, has none, and shows the signs of the entries with nothing that says what the
   the reader zooms in. The name of the actor under a pointer is always written. Each time the size of the labels
   changes they take their places again, around the shapes as large as they then are, and the line of a label
   follows it. In a page and as an image a label is a part of the drawing, 12 units tall.
-- A metric keeps its value until a later step sets it again. Before its first `set` it shows a dash.
+- A metric keeps its value until a later step sets it again. Before its first `set` in a flow it shows a dash.
+  The player reserves room for every value the metric takes across the story. A value that wraps onto several
+  lines leaves the scene and the legend in place, even when the reader switches flows.
 - Statements written before any `step` open an untitled step. A story with actors and no statements is a still
   picture.
 - In a story with [flows](#flows), up to 20 actors each flow plays as a story of its own, from an empty floor; past
@@ -939,7 +953,7 @@ Tritone: line 23: "aws" is a zone: a note is pinned on an actor
 Tritone: line 3: write an entry of the legend as: legend <id>[Label] in <colour>, or legend -> <words>
 Tritone: line 4: the legend names "->" twice
 Tritone: line 5: "brief" is in the legend twice
-Tritone: line 6: "coral" is the colour of what goes. Write one of: sky, amber, lilac, sand
+Tritone: line 6: "coral" is not a legend colour. Write one of: sky, amber, lilac, sand
 Tritone: line 7: "amber" is the colour of "work" already
 Tritone: line 9: the legend has room for four names of its own
 Tritone: line 12: the legend is said before the first step: it holds for the whole story
@@ -962,10 +976,10 @@ another: each is named on the line that declares what has to move.
 
 - Labels are clipped: 36 characters on messages and notes, 24 on actor names, on the titles of zones and on the
   words and the labels of the legend. Text is plain: no Markdown.
-- A legend has four entries of a story's own at most, as the theme has four colours the arrows do not take. Their
+- A legend has room for four custom entries, each with its own colour and shape. Their
   shapes are about as large as a dot: on a phone, where a drawing is small, a hexagon is a few pixels wide and close
-  to a dot, and its colour is what tells the two apart there. A legend with every arrow and four entries is three
-  lines on a phone, over the scene.
+  to a dot. A short label helps tell them apart. In a single column a legend with every arrow and four
+  entries takes at least nine lines.
 - A picture of a story, an image or what `render` gives, has no legend: the signs of the entries run along its
   routes, and nothing in it says what they are. Say it in the subtitle, or show the story in a player.
 - Label boxes are sized for a monospace font with single-width characters; wide scripts and emoji overflow them.

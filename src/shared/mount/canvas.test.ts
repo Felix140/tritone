@@ -502,6 +502,18 @@ check('a finger the browser took to scroll the page leaves the drawing whole: th
   expect(cases!.scrolled).toEqual(['none', 'pan-y'])
 })
 
+check('an interrupted drag restores the actor or node and only a completed drag reports a move', () => {
+  for (const { preview, restored, reentered, touch, moves } of cases!.cancelled) {
+    expect(preview).toBeGreaterThan(10)
+    expect(restored).toBeLessThan(1)
+    expect(reentered).toBeLessThan(1)
+    expect(touch).toBe('pan-y')
+    expect(moves).toEqual([0, 0, 1])
+  }
+  // The last actor had no explicit place before the drag.
+  expect(cases!.restoredCells).toEqual(['0,0', '18,1', 'undefined'])
+})
+
 check('what the events of a frame come to is written once, by that frame: a drag, a pinch', () => {
   const { burst, story, onActor, graph } = cases!
   // Nothing is written while events come, so nothing a handler asks makes the browser lay the drawing out again:
@@ -850,8 +862,7 @@ check(
     expect([tall.length, closest[1] > 40, farthest[1] < fitted[1] / 2]).toEqual([3, true, true])
     // The camera holds who sends and who gets the message, one on each side, from before it leaves, and rests there
     // while it runs; then it holds the two who took part, which are the same two. The map of these four is two
-    // lines of two, with its routes between them and none out on open floor: the whole of it is half as wide again
-    // as the two of the step, so the camera closes in by a third and no more
+    // lines of two. Both views fit by height, so framing one row with its labels brings it about a third closer.
     const [close, halfway, group] = film
     const inside = (at: number[]) => at.every((part) => part > 0.05 && part < 0.95)
     expect([close.size > 1.25, inside(close.from), inside(close.to)]).toEqual([true, true, true])
@@ -978,7 +989,7 @@ check(
     const { glided, came, comes, turned, left, leaves, gone, again, held, calm } = cases!.said
     const [drawn, landed, row, back, home] = glided
     // As the second step is drawn the request is where it was, and once it has glided it is a row of labels higher,
-    // piled on the answer: 26 units of the drawing. Stepping back it is first where it was at the second step, then
+    // piled on the answer, 26 units of the label. Stepping back it is first where it was at the second step, then
     // where it was at the first
     expect(drawn).toBeLessThan(1)
     expect(Math.abs(landed - row)).toBeLessThan(1)
@@ -1211,6 +1222,10 @@ check('a second finger leaves an actor to the finger that drags it', () => {
 
 check('one finger alone still turns a graph view', () => {
   expect(cases!.turn[1]).not.toBe(cases!.turn[0])
+})
+
+check('only the pointer that pressed a graph node can move it, and only until the press ends', () => {
+  expect(cases!.nodeMoves).toEqual([0, 0, 0, 0, 0, 1])
 })
 
 check('a graph view as a canvas is cut by the edge of its widget, and by nothing before it', () => {

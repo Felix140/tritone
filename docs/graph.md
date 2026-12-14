@@ -23,7 +23,7 @@ later version may change.
 | Edge `a --> b`, `a -->|text| b` | An edge from `a` to `b`, with its label |
 | Edge `a <--> b` | An edge from `a` to `b` that goes both ways: [drawn flat](#drawn-flat) it runs both ways, and the other models draw it as any edge |
 | An edge that starts or ends on a subgraph | Dropped |
-| HTML in labels (`<br/>`) | Removed: 3D labels are plain text |
+| HTML in labels (`<br/>`) | Removed; HTML entities written by DOMPurify (`&lt;`, `&gt;`, `&quot;`, `&#39;`, `&nbsp;`, `&amp;`) and Mermaid entity codes (`#9829;`, `#quot;`, `#amp;`, `#lt;`, `#gt;`, `#apos;`, `#nbsp;`, `#infin;`) are decoded back to plain text. `sankey-beta` node names only decode DOMPurify HTML entities; `architecture-beta` titles only decode Mermaid entity codes; `sequenceDiagram` box titles and diagram titles decode both |
 | Node shape, `form`, `img`, `style`, `classDef`, direction, `click` | Ignored |
 
 ### `architecture-beta`
@@ -102,7 +102,7 @@ the sixth say `If: The password is right` beside the scene, and the seventh `Oth
 | `rect` | Its messages, with nothing said of it |
 | `title Signing in`, as a line of the diagram | The title of the story |
 | `activate` and `deactivate`, `+` and `-` on an arrow, `autonumber`, `create` and `destroy`, `link` and `links`, the colours of a `box` and of a `rect`, a `title` in the front matter | Ignored. The player numbers the steps, and an actor comes on the floor with the first step it plays in |
-| A line break in a text, `<br>` or `<br/>` | A space: a label is one line. Every other sign stays as it is written, as Mermaid shows it: `Map<String, Int>` and `retries < 3` too |
+| A line break in a text, `<br>` or `<br/>` | A space: a label is one line. Mermaid entity codes (`#digits;` for valid XML characters, plus `#quot;`, `#amp;`, `#lt;`, `#gt;`, `#apos;`, `#nbsp;`, `#infin;`) are decoded to plain text; every other sign stays as it is written, as Mermaid shows it: `Map<String, Int>` and `retries < 3` too |
 
 - **No model draws it.** With any [model](#models) the story plays on its floor, and with `flat` on the
   [flat view](language.md#the-flat-view) of a story: `model: 'flat'`, or `?model=flat`. A name no model has is
@@ -203,9 +203,9 @@ The id is everything up to the first colon. The id of a sankey node is its name,
 
 ## Moved nodes
 
-A model places every node. In a [canvas](embedding.md#the-canvas) a reader can take a node somewhere else: a drag
-that starts on a node moves it, one that starts anywhere else turns the scene. Where the node went is one more
-comment, which the live editor writes for you:
+A model places every node. In a [canvas](embedding.md#the-canvas) a reader can press a node and drag it somewhere
+else. A drag from the floor turns the scene. A drag that starts outside the scene leaves the view and even
+a selected node in place. The live editor records a move in a comment like this one.
 
 ```text
 %% @worker at 3.75,-1.5,0 in planes
@@ -222,7 +222,9 @@ comment, which the live editor writes for you:
   `dominators`) the node moves in the plane of the screen: turn the scene to move it in depth.
 - A link follows its two ends. The model is not asked again, so a long move can leave a link passing where the
   model would not have drawn it.
-- A node dragged back to its place loses its line.
+- A node dragged back to its place loses its line. If the browser takes the gesture to scroll the page or
+  another element takes the pointer before release, the node goes back to where it stood when pressed and
+  its line stays as it was.
 - On the map of [`flat`](#drawn-flat) a node stands on a cell, and its line says which: `%% @api at 3,2,0 in flat`
   is the cell in column 3 and row 2 of the map, counted from 0, as `at col,row` of a story, and a 0 for the third
   number. That is a place, not a distance: it is the same cell whatever the rest of the map does. A node dropped on
