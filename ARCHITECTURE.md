@@ -578,7 +578,7 @@ pins Mermaid as a development tool for the playground alone. No file of `src` im
 - **Canvas**: on a touch screen a finger that goes up or down a whole drawing scrolls the page, even when it
   landed on an actor or a node; an actor or a node cannot be moved from the keyboard, only written; a moved node's
   links follow it but are not laid out again, and nothing stops two nodes from being put on top of each other.
-- **Graph views**: only `flowchart`, `architecture-beta` and `sankey-beta`; a group in a group is drawn by `planes`
+- **Graph views**: Mermaid's named entity codes are decoded only for a short built-in list (`quot`, `amp`, `lt`, `gt`, `apos`, `nbsp`, `infin`); other named codes and numeric codes outside XML 1.0/SVG stay written as `#...;`; only `flowchart`, `architecture-beta` and `sankey-beta`; a group in a group is drawn by `planes`
   alone, as a tile one level deep: a group further in stands on the tile of the one it is in, and only the panel
   names it; a long name of a tile reaches past the cell left to it, over the cells beside it; edges to a
   subgraph and junctions are dropped; edge labels show only for the links of what is selected; in a canvas a label

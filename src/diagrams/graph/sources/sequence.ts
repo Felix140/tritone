@@ -1,5 +1,5 @@
 import { type Step, type Story, TONES } from '../../story/types'
-import { decodeEntities } from './entities'
+import { decodeEntities, decodeMermaidCodes } from './entities'
 
 /**
  * The part of Mermaid's sequence db this source reads. `getMessages()` is everything the text says in the order it
@@ -48,8 +48,12 @@ const said = (word = '', text: string) => (word && text ? `${word}: ${text}` : w
  * `a &lt; b`, as it does a label of a flowchart: `decodeEntities` gives them back as they were written.
  */
 const unbroken = (text?: string) =>
-  (text ?? '')
-    .replace(/<\/?br\s*\/?>/gi, ' ')
+  decodeMermaidCodes((text ?? '').replace(/<\/?br\s*\/?>/gi, ' '))
+    .replace(/\s+/g, ' ')
+    .trim()
+
+const sanitizedText = (text?: string) =>
+  decodeMermaidCodes(decodeEntities((text ?? '').replace(/<\/?br\s*\/?>/gi, ' ')))
     .replace(/\s+/g, ' ')
     .trim()
 
@@ -87,7 +91,7 @@ export function fromSequence(db: unknown, places: Map<string, number[]>): Story 
     let id = `box ${i + 1}`
     while (taken.has(id)) id = `:${id}`
     taken.add(id)
-    return { id, label: decodeEntities(unbroken(box.name)), tone: TONES[i % 5] }
+    return { id, label: sanitizedText(box.name), tone: TONES[i % 5] }
   })
 
   const actors = sequence.getActors()
@@ -147,7 +151,7 @@ export function fromSequence(db: unknown, places: Map<string, number[]>): Story 
   part()
 
   return {
-    title: decodeEntities(unbroken(sequence.getDiagramTitle?.())),
+    title: sanitizedText(sequence.getDiagramTitle?.()),
     actors: [...new Set(keys.flatMap((key) => boxes[boxOf.get(key) ?? -1]?.actorKeys ?? [key]))].map((id) => {
       const [col, row] = places.get(id) ?? []
       return {

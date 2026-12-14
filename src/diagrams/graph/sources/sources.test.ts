@@ -642,3 +642,76 @@ test('flowchart, sankey and sequence box decode HTML entities left by DOMPurify'
   )
   expect(seq.zones?.[0]?.label).toBe('a < b & c')
 })
+
+test('flowchart, architecture and sequence decode Mermaid entity-code placeholders', () => {
+  const flow = fromFlowchart({
+    getData: () => ({
+      nodes: [
+        { id: 's', label: 'Rﬂ°amp¶ßD', isGroup: true },
+        { id: 'a', label: 'A double quote:ﬂ°quot¶ß', parentId: 's' },
+        { id: 'b', label: 'A dec char:ﬂ°°9829¶ß ﬂ°infin¶ß' },
+        { id: 'c', label: 'ﬂ°lt¶ßbﬂ°gt¶ß is bold' },
+        { id: 'd', label: 'ﬂ°amp¶ßlt;bﬂ°amp¶ßgt;' },
+        { id: 'e', label: 'x &lt; y ﬂ°lt¶ß z' },
+        {
+          id: 'f',
+          label:
+            'issue ﬂ°°12¶ß ﬂ°°0¶ß ﬂ°°999999999¶ß ﬂ°unknown¶ß ﬂ°constructor¶ß ﬂ°toString¶ß',
+        },
+        { id: 'g', label: 'line1ﬂ°°10¶ßline2' },
+      ],
+      edges: [{ start: 'a', end: 'b', label: 'I ﬂ°°9829¶ß you' }],
+    }),
+  })
+  expect(flow.groups[0]?.label).toBe('R&D')
+  expect(flow.nodes.map((n) => n.label)).toEqual([
+    'A double quote:"',
+    'A dec char:♥ ∞',
+    '<b> is bold',
+    '&lt;b&gt;',
+    'x < y < z',
+    'issue #12; #0; #999999999; #unknown; #constructor; #toString;',
+    'line1 line2',
+  ])
+  expect(flow.edges[0]?.label).toBe('I ♥ you')
+
+  const arch = fromArchitecture({
+    getGroups: () => [{ id: 'g', title: 'Cloud ﬂ°amp¶ß Edge' }],
+    getServices: () => [
+      { id: 'api', title: 'APIﬂ°°10¶ßGateway ﬂ°°9829¶ß', in: 'g' },
+      { id: 'db', title: 'DB' },
+    ],
+    getEdges: () => [{ lhsId: 'api', rhsId: 'db', rhsInto: true, title: 'x ﬂ°lt¶ß y' }],
+  })
+  expect(arch.groups[0]?.label).toBe('Cloud & Edge')
+  expect(arch.nodes.map((n) => n.label)).toEqual(['API Gateway ♥', 'DB'])
+  expect(arch.edges[0]?.label).toBe('x < y')
+
+  const seq = fromSequence(
+    {
+      LINETYPE: { SOLID: 0, NOTE: 1, LOOP_START: 2, LOOP_END: 3 },
+      getDiagramTitle: () => 'ﬂ°amp¶ßltﬂ°°59¶ß I ﬂ°°9829¶ß Mermaid',
+      getActorKeys: () => ['Aﬂ°°9829¶ß', 'B'],
+      getActors: () =>
+        new Map([
+          ['Aﬂ°°9829¶ß', { description: 'Alice ﬂ°°9829¶ß', type: 'participant' }],
+          ['B', { description: 'Bob', type: 'participant' }],
+        ]),
+      getBoxes: () => [{ name: 'Rﬂ°amp¶ßD ﬂ°amp¶ßlt;', actorKeys: ['Aﬂ°°9829¶ß'] }],
+      getMessages: () => [
+        { type: 2, message: 'every ﬂ°°9829¶ß beat' },
+        { type: 0, from: 'Aﬂ°°9829¶ß', to: 'B', message: 'I ﬂ°°9829¶ß you ﬂ°lt¶ß3' },
+        { type: 1, from: 'B', to: 'B', message: 'ﬂ°quot¶ßHiﬂ°quot¶ßﬂ°°59¶ß said Bob' },
+        { type: 3 },
+      ],
+    },
+    new Map(),
+  )
+  expect(seq.title).toBe('&lt; I ♥ Mermaid')
+  expect(seq.actors[0]?.id).toBe('Aﬂ°°9829¶ß')
+  expect(seq.actors[0]?.label).toBe('Alice ♥')
+  expect(seq.zones?.[0]?.label).toBe('R&D &lt;')
+  expect(seq.steps[0]?.title).toBe('I ♥ you <3')
+  expect(seq.steps[0]?.say[0]).toBe('Loop: every ♥ beat')
+  expect(seq.steps[0]?.notes[0]?.text).toBe('"Hi"; said Bob')
+})
