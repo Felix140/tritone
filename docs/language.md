@@ -690,9 +690,12 @@ going through it. Here is the same step, with the shop grown to 22 parts:
 
 ## The legend
 
-Over the scene the player lists what runs along the routes of the story, each beside its sign. With nothing written
-it lists the arrows the story uses, in words that are true of any story: a call to an API and its answer, an
-invoice and its payment, a brief and the numbers a month later.
+The player lists what travels, each entry beside its sign. Read down the first column and then the second
+where there is room for two. From 720px wide the legend sits below the narration beside the scene. In a narrower
+player or a story with no narration it sits above the scene.
+
+By default the legend lists the arrows the story uses, in words that work for a call to an API and its answer,
+an invoice and its payment, or a brief and the numbers a month later.
 
 **Colour follows the sender.** The line, arrowhead, moving sign and label all use the colour of the actor
 that sends the message, either its [own colour](#colours) or the one you give it with `in`. When an amber
@@ -910,7 +913,9 @@ it, has none, and shows the signs of the entries with nothing that says what the
   the reader zooms in. The name of the actor under a pointer is always written. Each time the size of the labels
   changes they take their places again, around the shapes as large as they then are, and the line of a label
   follows it. In a page and as an image a label is a part of the drawing, 12 units tall.
-- A metric keeps its value until a later step sets it again. Before its first `set` it shows a dash.
+- A metric keeps its value until a later step sets it again. Before its first `set` in a flow it shows a dash.
+  The player reserves room for every value the metric takes across the story. A value that wraps onto several
+  lines leaves the scene and the legend in place, even when the reader switches flows.
 - Statements written before any `step` open an untitled step. A story with actors and no statements is a still
   picture.
 - In a story with [flows](#flows), up to 20 actors each flow plays as a story of its own, from an empty floor; past
@@ -973,8 +978,8 @@ another: each is named on the line that declares what has to move.
   words and the labels of the legend. Text is plain: no Markdown.
 - A legend has room for four custom entries, each with its own colour and shape. Their
   shapes are about as large as a dot: on a phone, where a drawing is small, a hexagon is a few pixels wide and close
-  to a dot. A short label helps tell them apart. A legend with every arrow and four entries is three
-  lines on a phone, over the scene.
+  to a dot. A short label helps tell them apart. In a single column a legend with every arrow and four
+  entries takes at least nine lines.
 - A picture of a story, an image or what `render` gives, has no legend: the signs of the entries run along its
   routes, and nothing in it says what they are. Say it in the subtitle, or show the story in a player.
 - Label boxes are sized for a monospace font with single-width characters; wide scripts and emoji overflow them.

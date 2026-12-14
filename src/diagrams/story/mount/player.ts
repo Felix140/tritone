@@ -150,7 +150,20 @@ export function mountStory(
   const take = () => {
     if (!watch) rolling = host.classList.toggle('tritone-film', false)
   }
-  const metrics = [...new Set(steps.flatMap((step) => step.set.map((s) => s.metric)))]
+  // Reserve one cell per metric, as wide and tall as any of its values across all flows. The dash is the
+  // value before the first set in a flow. Only the current value is read and animated.
+  const values = new Map<string, Set<string>>()
+  for (const step of steps) {
+    for (const { metric, value } of step.set) {
+      if (!values.has(metric)) values.set(metric, new Set(['—']))
+      values.get(metric)!.add(value)
+    }
+  }
+  const metrics = [...values]
+  const counters = metrics.map(([metric, all]) => {
+    const sizes = Array.from(all, (value) => `<span aria-hidden="true">${esc(value)}</span>`)
+    return `<li><small>${esc(metric)}</small>${sizes.join('')}<b></b></li>`
+  })
   // What the legend lists, in its order: the entries of the story's own that a message carries, as they are declared,
   // each a sign in its colour and its shape, then each arrow whose own sign runs along a route, in the order of
   // `LEGEND`. Each with the messages it is the sign of, for a step to say which of them travel in it: see `show`
@@ -264,7 +277,7 @@ export function mountStory(
   host.innerHTML = `<div class="tts-body${story.road ? ' tts-trail' : ''}">
 <div class="tts-ctl">${options.canvas ? `${motion && !handed ? `<button type="button" class="tts-btn tts-motion" data-do="motion" aria-label="Motion"><i>${sign(FILM)}${sign(STOP)}</i><span>Motion</span></button>` : ''}<button type="button" class="tts-btn" data-do="bare"></button>${round('data-do="fit"', 'Show the whole diagram', EXPAND)}${round('data-do="reset" hidden', 'Put the actors back', 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11')}` : ''}<button type="button" class="tts-btn" data-do="play"${handed && !motion ? ' hidden' : ''}></button></div>
 ${head}
-<ul class="tts-chips" aria-label="Metrics">${metrics.map((metric) => `<li><small>${esc(metric)}</small><b></b></li>`).join('')}</ul>
+<ul class="tts-chips" aria-label="Metrics">${counters.join('')}</ul>
 <ul class="tts-legend" aria-label="Legend">${signs.map(({ item }) => item).join('')}</ul>
 <div class="tts-stage"></div>
 ${options.canvas ? `<div class="tts-zoom">${round('data-do="out"', 'Zoom out', 'M5 12h14')}${round('data-do="in"', 'Zoom in', 'M5 12h14M12 5v14')}</div>` : ''}
@@ -891,7 +904,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     // in, `came`, but at the first drawing and for less motion: the stylesheet says how, and how one the step gives
     // eases into the ink
     const [first] = span(flowOf[at])
-    metrics.forEach((metric, i) => {
+    metrics.forEach(([metric], i) => {
       const value =
         steps
           .slice(first, at + 1)

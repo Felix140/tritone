@@ -99,7 +99,8 @@ const measured: Record<string, number> = {
   // 41800 before a sequence diagram of Mermaid was handed to the drawing and the player of stories
   // 41918 before a message took the colour of its sender, or of the entry it carries, on its line, its tip, what runs
   // along it and its label, and a return or an `else` an open sign, which the legend shows too
-  'index.ts': 42499,
+  // 42499 before the player reserved room for each metric and put the legend beside the scene
+  'index.ts': 42686,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   // 655 before the statements of a trail, 789 before `tag`
