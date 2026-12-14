@@ -54,7 +54,7 @@ export const letter = (flow: number): string =>
 export interface Entry {
   id: string
   label: string
-  /** One of the colours no arrow has, and no other entry: written with `in`, or the first of them that is left. */
+  /** One of the four legend colours, used by no other entry: written with `in`, or the first of them that is left. */
   tone: string
 }
 

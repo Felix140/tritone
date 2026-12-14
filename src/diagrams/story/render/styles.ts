@@ -22,10 +22,12 @@ const tokens = `
 ${TONES.map((tone) => `.tritone-story-scene .k-${tone}{--k:var(--t-${tone})}`).join('')}`
 
 /**
- * Rules for the drawing. They travel inside the SVG, so an exported SVG looks the same anywhere. The shapes are
- * the only things with an outline: a label is text on a patch of paper, with no box drawn around it. The two
- * ways out of a condition are told apart by colour and by line: the label and the packet of `yes` are mint, those
- * of `no` are coral and its line is broken. What springs up over an actor is written large, with no patch at all.
+ * Rules for the drawing. They travel inside the SVG, so an exported SVG looks the same anywhere. One hue
+ * ties the packet and label to the line. A stronger shade reads even for mint and sand. A return or an alternative
+ * has an open sign and an outlined label so the distinction survives when the packet is gone.
+ * Give the line its stroke directly. A marker resolves currentColor against its own ink in Chrome, so even
+ * context-stroke would lose the sender's colour. A road and a stream have their own rules.
+ * A fine stroke behind dark letters keeps them clear of dark paper when a patch lets a dot through.
  *
  * A shape has two lines. Its edges are a pixel wide at any size, which is what `vector-effect` asks for. Its
  * contour is the copy of it the renderer writes under it, `.rim`: 5 units wide, half of which reaches past the
@@ -65,12 +67,13 @@ export const storyCss = `${tokens}
 .tritone-story-scene .route{fill:none;stroke:var(--t-ink);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;opacity:.22}
 .tritone-story-scene .route.now{opacity:1;stroke-width:3}
 .tritone-story-scene .route.no{stroke-dasharray:1 7}
-.tritone-story-scene marker path{fill:var(--t-ink)}
-.tritone-story-scene .pkt{stroke:var(--t-ink);stroke-width:1.5}
-.tritone-story-scene .pkt.goes{fill:var(--t-coral)}
-.tritone-story-scene .pkt:is(.returns,.yes){fill:var(--t-mint)}
-.tritone-story-scene .pkt.no{fill:var(--t-coral)}
-.tritone-story-scene .pkt.both{fill:var(--t-paper);stroke:var(--t-mint);stroke-width:3}
+.tritone-story-scene marker path{fill:var(--t-ink);fill:context-stroke}
+.tritone-story-scene:not(.road,.streams) :is(.route.now,.pkt,.pill.message){--t-line:color-mix(in srgb,var(--k) 55%,var(--t-ink))}
+@supports (color:oklch(from red l c h)){
+.tritone-story-scene:not(.road,.streams) :is(.route.now,.pkt,.pill.message){--t-line:light-dark(oklch(from var(--k) calc(l - .26) calc(c*2.2) h),oklch(from var(--k) calc(l + .2) calc(c*1.6) h))}}
+.tritone-story-scene:not(.road,.streams) .route.now{stroke:var(--t-line)}
+.tritone-story-scene .pkt{fill:var(--t-line);stroke:var(--t-paper);stroke-width:1.5}
+.tritone-story-scene .pkt:is(.returns,.no){fill:var(--t-paper);stroke:var(--t-line);stroke-width:3}
 .tritone-story-scene .lead{stroke:var(--t-ink);opacity:.5}
 .tritone-story-scene .pill .drop{display:none}
 .tritone-story-scene .pill rect{fill:var(--t-paper);stroke:color-mix(in srgb,var(--t-ink) 18%,transparent);stroke-width:1}
@@ -78,8 +81,12 @@ export const storyCss = `${tokens}
 .tritone-story-scene .pill.name rect{stroke:none;fill-opacity:.88}
 .tritone-story-scene .pill.name text{font-weight:600}
 .tritone-story-scene .pill.note rect{fill:var(--t-amber);stroke:none}
-.tritone-story-scene .pill.yes rect{fill:var(--t-mint);stroke:none}
-.tritone-story-scene .pill.no rect{fill:var(--t-coral);stroke:none}
+.tritone-story-scene .pill.message rect{fill:var(--k);stroke:none}
+.tritone-story-scene .pill:is(.message,.note) text{fill:light-dark(var(--t-ink),var(--t-paper));paint-order:stroke;stroke:light-dark(transparent,var(--k,var(--t-amber)));stroke-width:2;stroke-linejoin:round}
+.tritone-story-scene .message:is(.k-sky,.k-lilac,.k-sand,.returns,.no){--t-highlight:light-dark(#ffe14d,#806600)}
+.tritone-story-scene .pill.message:is(.k-sky,.k-lilac,.k-sand) text{fill:light-dark(var(--t-ink),#fff)}
+.tritone-story-scene .pill.message:is(.returns,.no) rect:not(.hl){fill:var(--t-paper);stroke:var(--t-line);stroke-width:1.5}
+.tritone-story-scene .pill.message:is(.returns,.no) text{fill:var(--t-ink);stroke:none}
 .tritone-story-scene .pill.pop text{font-size:26px;font-weight:700;paint-order:stroke;stroke:var(--t-paper);stroke-width:4px;stroke-linejoin:round}
 .tritone-story-scene .pill.caption rect{fill:var(--t-card);stroke:none}
 .tritone-story-scene .pill.caption text{fill:var(--t-soft)}`
@@ -112,15 +119,12 @@ export const answerCss = `
  */
 export const markCss = `
 .tritone-story-scene .pill rect.hl,.tritone-story-scene.road rect.hl{fill:var(--tritone-mark,light-dark(#ffe14d,#806600));stroke:none}
-.tritone-story-scene .pill.note rect.hl{fill:color-mix(in srgb,var(--t-paper) 62%,var(--t-amber))}`
+.tritone-story-scene .pill.message rect.hl{fill:var(--tritone-mark,var(--t-highlight,#ffe14d))}
+.tritone-story-scene .pill.note rect.hl{fill:color-mix(in srgb,light-dark(var(--t-paper),var(--t-ink)) 62%,var(--t-amber))}`
 
-/**
- * The rule of what runs along a route for an entry of the legend, which a drawing carries only when a message of its
- * story carries one: a story with none is the picture it was. Its shape is filled with the colour of its entry, as a
- * shape of an actor is with its own, and has the line of a dot.
- */
+/** A custom sign has the same face and ink outline as its entry in the legend. */
 export const entryCss = `
-.tritone-story-scene .pkt[class*=k-]{fill:var(--k)}`
+.tritone-story-scene .pkt:is(.square,.triangle,.hexagon,.cross){fill:var(--k);stroke:var(--t-ink)}`
 
 /**
  * The rules of the icons, which a drawing carries only when it shows one. An icon drawn in lines takes the colour of
@@ -168,5 +172,4 @@ export const streamCss = `
 .tritone-story-scene.streams .pkt.stream{fill:none;stroke-width:6;stroke-linecap:round;stroke-dasharray:0 18}
 .tritone-story-scene.streams .pkt.stream:not(.over),.tritone-story-scene.streams .route:not(.now){visibility:hidden}
 .tritone-story-scene.streams .route.way{stroke-width:2;stroke-dasharray:5 7}
-.tritone-story-scene.streams marker path{fill:context-stroke}
 @media (prefers-reduced-motion:reduce){.tritone-story-scene.streams :is(.stream,.way){stroke-dashoffset:0!important}}`

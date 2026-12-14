@@ -66,7 +66,7 @@ const FULL = 'box-shadow:inset 0 0 0 99px #0000;color:#fff'
  * them. The narration is as tall as its longest step, so nothing moves when a step says less. Every measure follows the player's own width (`cqi`),
  * not the window's: a player in a narrow column of a wide page is a narrow player.
  *
- * The legend is a line of words that wraps, each beside its sign: a dot, a ring or a diamond for an arrow, drawn here,
+ * The legend is a line of words that wraps, each beside its sign: arrows in ink, filled or open like their packets,
  * and for an entry of a story's own the path of its shape, in its colour, as large as a dot and with its line, so it
  * is the sign that runs along the route. In a story with entries the player marks what no message of the step
  * carries, `rest`: it is as faint as an actor that stands back.
@@ -198,11 +198,10 @@ export const playerCss = `${storyCss}
 .tts-legend:empty{display:none}
 .tts-legend li{display:flex;align-items:center;gap:5px}
 .tts-legend i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--t-ink)}
-.tts-legend .goes i{background:var(--t-coral)}
-.tts-legend :is(.returns,.yes) i{background:var(--t-mint)}
-.tts-legend .no i{background:var(--t-coral)}
+.tts-legend :is(.goes,.yes) i{background:var(--t-ink)}
+.tts-legend :is(.returns,.no) i{border-width:2px}
 .tts-legend :is(.yes,.no) i{border-radius:0;rotate:45deg}
-.tts-legend .both i{background:var(--t-paper);border-color:var(--t-mint);border-width:2.4px}
+.tts-legend .both i{border-width:0;width:5px;height:5px;background:var(--t-ink);box-shadow:6px 0 var(--t-ink);margin-right:6px}
 .tts-legend svg{flex:none;width:12px;height:12px;overflow:visible;fill:var(--k);stroke:var(--t-ink);stroke-width:2;stroke-linejoin:round}
 ${TONES.map((tone) => `.tts-legend .k-${tone}{--k:var(--t-${tone})}`).join('')}
 .tts-legend .rest{opacity:.35}

@@ -118,8 +118,7 @@ export type Case = {
   wired?: Wired
   /**
    * In the release on the floor, at the step it goes to production, in the light theme and then in the dark: the
-   * colours the browser gives the edge production answers with, the patch over its title, and the ink, as the line of
-   * a message that plays has it.
+   * colours the browser gives the edge production answers with, the patch over its title, and the ink of a route at rest.
    */
   answers?: string[][]
   /**
@@ -134,6 +133,25 @@ export type Case = {
    * and whether the two are drawn with the same path.
    */
   entries?: { legend: string; route: string; same: boolean }[][]
+  /** The lines and labels of every sign, with the contrast of each on its background in both themes. */
+  colours?: {
+    sign: string
+    source: string
+    tone: string
+    packetTone: string
+    labelTone: string
+    paper: string
+    outline: string
+    filled?: boolean
+    stroke: string
+    growing?: string
+    tip: string
+    packet: string
+    patch: string
+    line: number
+    words: number
+    mark: number
+  }[][]
 }
 /**
  * Where the two controls that zoom stand, in pixels, read from the browser as it is: the margin that lifts them over
@@ -452,18 +470,19 @@ legend rest[A notice] in lilac
 legend <-> both sides
 
 you(laptop)[You]
-shop(store)[Shop]
-bank(bank)[Bank]
-carrier(truck)[Carrier]
+shop(store)[Shop] in coral
+bank(bank)[Bank] in amber
+card(lock)[Card] in lilac
+carrier(truck)[Carrier] in mint
 
 step Order
-  you -> shop as now: one lamp
+  you -> shop as now: ==one== lamp
   and you <-> shop: a session
   say You order a lamp, in a session the two of you keep open.
 
 step Pay
-  you -> bank as no: 40 EUR
-  shop -> bank: is it paid?
+  card -> bank as no: ==40== EUR
+  shop -> bank: is it ==paid==?
   bank --> shop as no: 40 EUR
   say The money goes through the bank.
   set Paid = 40 EUR
@@ -476,7 +495,7 @@ step Paid, or not
 step On its way
   shop -> carrier as route: the lamp
   carrier -> you as rest: arriving today
-  carrier --> shop: delivered
+  carrier --> shop: ==delivered==
   say The carrier tells you when, and the shop when it is done.
 
 step Done
@@ -1076,11 +1095,82 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
               host.querySelector<HTMLElement>('[data-step="1"]')!.click()
               const paint = (selector: string, what: 'stroke' | 'fill') =>
                 getComputedStyle(host.querySelector(`.tts-stage ${selector}`)!)[what]
-              return [paint('.edge', 'stroke'), paint('.pill.zone .on', 'fill'), paint('.route.now', 'stroke')]
+              return [paint('.edge', 'stroke'), paint('.pill.zone .on', 'fill'), paint('.route:not(.now)', 'stroke')]
             })
           : undefined
       // and so do the colours of the signs of the entries, in the legend and along a route, at a step that carries each
       const parsed = parseStory(STORIES[story])
+      let colours: Case['colours']
+      if (story === 'entries' && width === 900 && mode === 'page') {
+        // Resolve relative colours and colour mixes to the same sRGB pixels as the theme defaults.
+        const pen = document.createElement('canvas').getContext('2d')!
+        const luminance = (paint: string) => {
+          pen.fillStyle = paint
+          pen.fillRect(0, 0, 1, 1)
+          const [r, g, b] = Array.from(pen.getImageData(0, 0, 1, 1).data, (v) => {
+            const c = v / 255
+            return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+          })
+          return 0.05 + 0.2126 * r + 0.7152 * g + 0.0722 * b
+        }
+        const contrast = (a: string, b: string) => {
+          const ratio = luminance(a) / luminance(b)
+          return Math.max(ratio, 1 / ratio)
+        }
+        colours = ['light', 'dark'].map((scheme) => {
+          host.style.setProperty('--tritone-scheme', scheme)
+          const paper = getComputedStyle(host).backgroundColor
+          return parsed.steps.flatMap((step, at) => {
+            host.querySelector<HTMLElement>(`[data-step="${at}"]`)!.click()
+            const svg = host.querySelector('.tts-stage svg')!
+            const packets = svg.querySelectorAll('.pkt')
+            return Array.from(svg.querySelectorAll<SVGPathElement>('.route.now[marker-end]:not(.out)'), (path, i) => {
+              const { from, kind, carries } = step.messages[i]
+              const sign = packets[i].classList[1]
+              const entry = parsed.entries!.findIndex(({ id }) => id === carries)
+              const source =
+                entry >= 0
+                  ? host.querySelectorAll('.tts-legend li')[entry]
+                  : kind === 'both'
+                    ? svg.querySelector('.pkt.both')!
+                    : svg.querySelector(`[data-actor="${from}"]`)!
+              const key = carries ? undefined : getComputedStyle(host.querySelector(`.tts-legend .${kind} i`)!)
+              // An order and a two-way session can share the same path.
+              const growing = svg.querySelector(
+                `.route.now.${path.classList[2]}[pathLength][d="${path.getAttribute('d')}"]:not(.out)`,
+              )
+              const packet = getComputedStyle(packets[i])
+              const label = svg.querySelectorAll('.pill.message:not(.out)')[i]
+              const rect = getComputedStyle(label.querySelector('rect:not(.drop)')!)
+              const patch = rect.fill
+              const mark = label.querySelector('.hl')
+              const words = getComputedStyle(label.querySelector('text')!).fill
+              // A marker resolves currentColor against its own ink. The line must supply an independent stroke.
+              path.style.color = paper
+              const tip = path.getAttribute('marker-end')!.slice(4, -1)
+              const stroke = getComputedStyle(path).stroke
+              return {
+                sign,
+                source: getComputedStyle(source).getPropertyValue('--k'),
+                tone: getComputedStyle(path).getPropertyValue('--k'),
+                packetTone: packet.getPropertyValue('--k'),
+                labelTone: getComputedStyle(label).getPropertyValue('--k'),
+                paper,
+                outline: rect.stroke,
+                filled: key && key.backgroundColor === key.borderTopColor,
+                stroke,
+                growing: growing ? getComputedStyle(growing).stroke : undefined,
+                tip: getComputedStyle(svg.querySelector(`${tip} path`)!).fill,
+                packet: sign === 'returns' || sign === 'no' ? packet.stroke : packet.fill,
+                patch,
+                line: contrast(stroke, paper),
+                words: contrast(words, patch),
+                mark: contrast(words, mark ? getComputedStyle(mark).fill : patch),
+              }
+            })
+          })
+        })
+      }
       const entries =
         story === 'entries'
           ? ['light', 'dark'].map((scheme) => {
@@ -1171,6 +1261,7 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
         icons,
         answers,
         entries,
+        colours,
       })
       part.hidden = true
     }

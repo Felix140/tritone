@@ -41,7 +41,7 @@ export type Label = {
   b: number
   dx?: number
   dy?: number
-  /** `yes` or `no`, on the label of a way out of a condition: it is painted as its packet is. */
+  /** The kind of a message or the colour of the entry it carries, as on its line. */
   way?: string
   /** The colour of a zone, on its title: its patch is painted in it, as the edge of the plate is. */
   tone?: string
