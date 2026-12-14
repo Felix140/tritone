@@ -143,6 +143,11 @@ export type Case = {
     sign: string
     source: string
     tone: string
+    packetTone: string
+    labelTone: string
+    paper: string
+    outline: string
+    filled?: boolean
     stroke: string
     growing?: string
     tip: string
@@ -470,10 +475,10 @@ legend rest[A notice] in lilac
 legend <-> both sides
 
 you(laptop)[You]
-shop(store)[Shop]
+shop(store)[Shop] in coral
 bank(bank)[Bank] in amber
 card(lock)[Card] in lilac
-carrier(truck)[Carrier]
+carrier(truck)[Carrier] in mint
 
 step Order
   you -> shop as now: ==one== lamp
@@ -1133,28 +1138,44 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
             host.querySelector<HTMLElement>(`[data-step="${at}"]`)!.click()
             const svg = host.querySelector('.tts-stage svg')!
             const packets = svg.querySelectorAll('.pkt')
-            return Array.from(svg.querySelectorAll('.route.now[marker-end]:not(.out)'), (path, i) => {
-              const { from, kind } = step.messages[i]
+            return Array.from(svg.querySelectorAll<SVGPathElement>('.route.now[marker-end]:not(.out)'), (path, i) => {
+              const { from, kind, carries } = step.messages[i]
               const sign = packets[i].classList[1]
-              const source = kind === 'both' ? packets[i] : svg.querySelector(`[data-actor="${from}"]`)!
-              // The order and the two-way session share their path, but only the order has a sender.
+              const entry = parsed.entries!.findIndex(({ id }) => id === carries)
+              const source =
+                entry >= 0
+                  ? host.querySelectorAll('.tts-legend li')[entry]
+                  : kind === 'both'
+                    ? svg.querySelector('.pkt.both')!
+                    : svg.querySelector(`[data-actor="${from}"]`)!
+              const key = carries ? undefined : getComputedStyle(host.querySelector(`.tts-legend .${kind} i`)!)
+              // An order and a two-way session can share the same path.
               const growing = svg.querySelector(
                 `.route.now.${path.classList[2]}[pathLength][d="${path.getAttribute('d')}"]:not(.out)`,
               )
               const packet = getComputedStyle(packets[i])
-              const label = svg.querySelector(`.pill.message.${sign}:not(.out)`)!
-              const patch = getComputedStyle(label.querySelector('rect:not(.drop)')!).fill
+              const label = svg.querySelectorAll('.pill.message:not(.out)')[i]
+              const rect = getComputedStyle(label.querySelector('rect:not(.drop)')!)
+              const patch = rect.fill
               const mark = label.querySelector('.hl')
               const words = getComputedStyle(label.querySelector('text')!).fill
+              // A marker resolves currentColor against its own ink. The line must supply an independent stroke.
+              path.style.color = paper
+              const tip = path.getAttribute('marker-end')!.slice(4, -1)
               const stroke = getComputedStyle(path).stroke
               return {
                 sign,
                 source: getComputedStyle(source).getPropertyValue('--k'),
                 tone: getComputedStyle(path).getPropertyValue('--k'),
+                packetTone: packet.getPropertyValue('--k'),
+                labelTone: getComputedStyle(label).getPropertyValue('--k'),
+                paper,
+                outline: rect.stroke,
+                filled: key && key.backgroundColor === key.borderTopColor,
                 stroke,
                 growing: growing ? getComputedStyle(growing).stroke : undefined,
-                tip: getComputedStyle(svg.querySelector('marker path')!).fill,
-                packet: sign === 'both' ? packet.stroke : packet.fill,
+                tip: getComputedStyle(svg.querySelector(`${tip} path`)!).fill,
+                packet: sign === 'returns' || sign === 'no' ? packet.stroke : packet.fill,
                 patch,
                 line: contrast(stroke, paper),
                 words: contrast(words, patch),

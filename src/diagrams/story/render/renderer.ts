@@ -400,7 +400,7 @@ export const SHAPES = [
 ]
 
 /**
- * The colour of each sender, shared by its shape and the lines it sends. An icon keeps the tone of the
+ * The colour of each sender, shared by its shape and the messages it sends. An icon keeps the tone of the
  * actor it stands for. A zone without a tint sends from a grey plate, so its lines take the neutral sand.
  */
 export function tonesOf(story: Story, icons: Map<string, FoundIcon>) {
@@ -410,15 +410,18 @@ export function tonesOf(story: Story, icons: Map<string, FoundIcon>) {
 }
 
 /**
- * The class shared by a message and its label. An entry takes its shape from its place in the legend.
+ * The line, packet and label share a colour. The shape says which arrow it is, so even two actors of the same
+ * colour can trade a dot for a ring. A two-way message has no single sender. An entry supplies its own colour
+ * and takes its shape from its place in the legend.
  * Only its colour and shape reach the drawing, never the id the writer gave it.
  */
-export function signOf(m: Message, entries?: Entry[]) {
+export function signOf(m: Message, entries: Entry[] | undefined, tones?: Map<string, string>) {
   if (m.carries && entries) {
     const i = entries.findIndex(({ id }) => id === m.carries)
     if (i >= 0) return { way: `k-${entries[i].tone}`, shape: SHAPES[i] }
   }
-  return { way: m.kind }
+  const tone = m.kind === 'both' ? 'sand' : tones?.get(m.from)
+  return { way: tone ? `${m.kind} k-${tone}` : m.kind }
 }
 
 /** How far apart the dots of a stream are along their route, and how far they go in a second: see `stream` of a view. */
@@ -439,8 +442,7 @@ const DRIFT = 12
  * stays where it landed until the step ends, as it did when the step ended with it.
  *
  * The heavy line goes from who sends the message to who gets it, with its tip at who gets it, and at both ends for
- * what goes both ways. The line and tip take the colour of the sender. A message both ways has no single
- * sender, so its line takes the colour of its sign. It grows from its tail at the same seconds and on the same
+ * what goes both ways. It grows from its tail at the same seconds and on the same
  * curve, `eased`, so its head is under what runs at every moment, and has its tip once that lands: a line told it
  * is one long, `pathLength`, drawn as a dash as long as itself whose start the clock slides to the start of the line.
  * A broken line has dashes of its own, so the way a condition does not take comes into sight over those seconds
@@ -493,10 +495,9 @@ export function playing(
       }
       // the way of the message, from who sends it to who gets it, which its line grows along and its dot runs along
       const d = `M${through(m.from === r.from ? r.path : [...r.path].reverse(), at)}`
-      const { way, shape } = signOf(m, entries)
-      const tone = m.kind !== 'both' && tones?.get(m.from)
-      const tail = tone ? `${m.kind} k-${tone}` : way
-      const heavy = `<path class="route now ${tail}" d="${d}"${m.kind === 'both' ? ' marker-start="url(#tritone-tip)"' : ''} marker-end="url(#tritone-tip)"/>`
+      const { way, shape } = signOf(m, entries, tones)
+      const tip = !shape && (m.kind === 'returns' || m.kind === 'no') ? 'open' : 'tip'
+      const heavy = `<path class="route now ${way}" d="${d}"${m.kind === 'both' ? ' marker-start="url(#tritone-tip)"' : ''} marker-end="url(#tritone-${tip})"/>`
       if (!motion || b <= from || a >= to) {
         lines += within(a, ends[i], heavy)
         return
@@ -512,14 +513,16 @@ export function playing(
           : within(
               a,
               b,
-              `<path class="route now ${tail}" d="${d}" pathLength="1" stroke-dasharray="1 2"><animate attributeName="stroke-dashoffset" ${eases} ${times} values="1;1;0;0"/></path>`,
+              `<path class="route now ${way}" d="${d}" pathLength="1" stroke-dasharray="1 2"><animate attributeName="stroke-dashoffset" ${eases} ${times} values="1;1;0;0"/></path>`,
             ) + within(Math.min(b, ends[i] - hop / 100), ends[i], heavy)
       const move = `<animateMotion ${eases} keyPoints="0;0;1;1" ${times} path="${d}"/>`
       const packet = shape
         ? `<path class="pkt ${way} ${shape[0]}" d="${shape[1]}">${move}</path>`
         : m.kind === 'yes' || m.kind === 'no'
-          ? `<path class="pkt ${m.kind}" d="M0-7 7 0 0 7-7 0z">${move}</path>`
-          : `<circle class="pkt ${m.kind}" r="5.5">${move}</circle>`
+          ? `<path class="pkt ${way}" d="M0-7 7 0 0 7-7 0z">${move}</path>`
+          : m.kind === 'both'
+            ? `<path class="pkt ${way}" d="M-8 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0M0 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0">${move}</path>`
+            : `<circle class="pkt ${way}" r="5.5">${move}</circle>`
       packets += within(a, b === landed(i, step.messages.length) ? ends[i] : b, packet)
     })
   })
@@ -722,9 +725,16 @@ export function framing(
 // lines pass under the middle of every cell. Every story on a page draws the same tile. The <defs> are left open for
 // the icons of a drawing, which closes them.
 const [W, H] = [iso(CELL / 4, -CELL / 4)[0], iso(CELL / 4, CELL / 4)[1]]
-/** The tip of a route, counted in widths of its line: it reaches past the end of the line far enough to cover it. */
-export const TIP =
-  '<marker id="tritone-tip" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z"/></marker>'
+/** An open tip tells a return from what goes even on a still line with no label. Both tips use the line's stroke. */
+export const TIP = [
+  ['tip', 'M0,0L10,5L0,10z'],
+  ['open', 'M0,0L10,5L0,10V7.5L5,5L0,2.5z'],
+]
+  .map(
+    ([name, d]) =>
+      `<marker id="tritone-${name}" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="${d}"/></marker>`,
+  )
+  .join('')
 /** The fade of a floor towards the edges of a picture, in bounding-box units: the same for every drawing of a page. */
 export const FADE =
   '<radialGradient id="tritone-fade"><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>' +
@@ -975,7 +985,7 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
             cls: 'message',
             a,
             b,
-            way: signOf(m, story.entries).way,
+            way: signOf(m, story.entries, tones).way,
             marks: m.marks,
           }
           return [settle(taken, label, around)]

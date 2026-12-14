@@ -69,7 +69,7 @@ const FULL = 'box-shadow:inset 0 0 0 99px #0000;color:#fff'
  *
  * The legend fills one or two columns from the top, under the narration in a wide player and above the scene
  * when there is no narration or the player is narrow. Each entry keeps its sign beside its words. For an arrow
- * the sign is a dot, a ring or a diamond drawn here. An entry uses the same path and colour as on its route.
+ * the sign is drawn in ink, filled or open like its packet. An entry uses the same path and colour as on its route.
  * In a story with entries the player marks what no message of the step carries, `rest`. Each such entry is as
  * faint as an actor that stands back.
  *
@@ -206,11 +206,10 @@ export const playerCss = `${storyCss}
 .tts-legend:empty{display:none}
 .tts-legend li{display:flex;align-items:center;gap:5px;break-inside:avoid;padding:2px 0}
 .tts-legend i{flex:none;width:8px;height:8px;border-radius:50%;border:1.5px solid var(--t-ink)}
-.tts-legend .goes i{background:var(--t-coral)}
-.tts-legend :is(.returns,.yes) i{background:var(--t-mint)}
-.tts-legend .no i{background:var(--t-coral)}
+.tts-legend :is(.goes,.yes) i{background:var(--t-ink)}
+.tts-legend :is(.returns,.no) i{border-width:2px}
 .tts-legend :is(.yes,.no) i{border-radius:0;rotate:45deg}
-.tts-legend .both i{background:var(--t-paper);border-color:var(--t-mint);border-width:2.4px}
+.tts-legend .both i{border-width:0;width:5px;height:5px;background:var(--t-ink);box-shadow:6px 0 var(--t-ink);margin-right:6px}
 .tts-legend svg{flex:none;width:12px;height:12px;overflow:visible;fill:var(--k);stroke:var(--t-ink);stroke-width:2;stroke-linejoin:round}
 ${TONES.map((tone) => `.tts-legend .k-${tone}{--k:var(--t-${tone})}`).join('')}
 .tts-legend .rest{opacity:.35}

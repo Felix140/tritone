@@ -508,9 +508,9 @@ number is shown without it: the second step written as `step 2. Save the order`,
 | `a --> b: label` | What **comes back**: an answer, a result, a receipt. `-->>` is the same |
 | `a <-> b: label` | What two sides do **both ways**, together: open a connection, sign. The route gets an arrow at both ends |
 | `and a -> b: label` | The message plays **together with the one before it**, not after it: two ways taken at once |
-| `if a -> b: label` | The way taken **when a condition holds**. Its diamond and label are mint |
-| `else a -> c: label` | The **other way out** of the `if` before it in the step: a coral diamond and label on a broken line, played together with it |
-| `a -> b as <id>: label` | The message **carries** an entry of [the legend](#the-legend): the sign and label take the colour of the entry. Any arrow takes it, after the second actor; `if` and `else` do not |
+| `if a -> b: label` | The way taken **when a condition holds**. Its diamond and label are filled |
+| `else a -> c: label` | The **other way out** of the `if` before it in the step: an open diamond and an outlined label on a broken line, played together with it |
+| `a -> b as <id>: label` | The message **carries** an entry of [the legend](#the-legend): the whole message takes the colour of the entry. Any arrow takes it, after the second actor; `if` and `else` do not |
 | `pop <actor>: <emoji>` | Something **springs up** over an actor: a prize, a result. Most often one emoji |
 | `say <text>` | Narration, read beside the drawing: a sentence or two. Each `say` is a paragraph |
 | `idea <text>` | The one thing to remember. One per step; the last one wins |
@@ -697,19 +697,21 @@ player or a story with no narration it sits above the scene.
 By default the legend lists the arrows the story uses, in words that work for a call to an API and its answer,
 an invoice and its payment, or a brief and the numbers a month later.
 
-The **line and arrowhead** tell you who sent the message. They take the colour of the sender, either the
-one you give it with [`in`](#colours) or the colour of its kind. The **sign and label** tell you what travels.
-For example, when a blue server replies, the line is blue and the dot and label are mint. If two actors share
-a colour, follow the arrowhead for direction or give one a different colour. A message both ways (`<->`)
-has no single sender, so its line and both tips match its sign.
+**Colour follows the sender.** The line, arrowhead, moving sign and label all use the colour of the actor
+that sends the message, either its [own colour](#colours) or the one you give it with `in`. When an amber
+actor sends a message to a blue one, an amber dot goes out. When the blue actor answers, a blue ring comes back.
+
+**Shape tells you what travels.** The legend shows the signs in ink so they work for every sender. Even if
+both actors are blue, the solid dot and the open ring tell the two messages apart. The same distinction stays
+on the labels and arrowheads when nothing moves.
 
 | Written | Sign and label | The legend says |
 | --- | --- | --- |
-| `a -> b` | Coral, with a dot | goes |
-| `a --> b` | Mint, with a dot | comes back |
-| `a <-> b` | Mint, with a ring | both ways |
-| `if a -> b` | Mint, with a diamond | yes |
-| `else a -> c` | Coral, with a diamond and a broken line | no |
+| `a -> b` | Solid dot and filled label | goes |
+| `a --> b` | Ring and outlined label | comes back |
+| `a <-> b` | Two dots, with a tip at each end of the line. The colour is neutral sand since both sides send | both ways |
+| `if a -> b` | Solid diamond and filled label | yes |
+| `else a -> c` | Open diamond and outlined label on a broken line | no |
 
 A story says more with `legend`, in two forms: its own words for an arrow, and entries of its own, the things that
 travel in it.
@@ -769,7 +771,7 @@ step The numbers come back
 ```
 
 In the player its legend reads "A brief", "Work to approve", "Numbers" and "a hand-off", each beside its sign: a
-lilac square, an amber triangle, a sky hexagon and the coral dot of the arrow. A picture, as on this page, has no
+lilac square, an amber triangle, a sky hexagon and the solid dot of the arrow. A picture, as on this page, has no
 legend.
 
 - **Give a story entries of its own** when what travels is not what the arrows say: a story that is not about
@@ -778,13 +780,13 @@ legend.
   calls between systems needs none: its arrows are its requests and its responses.
 - **A sign for each**: an entry has a colour and a shape, the same in the legend and on the route, so it is told
   apart without its colour too. The shapes are a square, a triangle, a hexagon and a cross, in the order the entries
-  are declared. The colours are `sky`, `amber`, `lilac` and `sand`, as the [theme](embedding.md#theming) draws them:
-  coral and mint are the arrows'. Two entries never share a colour; an entry and an actor may.
+  are declared. The colours are `sky`, `amber`, `lilac` and `sand`, as the [theme](embedding.md#theming) draws them.
+  Each entry has its own colour. An actor can have the same colour as an entry.
 - **Four at most**, each declared once, with a label cut at 24 characters as a name is. The legend lists the
   entries a message carries first, in the order they are declared, then each arrow whose own sign runs along a route.
 - **The arrow keeps its job**: which way a message goes, and the tips of its route. With `as`, the sign runs at the
-  same seconds as a dot would. The label takes its colour. A way out of a condition keeps its diamond
-  and takes no `as`.
+  same seconds as a dot would. The colour of the entry replaces the sender's colour on the sign, line, tips
+  and label. A way out of a condition keeps its diamond and takes no `as`.
 - **The legend says what travels at each step**: in a story with entries of its own, a sign of the legend that runs
   along no route of the step on screen, an entry's or an arrow's, is drawn at rest, faint, as the actors that take
   no part are under [Motion](embedding.md#motion). A step that plays no message rests nothing, and a story with no
@@ -800,9 +802,8 @@ it, has none, and shows the signs of the entries with nothing that says what the
 
 - The messages of a step play **one after the other**, in the order written, 1.3 seconds each. One written with
   `and` or `else` plays with the one before it, in the same 1.3 seconds.
-- What runs along a route is a dot, a ring for what two sides do together, and a diamond for the two ways out of
-  a condition, in the colours of [the legend](#the-legend), which says what each is, or the sign of the entry of the
-  legend the message carries, at the same seconds. It sets off slowly, is fastest halfway and slows down to land.
+- The sign of a message in [the legend](#the-legend) runs along its route. It sets off slowly, is fastest
+  halfway and slows down to land.
   The last to land stays where it landed until the step ends.
 - The line of a message grows behind what runs along it, from who sends it, at the same pace, so its head is under
   what runs all the way, and has its tip as that lands: at the end where the message arrives, and at both for what
@@ -952,7 +953,7 @@ Tritone: line 23: "aws" is a zone: a note is pinned on an actor
 Tritone: line 3: write an entry of the legend as: legend <id>[Label] in <colour>, or legend -> <words>
 Tritone: line 4: the legend names "->" twice
 Tritone: line 5: "brief" is in the legend twice
-Tritone: line 6: "coral" is the colour of what goes. Write one of: sky, amber, lilac, sand
+Tritone: line 6: "coral" is not a legend colour. Write one of: sky, amber, lilac, sand
 Tritone: line 7: "amber" is the colour of "work" already
 Tritone: line 9: the legend has room for four names of its own
 Tritone: line 12: the legend is said before the first step: it holds for the whole story
@@ -975,9 +976,9 @@ another: each is named on the line that declares what has to move.
 
 - Labels are clipped: 36 characters on messages and notes, 24 on actor names, on the titles of zones and on the
   words and the labels of the legend. Text is plain: no Markdown.
-- A legend has four entries of a story's own at most, as the theme has four colours the arrows do not take. Their
+- A legend has room for four custom entries, each with its own colour and shape. Their
   shapes are about as large as a dot: on a phone, where a drawing is small, a hexagon is a few pixels wide and close
-  to a dot, and its colour is what tells the two apart there. In a single column a legend with every arrow and four
+  to a dot. A short label helps tell them apart. In a single column a legend with every arrow and four
   entries takes at least nine lines.
 - A picture of a story, an image or what `render` gives, has no legend: the signs of the entries run along its
   routes, and nothing in it says what they are. Say it in the subtitle, or show the story in a player.

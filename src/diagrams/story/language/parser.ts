@@ -21,7 +21,7 @@ const ACTOR =
 const MESSAGE = /^(?:(and|if|else)\s+)?([\w-]+)\s*(<->|-->>?|->>?)\s*([\w-]+)(?:\s+as\s+([\w-]+))?(?:\s*:\s*(.+))?$/s
 // brief[A brief] in lilac, after the word legend: an id, but `if` and `else`, which name an arrow
 const ENTRY = /^(?!(?:if|else)(?![\w-]))([\w-]+)(?:\[(.+)\])?(?:\s+in\s+([\w-]+))?$/
-// the colours an entry of the legend may take: those no arrow has. Coral goes, and mint comes back
+// The four colours of custom entries, in the order they are assigned when a writer leaves the colour out.
 const FREE = ['sky', 'amber', 'lilac', 'sand']
 // zone aws[AWS · eu-west-1] icon aws in amber, after the word
 const ZONE = /^([\w-]+)(?:\[(.+)\])?(?:\s+icon\s+([\w-]+(?::[\w-]+)?))?(?:\s+in\s+([\w-]+))?$/
@@ -274,9 +274,7 @@ export function parseStory(text: string): Story {
       if (entries.some((each) => each.id === id)) fail(`"${id}" is in the legend twice`)
       if (entries.length === FREE.length) fail('the legend has room for four names of its own')
       if (tone) {
-        const what =
-          tone === 'coral' ? 'the colour of what goes' : tone === 'mint' ? 'the colour of what comes back' : ''
-        if (!FREE.includes(tone)) fail(`"${tone}" is ${what || 'not a colour'}. Write one of: ${FREE.join(', ')}`)
+        if (!FREE.includes(tone)) fail(`"${tone}" is not a legend colour. Write one of: ${FREE.join(', ')}`)
         const taken = entries.find((each) => each.tone === tone)
         if (taken) fail(`"${tone}" is the colour of "${taken.id}" already`)
       }
