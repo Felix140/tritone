@@ -244,7 +244,7 @@ export function groundFlat(
             cls: 'message',
             a,
             b,
-            way: signOf(m, story.entries).way,
+            way: signOf(m, story.entries, tones).way,
             marks: m.marks,
           }
           return [settle(taken, label, [...shapes, ...tracks])]

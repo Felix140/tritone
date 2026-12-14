@@ -298,10 +298,12 @@ words of its own with `legend`, before its first step: the one above is a story 
 names its arrows request, response and handshake. A story about money, goods or people keeps the words of the
 player, or says its own.
 
-When more than two things travel, or the arrows say too little of what moves, a story names the things themselves:
-up to four entries of its own, each with a colour and a shape, the same in the legend and along a route. A message
-says which it carries with `as`. Its label matches the sign. The line and tip match the sender. A line with
-arrows at both ends has no single sender, so it matches the sign.
+A message takes its sender's colour from the line to the sign and label. A solid dot goes out and a ring comes
+back, even between actors of the same colour. Two dots in neutral sand mean both ways. A solid diamond means yes
+and an open diamond means no. The legend shows these signs in ink.
+
+A story can name up to four things of its own, each with a colour and a shape. With `as`, the message takes
+that shape and uses the entry's colour throughout.
 At each step the legend says what travels then, and the rest of it waits, faint.
 
 ```tritone

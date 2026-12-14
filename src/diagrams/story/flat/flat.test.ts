@@ -420,7 +420,7 @@ const wires = (body: string, playing = false) =>
     d.split('L').map((point) => point.split(',').map(Number)),
   )
 
-test('the line follows its sender and the label follows the sign, with or without motion', () => {
+test('the line and label share the colour of the packet, with or without motion', () => {
   const told = parseStory(`story Back and forth
 legend no[Receipt] in lilac
 a(server) in amber
@@ -433,19 +433,18 @@ step Send
   else a -> b: no
   b --> a as no: receipt
   a <-> b as no: copy`)
-  const signs = ['goes', 'returns', 'both', 'yes', 'no', 'k-lilac', 'k-lilac']
-  const tails = ['goes k-amber', 'returns k-sky', 'both', 'yes k-amber', 'no k-amber', 'returns k-sky', 'k-lilac']
+  const signs = ['goes k-amber', 'returns k-sky', 'both k-sand', 'yes k-amber', 'no k-amber', 'k-lilac', 'k-lilac']
   for (const motion of [true, false]) {
     const { body } = draw(told, { step: 0, motion })
     expect(body.match(/class="route"/g)).toHaveLength(1)
-    expect(Array.from(body.matchAll(/class="pill message ([\w-]+)"/g), ([, sign]) => sign)).toEqual(signs)
+    expect(Array.from(body.matchAll(/class="pill message ([^"]+)"/g), ([, sign]) => sign)).toEqual(signs)
     const paths = Array.from(body.matchAll(/class="route now ([^"]+)" d="[^"]+" (\S+)=/g), ([, tail, attr]) => [
       tail,
       attr,
     ])
-    expect(paths.filter(([, attr]) => attr.startsWith('marker-')).map(([tail]) => tail)).toEqual(tails)
+    expect(paths.filter(([, attr]) => attr.startsWith('marker-')).map(([tail]) => tail)).toEqual(signs)
     expect(paths.filter(([, attr]) => attr === 'pathLength').map(([tail]) => tail)).toEqual(
-      motion ? tails.filter((_, i) => signs[i] !== 'no') : [],
+      motion ? signs.filter((sign) => !sign.startsWith('no ')) : [],
     )
   }
 })
