@@ -655,8 +655,7 @@ test('flowchart, architecture and sequence decode Mermaid entity-code placeholde
         { id: 'e', label: 'x &lt; y ﬂ°lt¶ß z' },
         {
           id: 'f',
-          label:
-            'issue ﬂ°°12¶ß ﬂ°°0¶ß ﬂ°°999999999¶ß ﬂ°unknown¶ß ﬂ°constructor¶ß ﬂ°toString¶ß',
+          label: 'issue ﬂ°°12¶ß ﬂ°°0¶ß ﬂ°°999999999¶ß ﬂ°unknown¶ß ﬂ°constructor¶ß ﬂ°toString¶ß',
         },
         { id: 'g', label: 'line1ﬂ°°10¶ßline2' },
       ],

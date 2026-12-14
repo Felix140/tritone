@@ -29,9 +29,7 @@ export function fromArchitecture(db: unknown): Pick<Graph, 'nodes' | 'groups' | 
     .map((g) => ({ id: g.id, label: titleText(g.title) ?? g.id, in: g.in, ...icon(g) }))
   return {
     nodes,
-    groups: groups
-      .filter((g) => !g.in)
-      .map((g) => ({ id: g.id, label: titleText(g.title) ?? g.id, ...icon(g) })),
+    groups: groups.filter((g) => !g.in).map((g) => ({ id: g.id, label: titleText(g.title) ?? g.id, ...icon(g) })),
     ...(inner.length ? { inner } : {}),
     // junctions are not services: an edge through one has no block to land on and is dropped
     edges: arch
@@ -41,7 +39,12 @@ export function fromArchitecture(db: unknown): Pick<Graph, 'nodes' | 'groups' | 
       .map((e) =>
         e.lhsInto && !e.rhsInto
           ? { from: e.rhsId, to: e.lhsId, label: titleText(e.title) }
-          : { from: e.lhsId, to: e.rhsId, label: titleText(e.title), ...(e.lhsInto && e.rhsInto ? { both: true as const } : {}) },
+          : {
+              from: e.lhsId,
+              to: e.rhsId,
+              label: titleText(e.title),
+              ...(e.lhsInto && e.rhsInto ? { both: true as const } : {}),
+            },
       ),
   }
 }

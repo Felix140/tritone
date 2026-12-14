@@ -216,7 +216,7 @@ flowchart LR
 
 The weights are minified and compressed with gzip, measured in December 2026 with Bun 1.3.9, each piece built on
 its own, as a bundler that splits code builds them. `pnpm run build` does not split: its one file holds every
-piece, 74.0 kB, and is the `dist/tritone.js` the package carries. [`size.test.ts`](tests/size.test.ts) builds every one of them and fails when a
+piece, 74.3 kB, and is the `dist/tritone.js` the package carries. [`size.test.ts`](tests/size.test.ts) builds every one of them and fails when a
 piece is more than 3% over the weight written there, so a model imported with a statement, or the whole library
 pulled into the highlighter, does not go unnoticed. It also fails when this page,
 [embedding](docs/embedding.md#what-a-page-loads) or the README gives a piece another weight than the one written there.
@@ -578,7 +578,7 @@ pins Mermaid as a development tool for the playground alone. No file of `src` im
 - **Canvas**: on a touch screen a finger that goes up or down a whole drawing scrolls the page, even when it
   landed on an actor or a node; an actor or a node cannot be moved from the keyboard, only written; a moved node's
   links follow it but are not laid out again, and nothing stops two nodes from being put on top of each other.
-- **Graph views**: Mermaid's named entity codes are decoded only for a short built-in list (`quot`, `amp`, `lt`, `gt`, `apos`, `nbsp`, `infin`); other named codes and numeric codes outside XML 1.0/SVG stay written as `#...;`; only `flowchart`, `architecture-beta` and `sankey-beta`; a group in a group is drawn by `planes`
+- **Graph views**: only `flowchart`, `architecture-beta` and `sankey-beta`; a group in a group is drawn by `planes`
   alone, as a tile one level deep: a group further in stands on the tile of the one it is in, and only the panel
   names it; a long name of a tile reaches past the cell left to it, over the cells beside it; edges to a
   subgraph and junctions are dropped; edge labels show only for the links of what is selected; in a canvas a label
@@ -589,6 +589,10 @@ pins Mermaid as a development tool for the playground alone. No file of `src` im
   sankey are in the panel only, so a picture of one, with no panel, shows them as widths and says no number; its
   nodes take their colour from the name their amount leaves, since the text has no groups; a node whose name has
   a colon cannot be given a note. The `matrix` model sizes its columns by the number of letters in the names of the groups, not by measuring them.
+- **Mermaid's entity codes**: a code with a name is read only from a short list, `quot`, `amp`, `lt`, `gt`, `apos`,
+  `nbsp` and `infin`, since the library carries no table of the names of HTML, all of which Mermaid's own drawing
+  takes; a code with a number is read only when it names a character an SVG may hold. Any other code stays as it is
+  written: `#hearts;`, `#12;`, `#0;`.
 - **Images**: `handleSvg` draws stories and trails only. It accepts `?model=flat` for a story as a map or a
   trail as a chart. It has no Mermaid parser and never consults the types added with `registerDiagram`.
   It draws icons from packs registered in the process that serves the request. With no packs, the default,

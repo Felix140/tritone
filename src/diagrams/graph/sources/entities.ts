@@ -40,6 +40,4 @@ export const decodeMermaidCodes = (text: string): string =>
       const cp = Number(digits)
       return isXmlChar(cp) ? String.fromCodePoint(cp) : `#${digits};`
     })
-    .replace(/ﬂ°(\w+)¶ß/g, (_, name: string) =>
-      Object.hasOwn(NAMED_CODES, name) ? NAMED_CODES[name] : `#${name};`,
-    )
+    .replace(/ﬂ°(\w+)¶ß/g, (_, name: string) => (Object.hasOwn(NAMED_CODES, name) ? NAMED_CODES[name] : `#${name};`))
