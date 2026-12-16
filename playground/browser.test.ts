@@ -406,21 +406,21 @@ async function play(browser: string) {
 
     // An empty text is a case too. Loaded again with no edit the page is its sample; a text emptied is a `#` with
     // nothing after it, and loads again empty; a space is packed as any other text
-    const reloaded = async () => {
+    const reload = async () => {
       await send('Page.reload')
       await fresh()
       return { address: (await read<string>('location.href')).slice(address.length), text: await written() }
     }
     await send('Page.navigate', { url: `${address}?sample=story` })
     await fresh()
-    const emptied = [await reloaded()]
+    const reloaded = [await reload()]
     await ask('textbox Diagram text', 'function () { this.focus(); this.select() }')
     await key('Backspace', 8)
     await settled()
-    emptied.push(await reloaded())
+    reloaded.push(await reload())
     await type(' ')
-    emptied.push(await reloaded())
-    expect(emptied).toEqual([
+    reloaded.push(await reload())
+    expect(reloaded).toEqual([
       { address: '?sample=story', text: stories.story },
       { address: '?sample=story#', text: '' },
       { address: '?sample=story#IA', text: ' ' },
