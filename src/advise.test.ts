@@ -142,8 +142,10 @@ test('the signs of marked words are not counted in what a step says, and a sign 
   const loose = (shown: number) => `${'x'.repeat(shown - 20)} a == b, half ==open`
   for (const statement of ['say', 'idea'])
     for (const text of [plain, marked, loose]) {
-      expect(said(statement, text(MOST.characters))).toEqual([])
-      expect(said(statement, text(MOST.characters + 1))).toEqual([past])
+      // which case it is, in the one line a failure prints
+      const at = `${statement}, ${text.name}`
+      expect([at, said(statement, text(MOST.characters))]).toEqual([at, []])
+      expect([at, said(statement, text(MOST.characters + 1))]).toEqual([at, [past]])
     }
   // each line is read on its own, as the player shows it: a sign that would close one opened on the line before is shown
   const lines = (shown: number) =>
