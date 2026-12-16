@@ -150,6 +150,11 @@ test('the signs of marked words are not counted in what a step says, and a sign 
     advise(`story x\na(server)\nstep One\n  say ==${'x'.repeat(138)}\n  say ${'x'.repeat(shown - 142)}==`)
   expect(lines(MOST.characters)).toEqual([])
   expect(lines(MOST.characters + 1)).toEqual([past])
+  // and words marked on every line of a step: each line leaves its own signs out, the idea's too
+  const each = (shown: number) =>
+    advise(`story x\na(server)\nstep One\n  say ==a== ${'x'.repeat(shown - 6)}\n  say ==b==\n  idea ==c== y`)
+  expect(each(MOST.characters)).toEqual([])
+  expect(each(MOST.characters + 1)).toEqual([past])
 })
 
 test('advice quotes nothing of the story: no word of it, and no sign that markup or a link could be made of', () => {
