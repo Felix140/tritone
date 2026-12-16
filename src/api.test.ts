@@ -9,6 +9,7 @@ import {
   registerKind,
   registerModel,
   render,
+  TritoneError,
 } from './index'
 import markdown from './markdown-it'
 import { handleStore, handleSvg, iconsOf } from './server'
@@ -323,7 +324,7 @@ test('models: a name fetches its own model, a registered one is drawn, an unknow
   }
 })
 
-test('a moved node: its place is drawn in every model, and a place that is not numbers is said on its line', async () => {
+test('a moved node: its place is drawn in every model, and a place of a node that is not numbers is said on its line', async () => {
   // what Tritone asks of Mermaid, answered by hand: a flowchart of two nodes and a link
   initialize({
     mermaid: {
@@ -347,9 +348,14 @@ test('a moved node: its place is drawn in every model, and a place that is not n
         const { svg } = await render(arrange(text, { id: 'a', at: { a: at, b: [] }, model }), { model })
         expect([model, frame(svg).every(Number.isFinite), /NaN|Infinity/.test(svg)]).toEqual([model, true, false])
       }
-      await expect(render(`${text}\n  %% @a at 1..5,0,0 in ${model}`, { model })).rejects.toThrow(
-        `Tritone: line 3: the position of "a" in ${model} needs three numbers`,
-      )
+      // a mistake of the text, which a page marks on its line
+      const mistake = await render(`${text}\n  %% @a at 1..5,0,0 in ${model}`, { model }).catch((error) => error)
+      expect([mistake instanceof TritoneError, mistake.line]).toEqual([true, 3])
+      expect(mistake.message).toStartWith(`Tritone: line 3: the position of "a" in ${model} needs three numbers`)
+      // words of a note of `a` that end as a place does name no node: no place, and no mistake
+      const plain = (await render(text, { model })).svg
+      const note = `${text}\n  %% @a: Upgraded at 2.1.0, 2.1.1, 2.2.0 in ${model}`
+      expect([model, (await render(note, { model })).svg === plain]).toEqual([model, true])
     }
     // a line of another model is not read: the drawing is the one with none
     const plain = (await render(text)).svg
@@ -415,6 +421,12 @@ test('a sequence diagram is played as a story: on the floor in any model, flat i
     const there = (await render(moved)).svg
     expect(there).not.toBe(svg)
     expect((await render(moved, { model: 'flat' })).svg).not.toBe(flat)
+    // the cell of an actor that is not numbers is a mistake on its line, in either view, since both read it
+    for (const model of ['planes', 'flat']) {
+      const mistake = await render(`${text}\n  %% @api at 1..5,0,0 in flat`, { model }).catch((error) => error)
+      expect([model, mistake instanceof TritoneError, mistake.line]).toEqual([model, true, 3])
+      expect(mistake.message).toStartWith('Tritone: line 3: the position of "api" in flat needs three numbers')
+    }
     // participants and nothing else: the floor with nobody on it yet, and no mistake
     records = []
     expect((await render(text)).svg).toStartWith('<svg ')

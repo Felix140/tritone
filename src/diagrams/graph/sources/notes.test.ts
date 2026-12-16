@@ -22,11 +22,13 @@ test('a long line is read at once, and a \\r ends a line, as it does for Mermaid
   expect(parseNotes(`flowchart TB\n%% @a: x${spaces}y`).get('a')).toBe(`x${spaces}y`)
   for (const line of [`%% @a${spaces}y`, `%% @a at 1,2,3 in planes${spaces}y`]) {
     const text = `flowchart TB\n${line}`
-    expect([parseNotes(text).size, parsePlaces(text, 'planes').size]).toEqual([0, 0])
+    expect([parseNotes(text).size, parsePlaces(text, 'planes', new Set(['a'])).size]).toEqual([0, 0])
     expect(writePlaces(text, {}, 'planes')).toBe(`${text}\n`)
   }
   // the id of a place is what comes before its ` at`, less its spaces
-  expect([...parsePlaces(`%% @Set aside${spaces}at 1,2,3 in sankey`, 'sankey')]).toEqual([['Set aside', [1, 2, 3]]])
+  expect([...parsePlaces(`%% @Set aside${spaces}at 1,2,3 in sankey`, 'sankey', new Set(['Set aside']))]).toEqual([
+    ['Set aside', [1, 2, 3]],
+  ])
   expect(performance.now() - started).toBeLessThan(500)
   expect([...parseNotes('flowchart TB\r\n%% @a: One.\r\n%% @a: Two.\r%% @b: Three.\r\n')]).toEqual([
     ['a', 'One.\nTwo.'],
@@ -34,8 +36,8 @@ test('a long line is read at once, and a \\r ends a line, as it does for Mermaid
   ])
   // and a place on a line that ends in \r\n is read, and a drag writes it again in place of the old line
   const windows = 'flowchart TB\r\n  %% @a at 1,2,3 in planes\r\n  a --> b\r\n'
-  expect([...parsePlaces(windows, 'planes')]).toEqual([['a', [1, 2, 3]]])
+  expect([...parsePlaces(windows, 'planes', new Set(['a', 'b']))]).toEqual([['a', [1, 2, 3]]])
   const moved = writePlaces(windows, { a: [4, 5, 6] }, 'planes')
   expect(moved).not.toContain('1,2,3')
-  expect([...parsePlaces(moved, 'planes')]).toEqual([['a', [4, 5, 6]]])
+  expect([...parsePlaces(moved, 'planes', new Set(['a', 'b']))]).toEqual([['a', [4, 5, 6]]])
 })

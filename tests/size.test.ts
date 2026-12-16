@@ -102,7 +102,7 @@ const measured: Record<string, number> = {
   // 42499 before the player reserved room for each metric and put the legend beside the scene
   // 42686 before a moved node whose numbers are not numbers was a mistake of its text, said on its line, and a place
   // that is none was one `arrange` refuses to write
-  'index.ts': 42874,
+  'index.ts': 42910,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   // 655 before the statements of a trail, 789 before `tag`
@@ -196,8 +196,9 @@ const measured: Record<string, number> = {
   // colour of its own, a link the colour of the group it leaves, and a link both ways two messages of two colours;
   // 13457 before its control that shows everything was four arrows that point out; 13514 before the source of a
   // sequence diagram, which reads its participants, its messages, its notes and its blocks into a story
-  // 15106 before a moved node whose numbers are not numbers was a mistake of its text, said on its line
-  'diagrams/graph/pipeline.ts': 15262,
+  // 15106 before a moved node whose numbers are not numbers was a mistake of its text, said on its line, which a page
+  // can mark
+  'diagrams/graph/pipeline.ts': 15339,
   // 901 before the nodes of a group in a group stood on a tile of their own, in a rectangle of the grid
   'diagrams/graph/models/planes.ts': 1376,
   'diagrams/graph/models/nodes.ts': 823,

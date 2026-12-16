@@ -1,3 +1,5 @@
+import { TritoneError } from '../../../shared/error'
+
 /**
  * Notes for the node panel, written as `%% @nodeId: text`. Mermaid skips `%%` comment lines, so a source with
  * notes is still a valid Mermaid diagram. Several lines for one node are joined, one paragraph each. The id runs
@@ -36,23 +38,28 @@ const FAR = 1e6
 const wrong = (id: string, model: string, at: number[], written = at.join(',')) =>
   at.every((value) => Math.abs(value) <= FAR)
     ? ''
-    : `the position of "${id}" in ${model} needs three numbers from -${FAR} to ${FAR}, as 1.5,-2,0, not ${written}`
+    : `the position of "${id}" in ${model} needs three numbers from -${FAR} to ${FAR}, as ${model === 'flat' ? '3,2,0' : '1.5,-2,0'}, not ${written}`
 
 /**
  * The nodes a reader moved, written as `%% @nodeId at x,y,z in model`: how far each went from the place the model
  * gave it, in scene units. A place belongs to one model, because another model puts the node somewhere else. A line
- * of `model` whose numbers are not numbers, `1..5`, is a mistake of the text, said with its line: a line of another
- * model is not read.
+ * of `model` that names one of `nodes` and whose numbers are not numbers, `1..5`, is a mistake of the text, said with
+ * its line. A line of another model is not read, nor one of no node whose numbers are not numbers: it is the words of
+ * a note, `%% @api: Upgraded at 2.1.0, 2.1.1, 2.2.0 in stages`.
  */
-export function parsePlaces(text: string, model: string): Map<string, [x: number, y: number, z: number]> {
+export function parsePlaces(
+  text: string,
+  model: string,
+  nodes: Set<string>,
+): Map<string, [x: number, y: number, z: number]> {
   const places = new Map<string, [number, number, number]>()
   for (const [i, line] of text.split('\n').entries()) {
-    const [, id, x, y, z, of] = PLACE.exec(line) ?? []
+    const [, name, x, y, z, of] = PLACE.exec(line) ?? []
     if (of !== model) continue
-    const at: [number, number, number] = [Number(x), Number(y), Number(z)]
-    const mistake = wrong(id.trimEnd(), model, at, `${x},${y},${z}`)
-    if (mistake) throw new Error(`Tritone: line ${i + 1}: ${mistake}`)
-    places.set(id.trimEnd(), at)
+    const [id, at]: [string, [number, number, number]] = [name.trimEnd(), [Number(x), Number(y), Number(z)]]
+    const mistake = wrong(id, model, at, `${x},${y},${z}`)
+    if (!mistake) places.set(id, at)
+    else if (nodes.has(id)) throw new TritoneError(i + 1, mistake)
   }
   return places
 }
@@ -67,7 +74,7 @@ export function parsePlaces(text: string, model: string): Map<string, [x: number
 export function writePlaces(text: string, places: Record<string, number[] | undefined>, model: string): string {
   const kept = text.split('\n').filter((line) => PLACE.exec(line)?.[5] !== model)
   const lines = Object.entries(places).flatMap(([id, at = []]) => {
-    if (!(model === 'flat' ? at.length : at.some((value) => value))) return []
+    if (!(model === 'flat' ? at.length : at.some((value) => value !== 0))) return []
     const written = [...at, 0, 0].slice(0, 3)
     const mistake = wrong(id, model, written)
     if (mistake) throw new Error(`Tritone: ${mistake}`)
