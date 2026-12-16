@@ -3,16 +3,18 @@ import { TritoneError } from '../../../shared/error'
 /**
  * Notes for the node panel, written as `%% @nodeId: text`. Mermaid skips `%%` comment lines, so a source with
  * notes is still a valid Mermaid diagram. Several lines for one node are joined, one paragraph each. The id runs
- * to the first colon and may hold spaces: the id of a sankey node is its name.
+ * to the first colon and may hold spaces: the id of a sankey node is its name. A line that is the place of one of
+ * `nodes`, `%% @A:B at 1,0,0 in planes`, is no note: its colon is in the name of the node it moves, and it says
+ * nothing of `A`. Read both ways, with nodes `A` and `A: B`, it is the place.
  */
-export function parseNotes(text: string): Map<string, string> {
+export function parseNotes(text: string, nodes: Set<string>): Map<string, string> {
   const notes = new Map<string, string>()
   // a line at a time, which a \r ends too, as it does for Mermaid, and the spaces trimmed after: a lazy id or note
   // beside `[ \t]*` tried every way to share out a run of spaces, for seconds on a long line
   for (const line of text.split(/\r\n?|\n/)) {
     const [, name = '', said = ''] = /^[ \t]*%%[ \t]*@([^:]+):(.*)/s.exec(line) ?? []
     const [id, note] = [name.trimEnd(), said.trim()]
-    if (!note) continue
+    if (!note || nodes.has(PLACE.exec(line)?.[1].trimEnd() ?? '')) continue
     const before = notes.get(id)
     notes.set(id, before ? `${before}\n${note}` : note)
   }

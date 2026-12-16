@@ -46,7 +46,7 @@ export async function parseMermaid(mermaid: MermaidLike, text: string): Promise<
   if (!source)
     return fromSequence(db, parsePlaces(text, 'flat', new Set((db as { getActorKeys(): string[] }).getActorKeys())))
   const graph = { type: diagramType, ...source(db) }
-  const notes = parseNotes(text)
+  const notes = parseNotes(text, new Set(graph.nodes.map(({ id }) => id)))
   for (const node of graph.nodes) node.note = notes.get(node.id)
   return graph
 }

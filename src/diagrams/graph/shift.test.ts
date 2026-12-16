@@ -5,7 +5,7 @@ import { nodes } from './models/nodes'
 import { planes } from './models/planes'
 import { projector, UNIT, unproject } from './render/project'
 import { shift } from './shift'
-import { parsePlaces, writePlaces } from './sources/notes'
+import { parseNotes, parsePlaces, writePlaces } from './sources/notes'
 import type { Graph, Item, Vec3 } from './types'
 
 const graph: Graph = {
@@ -264,4 +264,20 @@ test('places: the line of a node whose numbers are not numbers is a mistake on i
   expect(() => writePlaces('flowchart LR\n  a --> b\n', { a: [Number.POSITIVE_INFINITY, 0] }, 'flat')).toThrow(
     'as 3,2,0, not Infinity,0,0',
   )
+})
+
+test('places: a node whose name has a colon, beside the one before it, is read back and replaced, and is no note', () => {
+  // `A,A:B,2`: two names of a sankey, both moved, then one of them back where its model put it
+  const text = 'sankey-beta\nA,A:B,2\n%% @A: Splits in two.\n'
+  const nodes = new Set(['A', 'A:B'])
+  const written = writePlaces(text, { A: [1, 0, 0], 'A:B': [0, 2.5, 0] }, 'planes')
+  expect([...parsePlaces(written, 'planes', nodes)]).toEqual([
+    ['A', [1, 0, 0]],
+    ['A:B', [0, 2.5, 0]],
+  ])
+  expect([...parseNotes(written, nodes)]).toEqual([['A', 'Splits in two.']])
+  const again = writePlaces(written, { A: [], 'A:B': [-1, 0, 0] }, 'planes')
+  expect(again).toBe(`${text}  %% @A:B at -1,0,0 in planes\n`)
+  expect([...parsePlaces(again, 'planes', nodes)]).toEqual([['A:B', [-1, 0, 0]]])
+  expect([...parseNotes(again, nodes)]).toEqual([['A', 'Splits in two.']])
 })
