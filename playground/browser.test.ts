@@ -4,13 +4,14 @@
  * after a mistake in the text: only a browser with the real Mermaid says.
  *
  * The test starts the server as `pnpm run playground` starts it, opens its page in a headless Chrome, and drives it
- * over the port of the debugger, with a real mouse, real keys and a real wheel. A node dragged first, in the last
- * diagram that worked under a mistake, which writes nothing, and in the text put right. Then a story: its icons, its
- * two views, a step kept through an edit and in the address, a mistake marked on its line, two scenes on one step, the
- * dark theme, and the same case opened again from its address, an emptied text too. Then every model on the five
- * Mermaid texts of `samples/`, the sequence diagram among them, which every model plays as a story, and one diagram
- * through a change of model, an edit, a mistake put right, a turn, a zoom and a press on a node, a second scene with
- * the model the page registers, and the layout in a wide window and a narrow one.
+ * over the port of the debugger, with a real mouse, real keys and a real wheel. First a node pressed, and drags that
+ * start above the scene, after a pan and on the node; then a node dragged in the last diagram that worked under a
+ * mistake, which writes nothing, and in the text put right. Then the buttons beside the menu of samples, and a story:
+ * its icons, its two views, a step kept through an edit and in the address, a mistake marked on its line, two scenes on
+ * one step, the dark theme, and the same case opened again from its address, an emptied text too. Then every model on
+ * the five Mermaid texts of `samples/`, the sequence diagram among them, which every model plays as a story, and one
+ * diagram through a change of model, an edit, a mistake put right, a turn, a zoom and a press on a node, a second scene
+ * with the model the page registers, and the layout in a wide window and a narrow one.
  *
  * It reaches the page as a later end-to-end suite will. A control is found by its role and its accessible name, as
  * Chrome's accessibility tree says them, and one that is not there once, under one name, fails the test. A scene is
