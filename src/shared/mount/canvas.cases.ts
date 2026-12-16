@@ -2190,7 +2190,7 @@ step Sign in
   for (let i = 0; i < 8; i++) host.querySelector<HTMLElement>('[data-do=out]')!.click()
   await still()
   const stage = host.querySelector<HTMLElement>('.tts-stage')!
-  const details = '.token :is(.mark,.bezel,.display,.led):not(g)'
+  const details = '.token :is(.mark,.display,.led,.bezel:not(g))'
   shapes.push([
     stage.classList.contains('far'),
     unseen(stage, '.token :is(.t,.l,.r)'),
