@@ -6,8 +6,10 @@
  * of a station, its number and who carries it, is the darker of the ink and the paper, which reads in both themes: the
  * colour is lightened in the dark theme, and never under .58, where sand would be too dark for it. The ink on the coral
  * of a risk, and on the stop that has the number in a chart, reads in the dark theme on the colour made deeper with the
- * paper. Every word on a colour reads at 4.5:1 or more on it. The sign of a station, its number and its title in large
- * letters with the paper around them, is not seen: a player shows it in place of the card on a stage that is far. */
+ * paper. What is said at a station is in a lighter ink, and its marked words in the full ink, which reads on the
+ * stroke of a marker. Every word on a colour reads at 4.5:1 or more on it. The sign of a station, its number and its
+ * title in large letters with the paper around them, is not seen: a player shows it in place of the card on a stage
+ * that is far. */
 export const ribbonCss = `
 .tritone-story-scene.road{font-family:Arial,Helvetica,sans-serif}
 .tritone-story-scene.road :is(.station,.band,.tint){--accent:var(--k);--accent:light-dark(oklch(from var(--k) clamp(.46,calc(l - .16),.78) clamp(0,calc(c * 2.8),.21) h),oklch(from var(--k) clamp(.58,calc(l + .12),.82) clamp(0,calc(c * 1.5),.17) h))}
@@ -40,7 +42,7 @@ export const ribbonCss = `
 .tritone-story-scene.road .gauge{fill:none;stroke:var(--accent);stroke-width:3;opacity:.25}
 .tritone-story-scene.road .gauge.so{opacity:1;stroke-linecap:round}
 .tritone-story-scene.road .badge.stat{font-size:16.5px}
-.tritone-story-scene.road .credit,.tritone-story-scene.road .subtitle{fill:var(--t-soft)}.tritone-story-scene.road .said{fill-opacity:.72}.tritone-story-scene.road .credit{font-size:15.5px}
+.tritone-story-scene.road .credit,.tritone-story-scene.road .subtitle{fill:var(--t-soft)}.tritone-story-scene.road .said{fill-opacity:.72}.tritone-story-scene.road .said .kept{fill-opacity:1}.tritone-story-scene.road .credit{font-size:15.5px}
 .tritone-story-scene.road .item-dot{fill:var(--accent)}
 .tritone-story-scene.road .illustration :is(path,ellipse,circle,line,polygon){vector-effect:none;stroke-width:2}
 .tritone-story-scene.road .route.now,.tritone-story-scene.road .walked{fill:none;stroke:var(--t-paper);stroke-width:3.5;stroke-linecap:round;opacity:1;marker:none}
