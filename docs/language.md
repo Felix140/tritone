@@ -36,7 +36,7 @@ the words of each step with the drawing beside them, on a phone too. So a story 
 | --- | --- | --- |
 | Actors | 3 to 8 | More than 12: their shapes and labels are too small to read on a phone |
 | Steps | Up to 7, one thing happening in each | More than 12: a reader loses the thread |
-| What a step says, its `say` and its `idea` | A sentence or two | More than 280 characters: a page of text beside a drawing. They are counted as a reader sees them, without the `==` of [marked words](#marked-words) |
+| What a step says, its `say` and its `idea` | A sentence or two | More than 280 characters: a page of text beside a drawing. The `==` of [marked words](#marked-words), which the player does not show, are not counted |
 | The label of a message | Up to 16 characters, the room between two neighbours | More than 36: it is cut |
 | Actors of a story with [flows](#flows) | Up to 20, each flow on a stage of its own | More than 20: every flow plays on the whole map, lit where it walks, and as small on a phone as any story past 12 |
 

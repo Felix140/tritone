@@ -130,7 +130,7 @@ test('a step that says too much is named by its number, and an idea counts with 
   )
 })
 
-test('a step says what its reader sees: marked words count without their signs, a sign that marks nothing with it', () => {
+test('the signs of marked words are not counted in what a step says, and a sign that marks nothing is', () => {
   // the story of the issue: 279 characters on screen, and 283 with the signs around its last word
   expect(advise(`story Test\na[A]\nsay ${'text '.repeat(55)}==line==`)).toEqual([])
   const said = (statement: string, text: string) => advise(`story x\na(server)\nstep One\n  ${statement} ${text}`)

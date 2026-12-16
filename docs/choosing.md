@@ -178,7 +178,7 @@ reach there. Ask for the flow that answers your question; the model offers the o
 ## When it is too much
 
 A story past the limits is still drawn, and Tritone says what to change, in a sentence for each limit it is past:
-more than 12 actors, more than 12 steps, more than 280 characters in a step, counted as a reader sees them. The
+more than 12 actors, more than 12 steps, more than 280 characters in a step, without the `==` of marked words. The
 live editor says it under the code, the MCP server in its answer to the model, which writes the story again, and a
 page of your own gets the same sentences from [`advise`](embedding.md#5-api).
 

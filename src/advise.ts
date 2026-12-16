@@ -102,8 +102,9 @@ export function advise(text: string, model?: string): string[] {
       `${over.length === 1 ? `Flow ${over[0]} has ${most} steps` : `Flows ${over.slice(0, -1).join(', ')} and ${over.at(-1)} have more than ${MOST.steps} steps, up to ${most} in flow ${letter(walks.indexOf(most))}`}: past ${MOST.steps} a reader loses the thread. Split ${over.length === 1 ? 'it' : 'each'} where its subject changes, into flows of up to ${BEST.steps} steps.`,
     )
 
-  // what a step says beside its drawing: its narration and its idea, which share one column of the player, counted
-  // as the player shows them, a line at a time: without the signs of the words a writer marked
+  // what a step says beside its drawing: its narration and its idea, which share one column of the player, without
+  // the `==` of marked words, which the player does not show. Each line is read for them on its own, as the player
+  // reads it
   const said = steps.map((step) =>
     [...step.say, step.idea ?? ''].reduce((sum, words) => sum + marked(words)[0].length, 0),
   )
