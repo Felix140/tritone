@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+import type { Model } from './index'
 import {
   arrange,
   detect,
@@ -368,6 +369,54 @@ test('a moved node: its place is drawn in every model, and a place of a node tha
   } finally {
     initialize({ mermaid: undefined }) // the other tests are of a page with no Mermaid
   }
+})
+
+test('a registered model with dots in its name keeps its moves; a name no line of a move can end with is refused', async () => {
+  // the row of docs/plugins.md, registered under a name with a version in it
+  const row: Model = (graph) => ({
+    items: graph.nodes.map((node, i) => ({ kind: 'ball', layer: 0, at: [i * 2, 0, 0], r: 0.4, node: node.id })),
+    camera: { yaw: 20, pitch: 20 },
+    yawRange: [-180, 180],
+    pitchRange: [0, 45],
+    fog: true,
+  })
+  registerModel('row.v2', row)
+  expect(modelNames().at(-1)).toBe('row.v2')
+  // every name a page is offered is one a line of a move ends with, the built-in ones too
+  for (const model of modelNames()) {
+    const line = arrange('flowchart LR\nA --> B', { at: { A: [1, 2, 0] }, model })
+    expect(line).toBe(`flowchart LR\nA --> B\n  %% @A at 1,2,0 in ${model}\n`)
+  }
+  initialize({
+    mermaid: {
+      parse: async () => ({ diagramType: 'flowchart-v2' }),
+      mermaidAPI: {
+        getDiagramFromText: async () => ({
+          db: { getData: () => ({ nodes: [{ id: 'A' }, { id: 'B' }], edges: [{ start: 'A', end: 'B' }] }) },
+        }),
+      },
+    },
+  })
+  try {
+    const text = 'flowchart LR\nA --> B'
+    const model = 'row.v2'
+    const moved = arrange(text, { id: 'A', model, at: { A: [1, 0, 0], B: [] } })
+    const again = arrange(moved, { id: 'A', model, at: { A: [2, 0, 0], B: [] } })
+    // the second move replaces the first, and each is drawn
+    expect(again).toBe(`${text}\n  %% @A at 2,0,0 in row.v2\n`)
+    const [before, after, last] = await Promise.all([text, moved, again].map((each) => render(each, { model })))
+    expect(new Set([before.svg, after.svg, last.svg]).size).toBe(3)
+  } finally {
+    initialize({ mermaid: undefined }) // the other tests are of a page with no Mermaid
+  }
+  // a name the line of a move could not end with is refused when it is registered, and listed nowhere
+  for (const name of ['my model', 'row.', 'acme/row']) {
+    expect(() => registerModel(name, row)).toThrow(
+      `Tritone: "${name}" is no name for a model: write letters, digits, "_" and "-", with dots between them, as row.v2`,
+    )
+  }
+  expect(modelNames().at(-1)).toBe('row.v2')
+  expect(() => arrange('flowchart LR\nA --> B', { at: { A: [1, 0, 0] }, model: 'my model' })).toThrow('is no name')
 })
 
 test('a sequence diagram is played as a story: on the floor in any model, flat in `flat`, an actor moved is a cell', async () => {

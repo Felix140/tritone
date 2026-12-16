@@ -172,6 +172,11 @@ tritone.registerModel('row', row)
 Then `model: 'row'`, `data-model="row"` or `?model=row` selects it. A reader can
 [move its nodes](graph.md#moved-nodes) like those of any other model, with nothing more to write.
 
+A name is letters from `a` to `z` and `A` to `Z`, digits, `_` and `-`, with a dot between two of them: `row`,
+`row-v2` and `row.v2` are names. It ends the line that keeps a moved node, `%% @api at 1,0,0 in row.v2`, so
+`registerModel` refuses any other, `my model` or `row.` among them, with an error that says how a name is written:
+a node moved in such a model would never be read back. Every built-in name is one.
+
 `modelNames()` lists it for a page that offers the choice, a menu of models: the built-in names first, in the
 order of [their page](models.md), then `flat`, then the registered ones in the order they were registered.
 

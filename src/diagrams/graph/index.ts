@@ -2,7 +2,7 @@ import type { Diagram } from '../../shared/diagram'
 import { findIcons } from '../../shared/icons'
 import { iconNames, mountStory, renderStory, seen } from '../story'
 import type { MermaidLike } from './sources'
-import { parsePlaces, writePlaces } from './sources/notes'
+import { checkModelName, parsePlaces, writePlaces } from './sources/notes'
 import { unread } from './sources/unread'
 import type { Model } from './types'
 
@@ -30,8 +30,12 @@ export function configureGraph(options: { mermaid?: MermaidLike; model?: string 
   settings = { ...settings, ...options }
 }
 
-/** Adds a representation model, or replaces one of the same name, which keeps its place among the names. */
+/**
+ * Adds a representation model, or replaces one of the same name, which keeps its place among the names. A name the
+ * line of a moved node could not end with, `my model`, is refused here, before a node is moved in it.
+ */
 export function registerModel(name: string, model: Model) {
+  checkModelName(name)
   models[name] = async () => model
   if (!names.includes(name)) names.push(name)
 }

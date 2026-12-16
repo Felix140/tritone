@@ -228,7 +228,8 @@ a selected node in place. The live editor records a move in a comment like this 
   a [note](#notes) of `api`. A line without three numbers, as `at -,0,0`, is no moved node: it stays in the text as
   a comment. `arrange` writes a number as JavaScript does, `1e-7` too, and refuses a place that is not numbers.
 - `in planes` names the model. Another model puts the node somewhere else, so each model has its own lines and
-  ignores the others'.
+  ignores the others'. A [registered model](plugins.md#models) may have dots in its name, `in row.v2`, and a
+  line of `row.v2` is no line of `row`.
 - The node is named whole, before ` at`: `%% @Set aside at 1,0,0 in sankey`, and `%% @A:B at 1,0,0 in planes`
   for a sankey node with a colon in its name. That line is no [note](#notes) of `A`.
 - Where a model has a floor (`planes`, `city`, `ring`, `stages`, `lanes`, `sankey`, `matrix`) a node slides on it

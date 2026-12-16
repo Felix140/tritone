@@ -294,3 +294,17 @@ test('places: a node whose name has a colon, beside the one before it, is read b
   expect([...parsePlaces(again, 'planes', nodes)]).toEqual([['A:B', [-1, 0, 0]]])
   expect([...parseNotes(again, nodes)]).toEqual([['A', 'Splits in two.']])
 })
+
+test('places: a model with dots in its name has its lines read back and replaced; a name no line can end with is refused', () => {
+  const text = 'flowchart LR\n  a --> b\n  %% @a at 9,9,9 in row\n'
+  const moved = writePlaces(text, { a: [1, 0, 0] }, 'row.v2')
+  expect([...parsePlaces(moved, 'row.v2', ab)]).toEqual([['a', [1, 0, 0]]])
+  // written again, its line is replaced; the line of `row`, another model, stays, and neither reads the other's
+  const again = writePlaces(moved, { a: [2, 0, 0] }, 'row.v2')
+  expect(again).toBe(`${text}  %% @a at 2,0,0 in row.v2\n`)
+  expect([...parsePlaces(again, 'row', ab)]).toEqual([['a', [9, 9, 9]]])
+  expect([...parsePlaces(again, 'row.v2', ab)]).toEqual([['a', [2, 0, 0]]])
+  for (const model of ['my model', '', 'row.', '.row', 'row..v2', 'modèle', 'acme/row', 'row\n']) {
+    expect(() => writePlaces(text, { a: [1, 0, 0] }, model)).toThrow(`Tritone: "${model}" is no name`)
+  }
+})
