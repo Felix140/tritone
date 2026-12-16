@@ -11,8 +11,9 @@ import type { Graph } from '../../graph/types'
 import { flat } from '../flat/render'
 import { arrange, parseStory } from '../language/parser'
 import { CELL, plates } from '../layout'
-import { isometric, SHAPES } from '../render/renderer'
+import { isometric, renderStory, SHAPES } from '../render/renderer'
 import { tools } from '../render/tools'
+import { TONES } from '../types'
 import { mountStory } from './player'
 import { BESIDE } from './styles'
 
@@ -1666,6 +1667,91 @@ const watched: Watched[] = [360, 900, 1300].flatMap((width) =>
   }),
 )
 
+/**
+ * Every word a story writes on a patch, on the floor and flat, in the light theme and then in the dark: the label of a
+ * message from an actor of each colour and from one its kind gives a colour, of a return, an `if`, an `else`, one both
+ * ways and one that carries an entry of the story's own; a note; the name of an actor; the title of a zone of each
+ * colour and of one of no colour, and on the floor the patch of ink a zone answers a message with, the message first in
+ * its step: a zone answers from the second the message lands to the end of the step, and the last one lands as the
+ * step ends; the words marked on a label; and the caption of a step, which a picture that loops writes. Each is a
+ * pair, the colour of the patch and of the words on it, in sRGB as a canvas paints them: the browser gives a mix as
+ * `color(srgb …)`.
+ */
+export type Painted = {
+  view: 'floor' | 'flat'
+  theme: 'light' | 'dark'
+  /** What the words are, by the classes of their label: its kind, its sign, its colour, then `mark` or `answers`. */
+  what: string
+  patch: number[]
+  words: number[]
+}
+const ON = `story Words on colour
+legend card[A card] in lilac
+
+${TONES.map((tone) => `zone in-${tone}[A zone in ${tone}] in ${tone}\n  ${tone}(service)[An actor in ${tone}] in ${tone}\nend`).join('\n')}
+zone grey[A zone of no colour]
+  plain(server)[Of its kind]
+end
+db(database)[DB]
+
+step Every colour
+${TONES.map((tone) => `  ${tone} -> db: from ==${tone}==`).join('\n')}
+  plain -> db: of ==its kind==
+  note db: a ==note==
+
+step Back
+${TONES.map((tone) => `  db --> ${tone}: back to ==${tone}==`).join('\n')}
+
+step Either way
+${TONES.map((tone) => `  if ${tone} -> db: if ==${tone}==\n  else ${tone} -> plain: else ==${tone}==`).join('\n')}
+
+step Both ways, a card and a zone
+  amber -> in-coral: to a zone
+  plain <-> db: both ==ways==
+  sky -> db as card: a ==card==
+`
+const painted: Painted[] = []
+{
+  const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+  const srgb = (part: Element) => {
+    pen.fillStyle = getComputedStyle(part).fill
+    pen.fillRect(0, 0, 1, 1)
+    return Array.from(pen.getImageData(0, 0, 1, 1).data.slice(0, 3))
+  }
+  const named = (name: string) =>
+    ['message', 'note', 'name', 'zone', 'caption', 'goes', 'returns', 'both', 'yes', 'no'].includes(name) ||
+    name.startsWith('k-')
+  const story = parseStory(ON)
+  for (const view of ['floor', 'flat'] as const) {
+    const projection = view === 'flat' ? flat(tools) : isometric
+    for (const theme of ['light', 'dark'] as const) {
+      // The stage is in its theme before it draws anything, so no colour is read on its way from the other theme. The
+      // part stays on the page, to be looked at
+      const part = document.body.appendChild(document.createElement('section'))
+      part.insertAdjacentHTML('beforeend', `<h2>words on colour · ${view} · ${theme}</h2>`)
+      const [host, image] = [0, 1].map(() => part.appendChild(document.createElement('div')))
+      for (const each of [host, image]) each.style.cssText = `width:1200px;--tritone-scheme:${theme}`
+      mountStory(host, story, {}, ICONS, projection)
+      image.innerHTML = renderStory(story, { loop: true }, projection.draw(story, { loop: true }))
+      const pair = (what: string, patch: Element, words: Element) =>
+        painted.push({ view, theme, what, patch: srgb(patch), words: srgb(words) })
+      const read = (pill: Element) => {
+        const patch = pill.querySelector('rect:not(.drop,.hl,.on,.back)')!
+        const words = pill.querySelector('text')!
+        const what = [...pill.classList, ...patch.classList].filter(named).join(' ')
+        pair(what, patch, words)
+        for (const mark of pill.querySelectorAll('.hl')) pair(`${what} mark`, mark, words)
+        for (const on of pill.querySelectorAll('.on')) pair(`${what} answers`, on, words)
+      }
+      story.steps.forEach((_, at) => {
+        host.querySelector<HTMLElement>(`[data-step="${at}"]`)!.click()
+        for (const pill of host.querySelectorAll('.tts-stage .pill:not(.pop,.out)')) read(pill)
+      })
+      for (const caption of image.querySelectorAll('.pill.caption')) read(caption)
+    }
+  }
+}
+
 // the test reads the measures from the page as a browser prints it
 for (const [id, measured] of [
   ['cases', cases],
@@ -1676,6 +1762,7 @@ for (const [id, measured] of [
   ['map', map],
   ['mapped', mapped],
   ['watched', watched],
+  ['painted', painted],
 ] as const) {
   const out = document.createElement('script')
   out.type = 'application/json'

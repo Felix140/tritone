@@ -22,7 +22,7 @@ import { expect, test } from 'bun:test'
 import { existsSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import { graphs, stories, trails } from '../samples'
-import { unpack } from '../src/index'
+import { pack, unpack } from '../src/index'
 
 const ROOT = `${import.meta.dir}/..`
 const CACHE = `${ROOT}/node_modules/.cache/tritone/`
@@ -633,6 +633,89 @@ async function play(browser: string) {
     await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
     await choose('View', 'floor')
     expect(await read<number>("scene().querySelectorAll('animate, animateMotion, animateTransform').length")).toBe(0)
+
+    // Every word a trail writes on a colour reads at 4.5:1 or more on it, on the floor and in a chart, in the light
+    // theme and in the dark, in a phase of each of the six colours: each badge of a card, the risk and the initials of
+    // its owner among them, its title on its tab, its number on its card, on its sign from far and on its stop in a
+    // chart, and the words marked on its lines. Each colour is read in sRGB, as a canvas paints it: the browser gives a
+    // mix as `color(srgb …)` and the colour of a station as `oklch(…)`. WCAG works out the contrast of two.
+    const colours = ['sky', 'amber', 'lilac', 'mint', 'coral', 'sand']
+    const coloured = await pack(`trail Words on colour
+start Here
+goal There
+${colours
+  .map(
+    (tone) => `phase ${tone}[A phase in ${tone}] in ${tone}
+  milestone in-${tone}[A milestone in ${tone}]
+    by May
+    tag A tag
+    - An item, ==marked==
+    risk A risk, ==marked==
+    set Done = 1
+    owner Somebody Else
+end`,
+  )
+  .join('\n')}
+milestone alone[A milestone of no phase]
+  owner Nobody
+  now
+`)
+    const painted = `(() => {
+      const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+      const srgb = (part) => {
+        pen.fillStyle = getComputedStyle(part).fill
+        pen.fillRect(0, 0, 1, 1)
+        return Array.from(pen.getImageData(0, 0, 1, 1).data.slice(0, 3))
+      }
+      const pairs = []
+      const pair = (part, patch, words) => {
+        const tone = Array.from(patch.closest('.station').classList).find((name) => name.startsWith('k-'))
+        pairs.push({ what: part + ' ' + tone, patch: srgb(patch), words: srgb(words) })
+      }
+      const svg = scene().querySelector('.tts-stage svg')
+      // a date is in an outline, on the paper of its card
+      for (const chip of svg.querySelectorAll('.chip:not(.due)')) pair(chip.classList[1], chip, chip.nextElementSibling)
+      for (const tab of svg.querySelectorAll('.tab'))
+        for (const title of tab.closest('.callout').querySelectorAll('.subject')) pair('tab', tab, title)
+      for (const disc of svg.querySelectorAll('.disc')) pair(disc.closest('.sign') ? 'sign' : 'disc', disc, disc.nextElementSibling)
+      for (const number of svg.querySelectorAll('.stop + .number')) pair('stop', number.previousElementSibling, number)
+      // the stroke of a marker and the words over its middle
+      for (const mark of svg.querySelectorAll('.hl')) {
+        const { x, y, width, height } = mark.getBoundingClientRect()
+        const words = Array.from(mark.closest('.callout').querySelectorAll('text')).find((text) => {
+          const box = text.getBoundingClientRect()
+          return box.left < x + width / 2 && x + width / 2 < box.right && box.top < y + height / 2 && y + height / 2 < box.bottom
+        })
+        pair('mark', mark, words)
+      }
+      return pairs
+    })()`
+    const luminance = (rgb: number[]) => {
+      const [r, g, b] = rgb.map((value) => {
+        const c = value / 255
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const contrast = (a: number[], b: number[]) => {
+      const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+      return (light + 0.05) / (dark + 0.05)
+    }
+    for (const view of ['floor', 'flat'])
+      for (const theme of ['light', 'dark']) {
+        await send('Page.navigate', { url: `${address}?view=${view}&theme=${theme}#${coloured}` })
+        await fresh()
+        const pairs = await read<{ what: string; patch: number[]; words: number[] }[]>(painted)
+        const seen = new Set(pairs.map(({ what }) => what))
+        const parts = ['phase', 'risk', 'who', 'mark', ...(view === 'flat' ? ['stop'] : ['tab', 'disc', 'sign'])]
+        const missing = parts
+          .flatMap((part) => colours.map((tone) => `${part} k-${tone}`))
+          .filter((what) => !seen.has(what))
+        const low = pairs.flatMap(({ what, patch, words }) =>
+          contrast(patch, words) < 4.5 ? [`${what} at ${contrast(patch, words).toFixed(2)}:1`] : [],
+        )
+        expect([view, theme, missing, [...new Set(low)]]).toEqual([view, theme, [], []])
+      }
 
     return {
       opened,
