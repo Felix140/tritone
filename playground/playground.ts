@@ -92,8 +92,9 @@ const previews = Array.from(document.querySelectorAll<HTMLElement>('.preview'), 
   took: element.querySelector<HTMLElement>('.took')!,
   error: element.querySelector<HTMLElement>('.error')!,
   scene: element.querySelector<HTMLElement>('.scene')!,
-  // what is in the scene: the same text drawn again, after an edit or a drag, opens on its framing
-  shown: undefined as { story: boolean; handle: Handle } | undefined,
+  // what is in the scene, and the text it was drawn from: the same text drawn again, after an edit or a drag, opens on
+  // its framing, and only a scene drawn from the text as it is now writes a move into it
+  shown: undefined as { story: boolean; handle: Handle; text: string } | undefined,
 }))
 
 let drawing = Promise.resolve()
@@ -157,7 +158,7 @@ function draw() {
           step: state.step,
           view: preview.shown?.story === story ? preview.shown.handle.view : undefined,
         })) as Handle
-        preview.shown = { story, handle }
+        preview.shown = { story, handle, text }
         // a text with fewer steps opens on its last one
         state.step = handle.step ?? 0
       } catch (reason) {
@@ -277,10 +278,16 @@ for (const [i, preview] of previews.entries()) {
     })
   }
   // A node or an actor dragged: its place is a line of the text, so it is written there, and both scenes read it.
-  // A graph view is built again from the text, and what had the keyboard in it is gone: its new scene takes it
+  // A graph view is built again from the text, and what had the keyboard in it is gone: its new scene takes it.
+  // Only the drawing that answers the text as it is now writes a move. The last diagram that worked, in sight under a
+  // mistake, and one whose next drawing is on its way would write the places of what they show over the text's own,
+  // or as those of another kind of diagram
   preview.scene.addEventListener('tritone:move', (event) => {
+    if (preview.shown?.text !== state.text) return
     const focused = document.activeElement
     state.text = source.value = arrange(state.text, (event as CustomEvent).detail)
+    // the scene shows the text with the move in it, and may be moved again before that text is drawn
+    preview.shown.text = state.text
     draw()
     drawing.then(() => {
       if (!focused?.isConnected) preview.scene.querySelector<HTMLElement>('[tabindex]')?.focus({ preventScroll: true })

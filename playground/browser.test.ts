@@ -4,8 +4,9 @@
  * after a mistake in the text: only a browser with the real Mermaid says.
  *
  * The test starts the server as `pnpm run playground` starts it, opens its page in a headless Chrome, and drives it
- * over the port of the debugger, with a real mouse, real keys and a real wheel. A story first: its icons, its two
- * views, a step kept through an edit and in the address, a mistake marked on its line, two scenes on one step, the
+ * over the port of the debugger, with a real mouse, real keys and a real wheel. A node dragged first, in the last
+ * diagram that worked under a mistake, which writes nothing, and in the text put right. Then a story: its icons, its
+ * two views, a step kept through an edit and in the address, a mistake marked on its line, two scenes on one step, the
  * dark theme, and the same case opened again from its address, an emptied text too. Then every model on the five
  * Mermaid texts of `samples/`, the sequence diagram among them, which every model plays as a story, and one diagram
  * through a change of model, an edit, a mistake put right, a turn, a zoom and a press on a node, a second scene with
@@ -335,6 +336,41 @@ async function play(browser: string) {
         expect(await read<string>(viewBox)).toBe(initialView)
       }
     }
+
+    // The last diagram that worked, in sight under a mistake, is the drawing of an older text: what is dragged in it
+    // is not written into the text as it is now. A story typed over a graph, with an actor of the name of one of its
+    // nodes, keeps its whole cell and its mistake on line 3, and a Mermaid text with an arrow that leads nowhere keeps
+    // a place for B the last diagram never had. Put right, the text is drawn again, and a drag writes its place
+    const replace = async (text: string) => {
+      await ask('textbox Diagram text', 'function () { this.focus(); this.select() }')
+      await send('Input.insertText', { text })
+      await settled()
+    }
+    const drag = async (id: string) => {
+      const [left, top, right, bottom] = await read<Box>(`where('${id}')`)
+      const [x, y] = [(left + right) / 2, (top + bottom) / 2]
+      await mouse('mousePressed', x, y)
+      await mouse('mouseMoved', x + 60, y + 20, { buttons: 1 })
+      await mouse('mouseReleased', x + 60, y + 20)
+      await settled()
+      await rest()
+      return written()
+    }
+    await replace('flowchart LR\nA --> B')
+    const unfinished = 'story Demo\nA[A] at 5,2\nA -> C'
+    await replace(unfinished)
+    expect([await drag('A'), (await read<Mistaken>('mistaken()')).line, await read<Shown>('shown()')]).toEqual([
+      unfinished,
+      3,
+      { error: '', nodes: 2, drawn: true },
+    ])
+    const placed = 'flowchart LR\nA --> B\n  %% @B at 0,2,0 in planes\nA -->'
+    await replace(placed)
+    expect(await drag('A')).toBe(placed)
+    await replace(placed.slice(0, placed.lastIndexOf('\n')))
+    expect(await drag('A')).toMatch(
+      /^flowchart LR\nA --> B\n {2}%% @A at \S+ in planes\n {2}%% @B at 0,2,0 in planes\n$/,
+    )
 
     // the two buttons beside the menu of samples: before the first one is the last, and the button keeps the keyboard
     const names = [...Object.keys(graphs), ...Object.keys(stories), ...Object.keys(trails)]
