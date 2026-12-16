@@ -6,9 +6,10 @@
  * The test starts the server as `pnpm run playground` starts it, opens its page in a headless Chrome, and drives it
  * over the port of the debugger, with a real mouse, real keys and a real wheel. A story first: its icons, its two
  * views, a step kept through an edit and in the address, a mistake marked on its line, two scenes on one step, the
- * dark theme, and the same case opened again from its address. Then every model on the five Mermaid texts of
- * `samples/`, the sequence diagram among them, which every model plays as a story, and one diagram through a change of model, an edit, a mistake put right, a turn, a zoom and a press on a
- * node, a second scene with the model the page registers, and the layout in a wide window and a narrow one.
+ * dark theme, and the same case opened again from its address, an emptied text too. Then every model on the five
+ * Mermaid texts of `samples/`, the sequence diagram among them, which every model plays as a story, and one diagram
+ * through a change of model, an edit, a mistake put right, a turn, a zoom and a press on a node, a second scene with
+ * the model the page registers, and the layout in a wide window and a narrow one.
  *
  * It reaches the page as a later end-to-end suite will. A control is found by its role and its accessible name, as
  * Chrome's accessibility tree says them, and one that is not there once, under one name, fails the test. A scene is
@@ -402,6 +403,28 @@ async function play(browser: string) {
     await send('Page.navigate', { url: address })
     await fresh()
     const bare = await read<Case>('kept()')
+
+    // An empty text is a case too. Loaded again with no edit the page is its sample; a text emptied is a `#` with
+    // nothing after it, and loads again empty; a space is packed as any other text
+    const reloaded = async () => {
+      await send('Page.reload')
+      await fresh()
+      return { address: (await read<string>('location.href')).slice(address.length), text: await written() }
+    }
+    await send('Page.navigate', { url: `${address}?sample=story` })
+    await fresh()
+    const emptied = [await reloaded()]
+    await ask('textbox Diagram text', 'function () { this.focus(); this.select() }')
+    await key('Backspace', 8)
+    await settled()
+    emptied.push(await reloaded())
+    await type(' ')
+    emptied.push(await reloaded())
+    expect(emptied).toEqual([
+      { address: '?sample=story', text: stories.story },
+      { address: '?sample=story#', text: '' },
+      { address: '?sample=story#IA', text: ' ' },
+    ])
 
     const models = await ask<string[]>(
       'combobox Model',

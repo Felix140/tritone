@@ -92,7 +92,7 @@ with:
 | `scenes=2` | The second scene | One scene |
 | `step` | The step of a story or of a trail, counted from 0 | The first step of a story. A trail always has it: with none it opens on its `now`, or on its start |
 | `theme=dark` | The dark theme | The light one |
-| What follows the `#` | The text, as `pack` writes it | A text that is still the sample's |
+| What follows the `#` | The text, as `pack` writes it. An empty text is the `#` alone | A text that is still the sample's, and the `#` with it |
 
 So `http://localhost:3370/?sample=release&view=flat&step=2` is a case: it opens again as it was, and it is what
 to write in an issue or a pull request for whoever looks at the same thing in their own checkout.
@@ -119,11 +119,11 @@ The page is made to be used by a test as by a person. Nothing in it has to be wa
 A test uses that page so, in a headless Chrome, with the real Mermaid. It starts the server and finds each control
 in the accessibility tree of the browser, by its role and its name: a control that is not there once fails it. It
 takes a story through its icons, its two views, a step, a mistake and its correction, two scenes, the dark theme
-and its address opened again; then it draws every model on the five Mermaid samples, the sequence diagram among
-them, which every model plays as a story, and takes one diagram
-through a change of model, a node typed into the text, a mistake and its correction, a press on a node, a drag,
-the arrow keys and a zoom, opens the second scene, and measures the page in a wide window and in the window of a
-phone. A model you add is in it with no line to write, since it reads the menu of the page.
+and its address opened again, and the one of a text emptied; then it draws every model on the five Mermaid samples,
+the sequence diagram among them, which every model plays as a story, and takes one diagram through a change of
+model, a node typed into the text, a mistake and its correction, a press on a node, a drag, the arrow keys and a
+zoom, opens the second scene, and measures the page in a wide window and in the window of a phone. A model you add
+is in it with no line to write, since it reads the menu of the page.
 
 ```bash
 pnpm test playground
