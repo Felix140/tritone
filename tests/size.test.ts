@@ -115,8 +115,8 @@ const measured: Record<string, number> = {
   // could have flows, whose steps it counts flow by flow, and the parser said what it refuses of one
   // 5214 before it counted the milestones of a trail and the items of each, on its lines; 5528 before the parser
   // took the signs of marked words out of a label and a note; 5665 before a line that is not read said what it shows
-  // of its mistake
-  'advise.ts': 6018,
+  // of its mistake; 5984 before what a step says was counted as its reader sees it, without the signs of marked words
+  'advise.ts': 5990,
   'markdown-it.ts': 531, // 454 with two modes: `element`, the third, writes the text itself and has to escape it
   // 12051 before that search; 13172 before those statements, which an image draws too; 14341 before the two that
   // zoom stood at the edge of the player, and 14446 while the stylesheet of the player, which an image never shows,

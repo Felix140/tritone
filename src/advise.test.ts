@@ -130,6 +130,28 @@ test('a step that says too much is named by its number, and an idea counts with 
   )
 })
 
+test('a step says what its reader sees: marked words count without their signs, a sign that marks nothing with it', () => {
+  // the story of the issue: 279 characters on screen, and 283 with the signs around its last word
+  expect(advise(`story Test\na[A]\nsay ${'text '.repeat(55)}==line==`)).toEqual([])
+  const said = (statement: string, text: string) => advise(`story x\na(server)\nstep One\n  ${statement} ${text}`)
+  const past = `Step 1 says ${MOST.characters + 1} characters: with the drawing on screen a reader takes in about ${MOST.characters}, a sentence or two. Keep what it shows, and leave the rest to the text around the story.`
+  // as many characters on screen, written plain; with 28 marked words, 112 signs that are not shown; and with signs
+  // that stand apart or close nothing, which are shown as they are written
+  const plain = (shown: number) => 'x'.repeat(shown)
+  const marked = (shown: number) => `${'==mark== '.repeat(28)}${'x'.repeat(shown - 140)}`
+  const loose = (shown: number) => `${'x'.repeat(shown - 20)} a == b, half ==open`
+  for (const statement of ['say', 'idea'])
+    for (const text of [plain, marked, loose]) {
+      expect(said(statement, text(MOST.characters))).toEqual([])
+      expect(said(statement, text(MOST.characters + 1))).toEqual([past])
+    }
+  // each line is read on its own, as the player shows it: a sign that would close one opened on the line before is shown
+  const lines = (shown: number) =>
+    advise(`story x\na(server)\nstep One\n  say ==${'x'.repeat(138)}\n  say ${'x'.repeat(shown - 142)}==`)
+  expect(lines(MOST.characters)).toEqual([])
+  expect(lines(MOST.characters + 1)).toEqual([past])
+})
+
 test('advice quotes nothing of the story: no word of it, and no sign that markup or a link could be made of', () => {
   const hostile = story(14, 14, () => `<img src=x onerror=alert(1)> "](javascript:alert(1)) ${'x'.repeat(300)}`)
   const advice = advise(hostile.replace(/\[Part (\d+)\]/g, '[<b>$1</b>]'))
