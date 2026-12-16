@@ -371,6 +371,20 @@ async function play(browser: string) {
     expect(await drag('A')).toMatch(
       /^flowchart LR\nA --> B\n {2}%% @A at \S+ in planes\n {2}%% @B at 0,2,0 in planes\n$/,
     )
+    // two moves before the drawing that answers the first, each with every place of the model as the widget sends
+    // them: the scene shows the text with the first in it, and the second is written too
+    const twice = `(() => {
+      const move = (B) => scene().dispatchEvent(
+        new CustomEvent('tritone:move', { detail: { id: 'B', at: { A: [1, 0, 0], B }, model: 'planes' } }),
+      )
+      move([0, 2, 0])
+      move([0, 1, 0])
+      return document.querySelector('#text').value
+    })()`
+    expect(await read<string>(twice)).toBe(
+      'flowchart LR\nA --> B\n  %% @A at 1,0,0 in planes\n  %% @B at 0,1,0 in planes\n',
+    )
+    await settled()
 
     // the two buttons beside the menu of samples: before the first one is the last, and the button keeps the keyboard
     const names = [...Object.keys(graphs), ...Object.keys(stories), ...Object.keys(trails)]
