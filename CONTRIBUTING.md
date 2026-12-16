@@ -75,8 +75,8 @@ The text is painted under what you type by the highlighter, `src/highlight.ts`, 
 mistake of a story is said under the text and marked on its line. What Mermaid or a model says names no line of
 the text as it is written, and is said over the scene it left. Either way the last diagram that worked stays in
 sight, and a story stays on the step it was on. It is the drawing of what came before the mistake: you turn it, zoom
-it and step through it, but a node or an actor you drag in it is not written into the text, and is where the text
-puts it once the text is drawn again.
+it and step through it, but a node or an actor you move in it, with the pointer or with **Put the actors back**, is
+not written into the text, and is where the text puts it once the text is drawn again.
 
 **Two scenes** opens a second scene beside the first, with a model and a view of its own and the same text: a
 model you are changing next to one you are not, a story on its floor next to its flat map. A step taken in one
