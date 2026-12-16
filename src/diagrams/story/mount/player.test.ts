@@ -493,18 +493,6 @@ check('each message uses one hue and its sign stays legible in either theme', ()
 check(
   'every word a story writes on a patch reads at 4.5:1 or more on it, in both themes, on the floor and flat',
   () => {
-    // the relative luminance of a colour in sRGB, and the contrast of two, as WCAG works them out
-    const luminance = (rgb: number[]) => {
-      const [r, g, b] = rgb.map((value) => {
-        const c = value / 255
-        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-      })
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b
-    }
-    const contrast = (a: number[], b: number[]) => {
-      const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x)
-      return (light + 0.05) / (dark + 0.05)
-    }
     // Each patch was measured in each view and each theme: the label of a message from each colour, going, an `if` and
     // an `else`, a return from the database, which is lilac, a message both ways, which is sand, and one that carries
     // the entry in lilac, each with words marked on it; a note; a name; the title of a zone of each colour and of one
@@ -526,10 +514,9 @@ check(
         const all = [...patches, ...(view === 'floor' ? ['zone k-coral answers'] : [])].sort()
         expect([view, theme, [...new Set(shown)].sort()]).toEqual([view, theme, all])
       }
-    const low = painted.flatMap(({ view, theme, what, patch, words }) => {
-      const ratio = contrast(patch, words)
-      return ratio < 4.5 ? [`${view}, ${theme}: ${what} at ${ratio.toFixed(2)}:1`] : []
-    })
+    const low = painted.flatMap(({ view, theme, what, ratio }) =>
+      ratio < 4.5 ? [`${view}, ${theme}: ${what} at ${ratio.toFixed(2)}:1`] : [],
+    )
     expect([...new Set(low)]).toEqual([])
   },
 )

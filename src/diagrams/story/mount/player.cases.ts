@@ -710,6 +710,26 @@ const FRAME = 680
  */
 const WIDTHS = [260, 320, 360, 375, 560, BESIDE - 1, BESIDE, 900, 1200, 1600]
 
+/** A colour in sRGB, as a canvas paints it: the browser gives a relative colour or a mix as `color(srgb …)`. */
+const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+const srgb = (paint: string) => {
+  pen.fillStyle = paint
+  pen.fillRect(0, 0, 1, 1)
+  return Array.from(pen.getImageData(0, 0, 1, 1).data.slice(0, 3))
+}
+/** The relative luminance of a colour, and the contrast of two, as WCAG works them out. */
+const luminance = (paint: string) => {
+  const [r, g, b] = srgb(paint).map((v) => {
+    const c = v / 255
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.05 + 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+const contrast = (a: string, b: string) => {
+  const ratio = luminance(a) / luminance(b)
+  return Math.max(ratio, 1 / ratio)
+}
+
 const cases: Case[] = []
 for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
   for (const mode of MODES) {
@@ -1117,21 +1137,6 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
       const parsed = parseStory(STORIES[story])
       let colours: Case['colours']
       if (story === 'entries' && width === 900 && mode === 'page') {
-        // Resolve relative colours and colour mixes to the same sRGB pixels as the theme defaults.
-        const pen = document.createElement('canvas').getContext('2d')!
-        const luminance = (paint: string) => {
-          pen.fillStyle = paint
-          pen.fillRect(0, 0, 1, 1)
-          const [r, g, b] = Array.from(pen.getImageData(0, 0, 1, 1).data, (v) => {
-            const c = v / 255
-            return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-          })
-          return 0.05 + 0.2126 * r + 0.7152 * g + 0.0722 * b
-        }
-        const contrast = (a: string, b: string) => {
-          const ratio = luminance(a) / luminance(b)
-          return Math.max(ratio, 1 / ratio)
-        }
         colours = ['light', 'dark'].map((scheme) => {
           host.style.setProperty('--tritone-scheme', scheme)
           const paper = getComputedStyle(host).backgroundColor
@@ -1684,6 +1689,8 @@ export type Painted = {
   what: string
   patch: number[]
   words: number[]
+  /** The contrast of the two, as WCAG works it out. */
+  ratio: number
 }
 const ON = `story Words on colour
 legend card[A card] in lilac
@@ -1712,12 +1719,6 @@ step Both ways, a card and a zone
 `
 const painted: Painted[] = []
 {
-  const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
-  const srgb = (part: Element) => {
-    pen.fillStyle = getComputedStyle(part).fill
-    pen.fillRect(0, 0, 1, 1)
-    return Array.from(pen.getImageData(0, 0, 1, 1).data.slice(0, 3))
-  }
   const named = (name: string) =>
     ['message', 'note', 'name', 'zone', 'caption', 'goes', 'returns', 'both', 'yes', 'no'].includes(name) ||
     name.startsWith('k-')
@@ -1733,8 +1734,10 @@ const painted: Painted[] = []
       for (const each of [host, image]) each.style.cssText = `width:1200px;--tritone-scheme:${theme}`
       mountStory(host, story, {}, ICONS, projection)
       image.innerHTML = renderStory(story, { loop: true }, projection.draw(story, { loop: true }))
-      const pair = (what: string, patch: Element, words: Element) =>
-        painted.push({ view, theme, what, patch: srgb(patch), words: srgb(words) })
+      const pair = (what: string, patch: Element, words: Element) => {
+        const [under, over] = [patch, words].map((part) => getComputedStyle(part).fill)
+        painted.push({ view, theme, what, patch: srgb(under), words: srgb(over), ratio: contrast(over, under) })
+      }
       const read = (pill: Element) => {
         const patch = pill.querySelector('rect:not(.drop,.hl,.on,.back)')!
         const words = pill.querySelector('text')!
