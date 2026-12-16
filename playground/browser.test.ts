@@ -637,8 +637,10 @@ async function play(browser: string) {
     // Every word a trail writes on a colour reads at 4.5:1 or more on it, on the floor and in a chart, in the light
     // theme and in the dark, in a phase of each of the six colours: each badge of a card, the risk and the initials of
     // its owner among them, its title on its tab, its number on its card, on its sign from far and on its stop in a
-    // chart, and the words marked on its lines. Each colour is read in sRGB, as a canvas paints it: the browser gives a
-    // mix as `color(srgb …)` and the colour of a station as `oklch(…)`. WCAG works out the contrast of two.
+    // chart, and the words marked on its lines, in what is said at it too. Each colour is read in sRGB, as a canvas
+    // paints it: the browser gives a mix as `color(srgb …)` and the colour of a station as `oklch(…)`. Words are
+    // painted over their patch as much as their fill-opacity and their opacity say: what is said is in a lighter ink.
+    // WCAG works out the contrast of two.
     const colours = ['sky', 'amber', 'lilac', 'mint', 'coral', 'sand']
     const coloured = await pack(`trail Words on colour
 start Here
@@ -651,6 +653,7 @@ ${colours
     tag A tag
     - An item, ==marked==
     risk A risk, ==marked==
+    say What is said, ==marked== here.
     set Done = 1
     owner Somebody Else
 end`,
@@ -662,15 +665,29 @@ milestone alone[A milestone of no phase]
 `)
     const painted = `(() => {
       const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
-      const srgb = (part) => {
-        pen.fillStyle = getComputedStyle(part).fill
+      // A part is painted as much as its fill-opacity and its opacity say. A colour the canvas does not take leaves the
+      // one it had: set after black and after white, it has to read back the same.
+      const paint = (part) => {
+        const { fill, fillOpacity, opacity } = getComputedStyle(part)
+        const taken = ['#000', '#fff'].map((before) => {
+          pen.fillStyle = before
+          pen.fillStyle = fill
+          return pen.fillStyle
+        })
+        pen.globalAlpha = fillOpacity * opacity
         pen.fillRect(0, 0, 1, 1)
-        return Array.from(pen.getImageData(0, 0, 1, 1).data.slice(0, 3))
+        pen.globalAlpha = 1
+        return taken[0] === taken[1]
+      }
+      // words over their patch, which shows through them
+      const srgb = (part, under) => {
+        pen.clearRect(0, 0, 1, 1)
+        return (!under || paint(under)) && paint(part) ? Array.from(pen.getImageData(0, 0, 1, 1).data.slice(0, 3)) : null
       }
       const pairs = []
       const pair = (part, patch, words) => {
         const tone = Array.from(patch.closest('.station').classList).find((name) => name.startsWith('k-'))
-        pairs.push({ what: part + ' ' + tone, patch: srgb(patch), words: srgb(words) })
+        pairs.push({ what: part + ' ' + tone, patch: srgb(patch), words: srgb(words, patch) })
       }
       const svg = scene().querySelector('.tts-stage svg')
       // a date is in an outline, on the paper of its card
@@ -679,14 +696,15 @@ milestone alone[A milestone of no phase]
         for (const title of tab.closest('.callout').querySelectorAll('.subject')) pair('tab', tab, title)
       for (const disc of svg.querySelectorAll('.disc')) pair(disc.closest('.sign') ? 'sign' : 'disc', disc, disc.nextElementSibling)
       for (const number of svg.querySelectorAll('.stop + .number')) pair('stop', number.previousElementSibling, number)
-      // the stroke of a marker and the words over its middle
+      // the stroke of a marker and the words over its middle, the run of a row where it is written apart
       for (const mark of svg.querySelectorAll('.hl')) {
         const { x, y, width, height } = mark.getBoundingClientRect()
-        const words = Array.from(mark.closest('.callout').querySelectorAll('text')).find((text) => {
-          const box = text.getBoundingClientRect()
+        const over = (part) => {
+          const box = part.getBoundingClientRect()
           return box.left < x + width / 2 && x + width / 2 < box.right && box.top < y + height / 2 && y + height / 2 < box.bottom
-        })
-        pair('mark', mark, words)
+        }
+        const words = Array.from(mark.closest('.callout').querySelectorAll('text')).find(over)
+        pair('mark', mark, Array.from(words.querySelectorAll('tspan')).find(over) ?? words)
       }
       return pairs
     })()`
@@ -705,15 +723,17 @@ milestone alone[A milestone of no phase]
       for (const theme of ['light', 'dark']) {
         await send('Page.navigate', { url: `${address}?view=${view}&theme=${theme}#${coloured}` })
         await fresh()
-        const pairs = await read<{ what: string; patch: number[]; words: number[] }[]>(painted)
+        const pairs = await read<{ what: string; patch: number[] | null; words: number[] | null }[]>(painted)
         const seen = new Set(pairs.map(({ what }) => what))
         const parts = ['phase', 'risk', 'who', 'mark', ...(view === 'flat' ? ['stop'] : ['tab', 'disc', 'sign'])]
         const missing = parts
           .flatMap((part) => colours.map((tone) => `${part} k-${tone}`))
           .filter((what) => !seen.has(what))
-        const low = pairs.flatMap(({ what, patch, words }) =>
-          contrast(patch, words) < 4.5 ? [`${what} at ${contrast(patch, words).toFixed(2)}:1`] : [],
-        )
+        const low = pairs.flatMap(({ what, patch, words }) => {
+          if (!patch || !words) return [`${what}: a colour no canvas takes`]
+          const ratio = contrast(patch, words)
+          return ratio < 4.5 ? [`${what} at ${ratio.toFixed(2)}:1`] : []
+        })
         expect([view, theme, missing, [...new Set(low)]]).toEqual([view, theme, [], []])
       }
 
