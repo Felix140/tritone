@@ -159,8 +159,9 @@ truth. This is the way of one called `row`, from a first try to a model that com
    need is in `models/shared/`; read `tree.ts` and `ring.ts` first, the two shortest.
 3. **Name it.** One line in `models`, in `src/diagrams/graph/index.ts`, with an `import()` and never an import with
    a statement: a page fetches a model the first time a text is drawn in it, and pays for no other. Its name is
-   one a registered model could have, letters, digits, `_` and `-` ([plugins](docs/plugins.md#models)): the line
-   of a node moved in it ends with that name, and `src/api.test.ts` holds every name to it.
+   one a registered model could have, letters, digits, `_` and `-`, with dots between them
+   ([plugins](docs/plugins.md#models)): the line of a node moved in it ends with that name, and `src/api.test.ts`
+   holds every name to it.
 4. **Test it.** `src/diagrams/graph/models/models.test.ts` has the model in `all`, where every model is held to
    what any scene must do (each node once, a link for every edge between two nodes, the same text the same
    picture, nothing over anything, an empty graph), and a test of its own for what only it does.

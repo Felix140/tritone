@@ -374,7 +374,13 @@ test('a moved node: its place is drawn in every model, and a place of a node tha
 test('a registered model with dots in its name keeps its moves; a name no line of a move can end with is refused', async () => {
   // the row of docs/plugins.md, registered under a name with a version in it
   const row: Model = (graph) => ({
-    items: graph.nodes.map((node, i) => ({ kind: 'ball', layer: 0, at: [i * 2, 0, 0], r: 0.4, node: node.id })),
+    items: graph.nodes.map((node, i) => ({
+      kind: 'ball',
+      layer: 0,
+      at: [(i - (graph.nodes.length - 1) / 2) * 2, 0, 0],
+      r: 0.4,
+      node: node.id,
+    })),
     camera: { yaw: 20, pitch: 20 },
     yawRange: [-180, 180],
     pitchRange: [0, 45],
