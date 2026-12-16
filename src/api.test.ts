@@ -323,6 +323,42 @@ test('models: a name fetches its own model, a registered one is drawn, an unknow
   }
 })
 
+test('a moved node: its place is drawn in every model, and a place that is not numbers is said on its line', async () => {
+  // what Tritone asks of Mermaid, answered by hand: a flowchart of two nodes and a link
+  initialize({
+    mermaid: {
+      parse: async () => ({ diagramType: 'flowchart-v2' }),
+      mermaidAPI: {
+        getDiagramFromText: async () => ({
+          db: { getData: () => ({ nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ start: 'a', end: 'b' }] }) },
+        }),
+      },
+    },
+  })
+  try {
+    const text = 'flowchart LR\n  a --> b'
+    const frame = (svg: string) => /viewBox="([^"]*)"/.exec(svg)![1].split(' ').map(Number)
+    for (const model of modelNames().filter((name) => name !== 'flat')) {
+      // as far as a node goes, and back: the frame of the drawing is four numbers, and so is every point of it
+      for (const at of [
+        [-1.25, 1000000, 0.5],
+        [1e-7, 0, -1000000],
+      ]) {
+        const { svg } = await render(arrange(text, { id: 'a', at: { a: at, b: [] }, model }), { model })
+        expect([model, frame(svg).every(Number.isFinite), /NaN|Infinity/.test(svg)]).toEqual([model, true, false])
+      }
+      await expect(render(`${text}\n  %% @a at 1..5,0,0 in ${model}`, { model })).rejects.toThrow(
+        `Tritone: line 3: the position of "a" in ${model} needs three numbers`,
+      )
+    }
+    // a line of another model is not read: the drawing is the one with none
+    const plain = (await render(text)).svg
+    expect((await render(`${text}\n  %% @a at 1..5,0,0 in city`)).svg).toBe(plain)
+  } finally {
+    initialize({ mermaid: undefined }) // the other tests are of a page with no Mermaid
+  }
+})
+
 test('a sequence diagram is played as a story: on the floor in any model, flat in `flat`, an actor moved is a cell', async () => {
   // what Tritone asks of Mermaid, answered by hand as Mermaid 12.3.0 answers it: three participants, one in a box
   // with no name, a message and its answer, and a note

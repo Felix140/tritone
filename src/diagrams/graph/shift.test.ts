@@ -185,3 +185,51 @@ test('places: written as comments, one model at a time, and read back', () => {
     ['b', [3, -1, 0]],
   ])
 })
+
+test('places: every number a drag or a page gives is read back as written, and a line of it replaced', () => {
+  const text = 'flowchart LR\n  a --> b\n'
+  for (const at of [
+    [1.5, -2, 0],
+    [-1.25, 0.25, 0.75],
+    [1e-7, -3, 1000000], // as JavaScript writes them: `1e-7`, and the farthest a node goes
+    [-1000000, 0.1 + 0.2, 7],
+  ] as Vec3[]) {
+    const written = writePlaces(text, { a: at }, 'planes')
+    expect([...parsePlaces(written, 'planes')]).toEqual([['a', at]])
+    // written again, its line is replaced, and no other one is added
+    const again = writePlaces(written, { a: [2, 0, 0] }, 'planes')
+    expect(again).toBe(`${text}  %% @a at 2,0,0 in planes\n`)
+  }
+})
+
+test('places: a line whose numbers are not numbers is a mistake on its line, of its own model alone', () => {
+  for (const [numbers, said] of [
+    ['1..5,0,0', '1..5,0,0'],
+    ['.,0,0', '.,0,0'],
+    ['1,2.3.4,0', '1,2.3.4,0'],
+    ['-., 0, 0', '-.,0,0'],
+    ['0,1e999,0', '0,1e999,0'], // a number too large for JavaScript, which reads it as Infinity
+    ['0,0,1000000.25', '0,0,1000000.25'], // further than a node goes: the frame of the drawing would outgrow its numbers
+  ]) {
+    const text = `flowchart LR\n  a --> b\n  %% @a at ${numbers} in planes\n`
+    expect(() => parsePlaces(text, 'planes')).toThrow(
+      `Tritone: line 3: the position of "a" in planes needs three numbers from -1000000 to 1000000, as 1.5,-2,0, not ${said}`,
+    )
+    // another model does not read it, and a drag in this one writes it again
+    expect(parsePlaces(text, 'city').size).toBe(0)
+    expect(writePlaces(text, { a: [1, 0, 0] }, 'planes')).toBe('flowchart LR\n  a --> b\n  %% @a at 1,0,0 in planes\n')
+  }
+  // a line that has no three numbers is no place: a comment Tritone leaves as written, and a drag too
+  for (const line of ['%% @a at -,0,0 in planes', '%% @a at ,0,0 in planes', '%% @a at 1,0 in planes']) {
+    const text = `flowchart LR\n  a --> b\n  ${line}\n`
+    expect(parsePlaces(text, 'planes').size).toBe(0)
+    expect(writePlaces(text, { a: [1, 0, 0] }, 'planes')).toBe(`${text}  %% @a at 1,0,0 in planes\n`)
+  }
+  // a page that gives a place that is not numbers is told so, and no line is written that nothing would read
+  expect(() => writePlaces('flowchart LR\n  a --> b\n', { a: [Number.NaN, 1, 0] }, 'planes')).toThrow(
+    'Tritone: the position of "a" in planes needs three numbers from -1000000 to 1000000, as 1.5,-2,0, not NaN,1,0',
+  )
+  expect(() => writePlaces('flowchart LR\n  a --> b\n', { a: [Number.POSITIVE_INFINITY, 0] }, 'flat')).toThrow(
+    'not Infinity,0,0',
+  )
+})
