@@ -418,7 +418,7 @@ test('a registered model with dots in its name keeps its moves; a name no line o
   // a name the line of a move could not end with is refused when it is registered, and listed nowhere
   for (const name of ['my model', 'row.', 'acme/row']) {
     expect(() => registerModel(name, row)).toThrow(
-      `Tritone: "${name}" is no name for a model: write letters, digits, "_" and "-", with dots between them, as row.v2`,
+      `Tritone: "${name}" is no name for a model: write letters from a to z and A to Z, digits, "_" and "-", with dots between them, as row.v2`,
     )
   }
   expect(modelNames().at(-1)).toBe('row.v2')

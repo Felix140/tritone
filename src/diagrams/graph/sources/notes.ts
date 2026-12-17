@@ -27,9 +27,9 @@ export function parseNotes(text: string, nodes: Set<string>): Map<string, string
 // ` at x,y,z in model`, less its spaces: a lazy id before `[ \t]+at` tried every way to share out a run of them. A
 // number is digits and dots, a minus before them, and after them an exponent as JavaScript writes one, `1e-7`: so
 // every number `writePlaces` writes is read back, and what `Number` makes of `1..5`, which has that form too, is
-// checked before it is a place. The name of the model is words of letters, digits, `_` and `-`, with a dot between
-// two of them, `row.v2`: `checkModelName` holds a model to it. The `\s*` at the end takes the end of a line, which
-// `writePlaces` keeps with it
+// checked before it is a place. The name of the model is words of letters from a to z and A to Z, digits, `_` and
+// `-`, with a dot between two of them, `row.v2`: `checkModelName` holds a model to it. The `\s*` at the end takes
+// the end of a line, which `writePlaces` keeps with it
 const PLACE =
   /^[ \t]*%%[ \t]*@(.+)[ \t]at[ \t]+(-?[\d.]+(?:e[+-]?\d+)?)[ \t]*,[ \t]*(-?[\d.]+(?:e[+-]?\d+)?)[ \t]*,[ \t]*(-?[\d.]+(?:e[+-]?\d+)?)[ \t]+in[ \t]+([\w-]+(?:\.[\w-]+)*)\s*$/
 // How far a node may be taken along each axis: in scene units, and in cells on the map of `flat`, where a place is a
@@ -52,7 +52,7 @@ const wrong = (id: string, model: string, at: number[], written = at.map(String)
 export function checkModelName(model: string) {
   if (PLACE.exec(`%% @a at 0,0,0 in ${model}`)?.[5] !== model)
     throw new Error(
-      `Tritone: "${model}" is no name for a model: write letters, digits, "_" and "-", with dots between them, as row.v2`,
+      `Tritone: "${model}" is no name for a model: write letters from a to z and A to Z, digits, "_" and "-", with dots between them, as row.v2`,
     )
 }
 
