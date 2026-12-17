@@ -27,8 +27,8 @@ export function parseNotes(text: string): Map<string, string> {
 // alone keeps
 const PLACE =
   /^[ \t]*%%[ \t]*@(.+)[ \t]at[ \t]+(-?[\d.]+(?:e[+-]?\d+)?)[ \t]*,[ \t]*(-?[\d.]+(?:e[+-]?\d+)?)[ \t]*,[ \t]*(-?[\d.]+(?:e[+-]?\d+)?)[ \t]+in[ \t]+([\w-]+)\s*$/
-// How far a node may be taken along each axis, in scene units. A scene is tens of units wide; a number near the
-// largest there is would make the frame of its drawing infinite
+// How far a node may be taken along each axis: in scene units, and in cells on the map of `flat`, where a place is a
+// cell. A scene is tens of units wide; a number near the largest there is would make the frame of its drawing infinite
 const FAR = 1e6
 
 /**
