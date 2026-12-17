@@ -311,6 +311,7 @@ flowchart LR
   text([Mermaid text]) --> mermaid[["Mermaid, the page's own"]] --> sources["sources/"] --> graphs{{Graph}}
   graphs --> model["models/: one file a model"] --> scene{{Scene}} --> shift["shift.ts"] --> render["render/"] --> widget["mount/widget.ts"]
   text --> notes["sources/notes.ts: notes, moved nodes"] --> shift
+  graphs --> notes
   graphs -.->|"asked flat"| map["map.ts"] --> one{{"A Story of one step"}} --> stories["The flat view and the player of stories"]
   sources -.->|"a sequence diagram"| told{{"A Story, a step a message"}} --> played["The floor or the flat view, and the player of stories"]
   widget -.->|"a drag is a line, written by arrange"| text
@@ -320,7 +321,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | Read | `sources/` | Mermaid's parsed diagram | `Graph`: nodes, groups and the groups inside them, edges, and the icons the text names |
 | Read, a sequence diagram | `sources/sequence.ts`, in place of every stage below | Mermaid's parsed diagram, and the cells of the actors a reader moved | A `Story`: an actor a participant, a zone a box, a step a message, which the drawing and the player of stories are handed by `index.ts` |
-| Notes | `sources/notes.ts` | Text | A note per node, and how far each moved node went |
+| Notes | `sources/notes.ts` | Text, and the ids of the nodes of the `Graph` | A note per node, and how far each moved node went |
 | Icons | `shared/icons.ts`, asked once by `index.ts` before the first drawing | The names of icons in the `Graph` | The icons the packs of the page have for them |
 | Place | `models/`, a file per model, and what they share in `models/shared/` | `Graph` | `Scene`: primitives in space |
 | Move | `shift.ts` | `Scene`, the moved nodes | The scene with those nodes, their links and their floors where the reader took them |
