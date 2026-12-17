@@ -522,7 +522,7 @@ test('markdown-it: as an element the text is in the page itself, and nothing it 
   const md = { renderer: { rules: { fence: () => 'ORIGINAL' } as Record<string, Fence | undefined> } }
   markdown(md, { as: 'element' })
   const fence = (info: string, content: string) => md.renderer.rules.fence!([{ info, content }], 0)
-  expect(fence('tritone', story)).toBe(`<pre class="tritone">${story.replace('>', '&#62;')}</pre>\n`)
+  expect(fence('tritone', story)).toBe(`<pre class="tritone">${story.replaceAll('>', '&#62;')}</pre>\n`)
   expect(fence('js', 'x')).toBe('ORIGINAL')
   // a label that tries to end the element and start another: the page gets it back as the text it was
   const label = 'story x\na(server)[</pre><img src=x onerror="alert(1)">&amp;]'
