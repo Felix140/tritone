@@ -364,7 +364,7 @@ test('what is said of a milestone is on its card, a paragraph each under its tag
   for (const flat of [false, true]) {
     const { body } = ribbon(trail, flat, tools).draw(story, { step: 0 })
     const rows = [...body.matchAll(/<text class="(said|detail|badge tag)"[^>]*>(.*?)<\/text>/g)].map(
-      ([, cls, row]) => `${cls}: ${row.replace(/<[^>]*>/g, '')}`,
+      ([, cls, row]) => `${cls}: ${row.replaceAll('<tspan class="kept">', '').replaceAll('</tspan>', '')}`,
     )
     // after its tag and before what it takes, broken in rows where the card ends, each written through `esc`
     expect([rows[0], rows.at(-1)]).toEqual(['badge tag: P0', 'detail: one'])
@@ -378,9 +378,10 @@ test('what is said of a milestone is on its card, a paragraph each under its tag
     expect(body.match(/<rect class="hl"/g)!.length).toBeGreaterThan(0)
     expect(body).toMatch(/<rect class="hl" [^>]*><text class="said" [^>]*textLength="[.\d]+">/)
     expect(body).not.toContain('==')
-    // and is in the full ink, where the rest of what is said is lighter
-    const kept = [...body.matchAll(/<tspan class="kept">([^<]*)<\/tspan>/g)].map(([, run]) => run)
-    expect(kept.join(' ')).toBe('what a team pays for')
+    // and is in the full ink, where the rest of what is said is lighter: the run is written apart, whole on its row,
+    // and no other words are
+    expect(body).toContain('>We learn <tspan class="kept">what a team pays for</tspan></text>')
+    expect(body.match(/<tspan /g)).toHaveLength(1)
     // a paragraph is a part of the card: under Motion it comes by itself, after the tag and before what it takes
     const slide = { step: 1, filmed: true, motion: true }
     const parts = [
