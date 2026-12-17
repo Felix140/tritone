@@ -869,7 +869,8 @@ it, has none, and shows the signs of the entries with nothing that says what the
   nobody; whoever has no part in the step stands back, dimmed with its name. Under Motion a step takes its
   time: it waits 0.8 seconds before its first message, and a message takes one and a half times as long, about
   two seconds. See [Motion](embedding.md#motion). A page may ask for [a film](embedding.md#a-film): the story then
-  goes from step to step by itself, until it is pressed. A film only to watch has no control of its own, and nothing
+  goes from step to step by itself, until it is pressed. A single step repeats. With no steps the drawing
+  stays still. A film only to watch has no control of its own, and nothing
   a reader does takes it: the page around it pauses it, with a button of its own.
 - In a canvas the actor under a pointer that hovers stands out: its name is written in the paper on the ink,
   the contour of its shape is heavier, every route on the stage that ends on it is drawn in the ink, and whoever it

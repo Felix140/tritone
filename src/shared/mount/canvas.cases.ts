@@ -57,6 +57,7 @@ export type Cases = {
     step: number
     nodes: (string | undefined)[]
   }
+  rests: { errors: string[]; films: [string, number, boolean, boolean][] }
   mixed: string[][]
   graphKeys: [string, boolean, boolean][]
   /** What the stylesheet leaves to the browser of a finger on a story: once the finger has moved the view, then
@@ -2281,6 +2282,38 @@ step Sign in
   ])
 }
 
+// Put the clock past the first rest on a visible stage. Even a single explicit step loops, replacing the
+// drawing. A story of actors alone keeps the same drawing, and never starts the camera.
+const rests: Cases['rests'] = { errors: [], films: [] }
+const report = (event: ErrorEvent) => rests.errors.push(event.message)
+window.addEventListener('error', report)
+for (const model of ['floor', 'flat']) {
+  for (const step of ['', '\nstep One']) {
+    const host = frame(
+      `a film with ${step ? 'one step' : 'no steps'}, ${model}`,
+      () => {},
+      'width:480px;height:300px',
+    ).host
+    host.scrollIntoView({ block: 'center' })
+    const film = (await mount(host, `story Test\na(server)[API]${step}`, {
+      canvas: true,
+      play: true,
+      model,
+    })) as ReturnType<typeof mountStory>
+    await frames()
+    const drawing = host.querySelector<SVGSVGElement>('.tts-stage svg')!
+    drawing.setCurrentTime(60)
+    for (let i = 0; i < 180 && drawing.isConnected; i++) {
+      await frames()
+      if (!host.classList.contains('tritone-film')) break
+    }
+    rests.films.push([model, film.step, drawing.isConnected, host.classList.contains('tritone-film')])
+    film.hold(true)
+    host.remove()
+  }
+}
+window.removeEventListener('error', report)
+
 // A film: the same story, mounted as one by a page that asks for it, last of all, so that no other case waits for
 // a page at rest while it plays. A film plays in the window, and its frame is under it.
 let screening: ReturnType<typeof mountStory> | undefined
@@ -2557,6 +2590,7 @@ const cases: Cases = {
   under,
   tidy,
   shapes,
+  rests,
   plays,
   flat: flatly,
   edge,

@@ -116,8 +116,9 @@ export function mountStory(
   // there next: the scene alone, with the words put away, and Motion, which is only offered where things may move,
   // and not for a map that is handed in, whose one step a camera has nothing to follow through: its element keeps the
   // choice for the next story.
-  let cine =
-    !handed && Boolean(options.canvas) && motion && (Boolean(options.play) || host.classList.contains('tritone-motion'))
+  // The clock gives an empty story one still drawing. There is no step for a film to advance to.
+  const autoplay = Boolean(options.play && steps.length)
+  let cine = !handed && Boolean(options.canvas) && motion && (autoplay || host.classList.contains('tritone-motion'))
   // Every link at once is such a choice too, or what the page asked for (`links`): everyone on the stage and every
   // route in the ink at every step, with the step playing over them. See `links` of a view. A map that is handed in
   // has every link, and leaves the choice to the next story.
@@ -170,7 +171,7 @@ export function mountStory(
   // the player or with the keyboard: the scene answers again, and nothing changes under them any more. But for a
   // player the page asked for with no controls (`controls: false`), which draws none: a film only to watch, which
   // nothing a reader does takes, and which its page holds and lets play on with a button of its own (`hold`).
-  let rolling = host.classList.toggle('tritone-film', cine && Boolean(options.play))
+  let rolling = host.classList.toggle('tritone-film', cine && autoplay)
   const watch = host.classList.toggle('tritone-watch', options.controls === false)
   const take = () => {
     if (!watch) rolling = host.classList.toggle('tritone-film', false)

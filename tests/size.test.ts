@@ -107,7 +107,8 @@ const measured: Record<string, number> = {
   // 43133 before a later mount on the same element took precedence while a diagram loaded
   // 43202 before a story or map was drawn before its player took the element
   // 43207 before the layouts reserved written cells for actors
-  'index.ts': 43516,
+  // 43516 before a film needed at least one step to start
+  'index.ts': 43535,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   // 655 before the statements of a trail, 789 before `tag`
