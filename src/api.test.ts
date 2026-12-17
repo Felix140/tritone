@@ -339,12 +339,17 @@ test('a moved node: its place is drawn in every model, and a place of a node tha
   try {
     const text = 'flowchart LR\n  a --> b'
     const frame = (svg: string) => /viewBox="([^"]*)"/.exec(svg)![1].split(' ').map(Number)
-    for (const model of modelNames().filter((name) => name !== 'flat')) {
-      // as far as a node goes, and back: the frame of the drawing is four numbers, and so is every point of it
-      for (const at of [
-        [-1.25, 1000000, 0.5],
-        [1e-7, 0, -1000000],
-      ]) {
+    for (const model of modelNames()) {
+      // as far as a node goes, and back: the frame of the drawing is four numbers, and so is every point of it. On the
+      // map of `flat` a place is a cell, which `map.test.ts` holds
+      const far =
+        model === 'flat'
+          ? []
+          : [
+              [-1.25, 1000000, 0.5],
+              [1e-7, 0, -1000000],
+            ]
+      for (const at of far) {
         const { svg } = await render(arrange(text, { id: 'a', at: { a: at, b: [] }, model }), { model })
         expect([model, frame(svg).every(Number.isFinite), /NaN|Infinity/.test(svg)]).toEqual([model, true, false])
       }
