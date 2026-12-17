@@ -27,9 +27,11 @@ export function parseNotes(text: string, nodes: Set<string>): Map<string, string
 // ` at x,y,z in model`, less its spaces: a lazy id before `[ \t]+at` tried every way to share out a run of them. A
 // number is digits and dots, a minus before them, and after them an exponent as JavaScript writes one, `1e-7`: so
 // every number `writePlaces` writes is read back, and what `Number` makes of `1..5`, which has that form too, is
-// checked before it is a place. The `\s*` at the end takes the end of a line, which `writePlaces` keeps with it
+// checked before it is a place. The name of the model is words of letters from a to z and A to Z, digits, `_` and
+// `-`, with a dot between two of them, `row.v2`: `checkModelName` holds a model to it. The `\s*` at the end takes
+// the end of a line, which `writePlaces` keeps with it
 const PLACE =
-  /^[ \t]*%%[ \t]*@(.+)[ \t]at[ \t]+(-?[\d.]+(?:e[+-]?\d+)?)[ \t]*,[ \t]*(-?[\d.]+(?:e[+-]?\d+)?)[ \t]*,[ \t]*(-?[\d.]+(?:e[+-]?\d+)?)[ \t]+in[ \t]+([\w-]+)\s*$/
+  /^[ \t]*%%[ \t]*@(.+)[ \t]at[ \t]+(-?[\d.]+(?:e[+-]?\d+)?)[ \t]*,[ \t]*(-?[\d.]+(?:e[+-]?\d+)?)[ \t]*,[ \t]*(-?[\d.]+(?:e[+-]?\d+)?)[ \t]+in[ \t]+([\w-]+(?:\.[\w-]+)*)\s*$/
 // How far a node may be taken along each axis: in scene units, and in cells on the map of `flat`, where a place is a
 // cell. A scene is tens of units wide; a number near the largest there is would make the frame of its drawing infinite
 const FAR = 1e6
@@ -42,6 +44,17 @@ const wrong = (id: string, model: string, at: number[], written = at.map(String)
   at.every((value) => typeof value === 'number' && Math.abs(value) <= FAR)
     ? ''
     : `the position of "${id}" in ${model} needs three numbers from -${FAR} to ${FAR}, as ${model === 'flat' ? '3,2,0' : '1.5,-2,0'}, not ${written}`
+
+/**
+ * Refuses the name of a model that a line of its places could not say whole: a node moved in it would never be read
+ * back, and its line never written again. Registering a model and writing its places ask the same.
+ */
+export function checkModelName(model: string) {
+  if (PLACE.exec(`%% @a at 0,0,0 in ${model}`)?.[5] !== model)
+    throw new Error(
+      `Tritone: "${model}" is no name for a model: write letters from a to z and A to Z, digits, "_" and "-", with dots between them, as row.v2`,
+    )
+}
 
 /**
  * The nodes a reader moved, written as `%% @nodeId at x,y,z in model`: how far each went from the place the model
@@ -74,9 +87,10 @@ export function parsePlaces(
  * and a line that names none of its nodes, the words of a note or the place of a node since taken out of the graph.
  * On the flat map a place is the cell a node stands on, two numbers and a third, 0, as a place has three: every cell
  * is one, 0,0 too, and a node with none of its own, `[]`, has no line. A place that is not numbers, `NaN`, is an
- * error: its line would be read by nobody, and never written again.
+ * error, and so is a model no line can name: its line would be read by nobody, and never written again.
  */
 export function writePlaces(text: string, places: Record<string, number[] | undefined>, model: string): string {
+  checkModelName(model)
   // a line at a time with its own end, a \n, a \r\n or a \r alone, which the text keeps
   const kept = text.split(/(?<=\r(?!\n)|\n)/).filter((line) => {
     const [, name = '', , , , of] = PLACE.exec(line) ?? []
