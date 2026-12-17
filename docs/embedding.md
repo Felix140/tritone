@@ -340,7 +340,7 @@ Everything is exported from `src/index.ts` of the package.
 | `detect(text)` | Returns the diagram type that will draw the text: `story`, `trail`, `graph`, or a registered one |
 | `render(text, options)` | Returns `{ svg, type }`. The SVG needs no script. Stories and trails render without a DOM or Mermaid. They play every step in a loop, or show one still step with `step` (counted from 0). Use `paper: false` to leave out their paper. For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads) |
 | `mount(element, text, options)` | Puts the interactive diagram in the element, replacing any previous diagram. The handle has a `view`. For a story or trail it also has `show(step)`, the current `step` and `hold(on)` to pause and resume [a film](#a-film). For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads) |
-| `arrange(text, moved)` | Returns the text with what a reader moved written into it: `moved` is the `detail` of a `tritone:move` event. The rest of the text is untouched. It throws for a place that is not numbers within a million of 0, `NaN` or `Infinity`: see [moved nodes](graph.md#moved-nodes) |
+| `arrange(text, moved)` | Returns the text with what a reader moved written into it: `moved` is the `detail` of a `tritone:move` event. The rest of the text is untouched. For Mermaid text it throws for the place of a moved node that is not numbers within a million of 0, `NaN`, `Infinity` or `null`: see [moved nodes](graph.md#moved-nodes) |
 | `run({ querySelector })` | Mounts every matching element. Default selector: `.tritone` |
 | `defineElement(name)` | Defines the custom element. Default name: `tritone-diagram` |
 | `initialize({ mermaid, model })` | Passes the Mermaid object, if it is not a global, and the default model |
@@ -350,6 +350,7 @@ Everything is exported from `src/index.ts` of the package.
 | `CARRIED` | 2,000: the longest `<source>` a link carries. Past it, the Share window of the editor keeps the diagram sealed, and its link names it |
 | `registerIcons(pack)` | Adds a pack of icons, in Iconify's format, or a `prefix` and the `loader` that fetches it the first time a text names one of its icons. A story names them on its actors and its zones, a Mermaid text on its nodes and its groups, and `render` and `mount` find them before they draw: see [icon packs](plugins.md#icon-packs) |
 | `modelNames()` | Returns the names a Mermaid text may be drawn in, for a page that offers the choice: the ten [models](models.md) in space in the order of their page, `planes` first, then `flat`, then the ones the page [registered](plugins.md#models), in the order they were. It answers at once and fetches no model |
+| `TritoneError` | What a mistake in the text is thrown as, in a story, in a trail, or on the place of a moved node in Mermaid text: its `line`, counted from 1 as the text is written, is the line to mark |
 | `registerKind`, `registerModel`, `registerDiagram` | See [plugins](plugins.md) |
 
 Options:
@@ -403,7 +404,9 @@ shows the sentences under the code, and the [MCP server](https://tritonejs.com/d
 answer.
 
 Errors are thrown as exceptions with a readable message; `run()` and the element write that message in place of the
-diagram.
+diagram. A mistake in the text is a `TritoneError`, which `tritone` exports: its `line`, counted from 1 as the text
+is written, blank lines and front matter included, is the line a page marks, in a story, in a trail, and on the
+place of a moved node in Mermaid text. What Mermaid or a model refuses is no `TritoneError`, and has no line to mark.
 
 ## What a page loads
 
