@@ -61,6 +61,11 @@ frame of a screen, and a group in that class makes every face inside it so. `dis
 a light. Such a face is in the copy under the shape too: keep it inside a face of the shape, where the shape
 hides it.
 
+From far, where a [canvas](embedding.md#the-canvas) leaves out the names, it leaves out these details too: every
+mark, and every face in `bezel`, `display` or `led`. A group in `bezel` stays, with the faces of the shape in it,
+since it is a part of the shape. So a part of the body that is dark, as the lid of a `laptop` or the body of a
+`phone`, is a group in `bezel` around faces of the shape, never a face in that class, which would be gone from far.
+
 The label of a message keeps clear of a shape, and knows it as the box its markup is drawn in: every `x,y` of a
 polygon or a path, every circle and ellipse, both ends of every line. The helpers write nothing else. A shape
 moved with a `transform`, or drawn with a `rect`, is not seen, and a label may lie over it.

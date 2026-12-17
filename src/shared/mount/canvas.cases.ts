@@ -190,6 +190,12 @@ export type Cases = {
    */
   tidy: number[][]
   /**
+   * A browser, a phone, a laptop and a server, pinned apart, as a canvas zoomed out as far as it goes, on the floor
+   * and then flat: whether the stage is `far`, how many faces of the shapes are not drawn, and how many of their
+   * details (a mark, and a face in `bezel`, `display` or `led`) are not, of how many.
+   */
+  shapes: [far: boolean, faces: number, details: number, of: number][]
+  /**
    * Actors that come and go from one step to another, in the same story. Those that grow at the first drawing, at
    * the next step, and when that step is played again; how many names come with them, and how far the point they
    * grow from is from the foot of the shape, in units. Going back: how many shrink, how many actors the scene
@@ -281,8 +287,8 @@ export type Cases = {
    * middle of the nearest route that is playing, and from where it starts to the middle of its label. Then the
    * words of the title of a zone, in a story of its own, through the same zooms, beside 12 units of its drawing, and
    * the icon before those words, which is as tall as they are. At each of the three too, whether the stage is `far`,
-   * and how many names and details of its shapes the browser leaves out; and as far, the names it draws with a mouse
-   * over an actor, then with none.
+   * and how many of the names, of the details of the shapes and of their faces the browser leaves out; and as far,
+   * the names it draws with a mouse over an actor, then with none.
    */
   labels: {
     tall: number[][]
@@ -290,7 +296,7 @@ export type Cases = {
     same: boolean
     tied: number[][][]
     titles: number[][]
-    far: [boolean, number, number][]
+    far: [boolean, number, number, number][]
     lit: string[][]
   }
   /** A stage with no player. The pixels of a unit as `canvas` told them, each beside what the page says: fitted,
@@ -657,6 +663,7 @@ const tall = async () => {
     floor.classList.contains('far'),
     unseen(floor, '.pill.name'),
     unseen(floor, '.token :is(.mark,.bezel,.display,.led)'),
+    unseen(floor, '.token :is(.t,.l,.r)'),
   ])
   labels.tall.push([
     (floor.querySelector('.pill rect:not(.drop)')!.getBoundingClientRect().height * 12) / 22,
@@ -2160,6 +2167,38 @@ for (const [button, presses] of [
   tidied()
 }
 
+// The shapes from far, on the floor and then flat: the body of a browser and of a phone and the lid of a laptop are a
+// group in `bezel`, a part of the shape, which the stage keeps, though it leaves out every face in that class
+const shapes: Cases['shapes'] = []
+for (const projection of [undefined, flat(tools)]) {
+  const { host } = frame(`story, shapes from far, ${projection ? 'flat' : 'floor'}`, () => {})
+  mountStory(
+    host,
+    parseStory(`story Shapes from far
+web(browser)[Browser] at 0,0
+app(phone)[Phone] at 3,0
+pc(laptop)[Laptop] at 6,0
+api(server)[API] at 3,3
+step Sign in
+  web -> api: login
+  app -> api: login
+  pc -> api: login`),
+    { canvas: true },
+    undefined,
+    projection,
+  )
+  for (let i = 0; i < 8; i++) host.querySelector<HTMLElement>('[data-do=out]')!.click()
+  await still()
+  const stage = host.querySelector<HTMLElement>('.tts-stage')!
+  const details = '.token :is(.mark,.display,.led,.bezel:not(g))'
+  shapes.push([
+    stage.classList.contains('far'),
+    unseen(stage, '.token :is(.t,.l,.r)'),
+    unseen(stage, details),
+    stage.querySelectorAll(details).length,
+  ])
+}
+
 // A film: the same story, mounted as one by a page that asks for it, last of all, so that no other case waits for
 // a page at rest while it plays. A film plays in the window, and its frame is under it.
 let screening: ReturnType<typeof mountStory> | undefined
@@ -2385,6 +2424,7 @@ const cases: Cases = {
   hover,
   under,
   tidy,
+  shapes,
   plays,
   flat: flatly,
   edge,

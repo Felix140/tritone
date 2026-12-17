@@ -1056,21 +1056,31 @@ check(
   },
 )
 
-check('from far a canvas leaves out the names and the details of the shapes, all but the name under a mouse', () => {
-  // `FAR` in player.ts. Fitted and at the closest a label is read, and every name and every detail is drawn. At the
-  // farthest it is under 4 pixels, and the stage is `far`: the three names are left out, and so are the slots and the
-  // screens of the shapes, so what is seen from there is the shapes, the routes and what runs along them
-  const { tall, far, lit } = cases!.labels
-  expect(tall.map(([words]) => words < 4)).toEqual([false, false, true])
-  expect(far.map(([away, names]) => [away, names])).toEqual([
-    [false, 0],
-    [false, 0],
-    [true, 3],
-  ])
-  expect(far.map(([, , details]) => details > 0)).toEqual([false, false, true])
-  // a mouse over the API writes its name, and no other, and the name goes again with the mouse
-  expect(lit).toEqual([['API'], []])
-})
+check(
+  'from far a canvas leaves out the names and the details of the shapes, all but the name under a mouse, and keeps every shape whole',
+  () => {
+    // `FAR` in player.ts. Fitted and at the closest a label is read, and every name and every detail is drawn. At the
+    // farthest it is under 4 pixels, and the stage is `far`: the three names are left out, and so are the slots and
+    // the screens of the shapes, so what is seen from there is the shapes, the routes and what runs along them. At
+    // the three every face of a shape is drawn, the lid of the laptop with the rest
+    const { tall, far, lit } = cases!.labels
+    expect(tall.map(([words]) => words < 4)).toEqual([false, false, true])
+    expect(far.map(([away, names, , faces]) => [away, names, faces])).toEqual([
+      [false, 0, 0],
+      [false, 0, 0],
+      [true, 3, 0],
+    ])
+    expect(far.map(([, , details]) => details > 0)).toEqual([false, false, true])
+    // a mouse over the API writes its name, and no other, and the name goes again with the mouse
+    expect(lit).toEqual([['API'], []])
+    // As far as a zoom goes, on the floor and flat, a browser and a phone keep their body and a laptop its lid, each
+    // a group in `bezel`, with its contour, and every detail of the four shapes is left out
+    expect(cases!.shapes.map(([away, faces, details, of]) => [away, faces, details === of && of > 0])).toEqual([
+      [true, 0, true],
+      [true, 0, true],
+    ])
+  },
+)
 
 check(
   'what runs along a route passes under the labels, and a label is sheer while a dot is under it, at any zoom',
