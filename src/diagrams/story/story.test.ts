@@ -2141,9 +2141,6 @@ test('renderer: a shape is a little smaller than its kind draws it, over its con
     // reaches past the faces, as the pins of a chip do, would be drawn as heavy as the contour
     expect(under).not.toMatch(/"(?:mark|ridge|gloss)"/)
     expect(under).toBe(shape.replace(/<(?:line|path|ellipse|circle) class="(?:mark|ridge|gloss)"[^>]*>/g, ''))
-    expect(under.match(/<polygon|<path|<ellipse|<circle/g)).toEqual(
-      shape.replace(/<\w+ class="(?:mark|ridge|gloss)"[^>]*>/g, '').match(/<polygon|<path|<ellipse|<circle/g),
-    )
     // The shadow is the ground the shape stands on: its middle is the foot of the shape, to neither side of it,
     // and it is wider than the shape, so some of it shows all around
     expect(Number(shadow)).toBeCloseTo(iso(u, v)[0], 1)

@@ -140,7 +140,10 @@ test('advice quotes nothing of the story: no word of it, and no sign that markup
 test('a story is advised the same with a legend of its own and without one', () => {
   // the legend names the arrows of a story and changes nothing of what it holds
   for (const told of [story(3, 2), story(14, 14, () => 'x'.repeat(300)), story(32, 26, () => 'A paragraph.', 4, 4)]) {
-    const named = told.replace('\n', '\nlegend -> request\nlegend --> response\nlegend if <b>yes</b>\n')
+    const named = told.replace(
+      'story A story',
+      'story A story\nlegend -> request\nlegend --> response\nlegend if <b>yes</b>',
+    )
     expect(named).toContain('\nlegend if <b>yes</b>\n')
     expect(advise(named)).toEqual(advise(told))
   }
@@ -150,7 +153,7 @@ test('a story is advised the same with entries of its own in its legend, and mes
   // what travels changes nothing of how much a story holds
   for (const told of [story(3, 2), story(14, 14, () => 'x'.repeat(300)), story(32, 26, () => 'A paragraph.', 4, 4)]) {
     const carried = told
-      .replace('\n', '\nlegend brief[A <b>brief</b>] in lilac\nlegend data[Numbers]\n')
+      .replace('story A story', 'story A story\nlegend brief[A <b>brief</b>] in lilac\nlegend data[Numbers]')
       .replaceAll(': go', ' as brief: go')
     expect(carried).toContain(' as brief: go')
     expect(advise(carried)).toEqual(advise(told))
