@@ -14,7 +14,9 @@ export function parseNotes(text: string, nodes: Set<string>): Map<string, string
   for (const line of text.split(/\r\n?|\n/)) {
     const [, name = '', said = ''] = /^[ \t]*%%[ \t]*@([^:]+):(.*)/s.exec(line) ?? []
     const [id, note] = [name.trimEnd(), said.trim()]
-    if (!note || nodes.has(PLACE.exec(line)?.[1].trimEnd() ?? '')) continue
+    // a line that is no place names no node: not even one named '', which a sankey has when a name is spaces alone
+    const [, moved] = PLACE.exec(line) ?? []
+    if (!note || (moved !== undefined && nodes.has(moved.trimEnd()))) continue
     const before = notes.get(id)
     notes.set(id, before ? `${before}\n${note}` : note)
   }

@@ -321,6 +321,12 @@ test('parseMermaid: the place of a node whose name has a colon is no note of the
     ['A', 'B at 1,0,0 in planes.'],
     ['A: B', undefined],
   ])
+  // a note is a note beside a node named '', which a sankey has when a name is spaces alone
+  expect(await notes(['A', 'A:B', ''], ['%% @A: Splits in two.'])).toEqual([
+    ['A', 'Splits in two.'],
+    ['A:B', undefined],
+    ['', undefined],
+  ])
   // a note that ends as a place does, of no node, is a note
   expect(await notes(['Revenue', 'Profit'], ['%% @Revenue: Peaked at 1,500,000 in 2024'])).toEqual([
     ['Revenue', 'Peaked at 1,500,000 in 2024'],
