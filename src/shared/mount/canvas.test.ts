@@ -1230,6 +1230,12 @@ check('a second finger leaves an actor to the finger that drags it', () => {
   expect(moves).toEqual([0, 1])
 })
 
+check('a graph tells of a move with every node, `[]` for one at its place, which a page can pass on as JSON', () => {
+  expect(Object.keys(cases!.relayed)).toEqual(['web', 'api'])
+  expect(cases!.relayed.web).toEqual([])
+  expect(cases!.relayed.api).toHaveLength(3)
+})
+
 check('one finger alone still turns a graph view', () => {
   expect(cases!.turn[1]).not.toBe(cases!.turn[0])
 })

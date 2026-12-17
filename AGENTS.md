@@ -69,6 +69,7 @@ This file is a **dispatcher**: it orients and points to the canonical docs. Deta
     |-- shared/             # what every diagram type uses
     |   |-- diagram.ts      # the Diagram contract every type implements
     |   |-- escape.ts       # esc, which every text of a diagram passes on its way to markup
+    |   |-- error.ts        # TritoneError, a mistake of a text with its line, which a page marks: of a story, a trail and a node moved in a Mermaid text
     |   |-- icons.ts        # the packs of icons a page registered (`registerIcons`), the icon a name names, and how a drawing writes one
     |   |-- address.ts      # diagram text <-> address
     |   |-- opens.ts        # the first word of a text, which says whether it is a story or a trail

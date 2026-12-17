@@ -1,3 +1,5 @@
+import { TritoneError } from '../../../shared/error'
+
 /**
  * Notes for the node panel, written as `%% @nodeId: text`. Mermaid skips `%%` comment lines, so a source with
  * notes is still a valid Mermaid diagram. Several lines for one node are joined, one paragraph each. The id runs
@@ -18,36 +20,69 @@ export function parseNotes(text: string): Map<string, string> {
 }
 
 // `%% @api at 1.5,-2,0 in planes`: how far a node was taken from where a model put it. The id is all that comes before
-// ` at x,y,z in model`, less its spaces: a lazy id before `[ \t]+at` tried every way to share out a run of them. The
-// `\s*` at the end takes the \r of a Windows line end, which a line split at \n alone keeps
+// ` at x,y,z in model`, less its spaces: a lazy id before `[ \t]+at` tried every way to share out a run of them. A
+// number is digits and dots, a minus before them, and after them an exponent as JavaScript writes one, `1e-7`: so
+// every number `writePlaces` writes is read back, and what `Number` makes of `1..5`, which has that form too, is
+// checked before it is a place. The `\s*` at the end takes the \r of a Windows line end, which a line split at \n
+// alone keeps
 const PLACE =
-  /^[ \t]*%%[ \t]*@(.+)[ \t]at[ \t]+(-?[\d.]+)[ \t]*,[ \t]*(-?[\d.]+)[ \t]*,[ \t]*(-?[\d.]+)[ \t]+in[ \t]+([\w-]+)\s*$/
+  /^[ \t]*%%[ \t]*@(.+)[ \t]at[ \t]+(-?[\d.]+(?:e[+-]?\d+)?)[ \t]*,[ \t]*(-?[\d.]+(?:e[+-]?\d+)?)[ \t]*,[ \t]*(-?[\d.]+(?:e[+-]?\d+)?)[ \t]+in[ \t]+([\w-]+)\s*$/
+// How far a node may be taken along each axis: in scene units, and in cells on the map of `flat`, where a place is a
+// cell. A scene is tens of units wide; a number near the largest there is would make the frame of its drawing infinite
+const FAR = 1e6
+
+/**
+ * What is wrong with `at`, the place of `id` in `model`, written as `written`: nothing when each of its three is a
+ * number within `FAR` of 0. NaN, of `1..5`, Infinity and `null`, which JSON makes of NaN, are not.
+ */
+const wrong = (id: string, model: string, at: number[], written = at.map(String).join(',')) =>
+  at.every((value) => typeof value === 'number' && Math.abs(value) <= FAR)
+    ? ''
+    : `the position of "${id}" in ${model} needs three numbers from -${FAR} to ${FAR}, as ${model === 'flat' ? '3,2,0' : '1.5,-2,0'}, not ${written}`
 
 /**
  * The nodes a reader moved, written as `%% @nodeId at x,y,z in model`: how far each went from the place the model
- * gave it, in scene units. A place belongs to one model, because another model puts the node somewhere else.
+ * gave it, in scene units. A place belongs to one model, because another model puts the node somewhere else. A line
+ * of `model` that names one of `nodes` and whose numbers are not numbers, `1..5`, is a mistake of the text, said with
+ * its line. A line of another model is not read, nor one of no node whose numbers are not numbers: it is the words of
+ * a note, `%% @api: Upgraded at 2.1.0, 2.1.1, 2.2.0 in stages`.
  */
-export function parsePlaces(text: string, model: string): Map<string, [x: number, y: number, z: number]> {
+export function parsePlaces(
+  text: string,
+  model: string,
+  nodes: Set<string>,
+): Map<string, [x: number, y: number, z: number]> {
   const places = new Map<string, [number, number, number]>()
-  for (const line of text.split('\n')) {
-    const [, id, x, y, z, of] = PLACE.exec(line) ?? []
-    if (of === model) places.set(id.trimEnd(), [Number(x), Number(y), Number(z)])
+  for (const [i, line] of text.split('\n').entries()) {
+    const [, name, x, y, z, of] = PLACE.exec(line) ?? []
+    if (of !== model) continue
+    const [id, at]: [string, [number, number, number]] = [name.trimEnd(), [Number(x), Number(y), Number(z)]]
+    const mistake = wrong(id, model, at, `${x},${y},${z}`)
+    if (!mistake) places.set(id, at)
+    else if (nodes.has(id)) throw new TritoneError(i + 1, mistake)
   }
   return places
 }
 
 /**
- * The same text with `places` as the nodes moved in `model`: its lines for that model are written again, at the
- * end, and a node back where the model put it has none. Everything else stays, the places of other models too.
+ * The same text with `places` as the nodes moved in `model`: the lines of its nodes in that model are written again,
+ * at the end, and a node back where the model put it has none. Everything else stays: the places of other models,
+ * and a line that names none of its nodes, the words of a note or the place of a node since taken out of the graph.
  * On the flat map a place is the cell a node stands on, two numbers and a third, 0, as a place has three: every cell
- * is one, 0,0 too, and a node with none of its own, `[]`, has no line.
+ * is one, 0,0 too, and a node with none of its own, `[]`, has no line. A place that is not numbers, `NaN`, is an
+ * error: its line would be read by nobody, and never written again.
  */
 export function writePlaces(text: string, places: Record<string, number[] | undefined>, model: string): string {
-  const kept = text.split('\n').filter((line) => PLACE.exec(line)?.[5] !== model)
-  const lines = Object.entries(places).flatMap(([id, at = []]) =>
-    (model === 'flat' ? at.length : at.some((value) => value))
-      ? [`  %% @${id} at ${[...at, 0].slice(0, 3).join(',')} in ${model}`]
-      : [],
-  )
+  const kept = text.split('\n').filter((line) => {
+    const [, name = '', , , , of] = PLACE.exec(line) ?? []
+    return of !== model || !Object.hasOwn(places, name.trimEnd())
+  })
+  const lines = Object.entries(places).flatMap(([id, at = []]) => {
+    if (!(model === 'flat' ? at.length : at.some((value) => value !== 0))) return []
+    const written = [...at, 0, 0].slice(0, 3)
+    const mistake = wrong(id, model, written)
+    if (mistake) throw new Error(`Tritone: ${mistake}`)
+    return [`  %% @${id} at ${written.join(',')} in ${model}`]
+  })
   return `${[kept.join('\n').trimEnd(), ...lines].join('\n')}\n`
 }

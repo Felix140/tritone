@@ -213,7 +213,14 @@ a selected node in place. The live editor records a move in a comment like this 
 
 - The three numbers are how far the node is from the place its model gave it, along `x`, `y` and `z`, in the
   units of the [scene](#writing-a-model). They are not a position: add a node to the graph, and the moved ones
-  keep their distance from wherever the model now puts them.
+  keep their distance from wherever the model now puts them. Take a node out, and its line stays, read by nobody,
+  until you delete it.
+- A number is digits with a `.` before its decimals, and a `-` before it when it is negative: `3.75`, `-1.5`, `0`.
+  It is a million at most, either way. The line of a node whose numbers are not numbers, as `1..5,0,0`, is a
+  mistake: the diagram says so, with its line, and is not drawn in that model until it is put right. A line of
+  another model is not read, nor one that names no node: `%% @api: Upgraded at 2.1.0, 2.1.1, 2.2.0 in stages` is
+  a [note](#notes) of `api`. A line without three numbers, as `at -,0,0`, is no moved node: it stays in the text as
+  a comment. `arrange` writes a number as JavaScript does, `1e-7` too, and refuses a place that is not numbers.
 - `in planes` names the model. Another model puts the node somewhere else, so each model has its own lines and
   ignores the others'.
 - Where a model has a floor (`planes`, `city`, `ring`, `stages`, `lanes`, `sankey`, `matrix`) a node slides on it
@@ -235,7 +242,10 @@ a selected node in place. The live editor records a move in a comment like this 
   starts on it turns the scene.
 - An actor of a [sequence diagram](#sequencediagram) is moved as an actor of a story is, to another cell, and its
   line is the one of the map, whichever view it was moved in: `%% @auth at 2,-1,0 in flat`. A cell is the same on
-  the floor and flat, so both views read that line. The button that puts the actors back takes the lines out.
+  the floor and flat, so both views read that line, and both say a mistake in its numbers, with its line. In a
+  sequence diagram a cell whose first two numbers are not whole, as `1.5,2,0`, is not read, and its third number is
+  not looked at; the map of a graph refuses a cell that is not two whole numbers and a 0, without its line. The
+  button that puts the actors back takes the lines out.
 
 ## Labels
 

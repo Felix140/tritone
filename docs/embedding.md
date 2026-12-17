@@ -340,7 +340,7 @@ Everything is exported from `src/index.ts` of the package.
 | `detect(text)` | Returns the diagram type that will draw the text: `story`, `trail`, `graph`, or a registered one |
 | `render(text, options)` | Returns `{ svg, type }`. The SVG needs no script. Stories and trails render without a DOM or Mermaid. They play every step in a loop, or show one still step with `step` (counted from 0). Use `paper: false` to leave out their paper. For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads) |
 | `mount(element, text, options)` | Puts the interactive diagram in the element, replacing any previous diagram. The handle has a `view`. For a story or trail it also has `show(step)`, the current `step` and `hold(on)` to pause and resume [a film](#a-film). For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads) |
-| `arrange(text, moved)` | Returns the text with what a reader moved written into it: `moved` is the `detail` of a `tritone:move` event. The rest of the text is untouched |
+| `arrange(text, moved)` | Returns the text with what a reader moved written into it: `moved` is the `detail` of a `tritone:move` event. The rest of the text is untouched. For Mermaid text it throws for the place of a moved node that is not numbers within a million of 0, `NaN`, `Infinity` or `null`: see [moved nodes](graph.md#moved-nodes) |
 | `run({ querySelector })` | Mounts every matching element. Default selector: `.tritone` |
 | `defineElement(name)` | Defines the custom element. Default name: `tritone-diagram` |
 | `initialize({ mermaid, model })` | Passes the Mermaid object, if it is not a global, and the default model |
@@ -350,6 +350,7 @@ Everything is exported from `src/index.ts` of the package.
 | `CARRIED` | 2,000: the longest `<source>` a link carries. Past it, the Share window of the editor keeps the diagram sealed, and its link names it |
 | `registerIcons(pack)` | Adds a pack of icons, in Iconify's format, or a `prefix` and the `loader` that fetches it the first time a text names one of its icons. A story names them on its actors and its zones, a Mermaid text on its nodes and its groups, and `render` and `mount` find them before they draw: see [icon packs](plugins.md#icon-packs) |
 | `modelNames()` | Returns the names a Mermaid text may be drawn in, for a page that offers the choice: the ten [models](models.md) in space in the order of their page, `planes` first, then `flat`, then the ones the page [registered](plugins.md#models), in the order they were. It answers at once and fetches no model |
+| `TritoneError` | What a mistake in the text is thrown as, in a story, in a trail, or on the place of a moved node in Mermaid text: its `line`, counted from 1 as the text is written, is the line to mark |
 | `registerKind`, `registerModel`, `registerDiagram` | See [plugins](plugins.md) |
 
 Options:
@@ -404,7 +405,9 @@ shows the sentences under the code, and the [MCP server](https://tritonejs.com/d
 answer.
 
 Errors are thrown as exceptions with a readable message; `run()` and the element write that message in place of the
-diagram.
+diagram. A mistake in the text is a `TritoneError`, which `tritone` exports: its `line`, counted from 1 as the text
+is written, blank lines and front matter included, is the line a page marks, in a story, in a trail, and on the
+place of a moved node in Mermaid text. What Mermaid or a model refuses is no `TritoneError`, and has no line to mark.
 
 ## What a page loads
 
@@ -413,7 +416,7 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#5-api), and all a story needs | 42.7 kB |
+| `tritone` | The [API](#5-api), and all a story needs | 42.9 kB |
 | `tritone/highlight` | `highlight` | 0.8 kB |
 | `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 6.0 kB |
 | `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.5 kB |
@@ -422,7 +425,7 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 If `detect(text)` returns `graph`, load [Mermaid](graph.md) before calling `render` or `mount`. The page supplies
 Mermaid. Tritone fetches its own drawing code with `import()` as it needs it.
 
-- A graph in space needs the graph pipeline once, 14.6 kB, and the model the text is drawn in, 0.8 to 1.5 kB
+- A graph in space needs the graph pipeline once, 15.4 kB, and the model the text is drawn in, 0.8 to 1.5 kB
   for a built-in model. A model added with [`registerModel`](plugins.md#models) is there from the start.
 - A graph drawn as a map uses the graph pipeline and the [flat view](language.md#the-flat-view) of a story.
   Tritone fetches that view the first time a story or a graph is asked for flat, 5.2 kB.
@@ -443,7 +446,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 74.9 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 75.2 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash
@@ -454,7 +457,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-46.1 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+46.4 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 
@@ -812,9 +815,11 @@ element.addEventListener('tritone:move', (event) => {
 ```
 
 `event.detail.id` is what was dragged, and `event.detail.at` has the place of everything that has one, not only
-of that: one written place would shift the automatic places of the actors declared after it. `event.detail.model`
-is the model the diagram is drawn in: a graph keeps the places of each model apart, and a node moved on the map of
-`flat` is written for `flat`.
+of that: one written place would shift the automatic places of the actors declared after it. The `at` of a graph
+names every node, `[]` for one at its place, so the detail says the same once a page passes it on as JSON:
+`arrange` writes the lines of the nodes it names again, and leaves every other line, a note among them, as it is.
+`event.detail.model` is the model the diagram is drawn in: a graph keeps the places of each model apart, and a node
+moved on the map of `flat` is written for `flat`.
 
 The button that puts the actors back fires the same event, with no `id`. An actor the layout had placed has an
 empty place in it, `[]`, and `arrange` takes its `at` out: the text is again what it was before the drags, to the

@@ -32,6 +32,7 @@ import { mountStory } from '../../diagrams/story/mount/player'
 import { TAIL } from '../../diagrams/story/render/camera'
 import { drawStory } from '../../diagrams/story/render/renderer'
 import { tools } from '../../diagrams/story/render/tools'
+import type { Moved } from '../diagram'
 import type { FoundIcon } from '../icons'
 import { canvas, EXPAND } from './canvas'
 
@@ -327,6 +328,8 @@ export type Cases = {
   turn: number[]
   /** Moves reported after a press ended, then on a drag interrupted by a different pointer. */
   nodeMoves: number[]
+  /** What the graph told of the node it moved, passed on as JSON, as a page may: every node, `[]` for one at its place. */
+  relayed: Moved['at']
   /** A graph view whose side is under its stage, in the light theme, and one whose side is beside it, in the dark. */
   fill: { narrow: Fill; wide: Fill }
   /** A graph view in a page, not a canvas: what cuts its drawing, and the patch and the place of its side. */
@@ -1399,6 +1402,10 @@ turn.push(yaw())
 // A pressed pointer entering the stage never inherits a node from a previous press.
 await frames()
 const nodeMoves: number[] = []
+let lastMove: Moved | undefined
+shown.host.addEventListener('tritone:move', (event) => {
+  lastMove = (event as CustomEvent<Moved>).detail
+})
 const api = stage.querySelector('[data-id=api]')!
 const across: Point = [at[0] + 60, at[1]]
 for (const end of ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture']) {
@@ -1421,6 +1428,7 @@ for (const type of ['pointerdown', 'pointerup']) {
 nodeMoves.push(shown.told.moves)
 send(stage, 'pointerup', 1, across)
 nodeMoves.push(shown.told.moves)
+const relayed: Moved['at'] = JSON.parse(JSON.stringify(lastMove?.at ?? {}))
 
 // A stage with no player, 300 by 200, and a drawing 600 by 200 in it. What `canvas` tells of the pixels of a unit,
 // each time beside what the page says: fitted, zoomed, in a stage half as wide, then with a drawing twice as wide.
@@ -2452,6 +2460,7 @@ const cases: Cases = {
   names,
   turn,
   nodeMoves,
+  relayed,
   fill: { narrow, wide },
   page,
   traced: [routes.length, routes.filter((route) => getComputedStyle(route).visibility === 'visible').length],
