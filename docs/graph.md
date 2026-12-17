@@ -246,7 +246,10 @@ a selected node in place. The live editor records a move in a comment like this 
   number. That is a place, not a distance: it is the same cell whatever the rest of the map does. A node dropped on
   a cell of a group it is not in goes back where it was, and the button that puts the nodes back takes their lines
   out. When you add nodes after dragging one, the map places them in free cells and keeps the saved positions.
-  Two nodes explicitly assigned the same cell produce an error naming both.
+  Two nodes explicitly assigned the same cell produce an error naming both. The map also refuses a saved
+  cell on the plate of a group the node is outside, or two unrelated plates that touch or overlap. Move one
+  of the named parts or remove its line. Until the text draws again, `mount` leaves the previous map in
+  place, with its selection and controls.
 - Only nodes move. A bar of `matrix` stands for the links of two groups: it stays where it is, and a drag that
   starts on it turns the scene.
 - An actor of a [sequence diagram](#sequencediagram) is moved as an actor of a story is, to another cell, and its

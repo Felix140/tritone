@@ -154,7 +154,10 @@ is its own. The first to say yes draws it. That is the whole dispatch.
 
 In the page, an element holds one mounted diagram at a time. `mount` in `index.ts` remembers the latest request
 per element before any wait. A built-in type checks it after its last wait, so a slow answer cannot take the
-element back. Only then does the player take over. In particular, [`host.ts`](src/shared/mount/host.ts) gives it to the
+element back. The story player prepares the first drawing before taking the element and uses it for the first
+step. That way even a cell that breaks a group plate, found only in the flat layout, leaves the previous
+player in place. A trail needs its stage width first and has no saved cells.
+Then [`host.ts`](src/shared/mount/host.ts) gives it to the
 player that mounts, and takes the listeners, the class and the attributes of the one before away. Both players show
 their scene through [`canvas.ts`](src/shared/mount/canvas.ts) when asked to: zoom and position are the viewBox of
 the drawing, so nothing is drawn again to look closer. A drawing looked at from close goes on past its stage: the
