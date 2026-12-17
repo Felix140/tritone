@@ -189,6 +189,19 @@ test('places: written as comments, one model at a time, and read back', () => {
   ])
 })
 
+test('places: a drag writes the lines of the nodes it names again, and leaves every other line as it is', () => {
+  // the words of a note that end as a place does, and the place of a node taken out of the graph, which nobody reads
+  const text =
+    'flowchart LR\n  a --> b\n  %% @a: Upgraded at 2.1.0, 2.1.1, 2.2.0 in stages\n  %% @gone at 1,0,0 in stages\n'
+  const moved = writePlaces(text, { a: [1, 0, 0], b: [] }, 'stages')
+  expect(moved).toBe(`${text}  %% @a at 1,0,0 in stages\n`)
+  // a node dragged home is named with `[]`, which a page that passes the move on as JSON keeps: its line goes
+  const home = JSON.parse(JSON.stringify({ id: 'a', at: { a: [], b: [] }, model: 'stages' }))
+  expect(writePlaces(moved, home.at, home.model)).toBe(text)
+  // `undefined` is no JSON: a node named so would be lost on the way, and its line would stay
+  expect(writePlaces(moved, JSON.parse(JSON.stringify({ a: undefined, b: undefined })), 'stages')).toBe(moved)
+})
+
 test('places: every number a drag or a page gives is read back as written, and a line of it replaced', () => {
   const text = 'flowchart LR\n  a --> b\n'
   for (const at of [

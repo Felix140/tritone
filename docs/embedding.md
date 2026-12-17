@@ -811,9 +811,11 @@ element.addEventListener('tritone:move', (event) => {
 ```
 
 `event.detail.id` is what was dragged, and `event.detail.at` has the place of everything that has one, not only
-of that: one written place would shift the automatic places of the actors declared after it. `event.detail.model`
-is the model the diagram is drawn in: a graph keeps the places of each model apart, and a node moved on the map of
-`flat` is written for `flat`.
+of that: one written place would shift the automatic places of the actors declared after it. The `at` of a graph
+names every node, `[]` for one at its place, so the detail says the same once a page passes it on as JSON:
+`arrange` writes the lines of the nodes it names again, and leaves every other line, a note among them, as it is.
+`event.detail.model` is the model the diagram is drawn in: a graph keeps the places of each model apart, and a node
+moved on the map of `flat` is written for `flat`.
 
 The button that puts the actors back fires the same event, with no `id`. An actor the layout had placed has an
 empty place in it, `[]`, and `arrange` takes its `at` out: the text is again what it was before the drags, to the

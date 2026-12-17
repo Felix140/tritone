@@ -211,8 +211,9 @@ export function mountScene(
       if (!queued) draw()
       return
     }
-    // A place is a line of the text, written by whoever holds it: see `arrange`. Every moved node is given.
-    const at = Object.fromEntries(graph.nodes.map((node) => [node.id, offsets.get(node.id)]))
+    // A place is a line of the text, written by whoever holds it: see `arrange`. Every node is given, `[]` for one at
+    // its place
+    const at = Object.fromEntries(graph.nodes.map((node) => [node.id, offsets.get(node.id) ?? []]))
     host.dispatchEvent(
       new CustomEvent('tritone:move', { bubbles: true, detail: { id: node.id, at, model: options.model } }),
     )

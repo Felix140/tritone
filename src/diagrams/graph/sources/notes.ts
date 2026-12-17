@@ -65,14 +65,18 @@ export function parsePlaces(
 }
 
 /**
- * The same text with `places` as the nodes moved in `model`: its lines for that model are written again, at the
- * end, and a node back where the model put it has none. Everything else stays, the places of other models too.
+ * The same text with `places` as the nodes moved in `model`: the lines of its nodes in that model are written again,
+ * at the end, and a node back where the model put it has none. Everything else stays: the places of other models,
+ * and a line that names none of its nodes, the words of a note or the place of a node since taken out of the graph.
  * On the flat map a place is the cell a node stands on, two numbers and a third, 0, as a place has three: every cell
  * is one, 0,0 too, and a node with none of its own, `[]`, has no line. A place that is not numbers, `NaN`, is an
  * error: its line would be read by nobody, and never written again.
  */
 export function writePlaces(text: string, places: Record<string, number[] | undefined>, model: string): string {
-  const kept = text.split('\n').filter((line) => PLACE.exec(line)?.[5] !== model)
+  const kept = text.split('\n').filter((line) => {
+    const [, name = '', , , , of] = PLACE.exec(line) ?? []
+    return of !== model || !Object.hasOwn(places, name.trimEnd())
+  })
   const lines = Object.entries(places).flatMap(([id, at = []]) => {
     if (!(model === 'flat' ? at.length : at.some((value) => value !== 0))) return []
     const written = [...at, 0, 0].slice(0, 3)

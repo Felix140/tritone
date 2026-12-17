@@ -213,7 +213,8 @@ a selected node in place. The live editor records a move in a comment like this 
 
 - The three numbers are how far the node is from the place its model gave it, along `x`, `y` and `z`, in the
   units of the [scene](#writing-a-model). They are not a position: add a node to the graph, and the moved ones
-  keep their distance from wherever the model now puts them.
+  keep their distance from wherever the model now puts them. Take a node out, and its line stays, read by nobody,
+  until you delete it.
 - A number is digits with a `.` before its decimals, and a `-` before it when it is negative: `3.75`, `-1.5`, `0`.
   It is a million at most, either way. The line of a node whose numbers are not numbers, as `1..5,0,0`, is a
   mistake: the diagram says so, with its line, and is not drawn in that model until it is put right. A line of
