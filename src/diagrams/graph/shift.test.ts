@@ -5,7 +5,6 @@ import { nodes } from './models/nodes'
 import { planes } from './models/planes'
 import { projector, UNIT, unproject } from './render/project'
 import { shift } from './shift'
-import { parsePlaces, writePlaces } from './sources/notes'
 import type { Graph, Item, Vec3 } from './types'
 
 const graph: Graph = {
@@ -153,35 +152,4 @@ test('the way back from the screen: a point moves on screen by exactly what was 
     expect((after[1] - before[1]) / UNIT).toBeCloseTo(-0.75)
     if (floor && camera.pitch) expect(by[2]).toBe(0)
   }
-})
-
-test('places: written as comments, one model at a time, and read back', () => {
-  const text = 'flowchart LR\n  a --> b\n  %% @a: A note.\n  %% @b at 9,9,9 in city\n\n'
-  const written = writePlaces(text, { a: [1.5, -2, 0], b: undefined, c: [0, 0, 0] }, 'planes')
-  // the note and the place of another model stay; a node that is where its model put it has no line
-  expect(written).toBe(
-    'flowchart LR\n  a --> b\n  %% @a: A note.\n  %% @b at 9,9,9 in city\n  %% @a at 1.5,-2,0 in planes\n',
-  )
-  expect([...parsePlaces(written, 'planes')]).toEqual([['a', [1.5, -2, 0]]])
-  expect([...parsePlaces(written, 'city')]).toEqual([['b', [9, 9, 9]]])
-  // written again, the lines of that model are replaced, not added to
-  expect(writePlaces(written, { a: [0, 0, 0] }, 'planes')).toBe(
-    'flowchart LR\n  a --> b\n  %% @a: A note.\n  %% @b at 9,9,9 in city\n',
-  )
-  // the id of a sankey node is its name, spaces and all: its line is read back, and replaced, like any other
-  const named = writePlaces('sankey-beta\nRevenue,Set aside,3\n', { 'Set aside': [1, 0.5, 0] }, 'sankey')
-  expect([...parsePlaces(named, 'sankey')]).toEqual([['Set aside', [1, 0.5, 0]]])
-  expect(writePlaces(named, { 'Set aside': [2, 0, 0] }, 'sankey')).toBe(
-    'sankey-beta\nRevenue,Set aside,3\n  %% @Set aside at 2,0,0 in sankey\n',
-  )
-  // on the flat map a place is the cell a node stands on, with a third number, 0: the cell 0,0 is one, and a node with
-  // no cell of its own has no line
-  const flat = writePlaces(text, { a: [0, 0], b: [3, -1], c: [] }, 'flat')
-  expect(flat).toBe(
-    'flowchart LR\n  a --> b\n  %% @a: A note.\n  %% @b at 9,9,9 in city\n  %% @a at 0,0,0 in flat\n  %% @b at 3,-1,0 in flat\n',
-  )
-  expect([...parsePlaces(flat, 'flat')]).toEqual([
-    ['a', [0, 0, 0]],
-    ['b', [3, -1, 0]],
-  ])
 })

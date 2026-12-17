@@ -167,7 +167,7 @@ test('an outer group has the colour its place gives it in every model, in turn',
 
 test('a node moved on the map stands on the cell its place in flat says, and a place of another model is not read', () => {
   const text = 'flowchart LR\n  %% @api at 3,2,0 in flat\n  %% @db at 0,0,0 in flat\n  %% @web at 1,1,0 in planes\n'
-  const map = mapOf(graph, parsePlaces(text, 'flat'))
+  const map = mapOf(graph, parsePlaces(text, 'flat', new Set(graph.nodes.map(({ id }) => id))))
   const at = Object.fromEntries(map.actors.map((actor) => [actor.id, actor.at]))
   expect(at).toEqual({ user: undefined, web: undefined, api: [3, 2], db: [0, 0], queue: undefined, bank: undefined })
 })

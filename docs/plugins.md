@@ -61,6 +61,11 @@ frame of a screen, and a group in that class makes every face inside it so. `dis
 a light. Such a face is in the copy under the shape too: keep it inside a face of the shape, where the shape
 hides it.
 
+From far, where a [canvas](embedding.md#the-canvas) leaves out the names, it leaves out these details too: every
+mark, and every face in `bezel`, `display` or `led`. A group in `bezel` stays, with the faces of the shape in it,
+since it is a part of the shape. So a part of the body that is dark, as the lid of a `laptop` or the body of a
+`phone`, is a group in `bezel` around faces of the shape, never a face in that class, which would be gone from far.
+
 The label of a message keeps clear of a shape, and knows it as the box its markup is drawn in: every `x,y` of a
 polygon or a path, every circle and ellipse, both ends of every line. The helpers write nothing else. A shape
 moved with a `transform`, or drawn with a `rect`, is not seen, and a label may lie over it.
@@ -171,6 +176,12 @@ tritone.registerModel('row', row)
 
 Then `model: 'row'`, `data-model="row"` or `?model=row` selects it. A reader can
 [move its nodes](graph.md#moved-nodes) like those of any other model, with nothing more to write.
+
+A name is letters from `a` to `z` and `A` to `Z`, digits, `_` and `-`, with a dot between two of them: `row`,
+`row-v2` and `row.v2` are names. It ends the line that keeps a moved node, `%% @api at 1,0,0 in row.v2`, so
+`registerModel` refuses any other, `my model` or `row.` among them, with an error that says how a name is written:
+a node moved in such a model would never be read back. A model with such a name takes one that is a name, as
+`acme/row` becomes `acme.row` and `my model` becomes `my-model`. Every built-in name is one.
 
 `modelNames()` lists it for a page that offers the choice, a menu of models: the built-in names first, in the
 order of [their page](models.md), then `flat`, then the registered ones in the order they were registered.

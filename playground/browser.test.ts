@@ -4,11 +4,14 @@
  * after a mistake in the text: only a browser with the real Mermaid says.
  *
  * The test starts the server as `pnpm run playground` starts it, opens its page in a headless Chrome, and drives it
- * over the port of the debugger, with a real mouse, real keys and a real wheel. A story first: its icons, its two
- * views, a step kept through an edit and in the address, a mistake marked on its line, two scenes on one step, the
- * dark theme, and the same case opened again from its address. Then every model on the five Mermaid texts of
- * `samples/`, the sequence diagram among them, which every model plays as a story, and one diagram through a change of model, an edit, a mistake put right, a turn, a zoom and a press on a
- * node, a second scene with the model the page registers, and the layout in a wide window and a narrow one.
+ * over the port of the debugger, with a real mouse, real keys and a real wheel. First a node pressed, and drags that
+ * start above the scene, after a pan and on the node; then a node dragged in the last diagram that worked under a
+ * mistake, which writes nothing, and in the text put right. Then the buttons beside the menu of samples, and a story:
+ * its icons, its two views, a step kept through an edit and in the address, a mistake marked on its line, two scenes on
+ * one step, the dark theme, and the same case opened again from its address, an emptied text too. Then every model on
+ * the five Mermaid texts of `samples/`, the sequence diagram among them, which every model plays as a story, and one
+ * diagram through a change of model, an edit, a mistake put right, a turn, a zoom and a press on a node, a second scene
+ * with the model the page registers, and the layout in a wide window and a narrow one.
  *
  * It reaches the page as a later end-to-end suite will. A control is found by its role and its accessible name, as
  * Chrome's accessibility tree says them, and one that is not there once, under one name, fails the test. A scene is
@@ -22,7 +25,7 @@ import { expect, test } from 'bun:test'
 import { existsSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import { graphs, stories, trails } from '../samples'
-import { unpack } from '../src/index'
+import { pack, unpack } from '../src/index'
 
 const ROOT = `${import.meta.dir}/..`
 const CACHE = `${ROOT}/node_modules/.cache/tritone/`
@@ -335,6 +338,55 @@ async function play(browser: string) {
       }
     }
 
+    // The last diagram that worked, in sight under a mistake, is the drawing of an older text: what is dragged in it
+    // is not written into the text as it is now. A story typed over a graph, with an actor of the name of one of its
+    // nodes, keeps its whole cell and its mistake on line 3, and a Mermaid text with an arrow that leads nowhere keeps
+    // a place for B the last diagram never had. Put right, the text is drawn again, and a drag writes its place
+    const replace = async (text: string) => {
+      await ask('textbox Diagram text', 'function () { this.focus(); this.select() }')
+      await send('Input.insertText', { text })
+      await settled()
+    }
+    const drag = async (id: string) => {
+      const [left, top, right, bottom] = await read<Box>(`where('${id}')`)
+      const [x, y] = [(left + right) / 2, (top + bottom) / 2]
+      await mouse('mousePressed', x, y)
+      await mouse('mouseMoved', x + 60, y + 20, { buttons: 1 })
+      await mouse('mouseReleased', x + 60, y + 20)
+      await settled()
+      await rest()
+      return written()
+    }
+    await replace('flowchart LR\nA --> B')
+    const unfinished = 'story Demo\nA[A] at 5,2\nA -> C'
+    await replace(unfinished)
+    expect([await drag('A'), (await read<Mistaken>('mistaken()')).line, await read<Shown>('shown()')]).toEqual([
+      unfinished,
+      3,
+      { error: '', nodes: 2, drawn: true },
+    ])
+    const placed = 'flowchart LR\nA --> B\n  %% @B at 0,2,0 in planes\nA -->'
+    await replace(placed)
+    expect(await drag('A')).toBe(placed)
+    await replace(placed.slice(0, placed.lastIndexOf('\n')))
+    expect(await drag('A')).toMatch(
+      /^flowchart LR\nA --> B\n {2}%% @A at \S+ in planes\n {2}%% @B at 0,2,0 in planes\n$/,
+    )
+    // two moves before the drawing that answers the first, each with every place of the model as the widget sends
+    // them: the scene shows the text with the first in it, and the second is written too
+    const twice = `(() => {
+      const move = (B) => scene().dispatchEvent(
+        new CustomEvent('tritone:move', { detail: { id: 'B', at: { A: [1, 0, 0], B }, model: 'planes' } }),
+      )
+      move([0, 2, 0])
+      move([0, 1, 0])
+      return document.querySelector('#text').value
+    })()`
+    expect(await read<string>(twice)).toBe(
+      'flowchart LR\nA --> B\n  %% @A at 1,0,0 in planes\n  %% @B at 0,1,0 in planes\n',
+    )
+    await settled()
+
     // the two buttons beside the menu of samples: before the first one is the last, and the button keeps the keyboard
     const names = [...Object.keys(graphs), ...Object.keys(stories), ...Object.keys(trails)]
     await choose('Sample', names[0])
@@ -402,6 +454,28 @@ async function play(browser: string) {
     await send('Page.navigate', { url: address })
     await fresh()
     const bare = await read<Case>('kept()')
+
+    // An empty text is a case too. Loaded again with no edit the page is its sample; a text emptied is a `#` with
+    // nothing after it, and loads again empty; a space is packed as any other text
+    const reload = async () => {
+      await send('Page.reload')
+      await fresh()
+      return { address: (await read<string>('location.href')).slice(address.length), text: await written() }
+    }
+    await send('Page.navigate', { url: `${address}?sample=story` })
+    await fresh()
+    const reloaded = [await reload()]
+    await ask('textbox Diagram text', 'function () { this.focus(); this.select() }')
+    await key('Backspace', 8)
+    await settled()
+    reloaded.push(await reload())
+    await type(' ')
+    reloaded.push(await reload())
+    expect(reloaded).toEqual([
+      { address: '?sample=story', text: stories.story },
+      { address: '?sample=story#', text: '' },
+      { address: '?sample=story#IA', text: ' ' },
+    ])
 
     const models = await ask<string[]>(
       'combobox Model',
@@ -633,6 +707,109 @@ async function play(browser: string) {
     await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
     await choose('View', 'floor')
     expect(await read<number>("scene().querySelectorAll('animate, animateMotion, animateTransform').length")).toBe(0)
+
+    // Every word a trail writes on a colour reads at 4.5:1 or more on it, on the floor and in a chart, in the light
+    // theme and in the dark, in a phase of each of the six colours: each badge of a card, the risk and the initials of
+    // its owner among them, its title on its tab, its number on its card, on its sign from far and on its stop in a
+    // chart, and the words marked on its lines, in what is said at it too. Each colour is read in sRGB, as a canvas
+    // paints it: the browser gives a mix as `color(srgb …)` and the colour of a station as `oklch(…)`. Words are
+    // painted over their patch as much as their fill-opacity and their opacity say: what is said is in a lighter ink.
+    // WCAG works out the contrast of two.
+    const colours = ['sky', 'amber', 'lilac', 'mint', 'coral', 'sand']
+    const coloured = await pack(`trail Words on colour
+start Here
+goal There
+${colours
+  .map(
+    (tone) => `phase ${tone}[A phase in ${tone}] in ${tone}
+  milestone in-${tone}[A milestone in ${tone}]
+    by May
+    tag A tag
+    - An item, ==marked==
+    risk A risk, ==marked==
+    say What is said, ==marked== here.
+    set Done = 1
+    owner Somebody Else
+end`,
+  )
+  .join('\n')}
+milestone alone[A milestone of no phase]
+  owner Nobody
+  now
+`)
+    const painted = `(() => {
+      const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+      // A part is painted as much as its fill-opacity and its opacity say. A colour the canvas does not take leaves the
+      // one it had: set after black and after white, it has to read back the same.
+      const paint = (part) => {
+        const { fill, fillOpacity, opacity } = getComputedStyle(part)
+        const taken = ['#000', '#fff'].map((before) => {
+          pen.fillStyle = before
+          pen.fillStyle = fill
+          return pen.fillStyle
+        })
+        pen.globalAlpha = fillOpacity * opacity
+        pen.fillRect(0, 0, 1, 1)
+        pen.globalAlpha = 1
+        return taken[0] === taken[1]
+      }
+      // words over their patch, which shows through them
+      const srgb = (part, under) => {
+        pen.clearRect(0, 0, 1, 1)
+        return (!under || paint(under)) && paint(part) ? Array.from(pen.getImageData(0, 0, 1, 1).data.slice(0, 3)) : null
+      }
+      const pairs = []
+      const pair = (part, patch, words) => {
+        const tone = Array.from(patch.closest('.station').classList).find((name) => name.startsWith('k-'))
+        pairs.push({ what: part + ' ' + tone, patch: srgb(patch), words: srgb(words, patch) })
+      }
+      const svg = scene().querySelector('.tts-stage svg')
+      // a date is in an outline, on the paper of its card
+      for (const chip of svg.querySelectorAll('.chip:not(.due)')) pair(chip.classList[1], chip, chip.nextElementSibling)
+      for (const tab of svg.querySelectorAll('.tab'))
+        for (const title of tab.closest('.callout').querySelectorAll('.subject')) pair('tab', tab, title)
+      for (const disc of svg.querySelectorAll('.disc')) pair(disc.closest('.sign') ? 'sign' : 'disc', disc, disc.nextElementSibling)
+      for (const number of svg.querySelectorAll('.stop + .number')) pair('stop', number.previousElementSibling, number)
+      // the stroke of a marker and the words over its middle, the run of a row where it is written apart
+      for (const mark of svg.querySelectorAll('.hl')) {
+        const { x, y, width, height } = mark.getBoundingClientRect()
+        const over = (part) => {
+          const box = part.getBoundingClientRect()
+          return box.left < x + width / 2 && x + width / 2 < box.right && box.top < y + height / 2 && y + height / 2 < box.bottom
+        }
+        const words = Array.from(mark.closest('.callout').querySelectorAll('text')).find(over)
+        pair('mark', mark, Array.from(words.querySelectorAll('tspan')).find(over) ?? words)
+      }
+      return pairs
+    })()`
+    const luminance = (rgb: number[]) => {
+      const [r, g, b] = rgb.map((value) => {
+        const c = value / 255
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const contrast = (a: number[], b: number[]) => {
+      const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+      return (light + 0.05) / (dark + 0.05)
+    }
+    for (const view of ['floor', 'flat'])
+      for (const theme of ['light', 'dark']) {
+        await send('Page.navigate', { url: `${address}?view=${view}&theme=${theme}#${coloured}` })
+        await fresh()
+        const pairs = await read<{ what: string; patch: number[] | null; words: number[] | null }[]>(painted)
+        const seen = new Set(pairs.map(({ what }) => what))
+        const parts = ['phase', 'risk', 'who', 'mark', ...(view === 'flat' ? ['stop'] : ['tab', 'disc', 'sign'])]
+        const missing = parts
+          .flatMap((part) => colours.map((tone) => `${part} k-${tone}`))
+          .filter((what) => !seen.has(what))
+        const low = pairs.flatMap(({ what, patch, words }) => {
+          if (!patch || !words) return [`${what}: a colour no canvas takes`]
+          const ratio = contrast(patch, words)
+          return ratio < 4.5 ? [`${what} at ${ratio.toFixed(2)}:1`] : []
+        })
+        expect([view, theme, missing, [...new Set(low)]]).toEqual([view, theme, [], []])
+      }
 
     return {
       opened,

@@ -6,9 +6,9 @@
  *
  * What a reader set is in the address, and nowhere else. Before the `#`: `sample`, `model` and `view` for the first
  * scene, `model2` and `view2` for the second, `scenes=2`, `step` and `theme=dark`, each only when it is not what the
- * page opens with. After it: the text, as `pack` writes it, once it is no longer the sample's. So the page that loads
- * again after a file is saved shows the same case, drawn by the new code, and its link opens that case for somebody
- * else.
+ * page opens with. After it: the text, as `pack` writes it, once it is no longer the sample's, and an empty text is a
+ * `#` with nothing after it. So the page that loads again after a file is saved shows the same case, drawn by the new
+ * code, and its link opens that case for somebody else.
  *
  * A script that drives the page waits for `aria-busy` of `main`, which is true from a change to the end of the
  * drawing that answers it, with the address written first. What each scene shows is on its section: `data-type`,
@@ -63,8 +63,11 @@ function among(name: string, all: string[], usual: string) {
 const opened = among('sample', Object.keys(samples), USUAL.sample)
 const state = {
   sample: opened,
-  // the text of the address, or the sample's when it has none, or one that cannot be read
-  text: location.hash.length > 1 ? await unpack(location.hash.slice(1)).catch(() => samples[opened]) : samples[opened],
+  // the text of the address, or the sample's when it has no `#`, or one that cannot be read. A `#` with nothing after
+  // it is an empty text, which `location.hash` does not tell from no `#` at all
+  text: location.href.includes('#')
+    ? await unpack(location.hash.slice(1)).catch(() => samples[opened])
+    : samples[opened],
   models: [among('model', MODELS, USUAL.models[0]), among('model2', MODELS, USUAL.models[1])],
   views: [among('view', VIEWS, USUAL.views[0]), among('view2', VIEWS, USUAL.views[1])],
   step: asked.has('step') ? Math.max(0, Math.trunc(Number(asked.get('step'))) || 0) : undefined,
@@ -89,8 +92,9 @@ const previews = Array.from(document.querySelectorAll<HTMLElement>('.preview'), 
   took: element.querySelector<HTMLElement>('.took')!,
   error: element.querySelector<HTMLElement>('.error')!,
   scene: element.querySelector<HTMLElement>('.scene')!,
-  // what is in the scene: the same text drawn again, after an edit or a drag, opens on its framing
-  shown: undefined as { story: boolean; handle: Handle } | undefined,
+  // what is in the scene, and the text it was drawn from: the same text drawn again, after an edit or a drag, opens on
+  // its framing, and only a scene drawn from the text as it is now writes a move into it
+  shown: undefined as { story: boolean; handle: Handle; text: string } | undefined,
 }))
 
 let drawing = Promise.resolve()
@@ -98,8 +102,11 @@ let latest = 0
 // the line of the mistake in the text, when it names one
 let bad: number | undefined
 
-/** Writes the address the state is opened again with. The text after the `#` is packed, which takes a moment. */
-function address(hash = location.hash) {
+/**
+ * Writes the address the state is opened again with. The text after the `#` is packed, which takes a moment: given
+ * none, the address keeps the `#` it has, a bare one too.
+ */
+function address(hash = /#.*/.exec(location.href)?.[0] ?? '') {
   const query = new URLSearchParams(
     [
       ['sample', state.sample, USUAL.sample],
@@ -151,7 +158,7 @@ function draw() {
           step: state.step,
           view: preview.shown?.story === story ? preview.shown.handle.view : undefined,
         })) as Handle
-        preview.shown = { story, handle }
+        preview.shown = { story, handle, text }
         // a text with fewer steps opens on its last one
         state.step = handle.step ?? 0
       } catch (reason) {
@@ -271,10 +278,16 @@ for (const [i, preview] of previews.entries()) {
     })
   }
   // A node or an actor dragged: its place is a line of the text, so it is written there, and both scenes read it.
-  // A graph view is built again from the text, and what had the keyboard in it is gone: its new scene takes it
+  // A graph view is built again from the text, and what had the keyboard in it is gone: its new scene takes it.
+  // Only the drawing that answers the text as it is now writes a move. The last diagram that worked, in sight under a
+  // mistake, and one whose next drawing is on its way would write the places of what they show over the text's own,
+  // or as those of another kind of diagram
   preview.scene.addEventListener('tritone:move', (event) => {
+    if (preview.shown?.text !== state.text) return
     const focused = document.activeElement
     state.text = source.value = arrange(state.text, (event as CustomEvent).detail)
+    // the scene shows the text with the move in it, and may be moved again before that text is drawn
+    preview.shown.text = state.text
     draw()
     drawing.then(() => {
       if (!focused?.isConnected) preview.scene.querySelector<HTMLElement>('[tabindex]')?.focus({ preventScroll: true })

@@ -43,9 +43,10 @@ export async function parseMermaid(mermaid: MermaidLike, text: string): Promise<
   }
   const { db } = await mermaid.mermaidAPI.getDiagramFromText(text)
   // A sequence diagram is no graph: its actors where a reader moved them, which are cells, as on the map
-  if (!source) return fromSequence(db, parsePlaces(text, 'flat'))
+  if (!source)
+    return fromSequence(db, parsePlaces(text, 'flat', new Set((db as { getActorKeys(): string[] }).getActorKeys())))
   const graph = { type: diagramType, ...source(db) }
-  const notes = parseNotes(text)
+  const notes = parseNotes(text, new Set(graph.nodes.map(({ id }) => id)))
   for (const node of graph.nodes) node.note = notes.get(node.id)
   return graph
 }

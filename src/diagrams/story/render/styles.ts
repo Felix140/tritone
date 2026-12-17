@@ -96,11 +96,13 @@ export const storyCss = `${tokens}
  * was before there were zones. A plate is the colour of its zone mixed into the paper, with a thin edge of it mixed
  * into the ink, or the grey of a card when it has none. Its title is written in the paper on a patch of that colour
  * mixed into the ink, or of the soft grey: dark in the light theme and light in the dark, as no name and no note is.
+ * Less than half of the patch is the colour: more leaves sand, mint and amber, the palest, too light for the paper in
+ * the light theme, under the 4.5:1 a word needs.
  */
 export const zoneCss = `
 .tritone-story-scene .plate{fill:var(--t-card);stroke:color-mix(in srgb,var(--t-ink) 25%,var(--t-paper));vector-effect:non-scaling-stroke}
 .tritone-story-scene .plate[class*=k-]{fill:color-mix(in srgb,var(--k) 22%,var(--t-paper));stroke:color-mix(in srgb,var(--k) 75%,var(--t-ink))}
-.tritone-story-scene .pill.zone rect{fill:color-mix(in srgb,var(--k,var(--t-soft)) 55%,var(--t-ink));stroke:none}
+.tritone-story-scene .pill.zone rect{fill:color-mix(in srgb,var(--k,var(--t-soft)) 45%,var(--t-ink));stroke:none}
 .tritone-story-scene .pill.zone text{fill:var(--t-paper);font-weight:600}`
 
 /**

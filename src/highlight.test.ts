@@ -1,8 +1,11 @@
 import { expect, test } from 'bun:test'
 import { highlight } from './highlight'
 
+// the spans the painter writes and no other tag: one it did not write stays in the text, and fails the comparison
 const plain = (markup: string) =>
-  markup.replace(/<[^>]+>/g, '').replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
+  markup
+    .replace(/<span class="[a-z ]+">|<\/span>/g, '')
+    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
 
 test('the painted copy has exactly the characters of the text', () => {
   const odd = 'story <b> & "quotes"\n\n  a(server)[A <1>] at 2,-1  %% note\nstep-1(db)[x]\nset\nnote\n  ?? -> %%\n'

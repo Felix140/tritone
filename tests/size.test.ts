@@ -100,7 +100,11 @@ const measured: Record<string, number> = {
   // 41918 before a message took the colour of its sender, or of the entry it carries, on its line, its tip, what runs
   // along it and its label, and a return or an `else` an open sign, which the legend shows too
   // 42499 before the player reserved room for each metric and put the legend beside the scene
-  'index.ts': 42686,
+  // 42686 before a moved node whose numbers are not numbers was a mistake of its text, said on its line, and a place
+  // that is none was one `arrange` refuses to write; 42944 before the place of a node with a colon in its name was no
+  // note of the name before its colon; 42987 before a model was refused a name the line of a move cannot end with,
+  // when it is registered, and a name with dots in it was read
+  'index.ts': 43133,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   // 655 before the statements of a trail, 789 before `tag`
@@ -115,8 +119,8 @@ const measured: Record<string, number> = {
   // could have flows, whose steps it counts flow by flow, and the parser said what it refuses of one
   // 5214 before it counted the milestones of a trail and the items of each, on its lines; 5528 before the parser
   // took the signs of marked words out of a label and a note; 5665 before a line that is not read said what it shows
-  // of its mistake
-  'advise.ts': 6018,
+  // of its mistake; 5984 before the signs of marked words were left out of what a step says
+  'advise.ts': 5990,
   'markdown-it.ts': 531, // 454 with two modes: `element`, the third, writes the text itself and has to escape it
   // 12051 before that search; 13172 before those statements, which an image draws too; 14341 before the two that
   // zoom stood at the edge of the player, and 14446 while the stylesheet of the player, which an image never shows,
@@ -194,7 +198,10 @@ const measured: Record<string, number> = {
   // colour of its own, a link the colour of the group it leaves, and a link both ways two messages of two colours;
   // 13457 before its control that shows everything was four arrows that point out; 13514 before the source of a
   // sequence diagram, which reads its participants, its messages, its notes and its blocks into a story
-  'diagrams/graph/pipeline.ts': 14646,
+  // 15106 before a moved node whose numbers are not numbers was a mistake of its text, said on its line, which a page
+  // can mark; 15351 before the place of a node with a colon in its name was no note of the name before its colon;
+  // 15384 before a name with dots in it was read
+  'diagrams/graph/pipeline.ts': 15389,
   // 901 before the nodes of a group in a group stood on a tile of their own, in a rectangle of the grid
   'diagrams/graph/models/planes.ts': 1376,
   'diagrams/graph/models/nodes.ts': 823,
