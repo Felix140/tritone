@@ -33,10 +33,10 @@ const FAR = 1e6
 
 /**
  * What is wrong with `at`, the place of `id` in `model`, written as `written`: nothing when each of its three is a
- * number within `FAR` of 0. NaN, of `1..5`, and Infinity are not.
+ * number within `FAR` of 0. NaN, of `1..5`, Infinity and `null`, which JSON makes of NaN, are not.
  */
-const wrong = (id: string, model: string, at: number[], written = at.join(',')) =>
-  at.every((value) => Math.abs(value) <= FAR)
+const wrong = (id: string, model: string, at: number[], written = at.map(String).join(',')) =>
+  at.every((value) => typeof value === 'number' && Math.abs(value) <= FAR)
     ? ''
     : `the position of "${id}" in ${model} needs three numbers from -${FAR} to ${FAR}, as ${model === 'flat' ? '3,2,0' : '1.5,-2,0'}, not ${written}`
 

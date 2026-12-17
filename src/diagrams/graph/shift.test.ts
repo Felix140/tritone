@@ -256,6 +256,10 @@ test('places: the line of a node whose numbers are not numbers is a mistake on i
     [Number.NaN, Number.NaN, Number.NaN],
   ])
     expect(() => writePlaces('flowchart LR\n  a --> b\n', { a: at }, 'planes')).toThrow('"a" in planes needs three')
+  // and so is `null`, which JSON makes of NaN: `Math.abs` makes 0 of it, and the line would be `at ,0,0`
+  const relayed = JSON.parse(JSON.stringify({ a: [Number.NaN, 0, 0] }))
+  expect(() => writePlaces('flowchart LR\n  a --> b\n', relayed, 'planes')).toThrow('in planes needs three')
+  expect(() => writePlaces('flowchart LR\n  a --> b\n', relayed, 'planes')).toThrow('not null,0,0')
   // on the map the example is a cell
   expect(() => writePlaces('flowchart LR\n  a --> b\n', { a: [Number.POSITIVE_INFINITY, 0] }, 'flat')).toThrow(
     'as 3,2,0, not Infinity,0,0',
