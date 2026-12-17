@@ -5,7 +5,7 @@ import { TritoneError } from '../../../shared/error'
  * notes is still a valid Mermaid diagram. Several lines for one node are joined, one paragraph each. The id runs
  * to the first colon and may hold spaces: the id of a sankey node is its name. A line that is the place of one of
  * `nodes`, `%% @A:B at 1,0,0 in planes`, is no note: its colon is in the name of the node it moves, and it says
- * nothing of `A`. Read both ways, with nodes `A` and `A: B`, it is the place.
+ * nothing of `A`. With nodes `A` and `A: B`, `%% @A: B at 1,0,0 in planes` reads both ways, and is the place.
  */
 export function parseNotes(text: string, nodes: Set<string>): Map<string, string> {
   const notes = new Map<string, string>()
