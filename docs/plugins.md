@@ -208,8 +208,10 @@ const timeline: Diagram = {
   id: 'timeline',
   detect: (text) => /^\s*timeline\b/.test(text),
   render: async (text, options) => '<svg>…</svg>', // a complete SVG that needs no script
-  mount: async (element, text, options) => {
-    element.innerHTML = await timeline.render(text, options)
+  mount: async (element, text, options, current) => {
+    const svg = await timeline.render(text, options)
+    if (current && !current()) return
+    element.innerHTML = svg
   },
 }
 
@@ -222,7 +224,8 @@ tritone.registerDiagram(timeline)
   after registering the type there. The [image endpoint](embedding.md#3-markdown-image), `handleSvg`, draws only
   [stories](language.md) and [trails](trail.md). It never calls diagram types added with `registerDiagram`.
 - `mount` owns the element it is given. If it adds listeners, it must cope with being called again on the same
-  element.
+  element. After a wait, check the fourth argument before touching the element. Tritone passes a function
+  that returns false as soon as another call asks for that element, even for a different diagram type.
 - Throw an `Error` with a message a writer can act on. It is shown in place of the diagram.
 - `arrange(text, moved)` is optional: write it if a reader can move things in your diagram. Fire `tritone:move`
   from the element, and return here the text with `moved`, the event's `detail`, written into it. That is how a

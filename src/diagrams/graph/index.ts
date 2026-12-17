@@ -105,8 +105,9 @@ export const graph: Diagram = {
     const view = { loop: true, links: true, stream: true, paper: options.paper !== false, icons }
     return renderStory(told, view, map!.draw(told, view))
   },
-  mount: async (element, text, options) => {
+  mount: async (element, text, options, current) => {
     const built = await build(text, options.model)
+    if (current && !current()) return
     // The player of stories, with its steps. An actor it moves is written as a cell of the map, `in flat`, whichever
     // view it was moved in: a cell is the same in both, and `fromSequence` reads that one line
     if (built.told) return mountStory(element, built.told, { ...options, model: 'flat' }, built.icons, built.projection)

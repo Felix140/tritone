@@ -104,7 +104,8 @@ const measured: Record<string, number> = {
   // that is none was one `arrange` refuses to write; 42944 before the place of a node with a colon in its name was no
   // note of the name before its colon; 42987 before a model was refused a name the line of a move cannot end with,
   // when it is registered, and a name with dots in it was read
-  'index.ts': 43133,
+  // 43133 before a later mount on the same element took precedence while a diagram loaded
+  'index.ts': 43202,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   // 655 before the statements of a trail, 789 before `tag`

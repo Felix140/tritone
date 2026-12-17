@@ -29,9 +29,10 @@ export const story: Diagram = {
     const view = step === undefined ? { loop: true, paper, icons, links } : { step, motion: false, paper, icons, links }
     return renderStory(told, view, projection.draw(told, view))
   },
-  mount: async (element, text, options) => {
+  mount: async (element, text, options, current) => {
     const told = parseStory(text)
     const [icons, projection] = await Promise.all([findIcons(iconNames(told)), seen(options.model)])
+    if (current && !current()) return
     return mountStory(element, told, options, icons, projection)
   },
   arrange: (text, moved) => arrange(text, moved.at as Record<string, [number, number] | [] | undefined>),

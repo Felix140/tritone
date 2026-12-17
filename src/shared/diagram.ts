@@ -76,8 +76,8 @@ export interface Diagram {
   detect(text: string): boolean
   /** A complete SVG that needs no script: static, or playing on its own. */
   render(text: string, options: Options): Promise<string>
-  /** The interactive diagram inside `element`. */
-  mount(element: HTMLElement, text: string, options: Options): Promise<unknown>
+  /** After a wait, write to the element only if this is still the latest call to `mount` on it. */
+  mount(element: HTMLElement, text: string, options: Options, current?: () => boolean): Promise<unknown>
   /** The text with what the reader moved written into it. A type nothing can be moved in leaves this out. */
   arrange?(text: string, moved: Moved): string
 }

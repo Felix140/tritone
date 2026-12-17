@@ -152,7 +152,9 @@ flowchart TD
 [`index.ts`](src/index.ts) holds a list of diagram types and asks each in turn whether a text
 is its own. The first to say yes draws it. That is the whole dispatch.
 
-In the page, an element holds one mounted diagram at a time: [`host.ts`](src/shared/mount/host.ts) gives it to the
+In the page, an element holds one mounted diagram at a time. `mount` in `index.ts` remembers the latest request
+per element before any wait. A built-in type checks it after its last wait, so a slow answer cannot take the
+element back. Only then does the player take over. In particular, [`host.ts`](src/shared/mount/host.ts) gives it to the
 player that mounts, and takes the listeners, the class and the attributes of the one before away. Both players show
 their scene through [`canvas.ts`](src/shared/mount/canvas.ts) when asked to: zoom and position are the viewBox of
 the drawing, so nothing is drawn again to look closer. A drawing looked at from close goes on past its stage: the
@@ -203,7 +205,7 @@ flowchart LR
 
 | Piece | Fetched | Weight |
 | --- | --- | --- |
-| `tritone`: the API, the story diagram, the names of the models | With the page | 43.1 kB |
+| `tritone`: the API, the story diagram, the names of the models | With the page | 43.2 kB |
 | The flat view of a story, which also draws Mermaid text as a map | The first time a story or a graph is asked flat | 5.2 kB |
 | The trail pipeline | At the first trail | 10.4 kB |
 | The graph pipeline | At the first Mermaid text | 15.4 kB |
@@ -216,12 +218,12 @@ flowchart LR
 
 The weights are minified and compressed with gzip, measured in December 2026 with Bun 1.3.9, each piece built on
 its own, as a bundler that splits code builds them. `pnpm run build` does not split: its one file holds every
-piece, 75.5 kB, and is the `dist/tritone.js` the package carries. [`size.test.ts`](tests/size.test.ts) builds every one of them and fails when a
+piece, 75.6 kB, and is the `dist/tritone.js` the package carries. [`size.test.ts`](tests/size.test.ts) builds every one of them and fails when a
 piece is more than 3% over the weight written there, so a model imported with a statement, or the whole library
 pulled into the highlighter, does not go unnoticed. It also fails when this page,
 [embedding](docs/embedding.md#what-a-page-loads) or the README gives a piece another weight than the one written there.
 Pieces share a little code (a model its helpers, the pipeline what it has in common with the story player), so a
-page fetches a little less than the sum: 57.7 kB for a graph in `planes`, all told, and 61.5 kB for one drawn
+page fetches a little less than the sum: 57.8 kB for a graph in `planes`, all told, and 61.6 kB for one drawn
 `flat`, which fetches the flat view in place of a model. The flat view shares much more with the floor, and imports
 none of it: it is handed it by `tritone` when it is fetched, so its 5.2 kB are all a page fetches for it, and a page
 of stories on the floor fetches the three files it did. Imported, that shared code would have left `tritone` for a

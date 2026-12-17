@@ -404,6 +404,11 @@ of actors past which a story with flows plays every flow on its whole map. The l
 shows the sentences under the code, and the [MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server) hands them to the model in its
 answer.
 
+When two calls to `mount` overlap on the same element, only the latest may put a built-in diagram there.
+An earlier call still waiting for Mermaid, a model or icons resolves to `undefined` when its work ends, even
+if that work failed. Check for a handle before keeping it. Each element has its own turn. A
+[registered diagram type](plugins.md#diagram-types) can make the same check before it writes.
+
 Errors are thrown as exceptions with a readable message; `run()` and the element write that message in place of the
 diagram. A mistake in the text is a `TritoneError`, which `tritone` exports: its `line`, counted from 1 as the text
 is written, blank lines and front matter included, is the line a page marks, in a story, in a trail, and on the
@@ -416,7 +421,7 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#5-api), and all a story needs | 43.1 kB |
+| `tritone` | The [API](#5-api), and all a story needs | 43.2 kB |
 | `tritone/highlight` | `highlight` | 0.8 kB |
 | `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 6.0 kB |
 | `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.5 kB |
@@ -446,7 +451,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 75.5 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 75.6 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash

@@ -469,6 +469,16 @@ async function play(
 const cases = chrome ? await play(chrome) : undefined
 const check = test.skipIf(!cases)
 
+check('the latest mount wins on each element even when Mermaid finishes out of order or a text fails', () => {
+  expect(cases!.order).toEqual({
+    rejected: true,
+    mounted: [false, false, false, true, false],
+    steps: ['Second', 'Second', 'Second'],
+    step: 1,
+    nodes: ['New', 'Old'],
+  })
+})
+
 check('graph commands leave browser shortcuts alone without losing ordinary keys or Shift pan', () => {
   expect(cases!.graphKeys).toEqual([
     ['Meta+-', false, false],
