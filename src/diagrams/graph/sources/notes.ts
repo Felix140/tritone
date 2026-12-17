@@ -3,16 +3,20 @@ import { TritoneError } from '../../../shared/error'
 /**
  * Notes for the node panel, written as `%% @nodeId: text`. Mermaid skips `%%` comment lines, so a source with
  * notes is still a valid Mermaid diagram. Several lines for one node are joined, one paragraph each. The id runs
- * to the first colon and may hold spaces: the id of a sankey node is its name.
+ * to the first colon and may hold spaces: the id of a sankey node is its name. A line that is the place of one of
+ * `nodes`, `%% @A:B at 1,0,0 in planes`, is no note: its colon is in the name of the node it moves, and it says
+ * nothing of `A`. With nodes `A` and `A: B`, `%% @A: B at 1,0,0 in planes` reads both ways, and is the place.
  */
-export function parseNotes(text: string): Map<string, string> {
+export function parseNotes(text: string, nodes: Set<string>): Map<string, string> {
   const notes = new Map<string, string>()
   // a line at a time, which a \r ends too, as it does for Mermaid, and the spaces trimmed after: a lazy id or note
   // beside `[ \t]*` tried every way to share out a run of spaces, for seconds on a long line
   for (const line of text.split(/\r\n?|\n/)) {
     const [, name = '', said = ''] = /^[ \t]*%%[ \t]*@([^:]+):(.*)/s.exec(line) ?? []
     const [id, note] = [name.trimEnd(), said.trim()]
-    if (!note) continue
+    // a line that is no place names no node: not even one named '', which a sankey has when a name is spaces alone
+    const [, moved] = PLACE.exec(line) ?? []
+    if (!note || (moved !== undefined && nodes.has(moved.trimEnd()))) continue
     const before = notes.get(id)
     notes.set(id, before ? `${before}\n${note}` : note)
   }
@@ -23,8 +27,7 @@ export function parseNotes(text: string): Map<string, string> {
 // ` at x,y,z in model`, less its spaces: a lazy id before `[ \t]+at` tried every way to share out a run of them. A
 // number is digits and dots, a minus before them, and after them an exponent as JavaScript writes one, `1e-7`: so
 // every number `writePlaces` writes is read back, and what `Number` makes of `1..5`, which has that form too, is
-// checked before it is a place. The `\s*` at the end takes the \r of a Windows line end, which a line split at \n
-// alone keeps
+// checked before it is a place. The `\s*` at the end takes the end of a line, which `writePlaces` keeps with it
 const PLACE =
   /^[ \t]*%%[ \t]*@(.+)[ \t]at[ \t]+(-?[\d.]+(?:e[+-]?\d+)?)[ \t]*,[ \t]*(-?[\d.]+(?:e[+-]?\d+)?)[ \t]*,[ \t]*(-?[\d.]+(?:e[+-]?\d+)?)[ \t]+in[ \t]+([\w-]+)\s*$/
 // How far a node may be taken along each axis: in scene units, and in cells on the map of `flat`, where a place is a
@@ -53,7 +56,8 @@ export function parsePlaces(
   nodes: Set<string>,
 ): Map<string, [x: number, y: number, z: number]> {
   const places = new Map<string, [number, number, number]>()
-  for (const [i, line] of text.split('\n').entries()) {
+  // a line at a time, which a \r ends too, as it does for Mermaid and for `parseNotes`: the line of a mistake is theirs
+  for (const [i, line] of text.split(/\r\n?|\n/).entries()) {
     const [, name, x, y, z, of] = PLACE.exec(line) ?? []
     if (of !== model) continue
     const [id, at]: [string, [number, number, number]] = [name.trimEnd(), [Number(x), Number(y), Number(z)]]
@@ -73,7 +77,8 @@ export function parsePlaces(
  * error: its line would be read by nobody, and never written again.
  */
 export function writePlaces(text: string, places: Record<string, number[] | undefined>, model: string): string {
-  const kept = text.split('\n').filter((line) => {
+  // a line at a time with its own end, a \n, a \r\n or a \r alone, which the text keeps
+  const kept = text.split(/(?<=\r(?!\n)|\n)/).filter((line) => {
     const [, name = '', , , , of] = PLACE.exec(line) ?? []
     return of !== model || !Object.hasOwn(places, name.trimEnd())
   })
@@ -84,5 +89,5 @@ export function writePlaces(text: string, places: Record<string, number[] | unde
     if (mistake) throw new Error(`Tritone: ${mistake}`)
     return [`  %% @${id} at ${written.join(',')} in ${model}`]
   })
-  return `${[kept.join('\n').trimEnd(), ...lines].join('\n')}\n`
+  return `${[kept.join('').trimEnd(), ...lines].join('\n')}\n`
 }

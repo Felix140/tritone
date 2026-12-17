@@ -283,6 +283,57 @@ test('sankey: a name is a node, a row is an edge with its amount, and a note fin
   expect(graph.edges[0].value).toBe(3000)
 })
 
+test('parseMermaid: the place of a node whose name has a colon is no note of the name before its colon', async () => {
+  // what Mermaid 12.3.0 hands over of a sankey whose names hold a colon, as `A,A:B,2`: the name is the id
+  const sankey = (names: string[]) => ({
+    parse: async () => ({ diagramType: 'sankey' }),
+    mermaidAPI: {
+      getDiagramFromText: async () => ({
+        db: {
+          getGraph: () => ({
+            nodes: names.map((id) => ({ id })),
+            links: names.slice(1).map((target) => ({ source: names[0], target, value: 2 })),
+          }),
+        },
+      }),
+    },
+  })
+  const notes = async (names: string[], lines: string[]) => {
+    const graph = (await parseMermaid(sankey(names), ['sankey-beta', ...lines].join('\n'))) as Graph
+    return graph.nodes.map(({ id, note }) => [id, note])
+  }
+  // the places of `A:B` say nothing of `A`, and a note of `A` keeps the colons of its body
+  expect(
+    await notes(
+      ['A', 'A:B'],
+      ['%% @A: Splits in two: one part each.', '%% @A:B at 1,0,0 in planes', '%% @A:B at 2.5,-1,0 in city'],
+    ),
+  ).toEqual([
+    ['A', 'Splits in two: one part each.'],
+    ['A:B', undefined],
+  ])
+  // read both ways, the line is the place of the node it names whole; a note of `A` that says it ends with a stop
+  expect(await notes(['A', 'A: B'], ['%% @A: B at 1,0,0 in planes'])).toEqual([
+    ['A', undefined],
+    ['A: B', undefined],
+  ])
+  expect(await notes(['A', 'A: B'], ['%% @A: B at 1,0,0 in planes.'])).toEqual([
+    ['A', 'B at 1,0,0 in planes.'],
+    ['A: B', undefined],
+  ])
+  // a note is a note beside a node named '', which a sankey has when a name is spaces alone
+  expect(await notes(['A', 'A:B', ''], ['%% @A: Splits in two.'])).toEqual([
+    ['A', 'Splits in two.'],
+    ['A:B', undefined],
+    ['', undefined],
+  ])
+  // a note that ends as a place does, of no node, is a note
+  expect(await notes(['Revenue', 'Profit'], ['%% @Revenue: Peaked at 1,500,000 in 2024'])).toEqual([
+    ['Revenue', 'Peaked at 1,500,000 in 2024'],
+    ['Profit', undefined],
+  ])
+})
+
 test('parseMermaid: picks the source by diagram type and attaches the notes', async () => {
   const mermaid = (diagramType: string) => ({
     parse: async () => ({ diagramType }),

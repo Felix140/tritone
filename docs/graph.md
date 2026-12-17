@@ -199,7 +199,13 @@ A Mermaid comment that starts with `@` and a node id fills the panel of that nod
 Several lines for one node become several paragraphs. Mermaid skips `%%` lines, so the file stays valid Mermaid.
 
 The id is everything up to the first colon. The id of a sankey node is its name, so it may hold spaces:
-`%% @Set aside: Kept for a bad year.`
+`%% @Set aside: Kept for a bad year.` A name with a colon in it has no note: the id ends at that colon.
+
+A line that is the place of a [moved node](#moved-nodes) of the graph is no note. `%% @A:B at 1,0,0 in planes` is
+where the sankey node `A:B` was moved, and says nothing of `A`. With nodes `A` and `A: B`, the line
+`%% @A: B at 1,0,0 in planes` reads both ways, and the moved node wins. A note of `A` that says those words ends
+with a full stop: `%% @A: B at 1,0,0 in planes.` A note whose words end the way a place does stays a note while
+no node has the name before its ` at`: `%% @Revenue: Peaked at 1,500,000 in 2024` is a note of `Revenue`.
 
 ## Moved nodes
 
@@ -223,6 +229,8 @@ a selected node in place. The live editor records a move in a comment like this 
   a comment. `arrange` writes a number as JavaScript does, `1e-7` too, and refuses a place that is not numbers.
 - `in planes` names the model. Another model puts the node somewhere else, so each model has its own lines and
   ignores the others'.
+- The node is named whole, before ` at`: `%% @Set aside at 1,0,0 in sankey`, and `%% @A:B at 1,0,0 in planes`
+  for a sankey node with a colon in its name. That line is no [note](#notes) of `A`.
 - Where a model has a floor (`planes`, `city`, `ring`, `stages`, `lanes`, `sankey`, `matrix`) a node slides on it
   and keeps its height, and the floor reaches under it. The tile of a [group in a group](#a-group-in-a-group) is a
   floor too: a node taken off it takes it along, as it takes its plane. Where a model has none (`nodes`, `tree`,

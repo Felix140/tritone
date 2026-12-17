@@ -5,7 +5,7 @@ import { nodes } from './models/nodes'
 import { planes } from './models/planes'
 import { projector, UNIT, unproject } from './render/project'
 import { shift } from './shift'
-import { parsePlaces, writePlaces } from './sources/notes'
+import { parseNotes, parsePlaces, writePlaces } from './sources/notes'
 import type { Graph, Item, Vec3 } from './types'
 
 const graph: Graph = {
@@ -202,6 +202,19 @@ test('places: a drag writes the lines of the nodes it names again, and leaves ev
   expect(writePlaces(moved, JSON.parse(JSON.stringify({ a: undefined, b: undefined })), 'stages')).toBe(moved)
 })
 
+test('places: a line ends at a \\n, a \\r\\n or a \\r alone, as Mermaid reads it, and is written with its own end', () => {
+  // a \r alone: the mistake is said on its line, and a drag writes the line again
+  const lone = 'flowchart LR\r  a --> b\r  %% @a at 1..5,0,0 in planes\r'
+  expect(() => parsePlaces(lone, 'planes', ab)).toThrow('Tritone: line 3: the position of "a" in planes')
+  expect(writePlaces(lone, { a: [2, 0, 0] }, 'planes')).toBe('flowchart LR\r  a --> b\n  %% @a at 2,0,0 in planes\n')
+  // a \r\n: the place is read, and the lines that stay keep their ends
+  const windows = 'flowchart LR\r\n  a --> b\r\n  %% @a at 1,0,0 in planes\r\n  %% @b: A note.\r\n'
+  expect([...parsePlaces(windows, 'planes', ab)]).toEqual([['a', [1, 0, 0]]])
+  expect(writePlaces(windows, { a: [2, 0, 0] }, 'planes')).toBe(
+    'flowchart LR\r\n  a --> b\r\n  %% @b: A note.\n  %% @a at 2,0,0 in planes\n',
+  )
+})
+
 test('places: every number a drag or a page gives is read back as written, and a line of it replaced', () => {
   const text = 'flowchart LR\n  a --> b\n'
   for (const at of [
@@ -264,4 +277,20 @@ test('places: the line of a node whose numbers are not numbers is a mistake on i
   expect(() => writePlaces('flowchart LR\n  a --> b\n', { a: [Number.POSITIVE_INFINITY, 0] }, 'flat')).toThrow(
     'as 3,2,0, not Infinity,0,0',
   )
+})
+
+test('places: a node whose name has a colon, beside the one before it, is read back and replaced, and is no note', () => {
+  // `A,A:B,2`: two names of a sankey, both moved, then one of them back where its model put it
+  const text = 'sankey-beta\nA,A:B,2\n%% @A: Splits in two.\n'
+  const nodes = new Set(['A', 'A:B'])
+  const written = writePlaces(text, { A: [1, 0, 0], 'A:B': [0, 2.5, 0] }, 'planes')
+  expect([...parsePlaces(written, 'planes', nodes)]).toEqual([
+    ['A', [1, 0, 0]],
+    ['A:B', [0, 2.5, 0]],
+  ])
+  expect([...parseNotes(written, nodes)]).toEqual([['A', 'Splits in two.']])
+  const again = writePlaces(written, { A: [], 'A:B': [-1, 0, 0] }, 'planes')
+  expect(again).toBe(`${text}  %% @A:B at -1,0,0 in planes\n`)
+  expect([...parsePlaces(again, 'planes', nodes)]).toEqual([['A:B', [-1, 0, 0]]])
+  expect([...parseNotes(again, nodes)]).toEqual([['A', 'Splits in two.']])
 })
