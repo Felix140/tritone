@@ -11,8 +11,8 @@ import { tools } from './render/tools'
  * is asked for flat, so a page of stories on the floor never asks for it, and it is handed the tools of this page,
  * which it shares with the floor. Any other model is the floor, with no error.
  */
-export const seen = async (model?: string, reserve = false) =>
-  model === 'flat' ? (await import('./flat/render')).flat(tools, reserve) : isometric
+export const seen = async (model?: string) =>
+  model === 'flat' ? (await import('./flat/render')).flat(tools) : isometric
 
 /**
  * `story`: Tritone's own language. Actors on an isometric floor, or on the same floor seen from above as a flat map,

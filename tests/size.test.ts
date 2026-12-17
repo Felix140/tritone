@@ -106,7 +106,8 @@ const measured: Record<string, number> = {
   // when it is registered, and a name with dots in it was read
   // 43133 before a later mount on the same element took precedence while a diagram loaded
   // 43202 before a story or map was drawn before its player took the element
-  'index.ts': 43207,
+  // 43207 before the layouts reserved written cells for actors
+  'index.ts': 43516,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   // 655 before the statements of a trail, 789 before `tag`
@@ -122,7 +123,8 @@ const measured: Record<string, number> = {
   // 5214 before it counted the milestones of a trail and the items of each, on its lines; 5528 before the parser
   // took the signs of marked words out of a label and a note; 5665 before a line that is not read said what it shows
   // of its mistake; 5984 before the signs of marked words were left out of what a step says
-  'advise.ts': 5990,
+  // 5990 before the layouts reserved written cells for actors
+  'advise.ts': 6128,
   'markdown-it.ts': 531, // 454 with two modes: `element`, the third, writes the text itself and has to escape it
   // 12051 before that search; 13172 before those statements, which an image draws too; 14341 before the two that
   // zoom stood at the edge of the player, and 14446 while the stylesheet of the player, which an image never shows,
@@ -154,7 +156,8 @@ const measured: Record<string, number> = {
   // 23819 before the image of a trail, with the card of a station and the band of its road; 24027 before words
   // could be marked, which an image draws too; 24385 before a line that is not read said what it shows of its mistake
   // 24833 before a message took the colour of its sender and a return an open sign, which an image draws too
-  'server.ts': 25266,
+  // 25266 before the layouts reserved written cells for actors
+  'server.ts': 25405,
   // what `index.ts` fetches the first time a story is asked flat: the layout and the drawing of the flat view. What it
   // shares with the floor, the clock, the routes, the labels and the kinds, it is handed by the page that fetched it,
   // and imports none of: this is all a page fetches for it, and a page of stories on the floor the files it did.
@@ -175,7 +178,8 @@ const measured: Record<string, number> = {
   // 5298 with the trail column in this projection; the trail now draws its own chart; 5200 before it handed a label
   // and a note their marked words
   // 5216 before a message on a map took the colour of its sender and the sign the floor gives it
-  'diagrams/story/flat/render.ts': 5193,
+  // 5193 before the layouts reserved written cells for actors
+  'diagrams/story/flat/render.ts': 5190,
   // what `index.ts` and the image endpoint fetch the first time a text is a trail: its parser and its layout, handed
   // the mistake of a text and the colours of a story by who fetched them
   // 5417 before the floor of a trail was a road on the floor of a story, a slab with the shape of each station by it
@@ -203,7 +207,8 @@ const measured: Record<string, number> = {
   // 15106 before a moved node whose numbers are not numbers was a mistake of its text, said on its line, which a page
   // can mark; 15351 before the place of a node with a colon in its name was no note of the name before its colon;
   // 15384 before a name with dots in it was read
-  'diagrams/graph/pipeline.ts': 15389,
+  // 15389 before the layouts reserved written cells for actors
+  'diagrams/graph/pipeline.ts': 15391,
   // 901 before the nodes of a group in a group stood on a tile of their own, in a rectangle of the grid
   'diagrams/graph/models/planes.ts': 1376,
   'diagrams/graph/models/nodes.ts': 823,

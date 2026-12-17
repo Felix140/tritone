@@ -257,7 +257,8 @@ a selected node in place. The live editor records a move in a comment like this 
   the floor and flat, so both views read that line, and both say a mistake in its numbers, with its line. In a
   sequence diagram a cell whose first two numbers are not whole, as `1.5,2,0`, is not read, and its third number is
   not looked at; the map of a graph refuses a cell that is not two whole numbers and a 0, without its line. The
-  button that puts the actors back takes the lines out.
+  button that puts the actors back takes the lines out. Each participant without a saved cell takes a free
+  one in the chosen view. Two participants given the same cell are refused by name in both views.
 
 ## Labels
 

@@ -766,6 +766,31 @@ test('layout: a staircase that reads left to right, and `at` wins', () => {
   expect(screenX).toEqual([...screenX].sort((a, b) => a - b))
 })
 
+test('parser: two written places on the same cell name both actors on the second line, even without a message', () => {
+  const text = 'story Shop\nweb(browser) at 0,-1\n\napi(service) at -0, -01'
+  expect(() => parseStory(text)).toThrow(TritoneError)
+  expect(() => parseStory(text)).toThrow('line 4: "api" stands on the cell of "web". Give it a cell of its own with at')
+})
+
+test('layout: each staircase skips taken cells, even those written later or added by a drag', () => {
+  const text = 'story Shop\nweb(browser)[Web]\napi(service)[API]\nstep Order\nweb -> api: POST /orders'
+  const moved = arrange(text, Object.fromEntries(moveActor(parseStory(text), 'api', [2, 0])!))
+  const shop = parseStory(`${moved.replace('step Order', 'db(database)[Orders]\nstep Order')}\nweb -> db: INSERT`)
+  expect([...placeActors(shop).values()]).toEqual([
+    [0, 0],
+    [2 * CELL, 0],
+    [0, -CELL],
+  ])
+  expect(drawStory(shop).ways).toHaveLength(2)
+
+  const actors = Array.from({ length: 8 }, (_, i) => `a${i}[A]`).join('\n')
+  const mixed = parseStory(`story x\n${actors}\nb[B] at 0,0\nc[C] at 0,-1\nd[D] at 2,2`)
+  const places = placeActors(mixed)
+  expect(places.get('a0')).toEqual([CELL, -CELL])
+  expect(places.get('a4')).toEqual([2 * CELL, CELL])
+  expect(new Set(Array.from(places.values(), String)).size).toBe(11)
+})
+
 test('layout: neighbours get a straight route, others an L that avoids a third actor', () => {
   const placed = placeActors(parseStory('story x\na(server)\nb(server)\nc(server)\nd(server)'))
   expect(route(placed, 'a', 'b')).toHaveLength(2)

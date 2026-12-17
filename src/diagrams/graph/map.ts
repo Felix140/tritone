@@ -1,4 +1,5 @@
 import { type Message, type Story, TONES } from '../story/types'
+import { flatCells } from './sources/notes'
 import type { Graph } from './types'
 
 /**
@@ -25,18 +26,10 @@ import type { Graph } from './types'
  */
 export function mapOf(graph: Graph, places: Map<string, number[]>): Story {
   const edges = graph.edges.filter((edge) => edge.from !== edge.to)
-  const cells = new Map<string, string>()
-  for (const { id } of graph.nodes) {
-    const at = places.get(id)
-    if (!at) continue
-    const [col, row] = at
-    if (![col, row].every(Number.isSafeInteger) || at[2] !== 0)
-      throw new Error(`Tritone: the flat position of "${id}" needs a whole column and row and a zero height`)
-    const cell = `${col},${row}`
-    if (cells.has(cell))
-      throw new Error(`Tritone: "${id}" and "${cells.get(cell)}" both have flat cell ${cell}. Move one to a free cell.`)
-    cells.set(cell, id)
-  }
+  const cells = flatCells(
+    graph.nodes.map(({ id }) => id),
+    places,
+  )
   // Stories share one namespace for actors and zones. A sankey names each group after its source node.
   // Keep the node IDs for picking and saved positions, and give each plate a distinct ID.
   const taken = new Set(graph.nodes.map(({ id }) => id))
@@ -76,7 +69,7 @@ export function mapOf(graph: Graph, places: Map<string, number[]>): Story {
       icon: node.icon,
       zone: zone.get(node.in ?? node.group ?? ''),
       // last: a player that moves an actor gives it this, and knows the story again by its text when it comes back
-      at: places.get(node.id)?.slice(0, 2) as [col: number, row: number] | undefined,
+      at: cells.get(node.id),
     })),
     zones: [
       ...graph.groups.map(({ id, label, icon }) => ({ id: zone.get(id)!, label, icon, tone: tones.get(id) })),

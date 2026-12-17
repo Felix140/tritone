@@ -1,6 +1,18 @@
 import { expect, test } from 'bun:test'
 import type { Vec3 } from '../types'
-import { parseNotes, parsePlaces, writePlaces } from './notes'
+import { flatCells, parseNotes, parsePlaces, writePlaces } from './notes'
+
+test('only the cells of present nodes count, and a sequence ignores height and fractional cells', () => {
+  const places = new Map([
+    ['gone', [0, 0, 0]],
+    ['A', [0, 0, 1]],
+    ['B', [0.5, 0, 0]],
+  ])
+  expect(flatCells(['A', 'B'], places, true)).toEqual(new Map([['A', [0, 0]]]))
+  expect(() => flatCells(['A'], places)).toThrow('zero height')
+  places.set('B', [0, 0, 0])
+  expect(() => flatCells(['A', 'B'], places, true)).toThrow('both have flat cell 0,0')
+})
 
 test('reads notes, joins the lines of one node, ignores plain comments', () => {
   const notes = parseNotes(

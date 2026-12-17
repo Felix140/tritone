@@ -287,7 +287,7 @@ test('layout: a zone is a block, a zone in it a block inside it, and every plate
     expect(misplaced(parseStory(text), placeFlat(parseStory(text), tools))).toBe(undefined)
 })
 
-test('layout: `at` places an actor on its cell, the same in both views, and the others take no notice of it', () => {
+test('layout: `at` places an actor on its cell, the same in both views, without moving the others off free cells', () => {
   // col to the right, row down: the floor seen from above
   const told = parseStory('story x\na(server)\nb(server) at 5,-2\nc(server)')
   expect(cells(told)).toEqual({ a: [0, 0], b: [5, -2], c: [1, 0] })
@@ -296,6 +296,16 @@ test('layout: `at` places an actor on its cell, the same in both views, and the 
   // and a projection comes back to the point it was given
   const [x, y] = at(2.5, -4)
   expect(under(x, y).map((value) => Number(value.toFixed(9)))).toEqual([2.5, -4])
+})
+
+test('layout: a new actor avoids a written cell even when only the flat view would use it', () => {
+  const shop = parseStory('story Shop\nweb(browser) at 0,0\napi(service) at 2,0\ndb(database)\nweb -> db: INSERT')
+  expect(cells(shop)).toEqual({ web: [0, 0], api: [2, 0], db: [1, 0] })
+  expect(draw(shop).ways).toHaveLength(1)
+  const mixed = parseStory('story x\na[A]\nb[B] at 1,0\nc[C]\nb -> c')
+  expect(layout.placeActors(mixed).get('c')).toEqual([0, -CELL])
+  expect(cells(mixed)).toEqual({ a: [0, 0], b: [1, 0], c: [2, 0] })
+  expect(draw(mixed).ways).toHaveLength(1)
 })
 
 test('a dragged actor: it takes the cell it was let go on, every other keeps its own, and the text takes them all', () => {
