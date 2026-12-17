@@ -316,7 +316,7 @@ ${TONES.map((tone) => `.tts-legend .k-${tone}{--k:var(--t-${tone})}`).join('')}
 .tritone-map .tts-stage [data-actor]:focus{outline:none}
 .tritone-map .tts-stage [data-actor]:focus-visible{outline:2px solid var(--t-ink);outline-offset:2px}
 .tts-stage :is(.token,.pill.name).aside{opacity:.35}
-.tts-stage.far .pill.name:not(.over),.tts-stage.far .token :is(.mark,.bezel,.display,.led){visibility:hidden}
+.tts-stage.far .pill.name:not(.over),.tts-stage.far .token :is(.mark,.display,.led,.bezel:not(g)){visibility:hidden}
 .tts-stage.far .tritone-story-scene.road .ribbon .station .callout{opacity:0}
 .tts-stage.far .tritone-story-scene.road .ribbon .sign{opacity:1}
 .tts-stage.far .road .token :is(.mark,.bezel,.display,.led){visibility:visible}

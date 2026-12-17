@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+import type { Model } from './index'
 import {
   arrange,
   detect,
@@ -9,6 +10,7 @@ import {
   registerKind,
   registerModel,
   render,
+  TritoneError,
 } from './index'
 import markdown from './markdown-it'
 import { handleStore, handleSvg, iconsOf } from './server'
@@ -323,6 +325,106 @@ test('models: a name fetches its own model, a registered one is drawn, an unknow
   }
 })
 
+test('a moved node: its place is drawn in every model, and a place of a node that is not numbers is said on its line', async () => {
+  // what Tritone asks of Mermaid, answered by hand: a flowchart of two nodes and a link
+  initialize({
+    mermaid: {
+      parse: async () => ({ diagramType: 'flowchart-v2' }),
+      mermaidAPI: {
+        getDiagramFromText: async () => ({
+          db: { getData: () => ({ nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ start: 'a', end: 'b' }] }) },
+        }),
+      },
+    },
+  })
+  try {
+    const text = 'flowchart LR\n  a --> b'
+    const frame = (svg: string) => /viewBox="([^"]*)"/.exec(svg)![1].split(' ').map(Number)
+    for (const model of modelNames()) {
+      // as far as a node goes, and back: the frame of the drawing is four numbers, and so is every point of it. On the
+      // map of `flat` a place is a cell, which `map.test.ts` holds
+      const far =
+        model === 'flat'
+          ? []
+          : [
+              [-1.25, 1000000, 0.5],
+              [1e-7, 0, -1000000],
+            ]
+      for (const at of far) {
+        const { svg } = await render(arrange(text, { id: 'a', at: { a: at, b: [] }, model }), { model })
+        expect([model, frame(svg).every(Number.isFinite), /NaN|Infinity/.test(svg)]).toEqual([model, true, false])
+      }
+      // a mistake of the text, which a page marks on its line
+      const mistake = await render(`${text}\n  %% @a at 1..5,0,0 in ${model}`, { model }).catch((error) => error)
+      expect([mistake instanceof TritoneError, mistake.line]).toEqual([true, 3])
+      expect(mistake.message).toStartWith(`Tritone: line 3: the position of "a" in ${model} needs three numbers`)
+      // words of a note of `a` that end as a place does name no node: no place, and no mistake
+      const plain = (await render(text, { model })).svg
+      const note = `${text}\n  %% @a: Upgraded at 2.1.0, 2.1.1, 2.2.0 in ${model}`
+      expect([model, (await render(note, { model })).svg === plain]).toEqual([model, true])
+    }
+    // a line of another model is not read: the drawing is the one with none
+    const plain = (await render(text)).svg
+    expect((await render(`${text}\n  %% @a at 1..5,0,0 in city`)).svg).toBe(plain)
+  } finally {
+    initialize({ mermaid: undefined }) // the other tests are of a page with no Mermaid
+  }
+})
+
+test('a registered model with dots in its name keeps its moves; a name no line of a move can end with is refused', async () => {
+  // the row of docs/plugins.md, registered under a name with a version in it
+  const row: Model = (graph) => ({
+    items: graph.nodes.map((node, i) => ({
+      kind: 'ball',
+      layer: 0,
+      at: [(i - (graph.nodes.length - 1) / 2) * 2, 0, 0],
+      r: 0.4,
+      node: node.id,
+    })),
+    camera: { yaw: 20, pitch: 20 },
+    yawRange: [-180, 180],
+    pitchRange: [0, 45],
+    fog: true,
+  })
+  registerModel('row.v2', row)
+  expect(modelNames().at(-1)).toBe('row.v2')
+  // every name a page is offered is one a line of a move ends with, the built-in ones too
+  for (const model of modelNames()) {
+    const line = arrange('flowchart LR\nA --> B', { at: { A: [1, 2, 0] }, model })
+    expect(line).toBe(`flowchart LR\nA --> B\n  %% @A at 1,2,0 in ${model}\n`)
+  }
+  initialize({
+    mermaid: {
+      parse: async () => ({ diagramType: 'flowchart-v2' }),
+      mermaidAPI: {
+        getDiagramFromText: async () => ({
+          db: { getData: () => ({ nodes: [{ id: 'A' }, { id: 'B' }], edges: [{ start: 'A', end: 'B' }] }) },
+        }),
+      },
+    },
+  })
+  try {
+    const text = 'flowchart LR\nA --> B'
+    const model = 'row.v2'
+    const moved = arrange(text, { id: 'A', model, at: { A: [1, 0, 0], B: [] } })
+    const again = arrange(moved, { id: 'A', model, at: { A: [2, 0, 0], B: [] } })
+    // the second move replaces the first, and each is drawn
+    expect(again).toBe(`${text}\n  %% @A at 2,0,0 in row.v2\n`)
+    const [before, after, last] = await Promise.all([text, moved, again].map((each) => render(each, { model })))
+    expect(new Set([before.svg, after.svg, last.svg]).size).toBe(3)
+  } finally {
+    initialize({ mermaid: undefined }) // the other tests are of a page with no Mermaid
+  }
+  // a name the line of a move could not end with is refused when it is registered, and listed nowhere
+  for (const name of ['my model', 'row.', 'acme/row']) {
+    expect(() => registerModel(name, row)).toThrow(
+      `Tritone: "${name}" is no name for a model: write letters from a to z and A to Z, digits, "_" and "-", with dots between them, as row.v2`,
+    )
+  }
+  expect(modelNames().at(-1)).toBe('row.v2')
+  expect(() => arrange('flowchart LR\nA --> B', { at: { A: [1, 0, 0] }, model: 'my model' })).toThrow('is no name')
+})
+
 test('a sequence diagram is played as a story: on the floor in any model, flat in `flat`, an actor moved is a cell', async () => {
   // what Tritone asks of Mermaid, answered by hand as Mermaid 12.3.0 answers it: three participants, one in a box
   // with no name, a message and its answer, and a note
@@ -379,6 +481,12 @@ test('a sequence diagram is played as a story: on the floor in any model, flat i
     const there = (await render(moved)).svg
     expect(there).not.toBe(svg)
     expect((await render(moved, { model: 'flat' })).svg).not.toBe(flat)
+    // the cell of an actor that is not numbers is a mistake on its line, in either view, since both read it
+    for (const model of ['planes', 'flat']) {
+      const mistake = await render(`${text}\n  %% @api at 1..5,0,0 in flat`, { model }).catch((error) => error)
+      expect([model, mistake instanceof TritoneError, mistake.line]).toEqual([model, true, 3])
+      expect(mistake.message).toStartWith('Tritone: line 3: the position of "api" in flat needs three numbers')
+    }
     // participants and nothing else: the floor with nobody on it yet, and no mistake
     records = []
     expect((await render(text)).svg).toStartWith('<svg ')

@@ -1,16 +1,9 @@
+import { TritoneError } from '../../../shared/error'
 import { marked } from '../../../shared/marks'
 import { misplaced, placeActors } from '../layout'
 import { type MessageKind, type Step, type Story, TONES } from '../types'
 
-/** A mistake in the text, with the line it is on. */
-export class TritoneError extends Error {
-  constructor(
-    public line: number,
-    reason: string,
-  ) {
-    super(`Tritone: line ${line}: ${reason}`)
-  }
-}
+export { TritoneError }
 
 // db(database)[Orders DB] icon postgres in coral at 2,-1. An icon is named as an id is, or as `pack:name`
 const ACTOR =

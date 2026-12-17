@@ -2,7 +2,7 @@ import type { Diagram } from '../../shared/diagram'
 import { findIcons } from '../../shared/icons'
 import { iconNames, mountStory, renderStory, seen } from '../story'
 import type { MermaidLike } from './sources'
-import { parsePlaces, writePlaces } from './sources/notes'
+import { checkModelName, parsePlaces, writePlaces } from './sources/notes'
 import { unread } from './sources/unread'
 import type { Model } from './types'
 
@@ -30,8 +30,12 @@ export function configureGraph(options: { mermaid?: MermaidLike; model?: string 
   settings = { ...settings, ...options }
 }
 
-/** Adds a representation model, or replaces one of the same name, which keeps its place among the names. */
+/**
+ * Adds a representation model, or replaces one of the same name, which keeps its place among the names. A name the
+ * line of a moved node could not end with, `my model`, is refused here, before a node is moved in it.
+ */
 export function registerModel(name: string, model: Model) {
+  checkModelName(name)
   models[name] = async () => model
   if (!names.includes(name)) names.push(name)
 }
@@ -71,7 +75,7 @@ async function build(text: string, name = settings.model) {
   // the icons its nodes and groups name, found once, before the first drawing: every turn and zoom is drawn with them
   const named = [...graph.nodes, ...graph.groups, ...(graph.inner ?? [])].flatMap(({ icon }) => icon ?? [])
   // the scene as the model made it, or the map, and apart from it the nodes the text says were moved in this model
-  const [scene, places] = [model?.(graph), parsePlaces(text, name)]
+  const [scene, places] = [model?.(graph), parsePlaces(text, name, new Set(graph.nodes.map(({ id }) => id)))]
   return { graph, scene, places, name, pipeline, map, icons: await findIcons(named) }
 }
 

@@ -144,6 +144,7 @@ dry(
   'before 1.0 a change that breaks is a minor version, a fix a patch, and upkeep no version at all',
   async () => {
     expect(await rehearse(['feat(story)!: rename area to zone'])).toContain('The next release version is 0.1.0')
+    expect(await rehearse(['fix(graph)!: refuse a name'])).toContain('The next release version is 0.1.0')
     expect(await rehearse(['fix(graph): keep focus after a rotation'])).toContain('The next release version is 0.0.2')
     const none = await rehearse(['docs: explain image embeds', 'chore: move a file', 'test: hold a rule'])
     expect(none).toContain('There are no relevant changes, so no new version is released')

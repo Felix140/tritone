@@ -344,11 +344,12 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
    * beside the drawing they are never larger than with the whole of it in sight, `whole` pixels to a unit, or from far
    * they would be all there is to see. Where that makes a label smaller than `FAR` pixels the stage is `far`: the
    * names are left out, but the one of the actor under a pointer, and so are the small details of the shapes, so the
-   * plates and their titles are what a reader sees from far, and the names come as the reader zooms in. When the size
-   * changes every label on the stage is given its place again, and so is the line from a label to its route; the rest
-   * of the drawing is left as it is, in the middle of what it plays. A label that has to go around another one glides
-   * there, and its line with it, unless the drawing is new, which nobody saw anywhere else, or the reader asked for
-   * less motion.
+   * plates and their titles are what a reader sees from far, and the names come as the reader zooms in. A detail is a
+   * mark or a face in `bezel`, `display` or `led`, never a group in `bezel`: that is a part of the shape, the body of a
+   * phone or the lid of a laptop. When the size changes every label on the stage is given its place again, and so is
+   * the line from a label to its route; the rest of the drawing is left as it is, in the middle of what it plays. A
+   * label that has to go around another one glides there, and its line with it, unless the drawing is new, which
+   * nobody saw anywhere else, or the reader asked for less motion.
    */
   const sized = (scale: number, whole = scale) => {
     // The type and its station form a single callout on a trail, and zoom together. Where a line of a card would be

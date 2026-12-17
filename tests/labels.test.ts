@@ -16,6 +16,7 @@ test('the type of a pull request is the type of its title', () => {
     expect(type(`${other}: something`)).toEqual(['upkeep'])
   }
   expect(type('feat(story)!: rename area to zone')).toEqual(['enhancement', 'breaking'])
+  expect(type('fix(graph)!: x')).toEqual(['bug', 'breaking'])
   // a title CI refuses gets no type
   expect(type('Add a zone statement')).toEqual([])
 })
