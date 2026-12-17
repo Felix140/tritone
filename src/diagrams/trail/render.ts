@@ -447,13 +447,23 @@ export function ribbon(trail: Trail, flat: boolean, tools: Tools): Projection {
             [from - 3, middle],
           ])
         }
+        // A run marked in what is said is in the full ink: the lighter ink of the rest reads at 3.25:1 on the stroke
+        // of the dark theme. The row is cut by its runs before `esc`, which makes a letter longer.
+        const runs = line.cls === 'said' ? (line.marks ?? []) : []
+        const words =
+          runs
+            .map(
+              ([a, b], k) =>
+                `${esc(line.text.slice(runs[k - 1]?.[1] ?? 0, a))}<tspan class="kept">${esc(line.text.slice(a, b))}</tspan>`,
+            )
+            .join('') + esc(line.text.slice(runs.at(-1)?.[1] ?? 0))
         rows[line.part] =
           (rows[line.part] ?? (line.part === card.subject[0]?.part ? art : '')) +
           (line.bullet ? `<circle class="item-dot" cx="4" cy="${n(middle)}" r="2.5"/>` : '') +
           (wide
             ? `<rect class="chip ${line.cls}" x="${n(line.x)}" y="${n(middle - tall / 2)}" width="${n(wide)}" height="${tall}" rx="${line.cls === 'stat' ? 8 : tall / 2}"/>`
             : '') +
-          `<text class="${wide ? 'badge ' : ''}${line.cls}" x="${n(line.x + wide / 2)}" y="${n(line.y)}"${line.marks ? ` textLength="${n(measure(line.text, line.size))}"` : ''}>${esc(line.text)}</text>`
+          `<text class="${wide ? 'badge ' : ''}${line.cls}" x="${n(line.x + wide / 2)}" y="${n(line.y)}"${line.marks ? ` textLength="${n(measure(line.text, line.size))}"` : ''}>${words}</text>`
       }
       const written = rows.flatMap((row, part) => (row ? [part] : []))
       // A card of the floor is a sign: a panel with a tip towards its station and its shadow under it, and for a

@@ -446,7 +446,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 75.4 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 75.5 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash
@@ -915,7 +915,7 @@ their default.
 | `--tritone-grid` | Floor grid |
 | `--tritone-mark` | The stroke under [marked words](language.md#marked-words): yellow by default, light under dark words and deeper under light words. On a note the stroke is a lighter amber, whatever this says |
 | `--tritone-red`, `--tritone-cyan` | The two colours of the band of [Motion](#motion), a pink and a blue unless you set them: they keep the names of its first colours. What is written on a band that fills its control is always white, which darker colours make easier to read |
-| `--tritone-sky`, `--tritone-amber`, `--tritone-lilac`, `--tritone-mint`, `--tritone-coral`, `--tritone-sand` | The six colour families of the shapes. A message takes its sender's colour, or sand for both ways. The line, tip and moving sign use a stronger shade against the paper. A label is filled on the way out and outlined on the way back. A custom [legend](language.md#the-legend) entry gives the whole message its own colour from sky, amber, lilac and sand |
+| `--tritone-sky`, `--tritone-amber`, `--tritone-lilac`, `--tritone-mint`, `--tritone-coral`, `--tritone-sand` | The six colour families of the shapes. A message takes its sender's colour, or sand for both ways. The line, tip and moving sign use a stronger shade against the paper. A label is filled on the way out and outlined on the way back. A custom [legend](language.md#the-legend) entry gives the whole message its own colour from sky, amber, lilac and sand. Words are written on them too: the label of a message, a note, which is amber, the title of a zone, and on a [trail](trail.md#what-a-card-shows) the badges of a card, the coral one of a risk among them, the number of a milestone and the initials of its owner. With the defaults every word on such a patch reads at 4.5:1 or more on it, in both themes, the contrast WCAG asks of text. A page that sets colours of its own keeps that itself |
 
 | Graph views | |
 | --- | --- |

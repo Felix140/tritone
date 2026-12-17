@@ -173,8 +173,8 @@ milestone launch[Launch]
 
 `say` is a sentence a speaker would say at that station: why the milestone matters, before what it takes. It is
 on the card, a paragraph under the title and the tags, in a lighter ink than the items, with its marked words
-under the stroke of a marker. Each `say` is a paragraph of up to six lines, and a longer one ends with an
-ellipsis. Under [Motion](#a-trail-as-slides) it comes with its card, before the items.
+in the full ink, under the stroke of a marker. Each `say` is a paragraph of up to six lines, and a longer one
+ends with an ellipsis. Under [Motion](#a-trail-as-slides) it comes with its card, before the items.
 
 A [story](language.md#steps) has its narration beside its scene. A trail has none there: the card of each station
 says it all, and the room under the scene is the road's. A screen reader, which a card says nothing to, is told

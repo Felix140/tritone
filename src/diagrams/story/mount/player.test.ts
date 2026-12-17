@@ -8,13 +8,15 @@
  * check rules (nothing sticks out, the narration is beside the scene from `BESIDE` on) and not pixels, so they say the
  * same on a Mac and on Linux, whose fonts differ. And what the legend says, which of it rests at each step, how many
  * actors a flat story holds on a phone, the row of a story of 35 steps and of one of 100, which have more steps than it
- * has room for, and what the player of a story with flows says as a reader goes from one flow to another.
+ * has room for, what the player of a story with flows says as a reader goes from one flow to another, and how far
+ * every word a story writes on a patch is from the colour of that patch, in both themes, on the floor and flat.
  *
  * The page they measured stays in `node_modules/.cache/tritone/player.html`: open it to look at every case.
  */
 import { expect, test } from 'bun:test'
 import { existsSync } from 'node:fs'
-import type { Box, Case, Flowing, Mapped, Row, Watched, Zoom } from './player.cases'
+import { TONES } from '../types'
+import type { Box, Case, Flowing, Mapped, Painted, Row, Watched, Zoom } from './player.cases'
 import { BESIDE, LEVEL, NAMED, REACH } from './styles'
 
 // the height of the frame a canvas is given in `player.cases.ts`, which runs in the browser and cannot be imported here
@@ -41,6 +43,7 @@ type Measured = {
   map: { from: number[]; to: number[]; alone: boolean; thin: boolean; told: number[] }
   mapped: Mapped[]
   watched: Watched[]
+  painted: Painted[]
 }
 async function measure(browser: string): Promise<Measured> {
   const built = await Bun.build({ entrypoints: [here('./player.cases.ts')], target: 'browser', format: 'iife' })
@@ -72,7 +75,7 @@ async function measure(browser: string): Promise<Measured> {
     { stdout: 'pipe', stderr: 'ignore' },
   )
   const page = await new Response(run.stdout).text()
-  const [cases, rows, flows, phone, long, map, mapped, watched] = [
+  const [cases, rows, flows, phone, long, map, mapped, watched, painted] = [
     'cases',
     'rows',
     'flows',
@@ -81,8 +84,9 @@ async function measure(browser: string): Promise<Measured> {
     'map',
     'mapped',
     'watched',
+    'painted',
   ].map((id) => new RegExp(` id="${id}">(.*?)<\\/script>`, 's').exec(page)?.[1])
-  if (!cases || !rows || !flows || !phone || !long || !map || !mapped || !watched)
+  if (!cases || !rows || !flows || !phone || !long || !map || !mapped || !watched || !painted)
     throw new Error(`player.test.ts: ${browser} did not give the page back`)
   return {
     cases: JSON.parse(cases),
@@ -93,10 +97,11 @@ async function measure(browser: string): Promise<Measured> {
     map: JSON.parse(map),
     mapped: JSON.parse(mapped),
     watched: JSON.parse(watched),
+    painted: JSON.parse(painted),
   }
 }
 
-const { cases, rows, flows, phone, long, map, mapped, watched } = chrome
+const { cases, rows, flows, phone, long, map, mapped, watched, painted } = chrome
   ? await measure(chrome)
   : {
       cases: [],
@@ -107,6 +112,7 @@ const { cases, rows, flows, phone, long, map, mapped, watched } = chrome
       map: { from: [], to: [], alone: false, thin: false, told: [] },
       mapped: [],
       watched: [],
+      painted: [],
     }
 const check = test.skipIf(!chrome)
 const name = (each: Case) => `${each.story} at ${each.width}px, ${each.mode}`
@@ -483,6 +489,37 @@ check('each message uses one hue and its sign stays legible in either theme', ()
     }
   }
 })
+
+check(
+  'every word a story writes on a patch reads at 4.5:1 or more on it, in both themes, on the floor and flat',
+  () => {
+    // Each patch was measured in each view and each theme: the label of a message from each colour, going, an `if` and
+    // an `else`, a return from the database, which is lilac, a message both ways, which is sand, and one that carries
+    // the entry in lilac, each with words marked on it; a note; a name; the title of a zone of each colour and of one
+    // of none; a caption; and on the floor the patch of ink the coral zone answers a message with: flat, a zone answers
+    // with a ring on its edge
+    const tones = (what: string) => TONES.map((tone) => `${what} k-${tone}`)
+    const marked = (what: string) => [what, `${what} mark`]
+    const patches = [
+      ...['message goes', 'message yes', 'message no'].flatMap(tones).flatMap(marked),
+      ...['message returns k-lilac', 'message both k-sand', 'message k-lilac', 'note'].flatMap(marked),
+      'name',
+      ...tones('zone'),
+      'zone',
+      'caption',
+    ]
+    for (const view of ['floor', 'flat'])
+      for (const theme of ['light', 'dark']) {
+        const shown = painted.filter((pair) => pair.view === view && pair.theme === theme).map(({ what }) => what)
+        const all = [...patches, ...(view === 'floor' ? ['zone k-coral answers'] : [])].sort()
+        expect([view, theme, [...new Set(shown)].sort()]).toEqual([view, theme, all])
+      }
+    const low = painted.flatMap(({ view, theme, what, ratio }) =>
+      ratio < 4.5 ? [`${view}, ${theme}: ${what} at ${ratio.toFixed(2)}:1`] : [],
+    )
+    expect([...new Set(low)]).toEqual([])
+  },
+)
 
 check('no reader is shown the name the code gives a kind of message, but where the story or the legend says it', () => {
   // in the words of the player, its labels and its titles: the legend says "comes back" and never "returns", and
