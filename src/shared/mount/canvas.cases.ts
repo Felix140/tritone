@@ -32,7 +32,7 @@ import { mountStory } from '../../diagrams/story/mount/player'
 import { TAIL } from '../../diagrams/story/render/camera'
 import { drawStory } from '../../diagrams/story/render/renderer'
 import { tools } from '../../diagrams/story/render/tools'
-import { initialize, mount } from '../../index'
+import { arrange, initialize, iso, mount } from '../../index'
 import type { Moved } from '../diagram'
 import type { FoundIcon } from '../icons'
 import { canvas, EXPAND } from './canvas'
@@ -64,6 +64,7 @@ export type Cases = {
   /** After a drag is interrupted, only a fresh press on the shape can move it. */
   cancelled: { preview: number; restored: number; reentered: number; touch: string; moves: number[] }[]
   restoredCells: string[]
+  edits: { from: string[]; texts: string[] }
   /** A drag of the view in more moves than a frame holds: how many times the view was written while they came and
    * by the frame that followed, and how far the point that was under the pointer ended from it, in pixels. */
   burst: { writes: number[]; off: number }
@@ -1396,6 +1397,47 @@ for (const end of ['pointercancel', 'pointerleave', 'lostpointercapture']) {
   cancelled.push(await cancelDrag(nodes.host.querySelector('.tritone-stage')!, '[data-id=api]', nodes.told, end))
 }
 
+// The page in "To keep a move". A mistake leaves the previous story alive, with places of its own.
+const editor = frame('a move after a mistake in the text', () => {}).host
+const original = 'story Demo\na(user)[A]\nb(server)[B]\nstep One\na -> b: hello'
+let text = original
+let drawn: string | undefined
+const edits: Cases['edits'] = { from: [], texts: [] }
+const draw = async (next: string) => {
+  const diagram = await mount(editor, next, { canvas: true })
+  if (diagram) drawn = next
+}
+editor.addEventListener('tritone:move', (event) => {
+  const moved = (event as CustomEvent<Moved>).detail
+  edits.from.push(String(moved.at.b))
+  if (text !== drawn) return
+  text = drawn = arrange(text, moved)
+})
+const moveRight = () => {
+  const stage = editor.querySelector<HTMLElement>('.tts-stage')!
+  const a = stage.querySelector('[data-actor=a]')!
+  const [x, y] = middle(a)
+  const [dx, dy] = iso(tools.CELL, 0)
+  const to: Point = [x + dx * size(stage), y + dy * size(stage)]
+  send(a, 'pointerdown', 1, [x, y])
+  send(stage, 'pointermove', 1, to)
+  send(stage, 'pointerup', 1, to)
+  edits.texts.push(text)
+}
+await draw(text)
+const corrected = original.replace('[B]', '[B] at 4,0')
+text = corrected.replace('-> b', '-> c')
+await draw(text).catch(() => {})
+moveRight()
+text = corrected
+const pending = draw(text)
+moveRight()
+await pending
+moveRight()
+moveRight()
+editor.querySelector<HTMLButtonElement>('[data-do=reset]')!.click()
+edits.texts.push(text)
+
 const turned = [yaw()]
 const onNode = { ...(await pinch(stage, stage.querySelector('[data-id=api]')!)), moves: shown.told.moves }
 turned.push(yaw())
@@ -2498,6 +2540,7 @@ const cases: Cases = {
   scrolled,
   cancelled,
   restoredCells,
+  edits,
   burst,
   glide,
   calm,
