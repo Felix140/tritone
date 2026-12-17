@@ -6,9 +6,9 @@
  *
  * What a reader set is in the address, and nowhere else. Before the `#`: `sample`, `model` and `view` for the first
  * scene, `model2` and `view2` for the second, `scenes=2`, `step` and `theme=dark`, each only when it is not what the
- * page opens with. After it: the text, as `pack` writes it, once it is no longer the sample's. So the page that loads
- * again after a file is saved shows the same case, drawn by the new code, and its link opens that case for somebody
- * else.
+ * page opens with. After it: the text, as `pack` writes it, once it is no longer the sample's, and an empty text is a
+ * `#` with nothing after it. So the page that loads again after a file is saved shows the same case, drawn by the new
+ * code, and its link opens that case for somebody else.
  *
  * A script that drives the page waits for `aria-busy` of `main`, which is true from a change to the end of the
  * drawing that answers it, with the address written first. What each scene shows is on its section: `data-type`,
@@ -63,8 +63,11 @@ function among(name: string, all: string[], usual: string) {
 const opened = among('sample', Object.keys(samples), USUAL.sample)
 const state = {
   sample: opened,
-  // the text of the address, or the sample's when it has none, or one that cannot be read
-  text: location.hash.length > 1 ? await unpack(location.hash.slice(1)).catch(() => samples[opened]) : samples[opened],
+  // the text of the address, or the sample's when it has no `#`, or one that cannot be read. A `#` with nothing after
+  // it is an empty text, which `location.hash` does not tell from no `#` at all
+  text: location.href.includes('#')
+    ? await unpack(location.hash.slice(1)).catch(() => samples[opened])
+    : samples[opened],
   models: [among('model', MODELS, USUAL.models[0]), among('model2', MODELS, USUAL.models[1])],
   views: [among('view', VIEWS, USUAL.views[0]), among('view2', VIEWS, USUAL.views[1])],
   step: asked.has('step') ? Math.max(0, Math.trunc(Number(asked.get('step'))) || 0) : undefined,
@@ -98,8 +101,11 @@ let latest = 0
 // the line of the mistake in the text, when it names one
 let bad: number | undefined
 
-/** Writes the address the state is opened again with. The text after the `#` is packed, which takes a moment. */
-function address(hash = location.hash) {
+/**
+ * Writes the address the state is opened again with. The text after the `#` is packed, which takes a moment: given
+ * none, the address keeps the `#` it has, a bare one too.
+ */
+function address(hash = /#.*/.exec(location.href)?.[0] ?? '') {
   const query = new URLSearchParams(
     [
       ['sample', state.sample, USUAL.sample],
