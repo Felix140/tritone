@@ -202,6 +202,19 @@ test('places: a drag writes the lines of the nodes it names again, and leaves ev
   expect(writePlaces(moved, JSON.parse(JSON.stringify({ a: undefined, b: undefined })), 'stages')).toBe(moved)
 })
 
+test('places: a line ends at a \\n, a \\r\\n or a \\r alone, as Mermaid reads it, and is written with its own end', () => {
+  // a \r alone: the mistake is said on its line, and a drag writes the line again
+  const lone = 'flowchart LR\r  a --> b\r  %% @a at 1..5,0,0 in planes\r'
+  expect(() => parsePlaces(lone, 'planes', ab)).toThrow('Tritone: line 3: the position of "a" in planes')
+  expect(writePlaces(lone, { a: [2, 0, 0] }, 'planes')).toBe('flowchart LR\r  a --> b\n  %% @a at 2,0,0 in planes\n')
+  // a \r\n: the place is read, and the lines that stay keep their ends
+  const windows = 'flowchart LR\r\n  a --> b\r\n  %% @a at 1,0,0 in planes\r\n  %% @b: A note.\r\n'
+  expect([...parsePlaces(windows, 'planes', ab)]).toEqual([['a', [1, 0, 0]]])
+  expect(writePlaces(windows, { a: [2, 0, 0] }, 'planes')).toBe(
+    'flowchart LR\r\n  a --> b\r\n  %% @b: A note.\n  %% @a at 2,0,0 in planes\n',
+  )
+})
+
 test('places: every number a drag or a page gives is read back as written, and a line of it replaced', () => {
   const text = 'flowchart LR\n  a --> b\n'
   for (const at of [
