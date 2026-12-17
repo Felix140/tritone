@@ -388,7 +388,8 @@ advise(text, 'flat') // the same, for a story drawn flat: the model it is drawn 
 ```
 
 It returns a sentence for each of three limits a story is past: more than 12 actors, more than 12 steps, more than
-280 characters said in a step (see [what one story holds](language.md#what-one-story-holds)). In a story with
+280 characters said in a step (see [what one story holds](language.md#what-one-story-holds)). The `==` around
+[marked words](language.md#marked-words), which the player does not show, are not counted. In a story with
 [flows](language.md#flows) the steps are counted in each flow, which a reader follows one at a time. The story is
 still drawn: advice is for its writer, who decides. Too many actors are told apart: a map, when no step plays
 anything between them; several stories on one floor, when a step starts with nobody the step before it in its flow
