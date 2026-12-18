@@ -32,6 +32,7 @@ import { mountStory } from '../../diagrams/story/mount/player'
 import { TAIL } from '../../diagrams/story/render/camera'
 import { drawStory } from '../../diagrams/story/render/renderer'
 import { tools } from '../../diagrams/story/render/tools'
+import { initialize, mount } from '../../index'
 import type { Moved } from '../diagram'
 import type { FoundIcon } from '../icons'
 import { canvas, EXPAND } from './canvas'
@@ -49,6 +50,13 @@ export type Pinch = {
   writes: number[]
 }
 export type Cases = {
+  order: {
+    rejected: boolean
+    mounted: boolean[]
+    steps: (string | null | undefined)[]
+    step: number
+    nodes: (string | undefined)[]
+  }
   graphKeys: [string, boolean, boolean][]
   /** What the stylesheet leaves to the browser of a finger on a story: once the finger has moved the view, then
    * once the browser took it to scroll the page. */
@@ -2427,7 +2435,56 @@ for (const [label, key, modifiers] of [
 }
 keysHost.remove()
 
+// Ask for four replacements while Mermaid is still reading the first texts. A fifth element keeps its turn.
+let release!: () => void
+const waiting = new Promise<void>((done) => {
+  release = done
+})
+initialize({
+  mermaid: {
+    async parse(text) {
+      if (text !== 'New') await waiting
+      if (text === 'Bad') throw new Error('an old mistake')
+      return { diagramType: 'flowchart' }
+    },
+    mermaidAPI: {
+      async getDiagramFromText(id) {
+        return { db: { getData: () => ({ nodes: [{ id }, { id: 'B' }], edges: [{ start: id, end: 'B' }] }) } }
+      },
+    },
+  },
+})
+const hosts = Array.from({ length: 5 }, () => document.createElement('div'))
+document.body.append(...hosts)
+const [newer, models, failed, other, kept] = hosts
+const next = 'story New\na[A]\nstep First\nstep Second'
+await mount(kept, next)
+const earlier = hosts.map((host) => mount(host, host === failed ? 'Bad' : 'Old', { model: 'ring' }))
+const handle = (await mount(newer, next)) as { step: number }
+await mount(models, 'New', { model: 'planes' })
+await mount(failed, next)
+const rejected = await mount(kept, 'story Mistake\na -> missing').then(
+  () => false,
+  () => true,
+)
+release()
+const answers = await Promise.all(earlier)
+const stepsShown = []
+for (const host of [newer, failed, kept]) {
+  host.querySelector<HTMLButtonElement>('[data-go="1"]')?.click()
+  stepsShown.push(host.querySelector('.tts-step')?.textContent)
+}
+const order = {
+  rejected,
+  mounted: answers.map(Boolean),
+  steps: stepsShown,
+  step: handle.step,
+  nodes: [models, other].map((host) => host.querySelector<SVGElement>('[data-id]:not([data-id=B])')?.dataset.id),
+}
+for (const host of hosts) host.remove()
+
 const cases: Cases = {
+  order,
   graphKeys,
   hover,
   under,

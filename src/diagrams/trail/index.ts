@@ -29,9 +29,10 @@ export const trail: Diagram = {
     return renderStory(story, view, projection.draw(story, view))
   },
   // the player opens on the milestone the team is at, or on the start, unless the page asks for a step
-  mount: async (element, text, options) => {
+  mount: async (element, text, options, current) => {
     const { story, opens, projection } = await told(text, options.model)
     const icons = await findIcons(iconNames(story))
+    if (current && !current()) return
     return mountStory(element, story, { ...options, step: options.step ?? opens }, icons, projection)
   },
 }
