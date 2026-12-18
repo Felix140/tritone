@@ -79,9 +79,9 @@ it and step through it, but a node or an actor you move in it, with the pointer 
 not written into the text, and is where the text puts it once the text is drawn again.
 
 **Two scenes** opens a second scene beside the first, with a model and a view of its own and the same text: a
-model you are changing next to one you are not, a story on its floor next to its flat map. A step taken in one
-scene is the step of both. **Dark theme** draws the page and its diagrams dark; the page opens light, whatever
-the system says.
+model you are changing next to one you are not, a story on its floor next to its flat map. In a story, trail or
+Mermaid sequence, a step chosen with a button or a key in either scene is shown in both and kept in the address.
+**Dark theme** draws the page and its diagrams dark. The page opens light, whatever the system says.
 
 What you set is in the address of the page, and nowhere else, each part only when it is not what the page opens
 with:
@@ -92,13 +92,14 @@ with:
 | `model`, `model2` | The model of a Mermaid text, in the first scene and in the second | The model a text with none is drawn in, and `row` |
 | `view`, `view2` | The view of a story, `floor` or `flat`, in the first scene and in the second | `floor`, and `flat` |
 | `scenes=2` | The second scene | One scene |
-| `step` | The step of a story, trail or Mermaid sequence, counted from 0 | A graph without steps and the first step of a story or Mermaid sequence. A trail always records its step, even `0` |
+| `step` | The step of a story, trail or Mermaid sequence, counted from 0 | A graph without steps and the first step of a story or Mermaid sequence. A trail records even `0` |
 | `theme=dark` | The dark theme | The light one |
 | What follows the `#` | The text, as `pack` writes it. An empty text is the `#` alone | A text that is still the sample's, and the `#` with it |
 
-A trail pasted over a graph opens at the milestone marked `now`, or at the start if none is marked. Editing
-a story or a trail keeps your step, up to the last step of the new text. A trail link with `step=0` opens at
-the start even when a milestone is marked.
+A trail opens at the milestone marked `now`, or at the start if none is marked. This holds for a sample,
+a link without `step` and a trail pasted over a story or Mermaid text. A trail link with `step=0` opens at
+the start even when a milestone is marked. Editing the same story, trail or sequence keeps your step,
+up to the last step of the new text.
 
 So `http://localhost:3370/?sample=release&view=flat&step=2` is a case: it opens again as it was, and it is what
 to write in an issue or a pull request for whoever looks at the same thing in their own checkout.
@@ -116,7 +117,7 @@ The page is made to be used by a test as by a person. Nothing in it has to be wa
 | --- | --- |
 | A control | Its role and its accessible name, each in the page once. `combobox`: **Sample**, **Model**, **View**, **Second model**, **Second view**. `button`: **Previous sample**, **Next sample**, **Previous model**, **Next model**, **Previous second model**, **Next second model**. `checkbox`: **Dark theme**, **Two scenes**. `textbox`: **Diagram text**. `region`: **Source**, **Scene**, **Second scene**. A menu that does not apply, **Model** for a story and **View** for a Mermaid text, is hidden, and no role finds it |
 | A scene | `data-testid="scene"` and `data-testid="second-scene"`. Inside it are the marks the library writes: `data-id` on a node, `data-actor` on an actor |
-| What a scene shows | On its region: `data-type`, `story` or `graph`; `data-model`, the model, or `floor` or `flat` for a story; `data-step` for a story |
+| What a scene shows | Its region has `data-type` (`story` for stories and trails, `graph` for Mermaid text) and `data-model` (the model, or `floor` or `flat` for a story). Stories and trails have `data-step` on the region. In a Mermaid sequence read `data-step` on the button with `aria-current="step"` |
 | The end of a drawing | `aria-busy` of `main`: `true` from a change until the drawing that answers it is done, with the address written first |
 | A mistake of a story | `aria-invalid="true"` on the text, what is said in the element its `aria-errormessage` names, and the class `bad` on the line of `data-testid="paint"`, which has an element for each line |
 | A mistake Mermaid or a model says | The `alert` in the region of the scene |

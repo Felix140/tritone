@@ -509,13 +509,25 @@ async function play(browser: string) {
       await send('Page.reload')
       await fresh()
       await opening('0')
+
+      // The first step of a story is a real choice, but it belongs to that story.
+      await choose('Sample', 'release')
+      await replace(launch)
+      await opening('1')
     }
 
-    // A Mermaid sequence does have steps. Both scenes must still honour the one in its address.
+    // Both views of a Mermaid sequence follow the address and each other, even back to the first step.
     await send('Page.navigate', { url: `${address}?sample=sequence&scenes=2&model2=flat&step=2` })
     await fresh()
     expect(await read<string[]>('[told().current, told(1).current]')).toEqual(['2', '2'])
     expect(await read<string>('location.search')).toContain('step=2')
+    await read('scene(1).focus()')
+    await key('ArrowLeft', 37)
+    expect(await read<string[]>('[told().current, told(1).current]')).toEqual(['1', '1'])
+    expect(await read<string>('location.search')).toContain('step=1')
+    await read(`scene().querySelector('[data-go="-1"]').click()`)
+    expect(await read<string[]>('[told().current, told(1).current]')).toEqual(['0', '0'])
+    expect(await read<string>('location.search')).not.toContain('step=')
 
     // An empty text is a case too. Loaded again with no edit the page is its sample; a text emptied is a `#` with
     // nothing after it, and loads again empty; a space is packed as any other text
