@@ -926,7 +926,9 @@ it, has none, and shows the signs of the entries with nothing that says what the
   its flow, on the floor and flat.
 - With reduced motion, each step is shown as it ends: every label and every line whole, no moving packet. No
   actor, zone or line grows or shrinks, no label or word comes, goes or glides, and there is no Motion. A zone that took part in the step is shown
-  answering. Flat, a step still shows its rings and who is dimmed.
+  answering. Flat, a step still shows its rings and who is dimmed. Asking for less motion while the story
+  plays settles the current step and stops a [film](embedding.md#a-film) there. A film only to watch plays on by
+  itself once motion is allowed again.
 
 As an image ([how](embedding.md#3-markdown-image)), the story plays every step in turn and starts again, with the
 step number and title as a caption. Narration, ideas and metrics are part of the player, not of the image. A story

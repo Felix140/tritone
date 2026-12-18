@@ -421,7 +421,7 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#5-api), and all a story needs | 43.5 kB |
+| `tritone` | The [API](#5-api), and all a story needs | 43.8 kB |
 | `tritone/highlight` | `highlight` | 0.8 kB |
 | `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 6.1 kB |
 | `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.5 kB |
@@ -430,7 +430,7 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 If `detect(text)` returns `graph`, load [Mermaid](graph.md) before calling `render` or `mount`. The page supplies
 Mermaid. Tritone fetches its own drawing code with `import()` as it needs it.
 
-- A graph in space needs the graph pipeline once, 15.4 kB, and the model the text is drawn in, 0.8 to 1.5 kB
+- A graph in space needs the graph pipeline once, 15.5 kB, and the model the text is drawn in, 0.8 to 1.5 kB
   for a built-in model. A model added with [`registerModel`](plugins.md#models) is there from the start.
 - A graph drawn as a map uses the graph pipeline and the [flat view](language.md#the-flat-view) of a story.
   Tritone fetches that view the first time a story or a graph is asked for flat, 5.2 kB.
@@ -451,7 +451,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 75.7 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 76.1 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash
@@ -462,7 +462,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-47.0 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+47.3 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 
@@ -883,8 +883,11 @@ film behaves like a picture in the page until somebody wants it:
   stays, and **Next** is theirs to press. Motion stays on, with its control to turn it off, and **Pause** stops
   the step as it always does.
 
-There is no film for a reader who asked for [less motion](#keyboard-and-accessibility): the story is the player
-it always was.
+A reader who asks for [less motion](#keyboard-and-accessibility) while a film plays sees the current step
+as it ends. The camera stops and the film goes no further. Allowing motion again brings back the **Motion**
+button, turned off. The story waits for the reader to replay the step or choose another. A film only to watch,
+below, has no button to press: it plays on by itself from that step, and stays held if its page holds it. One
+mounted while the reader asked for less motion stays still.
 
 A page that shows a film only to be watched, as the landing page of this site does, asks for it with no controls
 and marks it `inert`, the element it mounts the film in or the frame that shows it:
@@ -991,7 +994,9 @@ Alt, Ctrl and Command combinations are left to the browser or the page.
 - With `prefers-reduced-motion`, nothing moves: stories show each step as it ends, and the view of a canvas is at
   once where a button, a key or a drag sent it, and so is a label that a zoom sent to another place, with its line.
   An actor, a zone or a label that comes at a step is there at once, a label that stays is at once at its new place,
-  so are the words beside the scene, and there is no [Motion](#motion) to turn on.
+  so are the words beside the scene, and there is no [Motion](#motion) to turn on. A change to this preference
+  takes effect with the diagram open. A graph keeps the selected node and the view. Its links stand still until
+  motion is allowed again. A flat map the reader paused stays paused.
 - On touch screens, a horizontal drag rotates a graph view and a vertical one scrolls the page. In a canvas two
   fingers pinch, wherever they land: the view grows about the point between them and follows it, and no actor or
   node moves with them. While the whole drawing is in sight one finger that goes up or down still scrolls the page

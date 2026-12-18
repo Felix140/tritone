@@ -41,6 +41,7 @@ ul.tritone-links span{color:var(--s-muted);font-size:13px}`
 export const widgetCss = `${sceneCss}${tileCss}${iconCss}
 .tritone-graph{container-type:inline-size;display:block;box-sizing:border-box;border-radius:16px;background:var(--s-bg);color:var(--s-fg);font:15px/1.6 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;white-space:normal;text-align:left}
 .tritone-graph *{box-sizing:border-box}
+@media (prefers-reduced-motion:reduce){.tritone-graph .tritone-scene :is(.node,.lbl,.badge){transition:none}}
 .tritone-body{--pad:clamp(20px,4.5cqi,44px);display:grid;gap:28px;padding:var(--pad)}
 @container (min-width:760px){.tritone-body{grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:56px;align-items:start}}
 .tritone-stage{min-width:0;border-radius:12px;cursor:grab;touch-action:pan-y}

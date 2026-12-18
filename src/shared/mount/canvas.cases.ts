@@ -157,6 +157,14 @@ export type Cases = {
    */
   plays: { motion: string | null; held: (string | null)[]; steps: number[]; scene: string[]; watch: string[] }
   /**
+   * A film only to watch as the reader asks for less motion and lets things move again: whether it is a film, whether
+   * its drawing moves and whether it is held. Once mounted, for less motion, for motion again; held by its page, the
+   * same two changes, and let go; out of the window, the same two changes, and back in it. Then one mounted for less
+   * motion, and once motion is allowed. And the step on screen when motion is allowed again, and after the end of that
+   * step and its rest.
+   */
+  resumes: { states: boolean[][]; steps: number[] }
+  /**
    * The flat view of the story of Motion, as `mount` draws a story asked for flat. The words of a label through the
    * zooms of a canvas the width of a phone, each beside the pixels of 12 units of the drawing there; the shots of
    * Motion before the first message leaves, halfway, and once the step is over; and the step on screen each time the
@@ -1549,7 +1557,8 @@ const left = sheet.getAttribute('viewBox')
 // A reader who asked for less motion: `canvas` asks the page for that when it is made. The same floor let go while
 // it moves, and the same view sent to twice its size.
 const media = window.matchMedia
-window.matchMedia = () => ({ matches: true }) as MediaQueryList
+const less = matchMedia('all')
+window.matchMedia = () => less
 const quiet = sheetOf('a bare stage, for a reader who asked for less motion')
 const steady = canvas(quiet, () => true, life.signal)
 window.matchMedia = media
@@ -1561,7 +1570,7 @@ steady.zoom(2)
 await tick()
 calm.eased = size(quiet) / calm.eased
 // and the same story for that reader: no control of Motion, and an actor that comes is there at once
-window.matchMedia = () => ({ matches: true }) as MediaQueryList
+window.matchMedia = () => less
 const sober = frame('story, for a reader who asked for less motion', (host) =>
   mountStory(host, tale, { canvas: true }),
 ).host
@@ -1686,7 +1695,7 @@ plates.waits = [Number(nameOf()!.getAttribute('style') !== placedFirst), Number(
 gate.host.querySelector<HTMLElement>('[data-do=motion]')!.click()
 await still()
 // and for a reader who asked for less motion, the plate is there at once, and gone at once
-window.matchMedia = () => ({ matches: true }) as MediaQueryList
+window.matchMedia = () => less
 const quietGate = frame('story, a zone that comes, for a reader who asked for less motion', (host) =>
   mountStory(host, signIn, { canvas: true }),
 ).host
@@ -1802,7 +1811,7 @@ for (const by of [1, -1]) {
   said.held.push([...still, ...now()].map((value) => Number(value.toFixed(1))))
 }
 // and for a reader who asked for less motion, the next step is there at once, with its words
-window.matchMedia = () => ({ matches: true }) as MediaQueryList
+window.matchMedia = () => less
 const quietTalk = frame(
   'story, labels from step to step, for a reader who asked for less motion',
   (host) => mountStory(host, retry, { canvas: true }),
@@ -2395,6 +2404,81 @@ plays.watch = [
   getComputedStyle(watched.querySelector('.tts-stage')!).pointerEvents,
 ]
 
+// The reader asks for less motion and lets things move again, as in the settings of their system, while a film only
+// to watch is in the window. With no control to start it again, it plays on by itself from the step it stopped on,
+// held while its page holds it or nobody sees it. One mounted while the reader asked for less motion stays still.
+const resumes: Cases['resumes'] = { states: [], steps: [] }
+/** A film only to watch, in the window, for a reader whose system asks for less motion or not, and that setting. */
+const onlyWatched = (name: string, reduce: boolean) => {
+  const preference = Object.assign(new EventTarget(), { matches: reduce })
+  window.matchMedia = () => preference as unknown as MediaQueryList
+  let handle!: ReturnType<typeof mountStory>
+  const host = frame(
+    name,
+    (element) => {
+      handle = mountStory(element, tale, { canvas: true, play: true, controls: false, step: 1 })
+    },
+    'width:640px;height:420px',
+  ).host
+  window.matchMedia = media
+  host.scrollIntoView({ block: 'center' })
+  const setting = (fewer: boolean) => {
+    preference.matches = fewer
+    preference.dispatchEvent(new Event('change'))
+  }
+  return { host, handle, setting }
+}
+/** Whether it is a film, whether its drawing moves, and whether it is held. */
+const filming = (host: HTMLElement) =>
+  resumes.states.push([
+    host.classList.contains('tritone-film'),
+    Boolean(host.querySelector('animateMotion')),
+    host.querySelector('.tts-stage')!.classList.contains('paused'),
+  ])
+const resumed = onlyWatched('story, a film only to watch, as the reader asks for less motion and back', false)
+await frames()
+filming(resumed.host)
+resumed.setting(true)
+filming(resumed.host)
+resumed.setting(false)
+filming(resumed.host)
+resumes.steps.push(resumed.handle.step)
+// it goes on: past the end of the step and its rest, the next one is on screen
+const going = resumed.host.querySelector<SVGSVGElement>('.tts-stage svg')!
+going.setCurrentTime(60)
+for (let i = 0; i < 180 && going.isConnected; i++) await frames()
+resumes.steps.push(resumed.handle.step)
+// held by its page, it stays held when motion is allowed again, until the page lets it go
+resumed.handle.hold(true)
+filming(resumed.host)
+resumed.setting(true)
+filming(resumed.host)
+resumed.setting(false)
+filming(resumed.host)
+resumed.handle.hold(false)
+filming(resumed.host)
+// out of the window it is held, and it stays held when motion is allowed there, until it is back in the window
+scrollTo(0, 0)
+await frames()
+await pause(100)
+filming(resumed.host)
+resumed.setting(true)
+filming(resumed.host)
+resumed.setting(false)
+filming(resumed.host)
+resumed.host.scrollIntoView({ block: 'center' })
+await frames()
+await pause(100)
+filming(resumed.host)
+resumed.handle.hold(true)
+resumed.host.remove()
+// mounted for less motion, it was never a film: it stays still, as its page showed it, with nothing to pause it
+const stilled = onlyWatched('story, a film only to watch, mounted for a reader who asked for less motion', true)
+filming(stilled.host)
+stilled.setting(false)
+filming(stilled.host)
+stilled.host.remove()
+
 // A film of the flat view, last: the map plays on from step to step as the floor does, on the same clock
 const flatMovie = frame('story, a film, flat', () => {}, 'width:900px;height:600px').host
 await stories.mount(flatMovie, told, { canvas: true, play: true, model: 'flat' })
@@ -2532,7 +2616,15 @@ for (const [label, key, modifiers] of [
   await frames()
   graphKeys.push([label, event.defaultPrevented, before !== keyView()])
 }
-keysHost.remove()
+// Leave this graph with a node picked and a film on its second step. The test changes the system
+// preference while the step is running, then plays it again, all on the same two players.
+keysHost.id = 'selected'
+keyedGraph.select('api')
+frame(
+  'a film when the reader asks for less motion',
+  (host) => mountStory(host, tale, { canvas: true, play: true, step: 1 }),
+  'width:640px;height:420px',
+).host.id = 'live'
 
 // Ask for four replacements while Mermaid is still reading the first texts. A fifth element keeps its turn.
 let release!: () => void
@@ -2592,6 +2684,7 @@ const cases: Cases = {
   shapes,
   rests,
   plays,
+  resumes,
   flat: flatly,
   edge,
   runs,
