@@ -866,7 +866,10 @@ A page that shows a story to somebody who has not asked for it yet, the first sc
 await mount(document.querySelector('#story'), text, { canvas: true, play: true })
 ```
 
-Motion is on from the start, and the story plays on by itself: three seconds after the camera has drawn back
+A story with actors and no steps stays still, on the floor and flat. Its handle keeps `step` at 0.
+A single written step plays again after each rest.
+
+With steps, Motion is on from the start, and the story plays on by itself: three seconds after the camera has drawn back
 from a step, on the clock the messages run on, the next step is on screen, and after the last one the first. A
 story with [flows](language.md#flows) plays every flow, in order, and starts again. A
 film behaves like a picture in the page until somebody wants it:

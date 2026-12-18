@@ -862,6 +862,16 @@ check(
   },
 )
 
+check('a film of actors alone stays at zero through the first rest, and a single written step loops', () => {
+  expect(cases!.rests.errors).toEqual([])
+  expect(cases!.rests.films).toEqual([
+    ['floor', 0, true, false],
+    ['floor', 0, false, true],
+    ['flat', 0, true, false],
+    ['flat', 0, false, true],
+  ])
+})
+
 check('a film has Motion on, holds out of the window, goes from step to step and round again, until a press', () => {
   const { motion, held, steps, scene, watch } = cases!.plays
   expect(motion).toBe('true')
