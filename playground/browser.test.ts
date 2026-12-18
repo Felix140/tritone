@@ -414,8 +414,10 @@ async function play(browser: string) {
         'B',
         'true',
       ])
-      // These controls stay in the page when the panel closes, so they keep the keyboard.
-      for (const action of ['fit', 'out', 'in']) {
+      // These controls stay in the page when the panel closes, so they keep the keyboard. The two that zoom are not
+      // drawn where no pointer hovers, as on the runner of a pull request.
+      const hovers = await read<boolean>("matchMedia('(hover: hover)').matches")
+      for (const action of hovers ? ['fit', 'out', 'in'] : ['fit']) {
         const button = `scene().querySelector('[data-do=${action}]')`
         await read(`${button}.focus()`)
         await key('Escape', 27)
