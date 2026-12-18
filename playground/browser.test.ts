@@ -278,7 +278,9 @@ async function play(browser: string) {
       await settled()
     }
     const key = async (key: string, code: number) => {
-      await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code: key, windowsVirtualKeyCode: code })
+      // A native button needs the character too for Enter to activate it.
+      const down = key === 'Enter' ? { type: 'keyDown', text: '\r' } : { type: 'rawKeyDown' }
+      await send('Input.dispatchKeyEvent', { ...down, key, code: key, windowsVirtualKeyCode: code })
       await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key, windowsVirtualKeyCode: code })
     }
     /** Types at the end of the text, as a keyboard does, and waits for the drawing. */
@@ -386,6 +388,48 @@ async function play(browser: string) {
       'flowchart LR\nA --> B\n  %% @A at 1,0,0 in planes\n  %% @B at 0,1,0 in planes\n',
     )
     await settled()
+
+    // Tab from a selected node or bar to its links. Escape removes the link that has the keyboard.
+    for (const [model, item] of [
+      ['planes', '[data-id=A]'],
+      ['matrix', '[data-bar]'],
+    ]) {
+      await choose('Model', model)
+      const shape = `scene().querySelector('.tritone-stage ${item}')`
+      await read(`${shape}.focus()`)
+      await key('Enter', 13)
+      expect(await read<string>(`${shape}.ariaPressed`)).toBe('true')
+      for (let i = 0; i < 4 && (await focused()) !== 'to B'; i++) await key('Tab', 9)
+      expect(await focused()).toBe('to B')
+      await key('Escape', 27)
+      expect(
+        await read<[boolean, string, boolean]>(`[document.activeElement === ${shape}, ${shape}.ariaPressed,
+        !!scene().querySelector('.tritone-panel .tritone-hint')]`),
+      ).toEqual([true, 'false', true])
+      await key('Enter', 13)
+      await read("scene().querySelector('.tritone-panel [data-id=B]').focus()")
+      if (model === 'planes') await key('Enter', 13)
+      else await key(' ', 32)
+      expect(await read<string[]>('[document.activeElement.dataset.id, document.activeElement.ariaPressed]')).toEqual([
+        'B',
+        'true',
+      ])
+      // These controls stay in the page when the panel closes, so they keep the keyboard. The two that zoom are not
+      // drawn where no pointer hovers, as on the runner of a pull request.
+      const hovers = await read<boolean>("matchMedia('(hover: hover)').matches")
+      for (const action of hovers ? ['fit', 'out', 'in'] : ['fit']) {
+        const button = `scene().querySelector('[data-do=${action}]')`
+        await read(`${button}.focus()`)
+        await key('Escape', 27)
+        expect(
+          await read<boolean[]>(`[document.activeElement === ${button},
+          !!scene().querySelector('.tritone-panel .tritone-hint')]`),
+        ).toEqual([true, true])
+        await read(`${shape}.focus()`)
+        await key('Enter', 13)
+        expect(await read<string>(`${shape}.ariaPressed`)).toBe('true')
+      }
+    }
 
     // Two cells alike, then a cell on somebody else's plate. The last map keeps its selection and both
     // the keyboard and the buttons beside it still pick nodes. A corrected text gives a new map.

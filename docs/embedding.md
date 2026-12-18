@@ -1011,6 +1011,10 @@ Alt, Ctrl and Command combinations are left to the browser or the page.
   node moves with them. While the whole drawing is in sight one finger that goes up or down still scrolls the page
   past it, even when it lands on an actor or a node. Start a drag sideways to move one. Once the view is zoomed
   or moved, a drag belongs to the scene.
+- In a 3D graph, Tab reaches the links in the panel of a selected node or bar. `Enter` or `Space` follows a
+  link and gives focus to the node it leads to. `Esc` clears the selection anywhere in the diagram. On a
+  panel link it returns focus to the node or bar whose panel closed. On a zoom or fit button it leaves
+  focus on that button.
 - On the map of Mermaid text drawn [`flat`](models.md#flat) every node is a button, named for it, which Tab reaches in
   the order of the text and `Enter` or `Space` selects: the side says its note and its links, each a button too, and
   the side is announced when it changes. `Esc` lets it go. The node the keyboard is on wears a ring in the ink of the
