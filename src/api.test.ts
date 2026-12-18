@@ -487,6 +487,14 @@ test('a sequence diagram is played as a story: on the floor in any model, flat i
       expect([model, mistake instanceof TritoneError, mistake.line]).toEqual([model, true, 3])
       expect(mistake.message).toStartWith('Tritone: line 3: the position of "api" in flat needs three numbers')
     }
+    // A participant moved onto an automatic cell keeps it in either view. Two saved places there are a mistake.
+    for (const model of ['planes', 'flat']) {
+      const shared = `${text}\n  %% @api at 0,0,0 in flat`
+      expect((await render(shared, { model })).svg).toContain('>GET /orders<')
+      await expect(render(`${shared}\n  %% @web at 0,0,0 in flat`, { model })).rejects.toThrow(
+        '"api" and "web" both have flat cell 0,0',
+      )
+    }
     // participants and nothing else: the floor with nobody on it yet, and no mistake
     records = []
     expect((await render(text)).svg).toStartWith('<svg ')

@@ -61,11 +61,7 @@ async function build(text: string, name = settings.model) {
   // Nothing of a graph is here but its names: the model and the pipeline are fetched now, side by side, and only
   // once, and for `flat` the flat view of stories. Whatever is wrong with the text that can be said without them has
   // been said above.
-  const [model, pipeline, map] = await Promise.all([
-    load?.(),
-    import('./pipeline'),
-    load ? undefined : seen('flat', true),
-  ])
+  const [model, pipeline, map] = await Promise.all([load?.(), import('./pipeline'), load ? undefined : seen('flat')])
   const read = await pipeline.parseMermaid(mermaid, text)
   // A sequence diagram is a story, and no model draws it: it plays on the floor of stories, or flat when `flat` is
   // asked for, as a story does. The model that was named has been fetched all the same: Mermaid says what a text is

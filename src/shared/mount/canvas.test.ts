@@ -491,6 +491,14 @@ check('graph commands leave browser shortcuts alone without losing ordinary keys
   ])
 })
 
+check('an actor added after a drag has a free cell to return to in both views', () => {
+  const moves = ['0,0', '2,0', 'placed', '0,0', '2,0', 'free', 'back']
+  expect(cases!.mixed).toEqual([
+    ['floor', ...moves],
+    ['flat', ...moves],
+  ])
+})
+
 check('two fingers that part zoom on the point between them, in a story and in a graph view', () => {
   for (const name of ['story', 'onActor', 'graph'] as const) {
     const { parted, grew, off } = cases![name]

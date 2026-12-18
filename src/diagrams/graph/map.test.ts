@@ -201,7 +201,7 @@ test('new nodes on a partly positioned flat map have free cells in their groups'
     ['api', [8, 0, 0]],
   ])
   const map = mapOf(graph, pinned)
-  const flat = await seen('flat', true)
+  const flat = await seen('flat')
   const placed = flat.place(map)
   expect(new Set(Array.from(placed.values(), String)).size).toBe(map.actors.length)
   expect(placed.get('web')).toEqual([0, 0])
@@ -230,7 +230,7 @@ test('a saved cell on the plate of another group prevents the flat layout', asyn
     ['B', [2, 0, 0]],
     ['C', [1, 0, 0]],
   ])
-  const flat = await seen('flat', true)
+  const flat = await seen('flat')
   expect(() => flat.ground(mapOf(grouped, places))).toThrow('the saved flat positions of "C" and "G" overlap')
   places.set('C', [3, 0, 0])
   expect(flat.draw(mapOf(grouped, places)).ways).toHaveLength(2)

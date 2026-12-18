@@ -431,8 +431,8 @@ export function groundFlat(
  * The flat view: the floor seen from straight above, its lines of actors, and the map drawn on them, made with the
  * `tools` of the page that fetched it.
  */
-export function flat(tools: Tools, reserve = false): Projection {
-  const place = (story: Story) => placeFlat(story, tools, reserve)
+export function flat(tools: Tools): Projection {
+  const place = (story: Story) => placeFlat(story, tools)
   const ground = (story: Story, view: StoryView = {}) => groundFlat(story, view, tools, place(story))
   return {
     place,

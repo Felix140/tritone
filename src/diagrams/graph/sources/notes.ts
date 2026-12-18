@@ -82,6 +82,30 @@ export function parsePlaces(
 }
 
 /**
+ * The cells of the nodes still in the diagram. A sequence diagram has always ignored a fractional cell
+ * and the height of a place. Neither it nor a map can put two actors on the same cell.
+ */
+export function flatCells(ids: string[], places: Map<string, number[]>, sequence = false) {
+  const cells = new Map<string, string>()
+  const saved = new Map<string, [number, number]>()
+  for (const id of ids) {
+    const at = places.get(id)
+    if (!at) continue
+    const [col, row] = at
+    const whole = [col, row].every(Number.isSafeInteger)
+    if (sequence && !whole) continue
+    if (!whole || (!sequence && at[2] !== 0))
+      throw new Error(`Tritone: the flat position of "${id}" needs a whole column and row and a zero height`)
+    const cell = `${col},${row}`
+    if (cells.has(cell))
+      throw new Error(`Tritone: "${id}" and "${cells.get(cell)}" both have flat cell ${cell}. Move one to a free cell.`)
+    cells.set(cell, id)
+    saved.set(id, [col, row])
+  }
+  return saved
+}
+
+/**
  * The same text with `places` as the nodes moved in `model`: the lines of its nodes in that model are written again,
  * at the end, and a node back where the model put it has none. Everything else stays: the places of other models,
  * and a line that names none of its nodes, the words of a note or the place of a node since taken out of the graph.

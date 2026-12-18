@@ -57,6 +57,7 @@ export type Cases = {
     step: number
     nodes: (string | undefined)[]
   }
+  mixed: string[][]
   graphKeys: [string, boolean, boolean][]
   /** What the stylesheet leaves to the browser of a finger on a story: once the finger has moved the view, then
    * once the browser took it to scroll the page. */
@@ -1379,6 +1380,29 @@ const shown = frame('graph', (host) => {
 const stage = shown.host.querySelector<HTMLElement>('.tritone-stage')!
 const yaw = () => scene!.view.camera.yaw
 
+// A story with a new actor after a drag. A second drag gives it a written cell, and reset frees it again.
+const mixed: string[][] = []
+for (const model of ['floor', 'flat']) {
+  const host = frame(`a free cell after a drag, ${model}`, () => {}).host
+  const story = 'story Shop\nweb(browser) at 0,0\napi(service) at 2,0\ndb(database)\nweb -> db: INSERT'
+  await stories.mount(host, story, { canvas: true, model })
+  const stage = host.querySelector<HTMLElement>('.tts-stage')!
+  const db = stage.querySelector('[data-actor=db]')!
+  const before = middle(db)
+  const to: Point = [before[0], before[1] + 150]
+  const seen = [model]
+  host.addEventListener('tritone:move', (event) => {
+    const { at } = (event as CustomEvent<Moved>).detail
+    seen.push(String(at.web), String(at.api), at.db?.length ? 'placed' : 'free')
+  })
+  send(db, 'pointerdown', 1, before)
+  send(stage, 'pointermove', 1, to)
+  send(stage, 'pointerup', 1, to)
+  host.querySelector<HTMLButtonElement>('[data-do=reset]')!.click()
+  seen.push(far(before, middle(stage.querySelector('[data-actor=db]')!)) < 1 ? 'back' : 'away')
+  mixed.push(seen)
+}
+
 const rows = parseStory('story Rows\na[A] at 0,0\nb[B] at 18,1\nc[C]')
 const actors = frame('cancel a drag on a story', (host) =>
   mountStory(host, rows, { canvas: true }, new Map(), flat(tools)),
@@ -2527,6 +2551,7 @@ for (const host of hosts) host.remove()
 
 const cases: Cases = {
   order,
+  mixed,
   graphKeys,
   hover,
   under,

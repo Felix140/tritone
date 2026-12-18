@@ -1,5 +1,6 @@
 import { type Step, type Story, TONES } from '../../story/types'
 import { decodeEntities, decodeMermaidCodes } from './entities'
+import { flatCells } from './notes'
 
 /**
  * The part of Mermaid's sequence db this source reads. `getMessages()` is everything the text says in the order it
@@ -89,6 +90,7 @@ export function fromSequence(db: unknown, places: Map<string, number[]>): Story 
   const boxes = sequence.getBoxes()
   const boxOf = new Map(boxes.flatMap((box, i) => box.actorKeys.map((key) => [key, i] as const)))
   const keys = sequence.getActorKeys()
+  const cells = flatCells(keys, places, true)
   // Stories share one namespace for actors and zones, and a box has a name and no id: it is given one no actor has
   const taken = new Set(keys)
   const zones = boxes.map((box, i) => {
@@ -157,14 +159,14 @@ export function fromSequence(db: unknown, places: Map<string, number[]>): Story 
   return {
     title: written(sequence.getDiagramTitle?.()),
     actors: [...new Set(keys.flatMap((key) => boxes[boxOf.get(key) ?? -1]?.actorKeys ?? [key]))].map((id) => {
-      const [col, row] = places.get(id) ?? []
+      const at = cells.get(id)
       return {
         id,
         kind: KINDS[actors.get(id)?.type ?? ''] ?? 'service',
         label: name(id),
         ...(boxOf.has(id) && { zone: zones[boxOf.get(id)!].id }),
         // last: a player that moves an actor gives it this, and knows the story again by its text when it comes back
-        ...(Number.isSafeInteger(col) && Number.isSafeInteger(row) && { at: [col, row] as [number, number] }),
+        ...(at && { at }),
       }
     }),
     zones,

@@ -79,11 +79,11 @@ type Cells = Map<string, [col: number, row: number]>
  * order, and a zone in it is a block inside it. Each block, and the story, breaks into as many lines as bring it
  * nearest to the shape of a screen, each as short as that many can be. A block is placed as far left as it stands
  * with nothing misplaced, and a line as high: every actor of a zone on its plate and no other, two plates one inside
- * the other or apart (see `misplaced`). An actor placed with `at` is left out, as the staircase leaves it out: the
- * others take no notice of it. A graph map reserves saved cells for their nodes so that new nodes can join it.
+ * the other or apart (see `misplaced`). The lines are measured without actors placed with `at`. Their cells are
+ * reserved before the others stand on the map, as on the floor.
  * What it reads of the floor's layout is handed to it: see `Tools`.
  */
-export function placeFlat(story: Story, { CELL, misplaced, plates }: Tools, reserve = false): Map<string, Floor> {
+export function placeFlat(story: Story, { CELL, misplaced, plates }: Tools): Map<string, Floor> {
   const free = story.actors.filter((actor) => !actor.at)
   const outer = new Map(story.zones.map((zone) => [zone.id, zone.in]))
   // the zones an actor stands in, from its own outwards
@@ -170,7 +170,7 @@ export function placeFlat(story: Story, { CELL, misplaced, plates }: Tools, rese
       return [actor.id, [col * CELL, row * CELL]]
     }),
   )
-  if (!reserve || free.length === story.actors.length) return placed
+  if (free.length === story.actors.length) return placed
 
   // A new actor after a drag has no saved cell. Keep a valid mixed layout as drawn, and reserve the saved
   // cells before placing free actors when their automatic layout would occupy one or cross a plate.
@@ -203,7 +203,8 @@ export function placeFlat(story: Story, { CELL, misplaced, plates }: Tools, rese
     // Each level of nesting adds half a cell to a plate's edge.
     const axes = preferred.map((wanted, axis) => {
       const values = new Set([wanted])
-      for (const point of placed.values()) for (let d = -gap; d <= gap; d++) values.add(point[axis] / CELL + d)
+      for (const point of placed.values())
+        for (let d = -gap; d <= gap; d++) values.add(Math.round(point[axis] / CELL) + d)
       return [...values].sort((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted) || b - a)
     })
     if (!axes[1].some((row) => axes[0].some((col) => fits(col, row))))
