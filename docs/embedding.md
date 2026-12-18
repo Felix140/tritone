@@ -549,8 +549,9 @@ With `canvas: true` the scene takes the room its element has, and the reader mov
 
 Give the element a height: a canvas fills it. The embed page and the live editor are canvases.
 
-Zoom ranges from one third to eight times the size that shows the whole drawing. Fit uses whichever side of
-the scene runs out of room first, including after a resize. The buttons, keys, wheel and pinch share these limits.
+**Show the whole diagram** fits the drawing at the largest size the scene allows. The buttons, keys, wheel
+and pinch let you zoom from one third to eight times that size. Resizing the scene can leave the view
+beyond a limit. You can then zoom back towards the whole drawing or press `0` to fit it again.
 
 A story as a canvas is a floor with the drawing on it. The drawing is fitted in its scene, as in a page, but the
 grid of the floor goes on to the edges of the player, under the title, the metrics, the legend, the steps and the narration,
