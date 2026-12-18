@@ -427,7 +427,9 @@ if that work failed. Check for a handle before keeping it. Each element has its 
 Errors are thrown as exceptions with a readable message; `run()` and the element write that message in place of the
 diagram. A mistake in the text is a `TritoneError`, which `tritone` exports: its `line`, counted from 1 as the text
 is written, blank lines and front matter included, is the line a page marks, in a story, in a trail, and on the
-place of a moved node in Mermaid text. What Mermaid or a model refuses is no `TritoneError`, and has no line to mark.
+place of a moved node in Mermaid text. What Mermaid or a model refuses is no `TritoneError`, and has no line to mark,
+and neither is a saved cell of a map or of a sequence diagram refused for where it is: two on one cell, a cell of
+the map that is not two whole numbers and a 0, or one that breaks a group. Its message names the nodes.
 
 ## What a page loads
 
@@ -565,8 +567,9 @@ With `canvas: true` the scene takes the room its element has, and the reader mov
 Give the element a height: a canvas fills it. The embed page and the live editor are canvases.
 
 **Show the whole diagram** fits the drawing at the largest size the scene allows. The buttons, keys, wheel
-and pinch let you zoom from one third to eight times that size. Resizing the scene can leave the view
-beyond a limit. You can then zoom back towards the whole drawing or press `0` to fit it again.
+and pinch let you zoom from one third to eight times that size. Resizing the scene, or the camera of
+[Motion](#motion) on a large drawing, can leave the view beyond a limit. You can then zoom back towards the whole
+drawing or press `0` to fit it again.
 
 A story as a canvas is a floor with the drawing on it. The drawing is fitted in its scene, as in a page, but the
 grid of the floor goes on to the edges of the player, under the title, the metrics, the legend, the steps and the narration,
@@ -878,8 +881,10 @@ To draw a changed text without losing the reader's place, hand the old diagram's
 
 ```js
 let diagram = await mount(element, text, { canvas: true })
-diagram = await mount(element, newText, { canvas: true, step: diagram.step, view: diagram.view })
+diagram = (await mount(element, newText, { canvas: true, step: diagram.step, view: diagram.view })) ?? diagram
 ```
+
+A call that a later one replaced gives `undefined`: keep the handle you have.
 
 ### A film
 
@@ -907,7 +912,8 @@ film behaves like a picture in the page until somebody wants it:
   the step as it always does.
 
 A reader who asks for [less motion](#keyboard-and-accessibility) while a film plays sees the current step
-as it ends. The camera stops and the film goes no further. Allowing motion again brings back the **Motion**
+as it ends. The camera stops, the view shows the whole drawing again unless the reader had moved it, and the film
+goes no further. Allowing motion again brings back the **Motion**
 button, turned off. The story waits for the reader to replay the step or choose another. A film only to watch,
 below, has no button to press: it plays on by itself from that step, and stays held if its page holds it. One
 mounted while the reader asked for less motion stays still.
@@ -943,9 +949,10 @@ const frame = document.querySelector('#film')
 frame.contentWindow.postMessage({ hold: true }, new URL(frame.src).origin) // { hold: false } lets it play on
 ```
 
-For a reader who asked for less motion there is no film: a film only to watch is the step it opens on, still, with
-no control, and nothing moves that a button would pause. So the page shows no such button there: the landing page
-keeps each one hidden until its film plays.
+For a reader who asked for less motion there is no film: a film only to watch mounted then is the step it opens on,
+still, with no control, even once motion is allowed again, and nothing moves that a button would pause. One that was
+playing stops on its step when the reader asks for less motion, and plays on when motion is allowed again. So the
+page shows its button only while the film plays: the landing page keeps each one hidden until its film plays.
 
 ## Theming
 
@@ -1014,8 +1021,9 @@ Alt, Ctrl and Command combinations are left to the browser or the page.
   the last step of a flow to the first of the next, and back. The row of steps shows the steps of the flow on
   screen, each named for its place in the flow, "Step 1: its title", and each other flow as one button, "Flow C:
   its title", which a press or `Enter` opens at its first step.
-- With `prefers-reduced-motion`, nothing moves: stories show each step as it ends, and the view of a canvas is at
-  once where a button, a key or a drag sent it, and so is a label that a zoom sent to another place, with its line.
+- With `prefers-reduced-motion`, nothing moves in a player: stories show each step as it ends, and the view of a
+  canvas is at once where a button, a key or a drag sent it, and so is a label that a zoom sent to another place,
+  with its line.
   An actor, a zone or a label that comes at a step is there at once, a label that stays is at once at its new place,
   so are the words beside the scene, and there is no [Motion](#motion) to turn on. A change to this preference
   takes effect with the diagram open. A graph keeps the selected node and the view. Its links stand still until

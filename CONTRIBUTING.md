@@ -127,11 +127,14 @@ A test uses that page so, in a headless Chrome, with the real Mermaid. It starts
 in the accessibility tree of the browser, by its role and its name: a control that is not there once fails it. It
 drags a node of the last diagram that worked, under a mistake, which writes nothing into the text, and one of the
 text put right, which writes its place. It takes a story through its icons, its two views, a step, a mistake and its
-correction, two scenes, the dark theme and its address opened again, and the one of a text emptied; then it draws
-every model on the five Mermaid samples, the sequence diagram among them, which every model plays as a story, and
-takes one diagram through a change of model, a node typed into the text, a mistake and its correction, a press on a
-node, a drag, the arrow keys and a zoom, opens the second scene, and measures the page in a wide window and in the
-window of a phone. A model you add is in it with no line to write, since it reads the menu of the page.
+correction, two scenes, the dark theme and its address opened again, and the one of a text emptied; it pastes a
+trail over a Mermaid text and over a story, where it opens on its `now`, and steps a sequence diagram in two scenes;
+then it draws every model on the five Mermaid samples, the sequence diagram among them, which every model plays as a
+story, and takes one diagram through a change of model, a node typed into the text, a mistake and its correction, a
+map whose saved cells clash, which keeps the last map live until the text is put right, a press on a node, `Esc` on
+a link of its panel and on its buttons, a drag, the arrow keys and a zoom, opens the second scene, and measures the
+page in a wide window and in the window of a phone. A model you add is in it with no line to write, since it reads
+the menu of the page.
 
 ```bash
 pnpm test playground

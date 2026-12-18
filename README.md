@@ -1,6 +1,13 @@
 # Tritone
 
 [![The version of tritone on npm](https://img.shields.io/npm/v/tritone)](https://www.npmjs.com/package/tritone)
+[![The checks of dev](https://img.shields.io/github/actions/workflow/status/Felix140/tritone/ci.yml?branch=dev&event=push&label=checks)](https://github.com/Felix140/tritone/actions/workflows/ci.yml?query=branch%3Adev)
+[![Downloads from npm in a month](https://img.shields.io/npm/dm/tritone)](https://www.npmjs.com/package/tritone)
+[![Types for TypeScript in the package](https://img.shields.io/npm/types/tritone)](docs/embedding.md#what-a-page-loads)
+[![No runtime dependency](https://img.shields.io/badge/dependencies-0-brightgreen)](https://www.npmjs.com/package/tritone?activeTab=dependencies)
+[![The licence, MIT](https://img.shields.io/npm/l/tritone?label=licence)](LICENSE)
+[![The documentation](https://img.shields.io/badge/docs-tritonejs.com-ee1d52)](https://tritonejs.com/docs/)
+[![The live editor](https://img.shields.io/badge/editor-live.tritonejs.com-ee1d52)](https://live.tritonejs.com)
 
 Text in, animated isometric diagrams out.
 
