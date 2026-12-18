@@ -231,36 +231,31 @@ export function mountScene(
     },
     on,
   )
-  stage.addEventListener(
+  host.addEventListener(
     'keydown',
     (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return
-      if (view?.key(e)) return
+      if (e.key === 'Escape' && selected !== undefined) {
+        e.preventDefault()
+        // Only a link in the panel disappears. The other controls keep the keyboard.
+        const back = panel.contains(e.target as Node) ? selected : undefined
+        select()
+        if (back !== undefined) svg.querySelector<SVGElement>(find(back))?.focus({ preventScroll: true })
+        return
+      }
+      if (!stage.contains(e.target as Node) || view?.key(e)) return
       const id = pick(e.target)
       if (id !== undefined && (e.key === 'Enter' || e.key === ' ')) {
         e.preventDefault()
         select(id === selected ? undefined : id)
         return
       }
-      if (e.key === 'Escape') select()
       const turn = TURN[e.key]
       if (!turn) return
       e.preventDefault()
       camera.yaw = clamp(camera.yaw + turn[0], scene.yawRange)
       camera.pitch = clamp(camera.pitch + turn[1], scene.pitchRange)
       draw()
-    },
-    on,
-  )
-  panel.addEventListener(
-    'keydown',
-    (e) => {
-      if (e.key !== 'Escape' || e.altKey || e.ctrlKey || e.metaKey || selected === undefined) return
-      e.preventDefault()
-      // The focused link goes away and the drawing replaces the node or bar it belonged to.
-      const back = selected
-      select()
-      svg.querySelector<SVGElement>(find(back))?.focus({ preventScroll: true })
     },
     on,
   )

@@ -414,6 +414,19 @@ async function play(browser: string) {
         'B',
         'true',
       ])
+      // These controls stay in the page when the panel closes, so they keep the keyboard.
+      for (const action of ['fit', 'out', 'in']) {
+        const button = `scene().querySelector('[data-do=${action}]')`
+        await read(`${button}.focus()`)
+        await key('Escape', 27)
+        expect(
+          await read<boolean[]>(`[document.activeElement === ${button},
+          !!scene().querySelector('.tritone-panel .tritone-hint')]`),
+        ).toEqual([true, true])
+        await read(`${shape}.focus()`)
+        await key('Enter', 13)
+        expect(await read<string>(`${shape}.ariaPressed`)).toBe('true')
+      }
     }
 
     // Two cells alike, then a cell on somebody else's plate. The last map keeps its selection and both
