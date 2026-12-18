@@ -387,6 +387,31 @@ async function play(browser: string) {
     )
     await settled()
 
+    // Two cells alike, then a cell on somebody else's plate. The last map keeps its selection and both
+    // the keyboard and the buttons beside it still pick nodes. A corrected text gives a new map.
+    await choose('Model', 'flat')
+    const grouped = 'flowchart LR\nsubgraph G\nA --> B\nend\nB --> C'
+    await replace(grouped)
+    const saved = `${grouped}\n%% @A at 0,0,0 in flat\n%% @B at 2,0,0 in flat`
+    const selected = `scene().querySelector('[data-actor][aria-pressed=true]')?.dataset.actor`
+    for (const [text, message] of [
+      [saved.replace('2,0,0', '0,0,0'), 'both have flat cell'],
+      [`${saved}\n%% @C at 1,0,0 in flat`, 'overlap'],
+    ]) {
+      await read("scene().querySelector('[data-actor=A]').focus()")
+      await key('Enter', 13)
+      await replace(text)
+      const map = await read<Shown>('shown()')
+      expect(map.error).toContain(message)
+      expect([map.nodes, await read<string>(selected)]).toEqual([3, 'A'])
+      await read("scene().querySelector('.tts-side [data-id=B]').click()")
+      expect(await read<string>(selected)).toBe('B')
+    }
+    await replace(`${saved}\n%% @C at 3,0,0 in flat`)
+    expect(await read<Shown>('shown()')).toEqual({ error: '', nodes: 3, drawn: true })
+    expect(await read<string>(selected)).toBeUndefined()
+    await choose('Model', 'planes')
+
     // the two buttons beside the menu of samples: before the first one is the last, and the button keeps the keyboard
     const names = [...Object.keys(graphs), ...Object.keys(stories), ...Object.keys(trails)]
     await choose('Sample', names[0])

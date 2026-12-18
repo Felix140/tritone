@@ -105,16 +105,6 @@ export function mountStory(
   projection: Projection = isometric,
   handed?: Handed,
 ) {
-  const on = { signal: claim(host, 'tritone-story') }
-  host.classList.toggle('tritone-canvas', Boolean(options.canvas))
-  host.classList.toggle('tritone-map', Boolean(handed))
-  if (!document.getElementById('tritone-story-css')) {
-    document.head.insertAdjacentHTML('beforeend', `<style id="tritone-story-css">${playerCss}</style>`)
-  }
-  if (handed && !document.getElementById('tritone-side-css')) {
-    document.head.insertAdjacentHTML('beforeend', `<style id="tritone-side-css">${handed.css}</style>`)
-  }
-
   const steps = story.steps
   // The flows of a story that has them: the flow of each step, -1 where there are none, and the first step of a flow
   // with the one after its last
@@ -126,13 +116,54 @@ export function mountStory(
   // there next: the scene alone, with the words put away, and Motion, which is only offered where things may move,
   // and not for a map that is handed in, whose one step a camera has nothing to follow through: its element keeps the
   // choice for the next story.
-  host.classList.toggle('tritone-bare', Boolean(options.canvas) && host.classList.contains('tritone-bare'))
   let cine =
-    !handed &&
-    host.classList.toggle(
-      'tritone-motion',
-      Boolean(options.canvas) && motion && (Boolean(options.play) || host.classList.contains('tritone-motion')),
-    )
+    !handed && Boolean(options.canvas) && motion && (Boolean(options.play) || host.classList.contains('tritone-motion'))
+  // Every link at once is such a choice too, or what the page asked for (`links`): everyone on the stage and every
+  // route in the ink at every step, with the step playing over them. See `links` of a view. A map that is handed in
+  // has every link, and leaves the choice to the next story.
+  let wired = Boolean(handed) || Boolean(options.links) || host.classList.contains('tritone-links')
+  let narrow = false
+  let at = Math.min(Math.max(options.step ?? 0, 0), Math.max(steps.length - 1, 0))
+  let size = 1 // how many times as large as the drawing has them the labels of a canvas are: see `sized`
+  let ground: ((view: StoryView) => Drawing) | undefined
+  let grounded = ''
+  // The same layout serves every step until an actor moves, the view changes or a drag needs room.
+  const prepare = (moving: boolean, kept?: number[][]) => {
+    const shown = {
+      step: at,
+      narrow,
+      loop: Boolean(handed),
+      stream: Boolean(handed),
+      motion: moving,
+      endless: Boolean(options.canvas),
+      labels: options.canvas ? size : undefined,
+      filmed: cine,
+      icons,
+      kept,
+      links: wired,
+    }
+    const of = JSON.stringify([story.actors.map((actor) => actor.at), kept, wired, cine, narrow])
+    if (of !== grounded) [ground, grounded] = [projection.ground(story, shown), of]
+    return { shown, drawing: ground!(shown) }
+  }
+  // A saved cell may break a plate. Draw before taking the element, so a mistake leaves the last player live.
+  // A trail has no saved cells and needs the width of its stage before it can draw its chart.
+  let first = story.road ? undefined : prepare(motion)
+  const on = { signal: claim(host, 'tritone-story') }
+  host.classList.toggle('tritone-canvas', Boolean(options.canvas))
+  host.classList.toggle('tritone-map', Boolean(handed))
+  if (!document.getElementById('tritone-story-css')) {
+    document.head.insertAdjacentHTML('beforeend', `<style id="tritone-story-css">${playerCss}</style>`)
+  }
+  if (handed && !document.getElementById('tritone-side-css')) {
+    document.head.insertAdjacentHTML('beforeend', `<style id="tritone-side-css">${handed.css}</style>`)
+  }
+
+  host.classList.toggle('tritone-bare', Boolean(options.canvas) && host.classList.contains('tritone-bare'))
+  if (!handed) {
+    host.classList.toggle('tritone-motion', cine)
+    host.classList.toggle('tritone-links', wired)
+  }
   // A page may ask for a film (`play`): Motion is on, and the story plays on by itself, each step into the next and
   // the last into the first. While it does, its scene takes no pointer: the wheel and a finger that land on it
   // scroll the page, as past a picture. It is the reader's from the moment they take it, with a press anywhere on
@@ -141,12 +172,6 @@ export function mountStory(
   // nothing a reader does takes, and which its page holds and lets play on with a button of its own (`hold`).
   let rolling = host.classList.toggle('tritone-film', cine && Boolean(options.play))
   const watch = host.classList.toggle('tritone-watch', options.controls === false)
-  // Every link at once is such a choice too, or what the page asked for (`links`): everyone on the stage and every
-  // route in the ink at every step, with the step playing over them. See `links` of a view. A map that is handed in
-  // has every link, and leaves the choice to the next story.
-  let wired =
-    Boolean(handed) ||
-    host.classList.toggle('tritone-links', Boolean(options.links) || host.classList.contains('tritone-links'))
   const take = () => {
     if (!watch) rolling = host.classList.toggle('tritone-film', false)
   }
@@ -181,23 +206,16 @@ export function mountStory(
   ].filter(({ runs }) => !handed && !story.road && steps.some((step) => step.messages.some(runs)))
   // a story that has entries of its own says with its legend what travels at each step
   const follows = steps.some((step) => step.messages.some((m) => own.some((entry) => entry.id === m.carries)))
-  let at = Math.min(Math.max(options.step ?? 0, 0), Math.max(steps.length - 1, 0))
   let paused = false
   let glides: Animation[] = [] // the labels that glide from one step to the next: see `relabel`
   let holding = false // whether the page holds the story: see `hold`
   let away = false // whether a film is out of sight, where it holds by itself
-  let size = 1 // how many times as large as the drawing has them the labels of a canvas are: see `sized`
   let most = 1 // and how many times at most, which a canvas asks its drawing: see `most` of a drawing
   let fresh = false // while the drawing on the stage was written in this very turn
   let place: (size: number) => string[][] = () => [] // where the labels of that drawing go at another size
   let play: Play = { hops: [], holds: [], group: [], who: [], cast: [], wait: 0, hop: 1, end: 0 } // and what a camera is told of the step it shows
   let ways: Drawing['ways'] = [] // and its routes, each with its two ends
   let feet: Drawing['feet'] = new Map() // and where each actor stands on it
-  // What draws a step over the story as it is whatever the step, worked out once (see `ground` of a projection), and
-  // what it was worked out for: where the actors stand, the cells kept for one that is being dragged, every link, and
-  // Motion, which gives the story more seconds. Another step draws over the same one
-  let ground: ((view: StoryView) => Drawing) | undefined
-  let grounded = ''
   let hovered: string | undefined // the actor under a pointer that hovers, in a canvas
   let focused: string | undefined // the actor that has the keyboard, on a map that is handed in
   let picked: string | undefined // and the one a press or Enter picked there, which the side says
@@ -290,7 +308,7 @@ ${
 ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step · R replay · Space pause${options.canvas ? ' · + − zoom · 0 fit' : ''}</p>` : ''}</div>`
   const stage = host.querySelector<HTMLElement>('.tts-stage')!
   const chart = story.road && options.model === 'flat'
-  let narrow = Boolean(chart && stage.clientWidth < 520)
+  narrow = Boolean(chart && stage.clientWidth < 520)
   const chips = host.querySelector<HTMLElement>('.tts-chips')!
   const side = host.querySelector<HTMLElement>('.tts-side')!
   const said = side.firstElementChild!
@@ -534,22 +552,8 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
    * the eye goes to who is playing. `kept` is the cells an actor that is being dragged stood on: see `kept` of a view.
    */
   const draw = (moving: boolean, kept?: number[][]) => {
-    const shown = {
-      step: at,
-      narrow,
-      loop: Boolean(handed),
-      stream: Boolean(handed),
-      motion: moving,
-      endless: Boolean(view),
-      labels: view && size,
-      filmed: cine,
-      icons,
-      kept,
-      links: wired,
-    }
-    const of = JSON.stringify([story.actors.map((actor) => actor.at), kept, wired, cine, narrow])
-    if (of !== grounded) [ground, grounded] = [projection.ground(story, shown), of]
-    const drawing = ground!(shown)
+    const { shown, drawing } = first ?? prepare(moving, kept)
+    first = undefined
     place = drawing.place
     play = drawing.play
     // what a canvas alone asks, which the floor works out the first time
