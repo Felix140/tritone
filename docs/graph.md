@@ -217,6 +217,11 @@ a selected node in place. The live editor records a move in a comment like this 
 %% @worker at 3.75,-1.5,0 in planes
 ```
 
+When a page [saves a move](embedding.md#the-canvas), `arrange` replaces the position comments for the nodes
+and model in the move. It trims whitespace at the end of the remaining text and appends the new comments.
+The last line it kept and each new comment end in LF (`\n`), even in a file with CRLF. Earlier lines keep
+their spaces and line endings.
+
 - The three numbers are how far the node is from the place its model gave it, along `x`, `y` and `z`, in the
   units of the [scene](#writing-a-model). They are not a position: add a node to the graph, and the moved ones
   keep their distance from wherever the model now puts them. Take a node out, and its line stays, read by nobody,

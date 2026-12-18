@@ -340,7 +340,7 @@ Everything is exported from `src/index.ts` of the package.
 | `detect(text)` | Returns the diagram type that will draw the text: `story`, `trail`, `graph`, or a registered one |
 | `render(text, options)` | Returns `{ svg, type }`. The SVG needs no script. Stories and trails render without a DOM or Mermaid. They play every step in a loop, or show one still step with `step` (counted from 0). Use `paper: false` to leave out their paper. For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads) |
 | `mount(element, text, options)` | Replaces the diagram when the new text draws. If Tritone rejects the text or its layout, the call throws and the previous diagram still answers the reader. A superseded call can resolve to `undefined`. The handle has a `view`. For a story or trail it also has `show(step)`, the current `step` and `hold(on)` to pause and resume [a film](#a-film). For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads) |
-| `arrange(text, moved)` | Returns the text with what a reader moved written into it: `moved` is the `detail` of a `tritone:move` event. The rest of the text is untouched. For Mermaid text it throws for the place of a moved node that is not numbers within a million of 0, `NaN`, `Infinity` or `null`, and for a model whose name no line can end with, `my model`: see [moved nodes](graph.md#moved-nodes) |
+| `arrange(text, moved)` | Returns the text with the `detail` of a `tritone:move` event written into it. In a story it edits the actors' `at` clauses and keeps every other character. For Mermaid text it throws if the model name is invalid or a coordinate is not a finite number between −1,000,000 and 1,000,000. It rewrites Mermaid [position comments](graph.md#moved-nodes) at the end, trimming whitespace from the end of the remaining text and adding a final LF |
 | `run({ querySelector })` | Mounts every matching element. Default selector: `.tritone` |
 | `defineElement(name)` | Defines the custom element. Default name: `tritone-diagram` |
 | `initialize({ mermaid, model })` | Passes the Mermaid object, if it is not a global, and the default model |
@@ -839,17 +839,21 @@ even before the page draws again.
 
 `event.detail.id` is what was dragged, and `event.detail.at` has the place of everything that has one, not only
 of that: one written place would shift the automatic places of the actors declared after it. The `at` of a graph
-names every node, `[]` for one at its place, so the detail says the same once a page passes it on as JSON:
-`arrange` writes the lines of the nodes it names again, and leaves every other line, a note among them, as it is.
-`event.detail.model` is the model the diagram is drawn in: a graph keeps the places of each model apart, and a node
-moved on the map of `flat` is written for `flat`.
+names every node, `[]` for one at its place, so the detail says the same once a page passes it on as JSON.
+`event.detail.model` names the model. A node moved on the map of `flat` is written for `flat`.
 
-The button that puts the actors back fires the same event, with no `id`. An actor the layout had placed has an
-empty place in it, `[]`, and `arrange` takes its `at` out: the text is again what it was before the drags, to the
-byte when its places were written as `arrange` writes them, `at 2,1`. Mount the text `arrange` gave in the same
-element and the player still knows where the actors started. A text changed in any other way starts from
-the places it says. A page that holds no text gets the button too: there the
-actors go back, and nothing is written.
+For Mermaid text, `arrange` removes the position comments for the nodes named in `at` in that model. It keeps
+notes and the positions of other models, trims whitespace from the end of the remaining text and appends the
+new positions. Earlier line endings stay as written. The last line it kept and each new comment end in LF (`\n`),
+even on a move back. So a file with CRLF can have mixed line endings, trailing spaces and blank lines at the end
+disappear, and a file with no final newline gains one.
+
+**Put the actors back** fires the same event with no `id` in a story, a Mermaid sequence or a flat map.
+In a story the event gives `[]` for each actor the layout had placed, and `arrange` removes its `at`.
+If the original positions were written as `arrange` writes them, `at 2,1`, this restores the original story
+byte for byte. Mount the text `arrange` gave in the same element and the player still knows where the actors
+started. A text changed in any other way starts from the places it says. On a page that keeps no text, the
+button still puts the actors back.
 
 To draw a changed text without losing the reader's place, hand the old diagram's view to the new one:
 
