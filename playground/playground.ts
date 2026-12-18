@@ -99,6 +99,8 @@ const previews = Array.from(document.querySelectorAll<HTMLElement>('.preview'), 
 
 let drawing = Promise.resolve()
 let latest = 0
+// The step belongs to the kind of diagram that opened on it. Keep it through a mistake in the text.
+let stepType = detect(state.text)
 // the line of the mistake in the text, when it names one
 let bad: number | undefined
 
@@ -107,6 +109,8 @@ let bad: number | undefined
  * none, the address keeps the `#` it has, a bare one too.
  */
 function address(hash = /#.*/.exec(location.href)?.[0] ?? '') {
+  const type = detect(state.text)
+  const step = type === stepType ? state.step : undefined
   const query = new URLSearchParams(
     [
       ['sample', state.sample, USUAL.sample],
@@ -115,7 +119,7 @@ function address(hash = /#.*/.exec(location.href)?.[0] ?? '') {
       ['scenes', state.two ? '2' : '', ''],
       ['model2', state.models[1], USUAL.models[1]],
       ['view2', state.views[1], USUAL.views[1]],
-      ['step', String(state.step ?? ''), detect(state.text) === 'trail' || state.step === undefined ? '' : '0'],
+      ['step', String(step ?? ''), type === 'trail' || step === undefined ? '' : '0'],
       ['theme', state.dark ? 'dark' : '', ''],
     ]
       .filter(([, value, usual]) => value !== usual)
@@ -133,7 +137,8 @@ function draw() {
   const turn = ++latest
   const { text } = state
   // a trail is drawn as a story is, on its floor or flat
-  const story = detect(text) !== 'graph'
+  const type = detect(text)
+  const story = type !== 'graph'
   // the letters of the textarea are transparent: what is typed is read in the painted copy, at once
   paint.innerHTML = highlight(text, bad)
   for (const { model, view } of previews) {
@@ -144,8 +149,11 @@ function draw() {
   drawing = drawing.then(async () => {
     if (turn !== latest) return
     // the address before the drawing: a drawing that never ends is still a case to open again
-    address(text === samples[state.sample] ? '' : `#${await pack(text)}`)
+    const hash = text === samples[state.sample] ? '' : `#${await pack(text)}`
+    if (turn !== latest) return
+    address(hash)
     let said: TritoneError | undefined
+    const step = type === stepType ? state.step : undefined
     for (const [i, preview] of previews.entries()) {
       if (preview.element.hidden) continue
       const model = story ? state.views[i] : state.models[i]
@@ -155,12 +163,15 @@ function draw() {
         const handle = (await mount(preview.scene, text, {
           canvas: true,
           model,
-          step: state.step,
+          step,
           view: preview.shown?.story === story ? preview.shown.handle.view : undefined,
         })) as Handle
         preview.shown = { story, handle, text }
-        // a text with fewer steps opens on its last one
-        state.step = handle.step ?? 0
+        // A flat map has one internal step. Leave it out like a 3D graph's missing step, but keep
+        // a step a Mermaid sequence opened on and a reader's choice of zero in a story or trail.
+        if (turn !== latest) return
+        stepType = type
+        state.step = !story && handle.step === 0 ? undefined : handle.step
       } catch (reason) {
         // The last diagram that worked stays in sight while the text, or the model, is put right. A mistake that
         // names its line is said where the text is written; what Mermaid or a model says, over the scene it left
@@ -172,7 +183,7 @@ function draw() {
       Object.assign(preview.element.dataset, { type: story ? 'story' : 'graph', model })
     }
     for (const { element } of previews) {
-      if (story) element.dataset.step = String(state.step)
+      if (story && state.step !== undefined) element.dataset.step = String(state.step)
       else delete element.dataset.step
     }
     mistake.textContent = said?.message ?? ''
@@ -263,16 +274,19 @@ for (const [i, preview] of previews.entries()) {
       draw()
     })
   }
-  // A step is the story's, not a scene's: one chosen in a scene, with a press or a key, is shown in the other and
-  // kept in the address. The player has heard the press by the time it reaches the section around it
+  // A press or a key reaches the section after the player. A Mermaid sequence can change step too.
+  // The zero a flat map always gives is already the default, so a press on a node changes nothing.
   for (const type of ['click', 'keydown']) {
     preview.element.addEventListener(type, () => {
-      const step = preview.shown?.story ? preview.shown.handle.step : undefined
-      if (step === undefined || step === state.step) return
+      const shown = preview.shown
+      if (!shown) return
+      const step = shown.handle.step
+      if (step === undefined || step === (state.step ?? 0)) return
       state.step = step
       for (const other of previews) {
-        other.element.dataset.step = String(step)
-        if (other !== preview && !other.element.hidden && other.shown?.story) other.shown.handle.show?.(step)
+        if (other.shown?.text !== shown.text) continue
+        if (shown.story) other.element.dataset.step = String(step)
+        if (other !== preview && !other.element.hidden) other.shown.handle.show?.(step)
       }
       address()
     })

@@ -480,6 +480,55 @@ async function play(browser: string) {
     await fresh()
     const bare = await read<Case>('kept()')
 
+    // A graph has no step to give a trail, even when the second scene is a flat map. Once the reader
+    // goes back to the start, that choice survives an edit and the address opens there too.
+    const launch = 'trail Launch\nstart Start\ngoal Goal\nmilestone a[A]\n  now'
+    for (const two of [false, true]) {
+      if (two) {
+        await choose('Sample', 'cycle')
+        await click('checkbox Two scenes')
+        await choose('Second model', 'flat')
+      }
+      const opening = async (step: string) => {
+        expect(await read<string>("new URLSearchParams(location.search).get('step')")).toBe(step)
+        for (const i of two ? [0, 1] : [0]) {
+          expect(await read<Told>(`told(${i})`)).toEqual({
+            type: 'story',
+            model: i ? 'flat' : 'floor',
+            step,
+            current: step,
+          })
+        }
+      }
+      await replace(launch)
+      await opening('1')
+      await read('scene().focus()')
+      await key('ArrowLeft', 37)
+      await type('\n%% still at the start')
+      await opening('0')
+      await send('Page.reload')
+      await fresh()
+      await opening('0')
+
+      // The first step of a story is a real choice, but it belongs to that story.
+      await choose('Sample', 'release')
+      await replace(launch)
+      await opening('1')
+    }
+
+    // Both views of a Mermaid sequence follow the address and each other, even back to the first step.
+    await send('Page.navigate', { url: `${address}?sample=sequence&scenes=2&model2=flat&step=2` })
+    await fresh()
+    expect(await read<string[]>('[told().current, told(1).current]')).toEqual(['2', '2'])
+    expect(await read<string>('location.search')).toContain('step=2')
+    await read('scene(1).focus()')
+    await key('ArrowLeft', 37)
+    expect(await read<string[]>('[told().current, told(1).current]')).toEqual(['1', '1'])
+    expect(await read<string>('location.search')).toContain('step=1')
+    await read(`scene().querySelector('[data-go="-1"]').click()`)
+    expect(await read<string[]>('[told().current, told(1).current]')).toEqual(['0', '0'])
+    expect(await read<string>('location.search')).not.toContain('step=')
+
     // An empty text is a case too. Loaded again with no edit the page is its sample; a text emptied is a `#` with
     // nothing after it, and loads again empty; a space is packed as any other text
     const reload = async () => {
