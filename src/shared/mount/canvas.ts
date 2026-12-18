@@ -64,6 +64,7 @@ export function canvas(
   signal: AbortSignal,
   start?: number[],
   scaled?: (scale: number, whole: number) => void,
+  reduced = matchMedia('(prefers-reduced-motion: reduce)'),
 ) {
   // the part of the drawing the reader chose, as a viewBox; none shows the whole drawing
   let box = start
@@ -74,7 +75,6 @@ export function canvas(
   let scale = 0 // what `scaled` was last told: the pixels of a unit of the drawing
   let fitted = 0 // and those of a unit with the whole drawing in sight
   let frame = 0 // the frame that will write the view, when one is waited for
-  const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
   let lag: number[] | undefined // what is on screen while the view is on its way to `box`; none once it is there
   let keep = 0 // the part of that way a frame leaves it
   let then = 0 // when the frame before this one was
@@ -155,7 +155,7 @@ export function canvas(
    * it `part` of the way. Not for a reader who asked for less motion, nor on a stage the page has not laid out yet.
    */
   const ease = (part: number) => {
-    if (!motion || !edge.width) return
+    if (reduced.matches || !edge.width) return
     lag ??= seen()
     keep = part
   }
@@ -164,6 +164,8 @@ export function canvas(
     if (lag) box = lag
     lag = undefined
   }
+  // A change of preference can catch the view on its way, even after the pointer has left.
+  reduced.addEventListener('change', stay, { signal })
   /** Shows the whole drawing again: over a few frames when a reader asked for it, at once when a gesture ends in it. */
   const fit = (eased?: boolean) => {
     if (eased) ease(PRESS)
@@ -270,7 +272,7 @@ export function canvas(
     // view is sent as far as that speed takes it while a frame leaves it GLIDE of it, and goes there as slowly.
     // Now is read on the clock frames are handed, which `performance.now()` is not in a frame loaded lazily.
     else if (
-      motion &&
+      !reduced.matches &&
       event.type === 'pointerup' &&
       !down.size &&
       Number(document.timeline.currentTime) - then < 50 &&

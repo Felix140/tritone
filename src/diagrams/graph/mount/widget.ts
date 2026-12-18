@@ -57,14 +57,14 @@ export function mountScene(
     yaw: clamp(kept?.camera?.yaw ?? scene.camera.yaw, scene.yawRange),
     pitch: clamp(kept?.camera?.pitch ?? scene.camera.pitch, scene.pitchRange),
   }
-  const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let selected: string | number | undefined
   // what the panel says of a node: see `panelOf`
   const said = panelOf(graph, icons)
 
   const legend = graph.groups.map((g) => `<li class="${tone(graph, g.id)}"><i></i>${esc(g.label)}</li>`).join('')
   let size = 1 // how many times as large as the drawing has them the labels of a canvas are: see `sized`
-  const seen = () => ({ camera, selected, motion, labels: options.canvas ? size : undefined, icons })
+  const seen = () => ({ camera, selected, motion: !reduced.matches, labels: options.canvas ? size : undefined, icons })
   let drawing = drawScene(graph, scene, seen())
   host.innerHTML = `<div class="tritone-body"><div class="tritone-stage" tabindex="0" role="group" aria-label="3D diagram. Drag or use the arrow keys to rotate.">${renderSvg(graph, scene, seen(), drawing)}</div><div class="tritone-side"><div class="tritone-panel" aria-live="polite"></div><ul class="tritone-legend">${legend}</ul>${options.canvas ? `<div class="tritone-ctl"><button type="button" data-do="fit" aria-label="Show the whole diagram" title="Show the whole diagram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${EXPAND}"/></svg></button></div>` : ''}</div>${options.canvas ? '<div class="tritone-zoom"><button type="button" data-do="out" aria-label="Zoom out">−</button><button type="button" data-do="in" aria-label="Zoom in">+</button></div>' : ''}</div>`
   const stage = host.querySelector<HTMLElement>('.tritone-stage')!
@@ -84,7 +84,9 @@ export function mountScene(
     svg.lastElementChild!.outerHTML = drawing.label(size)
   }
   // a drag turns the scene, so the view moves with Shift held, the middle button or the wheel
-  const view = options.canvas ? canvas(stage, (event) => event.shiftKey, on.signal, kept?.box, sized) : undefined
+  const view = options.canvas
+    ? canvas(stage, (event) => event.shiftKey, on.signal, kept?.box, sized, reduced)
+    : undefined
 
   const draw = () => {
     // every draw replaces the nodes and the bars: remember which one had the keyboard focus and give it back
@@ -99,6 +101,8 @@ export function mountScene(
     } else svg.setAttribute('viewBox', drawing.viewBox)
     if (focused !== undefined) svg.querySelector<SVGElement>(find(focused))?.focus()
   }
+
+  reduced.addEventListener('change', draw, on)
 
   const describe = () => {
     const label = (id: string) => graph.nodes.find((n) => n.id === id)?.label ?? id

@@ -108,7 +108,8 @@ const measured: Record<string, number> = {
   // 43202 before a story or map was drawn before its player took the element
   // 43207 before the layouts reserved written cells for actors
   // 43516 before a film needed at least one step to start
-  'index.ts': 43535,
+  // 43535 before players followed changes in the preference for less motion
+  'index.ts': 43766,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   // 655 before the statements of a trail, 789 before `tag`
@@ -209,7 +210,8 @@ const measured: Record<string, number> = {
   // can mark; 15351 before the place of a node with a colon in its name was no note of the name before its colon;
   // 15384 before a name with dots in it was read
   // 15389 before the layouts reserved written cells for actors
-  'diagrams/graph/pipeline.ts': 15391,
+  // 15391 before players followed changes in the preference for less motion
+  'diagrams/graph/pipeline.ts': 15463,
   // 901 before the nodes of a group in a group stood on a tile of their own, in a rectangle of the grid
   'diagrams/graph/models/planes.ts': 1376,
   'diagrams/graph/models/nodes.ts': 823,
