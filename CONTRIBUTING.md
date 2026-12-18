@@ -92,9 +92,13 @@ with:
 | `model`, `model2` | The model of a Mermaid text, in the first scene and in the second | The model a text with none is drawn in, and `row` |
 | `view`, `view2` | The view of a story, `floor` or `flat`, in the first scene and in the second | `floor`, and `flat` |
 | `scenes=2` | The second scene | One scene |
-| `step` | The step of a story or of a trail, counted from 0 | The first step of a story. A trail always has it: with none it opens on its `now`, or on its start |
+| `step` | The step of a story, trail or Mermaid sequence, counted from 0 | A graph without steps and the first step of a story or Mermaid sequence. A trail always records its step, even `0` |
 | `theme=dark` | The dark theme | The light one |
 | What follows the `#` | The text, as `pack` writes it. An empty text is the `#` alone | A text that is still the sample's, and the `#` with it |
+
+A trail pasted over a graph opens at the milestone marked `now`, or at the start if none is marked. Editing
+a story or a trail keeps your step, up to the last step of the new text. A trail link with `step=0` opens at
+the start even when a milestone is marked.
 
 So `http://localhost:3370/?sample=release&view=flat&step=2` is a case: it opens again as it was, and it is what
 to write in an issue or a pull request for whoever looks at the same thing in their own checkout.

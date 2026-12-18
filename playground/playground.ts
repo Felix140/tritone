@@ -159,8 +159,9 @@ function draw() {
           view: preview.shown?.story === story ? preview.shown.handle.view : undefined,
         })) as Handle
         preview.shown = { story, handle, text }
-        // a text with fewer steps opens on its last one
-        state.step = handle.step ?? 0
+        // A flat map has one internal step. Leave it out like a 3D graph's missing step, but keep
+        // a step a Mermaid sequence opened on and a reader's choice of zero in a story or trail.
+        if (turn === latest) state.step = !story && handle.step === 0 ? undefined : handle.step
       } catch (reason) {
         // The last diagram that worked stays in sight while the text, or the model, is put right. A mistake that
         // names its line is said where the text is written; what Mermaid or a model says, over the scene it left
@@ -172,7 +173,7 @@ function draw() {
       Object.assign(preview.element.dataset, { type: story ? 'story' : 'graph', model })
     }
     for (const { element } of previews) {
-      if (story) element.dataset.step = String(state.step)
+      if (story && state.step !== undefined) element.dataset.step = String(state.step)
       else delete element.dataset.step
     }
     mistake.textContent = said?.message ?? ''
