@@ -121,8 +121,8 @@ test('places: a line ends at a \\n, a \\r\\n or a \\r alone, as Mermaid reads it
 })
 
 test('places: a move and a move back trim the end of the retained text and leave one LF', () => {
-  const text = 'flowchart LR\r\n  a --> b\r\n  %% @a: A note.  \r\n\r\n'
-  const kept = 'flowchart LR\r\n  a --> b\r\n  %% @a: A note.\n'
+  const text = 'flowchart LR\r\n  a --> b  \r\n  %% @a: A note.  \r\n\r\n'
+  const kept = 'flowchart LR\r\n  a --> b  \r\n  %% @a: A note.\n'
   const moved = writePlaces(text, { a: [1, 0, 0] }, 'planes')
   expect(moved).toBe(`${kept}  %% @a at 1,0,0 in planes\n`)
   expect(writePlaces(moved, { a: [] }, 'planes')).toBe(kept)
