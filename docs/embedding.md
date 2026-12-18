@@ -339,7 +339,7 @@ Everything is exported from `src/index.ts` of the package.
 | --- | --- |
 | `detect(text)` | Returns the diagram type that will draw the text: `story`, `trail`, `graph`, or a registered one |
 | `render(text, options)` | Returns `{ svg, type }`. The SVG needs no script. Stories and trails render without a DOM or Mermaid. They play every step in a loop, or show one still step with `step` (counted from 0). Use `paper: false` to leave out their paper. For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads) |
-| `mount(element, text, options)` | Puts the interactive diagram in the element, replacing any previous diagram. The handle has a `view`. For a story or trail it also has `show(step)`, the current `step` and `hold(on)` to pause and resume [a film](#a-film). For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads) |
+| `mount(element, text, options)` | Replaces the diagram when the new text draws. If Tritone rejects the text or its layout, the call throws and the previous diagram still answers the reader. A superseded call can resolve to `undefined`. The handle has a `view`. For a story or trail it also has `show(step)`, the current `step` and `hold(on)` to pause and resume [a film](#a-film). For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads) |
 | `arrange(text, moved)` | Returns the text with what a reader moved written into it: `moved` is the `detail` of a `tritone:move` event. The rest of the text is untouched. For Mermaid text it throws for the place of a moved node that is not numbers within a million of 0, `NaN`, `Infinity` or `null`, and for a model whose name no line can end with, `my model`: see [moved nodes](graph.md#moved-nodes) |
 | `run({ querySelector })` | Mounts every matching element. Default selector: `.tritone` |
 | `defineElement(name)` | Defines the custom element. Default name: `tritone-diagram` |
@@ -810,14 +810,32 @@ the actor or node after that, press it again. In a graph view, if another elemen
 a drag, the node returns to its starting position too.
 
 To keep a move, write it into the text with [`at col,row`](language.md#where-actors-stand) for an actor or a
-[comment](graph.md#moved-nodes) for a node. The element fires `tritone:move`, and `arrange` writes what its
-`detail` says:
+[comment](graph.md#moved-nodes) for a node. A `tritone:move` belongs to the text its diagram was drawn
+from. While a new text loads, or after it throws, the old diagram still sends its own places. Writing them
+into the new text can undo an edit.
+
+Keep `text`, what the writer has now, and `drawn`, what the element shows. Call `draw(text)` after each edit
+and catch a mistake where the page shows it. Keep the text passed to the successful call, since the writer
+may have typed more while it waited.
 
 ```js
+let drawn
+async function draw(next) {
+  const diagram = await mount(element, next, { canvas: true })
+  if (diagram) drawn = next
+  return diagram
+}
+
 element.addEventListener('tritone:move', (event) => {
-  text = arrange(text, event.detail)
+  if (text !== drawn) return
+  text = drawn = arrange(text, event.detail)
 })
+
+await draw(text)
 ```
+
+A drag already moved the actor on screen. Updating both texts together lets the next drag count too,
+even before the page draws again.
 
 `event.detail.id` is what was dragged, and `event.detail.at` has the place of everything that has one, not only
 of that: one written place would shift the automatic places of the actors declared after it. The `at` of a graph
@@ -828,10 +846,9 @@ moved on the map of `flat` is written for `flat`.
 
 The button that puts the actors back fires the same event, with no `id`. An actor the layout had placed has an
 empty place in it, `[]`, and `arrange` takes its `at` out: the text is again what it was before the drags, to the
-byte when its places were written as `arrange` writes them, `at 2,1`. So a page that holds the text needs nothing
-more than the lines above. The player knows where the actors were for as long as the story is the one it told
-of: mounted again in the same element with the text `arrange` gave, as those lines do, it still does, and a text
-changed in any other way starts from the places it says. A page that holds no text gets the button too: there the
+byte when its places were written as `arrange` writes them, `at 2,1`. Mount the text `arrange` gave in the same
+element and the player still knows where the actors started. A text changed in any other way starts from
+the places it says. A page that holds no text gets the button too: there the
 actors go back, and nothing is written.
 
 To draw a changed text without losing the reader's place, hand the old diagram's view to the new one:

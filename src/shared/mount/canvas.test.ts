@@ -512,6 +512,18 @@ check('a finger the browser took to scroll the page leaves the drawing whole: th
   expect(cases!.scrolled).toEqual(['none', 'pan-y'])
 })
 
+check('a move belongs to the drawn text, through a mistake, a pending mount, two drags and a reset', () => {
+  const corrected = 'story Demo\na(user)[A]\nb(server)[B] at 4,0\nstep One\na -> b: hello'
+  expect(cases!.edits.from).toEqual(['0,-1', '0,-1', '4,0', '4,0', '4,0'])
+  expect(cases!.edits.texts).toEqual([
+    corrected.replace('-> b', '-> c'),
+    corrected,
+    corrected.replace('[A]', '[A] at 1,0'),
+    corrected.replace('[A]', '[A] at 2,0'),
+    corrected,
+  ])
+})
+
 check('an interrupted drag restores the actor or node and only a completed drag reports a move', () => {
   for (const { preview, restored, reentered, touch, moves } of cases!.cancelled) {
     expect(preview).toBeGreaterThan(10)
