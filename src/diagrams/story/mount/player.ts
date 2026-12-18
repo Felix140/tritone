@@ -105,6 +105,52 @@ export function mountStory(
   projection: Projection = isometric,
   handed?: Handed,
 ) {
+  const steps = story.steps
+  // The flows of a story that has them: the flow of each step, -1 where there are none, and the first step of a flow
+  // with the one after its last
+  const flows = story.flows ?? []
+  const flowOf = steps.map((_, i) => flows.filter((flow) => flow.first <= i).length - 1)
+  const span = (f: number) => [flows[f]?.first ?? 0, flows[f + 1]?.first ?? steps.length]
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  let motion = !reduced.matches
+  // What a reader chose on a control of a canvas stays with the element, as a class of it, for the story mounted
+  // there next: the scene alone, with the words put away, and Motion, which is only offered where things may move,
+  // and not for a map that is handed in, whose one step a camera has nothing to follow through: its element keeps the
+  // choice for the next story.
+  // The clock gives an empty story one still drawing. There is no step for a film to advance to.
+  const autoplay = Boolean(options.play && steps.length)
+  let cine = !handed && Boolean(options.canvas) && motion && (autoplay || host.classList.contains('tritone-motion'))
+  // Every link at once is such a choice too, or what the page asked for (`links`): everyone on the stage and every
+  // route in the ink at every step, with the step playing over them. See `links` of a view. A map that is handed in
+  // has every link, and leaves the choice to the next story.
+  let wired = Boolean(handed) || Boolean(options.links) || host.classList.contains('tritone-links')
+  let narrow = false
+  let at = Math.min(Math.max(options.step ?? 0, 0), Math.max(steps.length - 1, 0))
+  let size = 1 // how many times as large as the drawing has them the labels of a canvas are: see `sized`
+  let ground: ((view: StoryView) => Drawing) | undefined
+  let grounded = ''
+  // The same layout serves every step until an actor moves, the view changes or a drag needs room.
+  const prepare = (moving: boolean, kept?: number[][]) => {
+    const shown = {
+      step: at,
+      narrow,
+      loop: Boolean(handed),
+      stream: Boolean(handed),
+      motion: moving,
+      endless: Boolean(options.canvas),
+      labels: options.canvas ? size : undefined,
+      filmed: cine,
+      icons,
+      kept,
+      links: wired,
+    }
+    const of = JSON.stringify([story.actors.map((actor) => actor.at), kept, wired, cine, narrow, motion])
+    if (of !== grounded) [ground, grounded] = [projection.ground(story, shown), of]
+    return { shown, drawing: ground!(shown) }
+  }
+  // A saved cell may break a plate. Draw before taking the element, so a mistake leaves the last player live.
+  // A trail has no saved cells and needs the width of its stage before it can draw its chart.
+  let first = story.road ? undefined : prepare(motion)
   const on = { signal: claim(host, 'tritone-story') }
   host.classList.toggle('tritone-canvas', Boolean(options.canvas))
   host.classList.toggle('tritone-map', Boolean(handed))
@@ -115,38 +161,22 @@ export function mountStory(
     document.head.insertAdjacentHTML('beforeend', `<style id="tritone-side-css">${handed.css}</style>`)
   }
 
-  const steps = story.steps
-  // The flows of a story that has them: the flow of each step, -1 where there are none, and the first step of a flow
-  // with the one after its last
-  const flows = story.flows ?? []
-  const flowOf = steps.map((_, i) => flows.filter((flow) => flow.first <= i).length - 1)
-  const span = (f: number) => [flows[f]?.first ?? 0, flows[f + 1]?.first ?? steps.length]
-  const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
-  // What a reader chose on a control of a canvas stays with the element, as a class of it, for the story mounted
-  // there next: the scene alone, with the words put away, and Motion, which is only offered where things may move,
-  // and not for a map that is handed in, whose one step a camera has nothing to follow through: its element keeps the
-  // choice for the next story.
   host.classList.toggle('tritone-bare', Boolean(options.canvas) && host.classList.contains('tritone-bare'))
-  let cine =
-    !handed &&
-    host.classList.toggle(
-      'tritone-motion',
-      Boolean(options.canvas) && motion && (Boolean(options.play) || host.classList.contains('tritone-motion')),
-    )
+  if (!handed) {
+    host.classList.toggle('tritone-motion', cine)
+    host.classList.toggle('tritone-links', wired)
+  }
   // A page may ask for a film (`play`): Motion is on, and the story plays on by itself, each step into the next and
   // the last into the first. While it does, its scene takes no pointer: the wheel and a finger that land on it
   // scroll the page, as past a picture. It is the reader's from the moment they take it, with a press anywhere on
   // the player or with the keyboard: the scene answers again, and nothing changes under them any more. But for a
   // player the page asked for with no controls (`controls: false`), which draws none: a film only to watch, which
   // nothing a reader does takes, and which its page holds and lets play on with a button of its own (`hold`).
-  let rolling = host.classList.toggle('tritone-film', cine && Boolean(options.play))
+  let rolling = host.classList.toggle('tritone-film', cine && autoplay)
   const watch = host.classList.toggle('tritone-watch', options.controls === false)
-  // Every link at once is such a choice too, or what the page asked for (`links`): everyone on the stage and every
-  // route in the ink at every step, with the step playing over them. See `links` of a view. A map that is handed in
-  // has every link, and leaves the choice to the next story.
-  let wired =
-    Boolean(handed) ||
-    host.classList.toggle('tritone-links', Boolean(options.links) || host.classList.contains('tritone-links'))
+  // A film only to watch, which nobody takes: less motion stops it, and with no control to start it again it plays on
+  // once motion is allowed. Not one mounted for less motion, which its page shows still, with nothing to pause it.
+  const unattended = watch && rolling
   const take = () => {
     if (!watch) rolling = host.classList.toggle('tritone-film', false)
   }
@@ -181,23 +211,17 @@ export function mountStory(
   ].filter(({ runs }) => !handed && !story.road && steps.some((step) => step.messages.some(runs)))
   // a story that has entries of its own says with its legend what travels at each step
   const follows = steps.some((step) => step.messages.some((m) => own.some((entry) => entry.id === m.carries)))
-  let at = Math.min(Math.max(options.step ?? 0, 0), Math.max(steps.length - 1, 0))
+  let still = false // a step drawn at its end stays there when motion is allowed again
   let paused = false
   let glides: Animation[] = [] // the labels that glide from one step to the next: see `relabel`
   let holding = false // whether the page holds the story: see `hold`
   let away = false // whether a film is out of sight, where it holds by itself
-  let size = 1 // how many times as large as the drawing has them the labels of a canvas are: see `sized`
   let most = 1 // and how many times at most, which a canvas asks its drawing: see `most` of a drawing
   let fresh = false // while the drawing on the stage was written in this very turn
   let place: (size: number) => string[][] = () => [] // where the labels of that drawing go at another size
   let play: Play = { hops: [], holds: [], group: [], who: [], cast: [], wait: 0, hop: 1, end: 0 } // and what a camera is told of the step it shows
   let ways: Drawing['ways'] = [] // and its routes, each with its two ends
   let feet: Drawing['feet'] = new Map() // and where each actor stands on it
-  // What draws a step over the story as it is whatever the step, worked out once (see `ground` of a projection), and
-  // what it was worked out for: where the actors stand, the cells kept for one that is being dragged, every link, and
-  // Motion, which gives the story more seconds. Another step draws over the same one
-  let ground: ((view: StoryView) => Drawing) | undefined
-  let grounded = ''
   let hovered: string | undefined // the actor under a pointer that hovers, in a canvas
   let focused: string | undefined // the actor that has the keyboard, on a map that is handed in
   let picked: string | undefined // and the one a press or Enter picked there, which the side says
@@ -275,7 +299,7 @@ export function mountStory(
   // nothing moves from one flow to the next. Each flow of the list is a button with its letter, its title, its
   // subtitle and how many steps it has.
   host.innerHTML = `<div class="tts-body${story.road ? ' tts-trail' : ''}">
-<div class="tts-ctl">${options.canvas ? `${motion && !handed ? `<button type="button" class="tts-btn tts-motion" data-do="motion" aria-label="Motion"><i>${sign(FILM)}${sign(STOP)}</i><span>Motion</span></button>` : ''}<button type="button" class="tts-btn" data-do="bare"></button>${round('data-do="fit"', 'Show the whole diagram', EXPAND)}${round('data-do="reset" hidden', 'Put the actors back', 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11')}` : ''}<button type="button" class="tts-btn" data-do="play"${handed && !motion ? ' hidden' : ''}></button></div>
+<div class="tts-ctl">${options.canvas ? `${!handed ? `<button type="button" class="tts-btn tts-motion" data-do="motion" aria-label="Motion"><i>${sign(FILM)}${sign(STOP)}</i><span>Motion</span></button>` : ''}<button type="button" class="tts-btn" data-do="bare"></button>${round('data-do="fit"', 'Show the whole diagram', EXPAND)}${round('data-do="reset" hidden', 'Put the actors back', 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11')}` : ''}<button type="button" class="tts-btn" data-do="play"${handed && !motion ? ' hidden' : ''}></button></div>
 ${head}
 <ul class="tts-chips" aria-label="Metrics">${counters.join('')}</ul>
 <ul class="tts-legend" aria-label="Legend">${signs.map(({ item }) => item).join('')}</ul>
@@ -290,7 +314,7 @@ ${
 ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step · R replay · Space pause${options.canvas ? ' · + − zoom · 0 fit' : ''}</p>` : ''}</div>`
   const stage = host.querySelector<HTMLElement>('.tts-stage')!
   const chart = story.road && options.model === 'flat'
-  let narrow = Boolean(chart && stage.clientWidth < 520)
+  narrow = Boolean(chart && stage.clientWidth < 520)
   const chips = host.querySelector<HTMLElement>('.tts-chips')!
   const side = host.querySelector<HTMLElement>('.tts-side')!
   const said = side.firstElementChild!
@@ -308,6 +332,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
   const run = host.querySelector<HTMLElement>('[data-do=play]')!
   const alone = host.querySelector<HTMLElement>('[data-do=bare]')
   const film = host.querySelector<HTMLElement>('[data-do=motion]')
+  if (!motion) film?.remove()
   const reset = host.querySelector<HTMLElement>('[data-do=reset]')
   const wiring = host.querySelector<HTMLElement>('[data-do=links]')
   const rail = host.querySelector<HTMLElement>('.tts-steps')
@@ -534,22 +559,9 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
    * the eye goes to who is playing. `kept` is the cells an actor that is being dragged stood on: see `kept` of a view.
    */
   const draw = (moving: boolean, kept?: number[][]) => {
-    const shown = {
-      step: at,
-      narrow,
-      loop: Boolean(handed),
-      stream: Boolean(handed),
-      motion: moving,
-      endless: Boolean(view),
-      labels: view && size,
-      filmed: cine,
-      icons,
-      kept,
-      links: wired,
-    }
-    const of = JSON.stringify([story.actors.map((actor) => actor.at), kept, wired, cine, narrow])
-    if (of !== grounded) [ground, grounded] = [projection.ground(story, shown), of]
-    const drawing = ground!(shown)
+    still = !moving
+    const { shown, drawing } = first ?? prepare(moving, kept)
+    first = undefined
     place = drawing.place
     play = drawing.play
     // what a canvas alone asks, which the floor works out the first time
@@ -689,6 +701,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
         on.signal,
         Array.isArray(options.view) ? options.view : undefined,
         sized,
+        reduced,
       )
     : undefined
 
@@ -698,7 +711,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
    * Whether the step on screen has played all it has, which is at once where nothing moves, and never for the step of a
    * map that is handed in, which plays for ever.
    */
-  const over = () => !motion || (!handed && clock() >= play.end)
+  const over = () => still || (!handed && clock() >= play.end)
   /**
    * The one button that runs the step says what a press on it does now: pause the step, play it on from where it
    * stopped, or, once it has played all it has, play it again. While the step plays it looks at the clock again
@@ -1076,7 +1089,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
       else if (!handed && event.key === 'ArrowLeft') show(at - 1)
       else if (!handed && (event.key === 'r' || event.key === 'R')) show(at)
       // the key does what the button that runs the step says, and Escape brings the words back to a scene alone
-      else if (event.key === ' ' && !onButton) run.click()
+      else if (event.key === ' ' && !onButton && !run.hidden) run.click()
       else if (event.key === 'Escape' && alone && host.classList.contains('tritone-bare')) alone.click()
       else return
       event.preventDefault()
@@ -1175,6 +1188,50 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     `${handed ? 'Map. Tab reaches each part of it, Enter picks one and Escape lets it go.' : `${story.title}. Arrow keys change step, R replays, Space pauses.`}${view ? ' Plus and minus zoom, zero shows everything, Shift and an arrow moves the view.' : ''}`,
   )
 
+  // A film ends on the step in sight. When motion is welcome again, a story waits for a press, but a film only to
+  // watch, which has no control to press: it plays on from that step, held while its page holds it or nobody sees
+  // it. A map has just the one step, which runs for ever unless its reader paused it.
+  reduced.addEventListener(
+    'change',
+    () => {
+      motion = !reduced.matches
+      if (!motion && (document.activeElement === film || (handed && document.activeElement === run)))
+        host.focus({ preventScroll: true })
+      if (handed) run.hidden = !motion
+      else if (motion) {
+        if (film) alone!.before(film)
+        if (!unattended) return
+        // a step shown plays, as after Pause: the hold of the page is given back to the film
+        const held = holding
+        cine = rolling = true
+        host.classList.add('tritone-motion', 'tritone-film')
+        chosen()
+        show(at)
+        holding = held
+        if (holding || away) togglePause()
+        return
+      } else {
+        film?.remove()
+        cancelAnimationFrame(directing)
+        if (cine && !taken) view?.fit()
+        cine = false
+        rolling = false
+        paused = false
+        host.classList.remove('tritone-motion', 'tritone-film')
+        for (const glide of glides) glide.cancel()
+        glides = []
+        said.classList.remove('turned')
+        for (const value of chips.querySelectorAll('.came')) value.classList.remove('came')
+        chosen()
+      }
+      draw(motion, moving?.kept)
+      if (paused) stage.querySelector('svg')!.pauseAnimations()
+      view?.apply()
+      running()
+    },
+    on,
+  )
+
   // a story mounted over this one must not find its view moved by a frame this camera was waiting for
   on.signal.addEventListener('abort', () => {
     cancelAnimationFrame(directing)
@@ -1190,7 +1247,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
       resizing = requestAnimationFrame(() => {
         narrow = next
         const seconds = clock()
-        draw(motion)
+        draw(motion && !still)
         const svg = stage.querySelector('svg')!
         svg.setCurrentTime(seconds)
         if (paused) svg.pauseAnimations()

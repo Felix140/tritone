@@ -359,12 +359,36 @@ async function hovers({ send, read }: Driver): Promise<number[][]> {
   return seen
 }
 
-/**
- * The dashes of a link of the map in a page and of its stream, each read at two moments of the clock of its drawing,
- * for a reader who asked for no less motion and then for one who asked for less.
- */
-async function quiet({ send, read }: Driver): Promise<string[][]> {
-  const seen: string[][] = []
+type Motion = {
+  step: string
+  film: boolean
+  control: string | null
+  drawing: boolean
+  graph: boolean
+  selected: string
+  hidden: boolean
+}
+
+/** Change the preference on the same players, with a film on screen and a node picked. Read the dashes
+ * of a map and its stream at two moments of the clock, then try the controls each player offers. */
+async function quiet({ send, read }: Driver) {
+  const dashes: string[][] = []
+  const players = () =>
+    read<Motion>(`(() => {
+    const film = document.querySelector('#live')
+    const graph = document.querySelector('#selected')
+    return {
+      step: film.querySelector('[aria-current=step]').dataset.step,
+      film: film.classList.contains('tritone-film'),
+      control: film.querySelector('[data-do=motion]')?.getAttribute('aria-pressed') ?? null,
+      drawing: !!film.querySelector('animateMotion'),
+      graph: !!graph.querySelector('animateMotion'),
+      selected: graph.querySelector('.tritone-title').textContent,
+      hidden: document.querySelector('#paged [data-do=play]').hidden,
+    }
+  })()`)
+  await read("document.getElementById('live').scrollIntoView({ block: 'center' })")
+  const states: Motion[] = []
   for (const value of ['no-preference', 'reduce']) {
     await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value }] })
     const offsets: string[] = []
@@ -375,19 +399,40 @@ async function quiet({ send, read }: Driver): Promise<string[][]> {
         )
         await Bun.sleep(100)
         offsets.push(
-          await read<string>(`getComputedStyle(document.querySelector('#paged .tts-stage ${part}')).strokeDashoffset`),
+          await read<string>(`(() => {
+            const path = document.querySelector('#paged .tts-stage ${part}')
+            return path ? getComputedStyle(path).strokeDashoffset : 'absent'
+          })()`),
         )
       }
     }
-    seen.push(offsets)
+    dashes.push(offsets)
+    states.push(await players())
   }
+  // With less motion a turn draws no packets and a press takes the view the whole way in one frame.
+  await read(`(() => {
+    const graph = document.querySelector('#selected')
+    graph.querySelector('.tritone-stage').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+    const box = graph.querySelector('svg').viewBox.baseVal
+    const width = box.width
+    graph.querySelector('[data-do=in]').click()
+    requestAnimationFrame(() => { graph.dataset.zoom = (width / box.width).toFixed(2) })
+  })()`)
+  await Bun.sleep(100)
+  const turned = await players()
+  const zoom = await read<string>("document.querySelector('#selected').dataset.zoom")
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: '' }] })
-  return seen
+  await Bun.sleep(150)
+  const back = await players()
+  await read("document.querySelector('#live [data-do=play]').click()")
+  return { dashes, states, turned, zoom, back, replay: await players() }
 }
 
 async function play(
   browser: string,
-): Promise<Cases & { keys: Keys; lists: Lists; picks: Picks; hovers: number[][]; quiet: string[][] }> {
+): Promise<
+  Cases & { keys: Keys; lists: Lists; picks: Picks; hovers: number[][]; quiet: Awaited<ReturnType<typeof quiet>> }
+> {
   // A module: the page waits for a frame after its fingers moved, and only a module may wait where it stands. Built
   // by `bun build` in a process of its own: inside `bun test`, Bun 1.3.9 loses files of the package as it bundles
   // this page, and says it cannot resolve them
@@ -469,6 +514,16 @@ async function play(
 const cases = chrome ? await play(chrome) : undefined
 const check = test.skipIf(!cases)
 
+check('the latest mount wins on each element even when Mermaid finishes out of order or a text fails', () => {
+  expect(cases!.order).toEqual({
+    rejected: true,
+    mounted: [false, false, false, true, false],
+    steps: ['Second', 'Second', 'Second'],
+    step: 1,
+    nodes: ['New', 'Old'],
+  })
+})
+
 check('graph commands leave browser shortcuts alone without losing ordinary keys or Shift pan', () => {
   expect(cases!.graphKeys).toEqual([
     ['Meta+-', false, false],
@@ -478,6 +533,14 @@ check('graph commands leave browser shortcuts alone without losing ordinary keys
     ['Left', true, true],
     ['Shift+Right', true, true],
     ['Shift+plus', true, true],
+  ])
+})
+
+check('an actor added after a drag has a free cell to return to in both views', () => {
+  const moves = ['0,0', '2,0', 'placed', '0,0', '2,0', 'free', 'back']
+  expect(cases!.mixed).toEqual([
+    ['floor', ...moves],
+    ['flat', ...moves],
   ])
 })
 
@@ -500,6 +563,18 @@ check('one finger scrolls the page past a drawing that is whole, and belongs to 
 check('a finger the browser took to scroll the page leaves the drawing whole: the next one scrolls it too', () => {
   // the finger had moved the view before the browser took it: the stage was the scene's for that long
   expect(cases!.scrolled).toEqual(['none', 'pan-y'])
+})
+
+check('a move belongs to the drawn text, through a mistake, a pending mount, two drags and a reset', () => {
+  const corrected = 'story Demo\na(user)[A]\nb(server)[B] at 4,0\nstep One\na -> b: hello'
+  expect(cases!.edits.from).toEqual(['0,-1', '0,-1', '4,0', '4,0', '4,0'])
+  expect(cases!.edits.texts).toEqual([
+    corrected.replace('-> b', '-> c'),
+    corrected,
+    corrected.replace('[A]', '[A] at 1,0'),
+    corrected.replace('[A]', '[A] at 2,0'),
+    corrected,
+  ])
 })
 
 check('an interrupted drag restores the actor or node and only a completed drag reports a move', () => {
@@ -725,10 +800,34 @@ check('the rules of a map name its own drawing: a story beside it keeps every ro
 })
 
 check('the dashes of a map run, and stand still in the drawing itself for a reader who asked for less motion', () => {
-  const [moving, still] = cases!.quiet
+  const [moving, still] = cases!.quiet.dashes
   // a link and its stream, each at two moments of the clock
   expect([moving[0] !== moving[1], moving[2] !== moving[3]]).toEqual([true, true])
-  expect(still).toEqual(['0px', '0px', '0px', '0px'])
+  expect(still).toEqual(['0px', '0px', 'absent', 'absent'])
+})
+
+check('a live change to less motion ends a film, keeps the selected node and stops the canvas gliding', () => {
+  const {
+    states: [playing, reduced],
+    turned,
+    zoom,
+    back,
+    replay,
+  } = cases!.quiet
+  expect(playing).toEqual({
+    step: '1',
+    film: true,
+    control: 'true',
+    drawing: true,
+    graph: true,
+    selected: 'API',
+    hidden: false,
+  })
+  expect(reduced).toEqual({ ...playing, film: false, control: null, drawing: false, graph: false, hidden: true })
+  expect(turned).toEqual(reduced)
+  expect(zoom).toBe('1.25')
+  expect(back).toEqual({ ...playing, film: false, control: 'false', drawing: false })
+  expect(replay).toEqual({ ...back, drawing: true })
 })
 
 check(
@@ -832,6 +931,16 @@ check(
   },
 )
 
+check('a film of actors alone stays at zero through the first rest, and a single written step loops', () => {
+  expect(cases!.rests.errors).toEqual([])
+  expect(cases!.rests.films).toEqual([
+    ['floor', 0, true, false],
+    ['floor', 0, false, true],
+    ['flat', 0, true, false],
+    ['flat', 0, false, true],
+  ])
+})
+
 check('a film has Motion on, holds out of the window, goes from step to step and round again, until a press', () => {
   const { motion, held, steps, scene, watch } = cases!.plays
   expect(motion).toBe('true')
@@ -844,6 +953,21 @@ check('a film has Motion on, holds out of the window, goes from step to step and
   expect(steps).toEqual([1, 2, 0, 0])
   // a film only to watch is no reader's: a press and the keyboard leave it a film, whose scene takes no pointer
   expect(watch).toEqual(['true', 'none'])
+})
+
+check('a film only to watch plays on once motion is allowed again, held by its page or out of the window', () => {
+  // a film, its drawing moves, it is held
+  const [on, still, held] = [
+    [true, true, false],
+    [false, false, false],
+    [true, true, true],
+  ]
+  expect(cases!.resumes).toEqual({
+    // played on; held by its page; out of the window; and, mounted for less motion, still
+    states: [on, still, on, held, still, held, on, held, still, held, on, still, still],
+    // from the step it stopped on, then the next after its rest
+    steps: [1, 2],
+  })
 })
 
 check(

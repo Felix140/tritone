@@ -289,13 +289,14 @@ other, or apart with floor between them. A staircase counts the room its plates 
 zone, so a story with zones has more staircases than one with as many actors and none.
 
 With `at col,row` you place an actor yourself. `col` grows towards the lower right of the screen, `row` towards the
-lower left; `0,0` is where the first automatic actor stands. Automatic actors skip no cells for placed ones, so
-either place all of them or check the result. The plate of a zone goes around its actors wherever they stand: an
+lower left. The staircase starts at `0,0` and skips every cell you gave an actor, even one declared later.
+Give two actors the same cell and the second declaration names both in a mistake on its line.
+The plate of a zone goes around its actors wherever they stand: an
 actor placed on the plate of a zone it is not in, or one that takes the plate of its own zone onto another, is a
 mistake, named with its line.
 
 In the live editor you can drag an actor to another cell instead: the editor writes `at col,row` for you, on
-every actor, for that reason. A cell where the actor would break a zone, as above, is refused: it stays where it
+every actor, so the others stay where they were. A cell where the actor would break a zone, as above, is refused: it stays where it
 was. The button that puts the actors back, over the scene, takes out again every `at` it wrote.
 
 The places of the actors with no `at` are each view's own: the staircase is the floor's, and [the flat
@@ -455,7 +456,8 @@ is made of, past what one story holds, is Mermaid text drawn `flat`, and each fl
   left, with its icon before the words.
 - **Where actors stand**: in the order they are declared, left to right, then on a new line, the lines all about as
   long and as many as bring the map nearest to the shape of a screen. The actors of a zone stand together, as a
-  block, and a zone in it is a block inside it. `at col,row` is the same cell as on the floor.
+  block, and a zone in it is a block inside it. `at col,row` is the same cell as on the floor. If a new actor
+  would stand on a cell you placed, it takes a free cell that keeps the plates apart.
 - **A name keeps to its cell.** In a canvas the labels of a map, of any number of actors, are written no larger
   than its longest name still stands in its cell: twice as large as the drawing has them at most, where the names
   are short, a fifth larger at most where a name has the plate of a zone to stay on, and on a map for a wide
@@ -867,7 +869,8 @@ it, has none, and shows the signs of the entries with nothing that says what the
   nobody; whoever has no part in the step stands back, dimmed with its name. Under Motion a step takes its
   time: it waits 0.8 seconds before its first message, and a message takes one and a half times as long, about
   two seconds. See [Motion](embedding.md#motion). A page may ask for [a film](embedding.md#a-film): the story then
-  goes from step to step by itself, until it is pressed. A film only to watch has no control of its own, and nothing
+  goes from step to step by itself, until it is pressed. A single step repeats. With no steps the drawing
+  stays still. A film only to watch has no control of its own, and nothing
   a reader does takes it: the page around it pauses it, with a button of its own.
 - In a canvas the actor under a pointer that hovers stands out: its name is written in the paper on the ink,
   the contour of its shape is heavier, every route on the stage that ends on it is drawn in the ink, and whoever it
@@ -923,7 +926,9 @@ it, has none, and shows the signs of the entries with nothing that says what the
   its flow, on the floor and flat.
 - With reduced motion, each step is shown as it ends: every label and every line whole, no moving packet. No
   actor, zone or line grows or shrinks, no label or word comes, goes or glides, and there is no Motion. A zone that took part in the step is shown
-  answering. Flat, a step still shows its rings and who is dimmed.
+  answering. Flat, a step still shows its rings and who is dimmed. Asking for less motion while the story
+  plays settles the current step and stops a [film](embedding.md#a-film) there. A film only to watch plays on by
+  itself once motion is allowed again.
 
 As an image ([how](embedding.md#3-markdown-image)), the story plays every step in turn and starts again, with the
 step number and title as a caption. Narration, ideas and metrics are part of the player, not of the image. A story
@@ -936,6 +941,7 @@ Every error names its line:
 ```text
 Tritone: line 9: "ap" is not declared. Declare it first, like ap(server)[Label]
 Tritone: line 4: "api" is declared twice
+Tritone: line 3: "api" stands on the cell of "web". Give it a cell of its own with at
 Tritone: line 12: "=>" is not an arrow. Write one of: ->, -->, <->
 Tritone: line 13: cannot read "web -> api GET /orders". Write a message as: <actor> -> <actor>: <label>
 Tritone: line 8: "Step" is written in lower case: step Checkout

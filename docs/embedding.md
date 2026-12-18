@@ -339,7 +339,7 @@ Everything is exported from `src/index.ts` of the package.
 | --- | --- |
 | `detect(text)` | Returns the diagram type that will draw the text: `story`, `trail`, `graph`, or a registered one |
 | `render(text, options)` | Returns `{ svg, type }`. The SVG needs no script. Stories and trails render without a DOM or Mermaid. They play every step in a loop, or show one still step with `step` (counted from 0). Use `paper: false` to leave out their paper. For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads) |
-| `mount(element, text, options)` | Puts the interactive diagram in the element, replacing any previous diagram. The handle has a `view`. For a story or trail it also has `show(step)`, the current `step` and `hold(on)` to pause and resume [a film](#a-film). For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads) |
+| `mount(element, text, options)` | Replaces the diagram when the new text draws. If Tritone rejects the text or its layout, the call throws and the previous diagram still answers the reader. A superseded call can resolve to `undefined`. The handle has a `view`. For a story or trail it also has `show(step)`, the current `step` and `hold(on)` to pause and resume [a film](#a-film). For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads) |
 | `arrange(text, moved)` | Returns the text with what a reader moved written into it: `moved` is the `detail` of a `tritone:move` event. The rest of the text is untouched. For Mermaid text it throws for the place of a moved node that is not numbers within a million of 0, `NaN`, `Infinity` or `null`, and for a model whose name no line can end with, `my model`: see [moved nodes](graph.md#moved-nodes) |
 | `run({ querySelector })` | Mounts every matching element. Default selector: `.tritone` |
 | `defineElement(name)` | Defines the custom element. Default name: `tritone-diagram` |
@@ -404,6 +404,11 @@ of actors past which a story with flows plays every flow on its whole map. The l
 shows the sentences under the code, and the [MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server) hands them to the model in its
 answer.
 
+When two calls to `mount` overlap on the same element, only the latest may put a built-in diagram there.
+An earlier call still waiting for Mermaid, a model or icons resolves to `undefined` when its work ends, even
+if that work failed. Check for a handle before keeping it. Each element has its own turn. A
+[registered diagram type](plugins.md#diagram-types) can make the same check before it writes.
+
 Errors are thrown as exceptions with a readable message; `run()` and the element write that message in place of the
 diagram. A mistake in the text is a `TritoneError`, which `tritone` exports: its `line`, counted from 1 as the text
 is written, blank lines and front matter included, is the line a page marks, in a story, in a trail, and on the
@@ -416,16 +421,16 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#5-api), and all a story needs | 43.1 kB |
+| `tritone` | The [API](#5-api), and all a story needs | 43.8 kB |
 | `tritone/highlight` | `highlight` | 0.8 kB |
-| `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 6.0 kB |
+| `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 6.1 kB |
 | `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.5 kB |
-| `tritone/server` | `handleSvg` draws a [Markdown image](#3-markdown-image) of a story or a [trail](trail.md). `iconsOf` returns packs holding just the [icons](plugins.md#icon-packs) it names. `handleStore` serves [diagrams kept sealed](#a-diagram-kept-sealed) | 25.3 kB |
+| `tritone/server` | `handleSvg` draws a [Markdown image](#3-markdown-image) of a story or a [trail](trail.md). `iconsOf` returns packs holding just the [icons](plugins.md#icon-packs) it names. `handleStore` serves [diagrams kept sealed](#a-diagram-kept-sealed) | 25.4 kB |
 
 If `detect(text)` returns `graph`, load [Mermaid](graph.md) before calling `render` or `mount`. The page supplies
 Mermaid. Tritone fetches its own drawing code with `import()` as it needs it.
 
-- A graph in space needs the graph pipeline once, 15.4 kB, and the model the text is drawn in, 0.8 to 1.5 kB
+- A graph in space needs the graph pipeline once, 15.5 kB, and the model the text is drawn in, 0.8 to 1.5 kB
   for a built-in model. A model added with [`registerModel`](plugins.md#models) is there from the start.
 - A graph drawn as a map uses the graph pipeline and the [flat view](language.md#the-flat-view) of a story.
   Tritone fetches that view the first time a story or a graph is asked for flat, 5.2 kB.
@@ -446,7 +451,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 75.5 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 76.1 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash
@@ -457,7 +462,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-46.6 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+47.3 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 
@@ -805,14 +810,32 @@ the actor or node after that, press it again. In a graph view, if another elemen
 a drag, the node returns to its starting position too.
 
 To keep a move, write it into the text with [`at col,row`](language.md#where-actors-stand) for an actor or a
-[comment](graph.md#moved-nodes) for a node. The element fires `tritone:move`, and `arrange` writes what its
-`detail` says:
+[comment](graph.md#moved-nodes) for a node. A `tritone:move` belongs to the text its diagram was drawn
+from. While a new text loads, or after it throws, the old diagram still sends its own places. Writing them
+into the new text can undo an edit.
+
+Keep `text`, what the writer has now, and `drawn`, what the element shows. Call `draw(text)` after each edit
+and catch a mistake where the page shows it. Keep the text passed to the successful call, since the writer
+may have typed more while it waited.
 
 ```js
+let drawn
+async function draw(next) {
+  const diagram = await mount(element, next, { canvas: true })
+  if (diagram) drawn = next
+  return diagram
+}
+
 element.addEventListener('tritone:move', (event) => {
-  text = arrange(text, event.detail)
+  if (text !== drawn) return
+  text = drawn = arrange(text, event.detail)
 })
+
+await draw(text)
 ```
+
+A drag already moved the actor on screen. Updating both texts together lets the next drag count too,
+even before the page draws again.
 
 `event.detail.id` is what was dragged, and `event.detail.at` has the place of everything that has one, not only
 of that: one written place would shift the automatic places of the actors declared after it. The `at` of a graph
@@ -823,10 +846,9 @@ moved on the map of `flat` is written for `flat`.
 
 The button that puts the actors back fires the same event, with no `id`. An actor the layout had placed has an
 empty place in it, `[]`, and `arrange` takes its `at` out: the text is again what it was before the drags, to the
-byte when its places were written as `arrange` writes them, `at 2,1`. So a page that holds the text needs nothing
-more than the lines above. The player knows where the actors were for as long as the story is the one it told
-of: mounted again in the same element with the text `arrange` gave, as those lines do, it still does, and a text
-changed in any other way starts from the places it says. A page that holds no text gets the button too: there the
+byte when its places were written as `arrange` writes them, `at 2,1`. Mount the text `arrange` gave in the same
+element and the player still knows where the actors started. A text changed in any other way starts from
+the places it says. A page that holds no text gets the button too: there the
 actors go back, and nothing is written.
 
 To draw a changed text without losing the reader's place, hand the old diagram's view to the new one:
@@ -844,7 +866,10 @@ A page that shows a story to somebody who has not asked for it yet, the first sc
 await mount(document.querySelector('#story'), text, { canvas: true, play: true })
 ```
 
-Motion is on from the start, and the story plays on by itself: three seconds after the camera has drawn back
+A story with actors and no steps stays still, on the floor and flat. Its handle keeps `step` at 0.
+A single written step plays again after each rest.
+
+With steps, Motion is on from the start, and the story plays on by itself: three seconds after the camera has drawn back
 from a step, on the clock the messages run on, the next step is on screen, and after the last one the first. A
 story with [flows](language.md#flows) plays every flow, in order, and starts again. A
 film behaves like a picture in the page until somebody wants it:
@@ -858,8 +883,11 @@ film behaves like a picture in the page until somebody wants it:
   stays, and **Next** is theirs to press. Motion stays on, with its control to turn it off, and **Pause** stops
   the step as it always does.
 
-There is no film for a reader who asked for [less motion](#keyboard-and-accessibility): the story is the player
-it always was.
+A reader who asks for [less motion](#keyboard-and-accessibility) while a film plays sees the current step
+as it ends. The camera stops and the film goes no further. Allowing motion again brings back the **Motion**
+button, turned off. The story waits for the reader to replay the step or choose another. A film only to watch,
+below, has no button to press: it plays on by itself from that step, and stays held if its page holds it. One
+mounted while the reader asked for less motion stays still.
 
 A page that shows a film only to be watched, as the landing page of this site does, asks for it with no controls
 and marks it `inert`, the element it mounts the film in or the frame that shows it:
@@ -966,7 +994,9 @@ Alt, Ctrl and Command combinations are left to the browser or the page.
 - With `prefers-reduced-motion`, nothing moves: stories show each step as it ends, and the view of a canvas is at
   once where a button, a key or a drag sent it, and so is a label that a zoom sent to another place, with its line.
   An actor, a zone or a label that comes at a step is there at once, a label that stays is at once at its new place,
-  so are the words beside the scene, and there is no [Motion](#motion) to turn on.
+  so are the words beside the scene, and there is no [Motion](#motion) to turn on. A change to this preference
+  takes effect with the diagram open. A graph keeps the selected node and the view. Its links stand still until
+  motion is allowed again. A flat map the reader paused stays paused.
 - On touch screens, a horizontal drag rotates a graph view and a vertical one scrolls the page. In a canvas two
   fingers pinch, wherever they land: the view grows about the point between them and follows it, and no actor or
   node moves with them. While the whole drawing is in sight one finger that goes up or down still scrolls the page

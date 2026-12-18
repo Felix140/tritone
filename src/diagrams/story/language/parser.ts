@@ -106,6 +106,7 @@ export function arrange(text: string, cells: Record<string, [col: number, row: n
 export function parseStory(text: string): Story {
   const story: Story = { title: '', actors: [], zones: [], steps: [] }
   const ids = new Map<string, number>() // every actor and every zone, and the line it is declared on
+  const cells = new Map<string, string>() // the actor each written cell belongs to
   const open: string[] = [] // the zones opened and not closed yet, the innermost last
   let started = false
   let step: Step | undefined
@@ -327,6 +328,12 @@ export function parseStory(text: string): Story {
         fail(`"${id}" is a word of the language and cannot name an actor. Give the actor another id, like ${id}1`)
       if (ids.has(id)) fail(`"${id}" is declared twice`)
       if (tone && !TONES.includes(tone)) fail(`"${tone}" is not a colour. Write one of: ${TONES.join(', ')}`)
+      const at: [number, number] | undefined = col === undefined ? undefined : [Number(col), Number(row)]
+      if (at) {
+        const other = cells.get(String(at))
+        if (other) fail(`"${id}" stands on the cell of "${other}". Give it a cell of its own with at`)
+        cells.set(String(at), id)
+      }
       ids.set(id, n)
       story.actors.push({
         id,
@@ -336,7 +343,7 @@ export function parseStory(text: string): Story {
         ...(tone && { tone }),
         // before `at`, which a player gives an actor it moves: told back as text, the story is the same one
         ...(open.length > 0 && { zone: open.at(-1) }),
-        ...(col !== undefined && { at: [Number(col), Number(row)] }),
+        ...(at && { at }),
       })
       return
     }

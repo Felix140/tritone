@@ -33,14 +33,23 @@ export function placeActors(story: Story): Map<string, Floor> {
     while (zone && zones.get(zone)!.in) zone = zones.get(zone)!.in
     return zone ?? actor.id
   }
-  // the actors of a staircase on its steps, on the floor, from the cell that is `below` cells down each way
-  const stand = (steps: Map<string, number>, below = 0) =>
-    new Map(
-      Array.from(steps, ([id, step]): [string, Floor] => [
-        id,
-        [(Math.floor(step / 2) + below) * CELL, (below - Math.ceil(step / 2)) * CELL],
-      ]),
-    )
+  // Measure the staircases first. Only once we know how far down one starts can we skip its taken cells.
+  // Keep the gaps between actors, including those a plate needs, after every step we skip.
+  const reserved = new Set(story.actors.flatMap((actor) => (actor.at ? [String(actor.at)] : [])))
+  const stand = (steps: Map<string, number>, below = 0, skip = false) => {
+    const placed = new Map<string, Floor>()
+    let extra = 0
+    for (const [id, step] of steps) {
+      for (; ; extra++) {
+        const col = Math.floor((step + extra) / 2) + below
+        const row = below - Math.ceil((step + extra) / 2)
+        if (skip && reserved.has(`${col},${row}`)) continue
+        placed.set(id, [col * CELL, row * CELL])
+        break
+      }
+    }
+    return placed
+  }
   // the actors with no `at`, a run of them for each zone on the floor and one for each actor in none
   const runs: Actor[][] = []
   story.actors.forEach((actor) => {
@@ -89,8 +98,9 @@ export function placeActors(story: Story): Map<string, Floor> {
   let below = -2
   for (const steps of flights) {
     below += 2
-    while (misplaced(story, new Map([...placed, ...stand(steps, below)]))) below++
-    for (const [id, spot] of stand(steps, below)) placed.set(id, spot)
+    let flight = stand(steps, below, true)
+    while (misplaced(story, new Map([...placed, ...flight]))) flight = stand(steps, ++below, true)
+    for (const [id, spot] of flight) placed.set(id, spot)
   }
   return new Map(
     story.actors.map((actor): [string, Floor] => [

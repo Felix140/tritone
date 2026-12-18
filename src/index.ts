@@ -40,9 +40,19 @@ export async function render(text: string, options: Options = {}) {
   return { svg: await diagram.render(text, options), type: diagram.id }
 }
 
-/** Text → the interactive diagram inside `element`. */
+// A request takes precedence at once, but only a player ready to draw takes the element from the last one.
+const requests = new WeakMap<HTMLElement, () => boolean>()
+
+/** Text → the interactive diagram inside `element`, or nothing if a later call took its place while it waited. */
 export async function mount(element: HTMLElement, text: string, options: Options = {}) {
-  return diagrams.find((candidate) => candidate.detect(text))!.mount(element, text, options)
+  const current = () => requests.get(element) === current
+  requests.set(element, current)
+  try {
+    return await diagrams.find((candidate) => candidate.detect(text))!.mount(element, text, options, current)
+  } catch (error) {
+    // An old mistake must not replace the new drawing in run() or in a custom element either.
+    if (current()) throw error
+  }
 }
 
 /**
