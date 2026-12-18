@@ -1314,6 +1314,18 @@ check(
   },
 )
 
+check('a tall or wide drawing zooms out from fit and pinches to the same limits after a resize', () => {
+  expect(cases!.resized).toBeCloseTo(1, 2)
+  expect(cases!.limits).toHaveLength(4)
+  for (const [button, key, out, into, fit] of cases!.limits) {
+    expect(button).toBeCloseTo(0.8, 2)
+    expect(key).toBeCloseTo(0.64, 2)
+    expect(out).toBeCloseTo(1 / 3, 2)
+    expect(into).toBeCloseTo(8, 2)
+    expect(fit).toBeCloseTo(1, 2)
+  }
+})
+
 check('a canvas tells the pixels of a unit as the page has them: fitted, zoomed, resized, redrawn', () => {
   const { scales } = cases!
   expect(scales.map(([told]) => told)).toEqual([0.5, 1, 0.5, 0.125])
