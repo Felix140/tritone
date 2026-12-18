@@ -252,6 +252,18 @@ export function mountScene(
     },
     on,
   )
+  panel.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key !== 'Escape' || e.altKey || e.ctrlKey || e.metaKey || selected === undefined) return
+      e.preventDefault()
+      // The focused link goes away and the drawing replaces the node or bar it belonged to.
+      const back = selected
+      select()
+      svg.querySelector<SVGElement>(find(back))?.focus({ preventScroll: true })
+    },
+    on,
+  )
   side.addEventListener(
     'click',
     (e) => {
