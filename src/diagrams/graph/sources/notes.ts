@@ -107,8 +107,8 @@ export function flatCells(ids: string[], places: Map<string, number[]>, sequence
 
 /**
  * The same text with `places` as the nodes moved in `model`: the lines of its nodes in that model are written again,
- * at the end, and a node back where the model put it has none. Everything else stays: the places of other models,
- * and a line that names none of its nodes, the words of a note or the place of a node since taken out of the graph.
+ * at the end, and a node back where the model put it has none. Notes and the places of other models stay. The
+ * retained text loses its trailing whitespace and ends in LF, as does each new line.
  * On the flat map a place is the cell a node stands on, two numbers and a third, 0, as a place has three: every cell
  * is one, 0,0 too, and a node with none of its own, `[]`, has no line. A place that is not numbers, `NaN`, is an
  * error, and so is a model no line can name: its line would be read by nobody, and never written again.
