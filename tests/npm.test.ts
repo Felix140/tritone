@@ -160,6 +160,18 @@ try {
   out.back = [player === diagram.firstElementChild, !!diagram.querySelector('[data-actor=app]'), step()]
   next()
   out.back.push(step())
+
+  // A failed draw leaves its message on the element. Reconnecting does not read it as a new diagram.
+  const failed = document.createElement('tritone-diagram')
+  failed.textContent = 'story Broken\\na[A]\\na -> missing'
+  document.body.append(failed)
+  await turn()
+  const message = failed.textContent
+  target.append(failed)
+  await turn()
+  out.retry = [message.includes('is not declared'), failed.textContent === message]
+  await mount(failed, story)
+  out.retry.push(!!failed.querySelector('[data-actor=app]'))
 } catch (error) {
   out.error = String(error)
 }
@@ -176,6 +188,7 @@ type Seen = {
   icon: boolean
   moved: [boolean, string]
   back: [boolean, boolean, string, string]
+  retry: boolean[]
   error?: string
 }
 
@@ -416,6 +429,13 @@ test.skipIf(!installed?.seen)('a custom element keeps its player and step when m
     expect(seen.error).toBeUndefined()
     expect(seen.moved).toEqual([true, '1'])
     expect(seen.back).toEqual([true, true, '1', '2'])
+  }
+})
+
+test.skipIf(!installed?.seen)('a custom element keeps an error on reconnection and accepts a new mount', () => {
+  for (const seen of Object.values(installed!.seen!)) {
+    expect(seen.error).toBeUndefined()
+    expect(seen.retry).toEqual([true, true, true])
   }
 })
 
