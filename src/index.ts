@@ -82,6 +82,8 @@ export function defineElement(name = 'tritone-diagram') {
     name,
     class extends HTMLElement {
       connectedCallback() {
+        // A move reconnects the same element. Its first mount may still be loading or have replaced the text.
+        if (requests.has(this)) return
         mount(this, this.textContent ?? '', { model: this.getAttribute('model') ?? undefined }).catch((error) => {
           this.textContent = error instanceof Error ? error.message : String(error)
         })

@@ -114,7 +114,7 @@ const page = (
 const out = {}
 const asked = () => performance.getEntriesByType('resource').filter((entry) => entry.name.endsWith('.js')).length
 try {
-  const { initialize, mount, registerIcons } = await import('./node_modules/tritone/dist/${entry}')
+  const { defineElement, initialize, mount, registerIcons } = await import('./node_modules/tritone/dist/${entry}')
   const story = ${JSON.stringify(STORY)}
   await mount(document.querySelector('#a'), story)
   out.story = [document.querySelectorAll('#a [data-actor]').length, asked()]
@@ -136,6 +136,30 @@ try {
   registerIcons(await (await fetch('./node_modules/tritone/dist/icons/tech.json')).json())
   await mount(document.querySelector('#d'), story)
   out.icon = document.querySelector('#d').innerHTML.includes('tritone-icon-')
+
+  // Move the element before its first draw, then move the player itself and take it out and back.
+  // Four steps leave room for a second listener to take a single press too far after reconnection.
+  defineElement()
+  const diagram = document.createElement('tritone-diagram')
+  diagram.textContent = story + '\\nstep Write\\n  app -> db: save\\nstep Done\\n  db --> app: saved\\nstep Read again\\n  app -> db: get'
+  const target = document.createElement('div')
+  document.body.append(diagram, target)
+  target.append(diagram)
+  const turn = () => new Promise(resolve => setTimeout(resolve, 0))
+  await turn()
+  const player = diagram.firstElementChild
+  const step = () => diagram.querySelector('[aria-current=step]')?.dataset.step
+  const next = () => diagram.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+  next()
+  document.body.append(diagram)
+  await turn()
+  out.moved = [player === diagram.firstElementChild, step()]
+  diagram.remove()
+  target.append(diagram)
+  await turn()
+  out.back = [player === diagram.firstElementChild, !!diagram.querySelector('[data-actor=app]'), step()]
+  next()
+  out.back.push(step())
 } catch (error) {
   out.error = String(error)
 }
@@ -145,7 +169,15 @@ result.textContent = JSON.stringify(out)
 document.body.append(result)
 </script>`
 
-type Seen = { story: number[]; flat: number[]; graph: number[]; icon: boolean; error?: string }
+type Seen = {
+  story: number[]
+  flat: number[]
+  graph: number[]
+  icon: boolean
+  moved: [boolean, string]
+  back: [boolean, boolean, string, string]
+  error?: string
+}
 
 /** Runs a command and gives back what it wrote, or stops with what it said. */
 function run(command: string[], cwd: string) {
@@ -377,6 +409,14 @@ check('TypeScript reads the declarations, in a project of Node and in one with a
     ['nodenext', ''],
     ['bundler', ''],
   ])
+})
+
+test.skipIf(!installed?.seen)('a custom element keeps its player and step when moved or reinserted', () => {
+  for (const seen of Object.values(installed!.seen!)) {
+    expect(seen.error).toBeUndefined()
+    expect(seen.moved).toEqual([true, '1'])
+    expect(seen.back).toEqual([true, true, '1', '2'])
+  }
 })
 
 test.skipIf(!installed?.seen)(

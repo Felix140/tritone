@@ -322,11 +322,15 @@ a(laptop)[You]
 </tritone-diagram>
 ```
 
-The element reads its own text and an optional `model` attribute. This selects the model for Mermaid text.
+On first connection the element reads its own text and an optional `model` attribute. This selects the model for Mermaid text.
 For a story, `flat` draws a [map](language.md#the-flat-view), and for a trail, a [chart](trail.md#two-views).
 The element renders into itself, with no shadow root, so the page's
 [theme properties](#theming) reach it. This is the recommended bridge to React, Vue, Svelte and the
 rest: they all render custom elements.
+
+Moving the same element to another parent or removing and reinserting it keeps its player and current step.
+If the diagram is still loading, that first request continues. To change the text or model, call
+[`mount(element, text, options)`](#5-api) with the new input. The element now contains the player.
 
 `tritone.run()` does the same for existing markup, the way Mermaid does: every `<pre class="tritone">` becomes a
 diagram, and `data-model` picks the model. The page `/inline.html` of the live editor shows both.
