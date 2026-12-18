@@ -487,9 +487,9 @@ async function play(
     ).json()
     const socket = new WebSocket(pages.find((page) => page.type === 'page')!.webSocketDebuggerUrl)
     await new Promise((done) => socket.addEventListener('open', done))
-    // the page writes its cases last: asked for until they are there, for a minute and a half at most. It takes
-    // about 45 seconds, most of them waiting for a camera or a view to come to rest
-    for (let id = 1; id <= 900; id++) {
+    // The page writes its cases last. A slower frame rate can take the cameras and views past 90 seconds
+    // before they all come to rest. Allow two minutes and read the cases as soon as they are there.
+    for (let id = 1; id <= 1200; id++) {
       const answer = await new Promise<string>((done) => {
         socket.addEventListener('message', (message) => done(String(message.data)), { once: true })
         const expression = "document.getElementById('cases')?.textContent ?? ''"
@@ -1313,6 +1313,18 @@ check(
     expect(lines).toEqual(['2px', 'round'])
   },
 )
+
+check('a tall or wide drawing zooms out from fit and pinches to the same limits after a resize', () => {
+  expect(cases!.resized).toBeCloseTo(1, 2)
+  expect(cases!.limits).toHaveLength(4)
+  for (const [button, key, out, into, fit] of cases!.limits) {
+    expect(button).toBeCloseTo(0.8, 2)
+    expect(key).toBeCloseTo(0.64, 2)
+    expect(out).toBeCloseTo(1 / 3, 2)
+    expect(into).toBeCloseTo(8, 2)
+    expect(fit).toBeCloseTo(1, 2)
+  }
+})
 
 check('a canvas tells the pixels of a unit as the page has them: fitted, zoomed, resized, redrawn', () => {
   const { scales } = cases!

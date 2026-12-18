@@ -322,6 +322,10 @@ export type Cases = {
   /** A stage with no player. The pixels of a unit as `canvas` told them, each beside what the page says: fitted,
    * zoomed, in a stage half as wide, then with a drawing twice as wide. */
   scales: number[][]
+  /** The scale as a fraction of fit on a tall and a wide map, before and after a resize. */
+  limits: number[][]
+  /** Zoom out with the wheel after a narrower stage has taken the drawing past the limit. */
+  resized: number
   /**
    * The one button that runs a step, by what it says a press does: as the step plays, once pressed, once Space is
    * pressed, once the clock of the drawing is past the end of the step, and once pressed then. Whether that last
@@ -1548,16 +1552,64 @@ await both()
 sheet.dataset.whole = '0 0 1200 200'
 lens.fit()
 await both()
-// another diagram takes the element while this canvas waits for a frame to write its view
+// Another diagram takes the element while this canvas waits for a frame to write its view.
 lens.zoom(2)
 life.abort()
 await frames()
 const left = sheet.getAttribute('viewBox')
 
-// A reader who asked for less motion: `canvas` asks the page for that when it is made. The same floor let go while
-// it moves, and the same view sent to twice its size.
+// The same two actors far apart, down the map and across it. Measure the drawing itself, since the
+// viewBox can include the space on either side of it. Ask for less motion to reach each zoom in one frame.
 const media = window.matchMedia
 const less = matchMedia('all')
+const limits: number[][] = []
+let resized = 0
+for (const cell of ['0,10', '10,0']) {
+  const host = frame(`flat story, second actor at ${cell}`, () => {}, 'width:1080px;height:560px').host
+  window.matchMedia = () => less
+  await stories.mount(host, `story Apart\na[A] at 0,0\nb[B] at ${cell}\na -> b`, { canvas: true, model: 'flat' })
+  window.matchMedia = media
+  const stage = host.querySelector<HTMLElement>('.tts-stage')!
+  for (const width of [1080, 360]) {
+    host.style.width = `${width}px`
+    await frames()
+    const fitted = size(stage)
+    host.querySelector<HTMLElement>('[data-do=out]')!.click()
+    await tick()
+    const button = size(stage) / fitted
+    host.dispatchEvent(new KeyboardEvent('keydown', { key: '-' }))
+    await tick()
+    const key = size(stage) / fitted
+    // Pinch almost shut and then spread the fingers past the other limit.
+    const [x, y] = middle(stage)
+    send(stage, 'pointerdown', 1, [x, y])
+    send(stage, 'pointerdown', 2, [x + 100, y])
+    send(stage, 'pointermove', 2, [x + 1, y])
+    await tick()
+    const out = size(stage) / fitted
+    if (cell === '0,10' && width === 1080) {
+      host.style.width = '360px'
+      await frames()
+      const before = size(stage)
+      stage.dispatchEvent(new WheelEvent('wheel', { ctrlKey: true, deltaY: 10, clientX: x, clientY: y }))
+      await tick()
+      resized = size(stage) / before
+      host.style.width = `${width}px`
+      await frames()
+    }
+    send(stage, 'pointermove', 2, [x + 100, y])
+    send(stage, 'pointerup', 2, [x + 100, y])
+    send(stage, 'pointerup', 1, [x, y])
+    await tick()
+    const into = size(stage) / fitted
+    host.dispatchEvent(new KeyboardEvent('keydown', { key: '0' }))
+    await tick()
+    limits.push([button, key, out, into, size(stage) / fitted])
+  }
+}
+
+// A reader who asked for less motion: `canvas` asks the page for that when it is made. The same floor let go while
+// it moves, and the same view sent to twice its size.
 window.matchMedia = () => less
 const quiet = sheetOf('a bare stage, for a reader who asked for less motion')
 const steady = canvas(quiet, () => true, life.signal)
@@ -2704,6 +2756,8 @@ const cases: Cases = {
   plates,
   said,
   scales,
+  limits,
+  resized,
   left,
   story: onFloor,
   onActor,

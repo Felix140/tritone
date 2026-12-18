@@ -179,9 +179,11 @@ export function canvas(
     const at = x === undefined || y === undefined ? undefined : units(x, y)
     if (!at) ease(PRESS) // a button or a key, which name no point
     const [left, top, width, height] = seen()
-    if (!width) return
-    // from one shape filling the stage to the drawing small in the middle of it
-    const k = Math.min(width / (full[2] / 8), Math.max(width / (full[2] * 3), factor))
+    if (!width || !height) return
+    // Fit takes the tighter side of the stage. A resize can leave the view beyond a limit already:
+    // a press in that direction must never send it back the other way.
+    const ratio = Math.min(width / full[2], height / full[3])
+    const k = factor < 1 ? Math.max(factor, Math.min(1, ratio / 3)) : Math.min(factor, Math.max(1, ratio * 8))
     const [ax, ay] = at ? [at.x, at.y] : [left + width / 2, top + height / 2]
     box = [ax - (ax - left) / k, ay - (ay - top) / k, width / k, height / k]
     frame ||= requestAnimationFrame(apply)
