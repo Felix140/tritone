@@ -80,6 +80,35 @@ test('parser: actors, steps and every statement', () => {
   expect(story.steps[1].set).toEqual([{ metric: 'Read time', value: '1 ms' }])
 })
 
+test('parser: the whole arrow belongs to a return even with no space after the sender', () => {
+  for (const arrow of ['-->', '-->>']) {
+    const source = `story x
+a[A]
+b[B]
+a${arrow}b`
+    expect(parseStory(source).steps[0].messages).toEqual([{ from: 'a', to: 'b', kind: 'returns' }])
+    const [step] = parseStory(`story x
+a[A]
+a-[A dash]
+web-api[API]
+b[B]
+a${arrow}b
+web-api${arrow}b
+a- ${arrow} b
+a- -> b
+a->b
+a<->b`).steps
+    expect(step.messages.map((m) => [m.from, m.kind])).toEqual([
+      ['a', 'returns'],
+      ['web-api', 'returns'],
+      ['a-', 'returns'],
+      ['a-', 'goes'],
+      ['a', 'goes'],
+      ['a', 'both'],
+    ])
+  }
+})
+
 test('parser: messages that play together, the two ways out of a condition, and what springs up', () => {
   const [step] = parseStory(`story x
 a(server)

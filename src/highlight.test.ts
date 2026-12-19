@@ -47,6 +47,16 @@ test('a long line is read at once, a \\r or a \\u2028 in it too, and a line that
   )
 })
 
+test('a return arrow keeps both dashes right after an id', () => {
+  const text = 'story x\na-->b\nand web-api-->>b\na- -> b\na- --> b'
+  const painted = highlight(text)
+  expect(plain(painted)).toBe(text)
+  expect(painted).toContain('<span class="a">a</span><span class="o">--&#62;</span>')
+  expect(painted).toContain('<span class="a">web-api</span><span class="o">--&#62;&#62;</span>')
+  expect(painted).toContain('<span class="a">a-</span> <span class="o">-&#62;</span>')
+  expect(painted).toContain('<span class="a">a-</span> <span class="o">--&#62;</span>')
+})
+
 test('an id that starts like a keyword is an actor, as the parser reads it', () => {
   expect(highlight('story x\nstep-1(server)[S]')).toContain('<span class="a">step-1</span>')
 })
