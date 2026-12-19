@@ -1014,9 +1014,10 @@ check(
       expect([i, whole]).toEqual([i, [true, true]])
     }
     // The plate answers on the clock: on the floor its edge is drawn again from the second the release lands, and flat
-    // the zone has the ring of who takes part for the whole step, as an actor has
+    // the zone has the ring of who takes part for the whole step, as an actor has. The last two on the floor are
+    // the edge and the patch of the title at rest when the message to production ends its step.
     expect(cases!.edge.map(({ answered }) => answered)).toEqual([
-      ['0', '1'],
+      ['0', '1', '1', '1'],
       ['1', '1'],
     ])
   },

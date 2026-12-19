@@ -3442,6 +3442,32 @@ test('renderer: the plate a message goes to or leaves answers it, its edge and i
   expect(renderStory(parseStory(zoned), { loop: true })).not.toMatch(/edge|class="on"|\.on\{/)
 })
 
+test('renderer: a zone answers the last message of a step as its line becomes whole', async () => {
+  const text = `story A
+a[A]
+zone z[Z] in coral
+  c[C]
+end
+a -> z: to a zone`
+  for (const source of [text, `${text}\nand c -> a: same round`, samples.release]) {
+    const told = parseStory(source)
+    const step = source === samples.release ? 3 : 0
+    for (const filmed of [false, true]) {
+      const { body } = drawStory(told, { step, filmed })
+      const at = [...body.matchAll(/keyTimes="0;([\d.]+);[^"]*"\/><(?:path class="edge"|rect class="on")/g)]
+      const lines = [...body.matchAll(/keyTimes="0;([\d.]+);[^"]*"\/><path class="route now [^>]+marker-end=/g)]
+      const landing = lines.at(-1)![1]
+      if (!filmed && step === 0) expect(landing).toBe('0.9900')
+      expect(at.map((match) => match[1])).toEqual([landing, landing])
+    }
+    const calm = drawStory(told, { step, motion: false }).body
+    for (const still of [calm, await story.render(source, { step })]) {
+      expect(still).not.toContain('<animate')
+      expect(still.match(/class="edge"|class="on"/g)).toEqual(['class="edge"', 'class="on"'])
+    }
+  }
+})
+
 test('camera: a message to a zone ends on the point of its edge, and the step ends on the whole plate with its title', () => {
   const told = parseStory(release)
   const placed = placeActors(told)
