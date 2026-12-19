@@ -277,13 +277,12 @@ With `?model=flat` after `.svg` the picture is the story drawn [flat](language.m
 shows flat, and the link around it opens the diagram on that view. Any other model, or none, is the floor.
 
 - It plays every step in turn and starts again, with the step number and title as a caption.
-- With `prefers-reduced-motion: reduce`, the picture holds the last step of the story, on the floor and flat.
-  The arrows are whole, the caption stays put and nothing travels along the routes. The browser reads the
-  preference even when a server drew the SVG. A viewer that plays no animation (a rasteriser, a preview of a
-  file) also shows the last step.
-- When the picture plays, it starts on the first step. An actor arrives with the step that first mentions it,
-  and a zone with the first of its actors or the first message to it. Name in the first step what a reader
-  should see at once.
+- A viewer that plays no animation at all (a rasteriser, a preview of a file) shows the last step, settled, with
+  every actor and every zone on the floor. So does a browser whose reader asked for less motion
+  (`prefers-reduced-motion`), on the floor and flat, even when a server drew the picture: its lines are whole, its
+  caption stays and nothing runs along a route. One that plays it starts on the first step, as written: an actor
+  arrives with the step that first mentions it, and a zone with the first of its actors or the first message to it,
+  so name in the first step what a reader should see at once.
 - It brings its own paper, so it reads on a page of any colour. Paper and ink follow the reader's light or dark
   setting, or the `color-scheme` of the page around it where the browser hands that to an image (Chromium does,
   Safari does not).

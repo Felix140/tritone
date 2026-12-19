@@ -92,10 +92,13 @@ export const storyCss = `${tokens}
 .tritone-story-scene .pill.caption text{fill:var(--t-soft)}`
 
 /**
- * A story that loops already has its last frame in the markup. The clock gives a group that ends sooner
- * opacity zero. Hide those groups, travelling packets and growing lines, leaving the whole lines with their
- * tips. Hold the other groups and label patches solid and a prize at full size. SMIL takes precedence over
- * ordinary rules, so the two properties it changes need `!important`. Trails and streams have their own rules.
+ * The rules that hold a picture that loops still for a reader who asked for less motion, in the browser that shows
+ * it, wherever it was drawn. Its markup is already its last frame, for a viewer that plays no animation (see `within`
+ * of the clock): they hide a group that ends before that frame, the line that grows under a dot and what runs along a
+ * route, so the whole lines stay with their tips, and hold every other group that comes or dims, and the patch of a
+ * label, solid, and a prize at its size. An animation weighs more than a rule of a stylesheet, so the two properties
+ * it writes are `!important`. A player writes no animation for that reader, and a trail and a map have rules of their
+ * own.
  */
 export const stillCss = `
 @media (prefers-reduced-motion:reduce){

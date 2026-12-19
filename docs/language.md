@@ -934,8 +934,9 @@ it, has none, and shows the signs of the entries with nothing that says what the
   itself once motion is allowed again.
 
 As an image ([how](embedding.md#3-markdown-image)), the story plays every step in turn and starts again, with the
-step number and title as a caption. Narration, ideas and metrics are part of the player, not of the image. A story
-with flows plays every flow, in order, as one walk.
+step number and title as a caption; for a reader who asked for less motion it holds its last step. Narration,
+ideas and metrics are part of the player, not of the image. A story with flows plays every flow, in order, as one
+walk.
 
 ## Mistakes
 
