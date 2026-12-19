@@ -176,7 +176,8 @@ export type Cases = {
    * Motion on the release of the issue that asked for a message to a zone, at its second step, on the floor and then
    * flat. With the clock of the drawing held as the release lands, where the end of its route, a point of the edge of
    * production, is in the stage, each way from 0 to 1; and once the step is over, whether the whole plate of
-   * production and its title are in the stage. And how solid the mark of a zone that answers is at each of the two.
+   * production and its title are in the stage. And how solid the mark of a zone that answers is at each of the two,
+   * then its edge and title on the floor once the rollback lands without a reply.
    */
   edge: { lands: number[]; whole: boolean[]; answered: string[] }[]
   /**
@@ -1322,6 +1323,9 @@ step Deploy
 step Check
   ci -> web: GET /health
   web --> ci: 200
+
+step Roll back
+  ci -> prod: deploy v1
 `
 const edge: Cases['edge'] = []
 for (const model of ['floor', 'flat']) {
@@ -1351,6 +1355,16 @@ for (const model of ['floor', 'flat']) {
   await held(drawing)
   seen.whole = [inside(stage().querySelector('.plate[data-zone=prod]')!), inside(stage().querySelector('.pill.zone')!)]
   seen.answered.push(getComputedStyle(mark()).opacity)
+  // The rollback has no reply. On the floor the edge and title must both stay visible after the last landing.
+  if (model === 'floor') {
+    host.querySelector<HTMLElement>('[data-step="3"]')!.click()
+    drawing().pauseAnimations()
+    drawing().setCurrentTime(60)
+    await held(drawing)
+    for (const part of stage().querySelectorAll('.edge, .pill.zone .on')) {
+      seen.answered.push(getComputedStyle(part.parentElement!).opacity)
+    }
+  }
   edge.push(seen)
   host.querySelector<HTMLElement>('[data-do=motion]')!.click()
   await still()

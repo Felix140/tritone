@@ -824,6 +824,7 @@ it, has none, and shows the signs of the entries with nothing that says what the
   or with the first message to it or from it when that is sooner, its plate and its title together, and stays.
 - A message to a zone ends on the edge of its plate: what runs along it stops there, and the plate answers, its
   edge and its title drawn stronger from the second the message lands on it, or leaves it, to the end of the step.
+  Even when the last message lands on the zone, its answer stays in sight until the reader changes steps.
 - [Flat](#the-flat-view), every actor, every zone and every route a message will use is there from the first
   frame, and an actor and its name, and a route, are dimmed until they take part. This is the one thing the two
   views play differently: what comes on the floor lights up on the map, at the same second.

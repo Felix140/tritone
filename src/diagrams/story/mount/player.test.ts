@@ -931,11 +931,11 @@ check('a mark is on a light plate in both themes, and an icon drawn in lines is 
 
 check('a plate a message goes to answers in the ink of the theme, its edge and its title, in both themes', () => {
   for (const [label, { answers }] of each((one) => one.story === 'release')) {
-    expect([label, answers!.length]).toEqual([label, 2])
-    for (const [theme, [edge, title, ink]] of answers!.entries()) {
-      expect([label, theme, edge, title]).toEqual([label, theme, ink, ink])
-      // dark on the light paper, light on the dark
-      expect([label, theme, light(ink) < 0.5]).toEqual([label, theme, !theme])
+    expect([label, answers!.length]).toEqual([label, 4])
+    for (const [i, [edge, title, ink]] of answers!.entries()) {
+      expect([label, i, edge, title]).toEqual([label, i, ink, ink])
+      // both deployments on light paper, then both on dark
+      expect([label, i, light(ink) < 0.5]).toEqual([label, i, i < 2])
     }
   }
 })

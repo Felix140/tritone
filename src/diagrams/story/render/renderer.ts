@@ -833,14 +833,15 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
     return came
   })
   // zone → the second it answers at in each step that has a message to it or from it, where it has: as the first of
-  // them lands on its edge or leaves it. It answers to the end of that step
+  // them lands on its edge or leaves it. When that landing ends the step, the answer comes with the whole line,
+  // a hundredth of a hop before the end (see `playing`), so both stay in the frame the player holds
   const answers = new Map<string, number[]>()
   steps.forEach((step, i) => {
     step.messages.forEach((m, j) => {
       const leaves = starts[i] + wait + rounds[i][j] * hop
       for (const [id, at] of [
         [m.from, leaves],
-        [m.to, leaves + hop],
+        [m.to, Math.min(leaves + hop, ends[i] - hop / 100)],
       ] as const) {
         if (!rects.has(id)) continue
         const seconds = answers.get(id) ?? []
