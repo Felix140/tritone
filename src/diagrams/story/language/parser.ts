@@ -11,7 +11,8 @@ const ACTOR =
 // web -> api as order: GET /orders, and before it `and`, `if` or `else`. `s`, as on every regex of a line that ends in
 // `.+$` or `.*$`: a line may still hold a \r, a \u2028 or a \u2029, where a `.` without it stops, and the regex would
 // then try every way to share the spaces before it, for seconds on a long line
-const MESSAGE = /^(?:(and|if|else)\s+)?([\w-]+)\s*(<->|-->>?|->>?)\s*([\w-]+)(?:\s+as\s+([\w-]+))?(?:\s*:\s*(.+))?$/s
+// Stop the sender at the first whole arrow: `a-->b` is a return from `a`, `a- -> b` goes from `a-`.
+const MESSAGE = /^(?:(and|if|else)\s+)?([\w-]+?)\s*(<->|-->>?|->>?)\s*([\w-]+)(?:\s+as\s+([\w-]+))?(?:\s*:\s*(.+))?$/s
 // brief[A brief] in lilac, after the word legend: an id, but `if` and `else`, which name an arrow
 const ENTRY = /^(?!(?:if|else)(?![\w-]))([\w-]+)(?:\[(.+)\])?(?:\s+in\s+([\w-]+))?$/
 // The four colours of custom entries, in the order they are assigned when a writer leaves the colour out.

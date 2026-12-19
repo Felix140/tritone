@@ -20,7 +20,7 @@ const RULES: [RegExp, string[]][] = [
   [/^(\s*)(legend)(?=\s|$|<->|--?>)(\s*)(<->|-->>?|->>?)?((?:if|else)(?=\s))?(.*)$/s, ['', 'k', '', 'o', 'k', 's']],
   // a message, and the entry of the legend it carries after `as`
   [
-    /^(\s*)(?:(and|if|else)(\s+))?([\w-]+)(\s*)(<->|-->>?|->>?)(\s*)([\w-]+)(?:(\s+as)(\s+[\w-]+))?(.*)$/s,
+    /^(\s*)(?:(and|if|else)(\s+))?([\w-]+?)(\s*)(<->|-->>?|->>?)(\s*)([\w-]+)(?:(\s+as)(\s+[\w-]+))?(.*)$/s,
     ['', 'k', '', 'a', '', 'o', '', 'a', 'k', 'a', ''],
   ],
   // a zone, its id painted as an actor's, and the end that closes it
