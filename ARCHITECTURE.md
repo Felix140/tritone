@@ -215,7 +215,7 @@ flowchart LR
 | A model | The first time a text is drawn in it | 0.8 kB (`ring`) to 1.5 kB (`sankey`) |
 | `tritone/highlight` | By a page that shows code | 0.8 kB |
 | `tritone/advise` | By a page where a story is written: the editor, the MCP server | 6.1 kB |
-| `tritone/markdown-it` | By a Markdown renderer | 0.5 kB |
+| `tritone/markdown-it` | By a Markdown renderer | 0.6 kB |
 | `tritone/server` | By a server that answers for images | 25.4 kB |
 | A pack of the [kit](docs/icons.md) | The first time a text names one of its icons | 10.6 kB (`k8s`) to 61.8 kB (`tech`) |
 

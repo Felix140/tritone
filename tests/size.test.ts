@@ -127,7 +127,9 @@ const measured: Record<string, number> = {
   // of its mistake; 5984 before the signs of marked words were left out of what a step says
   // 5990 before the layouts reserved written cells for actors
   'advise.ts': 6128,
-  'markdown-it.ts': 531, // 454 with two modes: `element`, the third, writes the text itself and has to escape it
+  // 454 with two modes: `element`, the third, writes the text itself and has to escape it
+  // 531 before an image of a story or trail asked for flat kept that view
+  'markdown-it.ts': 558,
   // 12051 before that search; 13172 before those statements, which an image draws too; 14341 before the two that
   // zoom stood at the edge of the player, and 14446 while the stylesheet of the player, which an image never shows,
   // was in one file with the drawing's and came with it; 11691 while its error picture had an escape of its own;

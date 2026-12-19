@@ -222,6 +222,14 @@ const md = markdownIt().use(tritone, { host: 'https://your-host' })
 | `as` | `'iframe'` | `'image'` writes a Markdown-safe `<img>` instead. `'element'` writes the text itself |
 | `height` | `560` | Height of the iframe, in pixels |
 
+With `as: 'image'`, a block tagged ```` ```tritone flat ```` asks for the [map of a story](language.md#the-flat-view)
+or the [chart of a trail](trail.md#two-views). The image address ends in `.svg?model=flat`. With any other word
+or none it ends in `.svg` and shows the floor. The [image endpoint](#3-markdown-image) draws stories and trails only.
+
+```js
+const md = markdownIt().use(tritone, { host: 'https://your-host', as: 'image' })
+```
+
 With `as: 'element'` there is no hosted site and no frame. The block becomes a `<pre class="tritone">` that holds
 its text, escaped, with the model in `data-model`, and the page that shows it loads Tritone and calls
 [`run()`](#4-custom-element). Until it does, and where no script runs, a reader sees the text.
@@ -429,7 +437,7 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 | `tritone` | The [API](#5-api), and all a story needs | 43.8 kB |
 | `tritone/highlight` | `highlight` | 0.8 kB |
 | `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 6.1 kB |
-| `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.5 kB |
+| `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.6 kB |
 | `tritone/server` | `handleSvg` draws a [Markdown image](#3-markdown-image) of a story or a [trail](trail.md). `iconsOf` returns packs holding just the [icons](plugins.md#icon-packs) it names. `handleStore` serves [diagrams kept sealed](#a-diagram-kept-sealed) | 25.4 kB |
 
 If `detect(text)` returns `graph`, load [Mermaid](graph.md) before calling `render` or `mount`. The page supplies
