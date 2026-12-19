@@ -212,6 +212,7 @@ const timeline: Diagram = {
     const svg = await timeline.render(text, options)
     if (current && !current()) return
     element.innerHTML = svg
+    return {} // its handle: `undefined` is what a call that a later one replaced resolves to
   },
 }
 
@@ -225,15 +226,18 @@ tritone.registerDiagram(timeline)
   [stories](language.md) and [trails](trail.md). It never calls diagram types added with `registerDiagram`.
 - `mount` owns the element it is given. If it adds listeners, it must cope with being called again on the same
   element. After a wait, check the fourth argument before touching the element. Tritone passes a function
-  that returns false as soon as another call asks for that element, even for a different diagram type.
-- Throw an `Error` with a message a writer can act on. It is shown in place of the diagram.
+  that returns false as soon as another call asks for that element, even for a different diagram type. Once the
+  diagram is in the element, resolve to an object, its handle, as the built-in types do: a page reads `undefined`
+  as a call that a later one replaced, and keeps no move of a diagram it never saw drawn.
+- Throw an `Error` with a message a writer can act on. `run()` and the custom element write it in place of the
+  diagram, and a page that calls `mount` catches it. The error of a call that a later one replaced is dropped.
 - `arrange(text, moved)` is optional: write it if a reader can move things in your diagram. Fire `tritone:move`
   from the element, and return here the text with `moved`, the event's `detail`, written into it. That is how a
   place chosen with the pointer reaches the text, see [the canvas](embedding.md#the-canvas). A control that puts
   things back fires it with no `id`, and an empty place, `[]`, for what the text should keep no place of.
 
-The two built-in types are written this way and are the best examples: `src/diagrams/story/` and
-`src/diagrams/graph/` of the package.
+The three built-in types are written this way and are the best examples: `src/diagrams/story/`,
+`src/diagrams/trail/` and `src/diagrams/graph/` of the package.
 
 ## Sharing a plugin
 

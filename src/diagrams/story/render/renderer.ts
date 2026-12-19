@@ -7,7 +7,18 @@ import { type Entry, type Floor, type Message, type Step, type Story, WHOLE } fr
 import { type Clock, clock } from './clock'
 import { type Box, boxOf, clip, type Label, pill, places, settle, width, write } from './labels'
 import { floorAt, iso, UNIT } from './project'
-import { answerCss, entryCss, iconCss, linksCss, markCss, ringCss, storyCss, streamCss, zoneCss } from './styles'
+import {
+  answerCss,
+  entryCss,
+  iconCss,
+  linksCss,
+  markCss,
+  ringCss,
+  stillCss,
+  storyCss,
+  streamCss,
+  zoneCss,
+} from './styles'
 
 export interface StoryView {
   /** A flat trail in a narrow player reads in one column. */
@@ -833,14 +844,15 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
     return came
   })
   // zone → the second it answers at in each step that has a message to it or from it, where it has: as the first of
-  // them lands on its edge or leaves it. It answers to the end of that step
+  // them lands on its edge or leaves it. When that landing ends the step, the answer comes with the whole line,
+  // a hundredth of a hop before the end (see `playing`), so both stay in the frame the player holds
   const answers = new Map<string, number[]>()
   steps.forEach((step, i) => {
     step.messages.forEach((m, j) => {
       const leaves = starts[i] + wait + rounds[i][j] * hop
       for (const [id, at] of [
         [m.from, leaves],
-        [m.to, leaves + hop],
+        [m.to, Math.min(leaves + hop, ends[i] - hop / 100)],
       ] as const) {
         if (!rects.has(id)) continue
         const seconds = answers.get(id) ?? []
@@ -1220,6 +1232,7 @@ export function renderStory(story: Story, view: StoryView = {}, drawing = drawSt
   const marks = story.road || story.steps.some((step) => [...step.messages, ...step.notes].some((said) => said.marks))
   const css =
     storyCss +
+    (view.loop && !story.road && !view.stream ? stillCss : '') +
     (story.zones.length ? zoneCss : '') +
     (aims ? answerCss : '') +
     (view.icons?.size ? iconCss : '') +

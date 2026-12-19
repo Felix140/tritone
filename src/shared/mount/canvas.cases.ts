@@ -32,7 +32,9 @@ import { mountStory } from '../../diagrams/story/mount/player'
 import { TAIL } from '../../diagrams/story/render/camera'
 import { drawStory } from '../../diagrams/story/render/renderer'
 import { tools } from '../../diagrams/story/render/tools'
-import { arrange, initialize, iso, mount } from '../../index'
+import { arrange, initialize, iso, mount, render } from '../../index'
+import { handleSvg } from '../../server'
+import { encode } from '../address'
 import type { Moved } from '../diagram'
 import type { FoundIcon } from '../icons'
 import { canvas, EXPAND } from './canvas'
@@ -176,7 +178,8 @@ export type Cases = {
    * Motion on the release of the issue that asked for a message to a zone, at its second step, on the floor and then
    * flat. With the clock of the drawing held as the release lands, where the end of its route, a point of the edge of
    * production, is in the stage, each way from 0 to 1; and once the step is over, whether the whole plate of
-   * production and its title are in the stage. And how solid the mark of a zone that answers is at each of the two.
+   * production and its title are in the stage. And how solid the mark of a zone that answers is at each of the two,
+   * then its edge and title on the floor once the rollback lands without a reply.
    */
   edge: { lands: number[]; whole: boolean[]; answered: string[] }[]
   /**
@@ -322,6 +325,10 @@ export type Cases = {
   /** A stage with no player. The pixels of a unit as `canvas` told them, each beside what the page says: fitted,
    * zoomed, in a stage half as wide, then with a drawing twice as wide. */
   scales: number[][]
+  /** The scale as a fraction of fit on a tall and a wide map, before and after a resize. */
+  limits: number[][]
+  /** Zoom out with the wheel after a narrower stage has taken the drawing past the limit. */
+  resized: number
   /**
    * The one button that runs a step, by what it says a press does: as the step plays, once pressed, once Space is
    * pressed, once the clock of the drawing is past the end of the step, and once pressed then. Whether that last
@@ -1318,6 +1325,9 @@ step Deploy
 step Check
   ci -> web: GET /health
   web --> ci: 200
+
+step Roll back
+  ci -> prod: deploy v1
 `
 const edge: Cases['edge'] = []
 for (const model of ['floor', 'flat']) {
@@ -1347,6 +1357,16 @@ for (const model of ['floor', 'flat']) {
   await held(drawing)
   seen.whole = [inside(stage().querySelector('.plate[data-zone=prod]')!), inside(stage().querySelector('.pill.zone')!)]
   seen.answered.push(getComputedStyle(mark()).opacity)
+  // The rollback has no reply. On the floor the edge and title must both stay visible after the last landing.
+  if (model === 'floor') {
+    host.querySelector<HTMLElement>('[data-step="3"]')!.click()
+    drawing().pauseAnimations()
+    drawing().setCurrentTime(60)
+    await held(drawing)
+    for (const part of stage().querySelectorAll('.edge, .pill.zone .on')) {
+      seen.answered.push(getComputedStyle(part.parentElement!).opacity)
+    }
+  }
   edge.push(seen)
   host.querySelector<HTMLElement>('[data-do=motion]')!.click()
   await still()
@@ -1548,16 +1568,64 @@ await both()
 sheet.dataset.whole = '0 0 1200 200'
 lens.fit()
 await both()
-// another diagram takes the element while this canvas waits for a frame to write its view
+// Another diagram takes the element while this canvas waits for a frame to write its view.
 lens.zoom(2)
 life.abort()
 await frames()
 const left = sheet.getAttribute('viewBox')
 
-// A reader who asked for less motion: `canvas` asks the page for that when it is made. The same floor let go while
-// it moves, and the same view sent to twice its size.
+// The same two actors far apart, down the map and across it. Measure the drawing itself, since the
+// viewBox can include the space on either side of it. Ask for less motion to reach each zoom in one frame.
 const media = window.matchMedia
 const less = matchMedia('all')
+const limits: number[][] = []
+let resized = 0
+for (const cell of ['0,10', '10,0']) {
+  const host = frame(`flat story, second actor at ${cell}`, () => {}, 'width:1080px;height:560px').host
+  window.matchMedia = () => less
+  await stories.mount(host, `story Apart\na[A] at 0,0\nb[B] at ${cell}\na -> b`, { canvas: true, model: 'flat' })
+  window.matchMedia = media
+  const stage = host.querySelector<HTMLElement>('.tts-stage')!
+  for (const width of [1080, 360]) {
+    host.style.width = `${width}px`
+    await frames()
+    const fitted = size(stage)
+    host.querySelector<HTMLElement>('[data-do=out]')!.click()
+    await tick()
+    const button = size(stage) / fitted
+    host.dispatchEvent(new KeyboardEvent('keydown', { key: '-' }))
+    await tick()
+    const key = size(stage) / fitted
+    // Pinch almost shut and then spread the fingers past the other limit.
+    const [x, y] = middle(stage)
+    send(stage, 'pointerdown', 1, [x, y])
+    send(stage, 'pointerdown', 2, [x + 100, y])
+    send(stage, 'pointermove', 2, [x + 1, y])
+    await tick()
+    const out = size(stage) / fitted
+    if (cell === '0,10' && width === 1080) {
+      host.style.width = '360px'
+      await frames()
+      const before = size(stage)
+      stage.dispatchEvent(new WheelEvent('wheel', { ctrlKey: true, deltaY: 10, clientX: x, clientY: y }))
+      await tick()
+      resized = size(stage) / before
+      host.style.width = `${width}px`
+      await frames()
+    }
+    send(stage, 'pointermove', 2, [x + 100, y])
+    send(stage, 'pointerup', 2, [x + 100, y])
+    send(stage, 'pointerup', 1, [x, y])
+    await tick()
+    const into = size(stage) / fitted
+    host.dispatchEvent(new KeyboardEvent('keydown', { key: '0' }))
+    await tick()
+    limits.push([button, key, out, into, size(stage) / fitted])
+  }
+}
+
+// A reader who asked for less motion: `canvas` asks the page for that when it is made. The same floor let go while
+// it moves, and the same view sent to twice its size.
 window.matchMedia = () => less
 const quiet = sheetOf('a bare stage, for a reader who asked for less motion')
 const steady = canvas(quiet, () => true, life.signal)
@@ -2674,6 +2742,28 @@ const order = {
 }
 for (const host of hosts) host.remove()
 
+// Standalone pictures alongside the players. The test seeks the same SVGs before and after the reader asks
+// for less motion. The graph uses the two nodes and the link Mermaid gave the mounts above.
+const source = `story A delivery
+a[A]
+b[B]
+c[C]
+step Send
+  a -> b: first
+step Deliver
+  b -> c: last
+  pop c: OK`
+const pictures = document.body.appendChild(document.createElement('div'))
+pictures.id = 'pictures'
+pictures.style.width = '540px'
+const response = await handleSvg(new Request(`https://d.example/svg/${encode(source)}.svg`))
+pictures.innerHTML = [
+  (await render(source)).svg,
+  (await render(source, { model: 'flat' })).svg,
+  await response.text(),
+  (await render('New', { model: 'planes' })).svg,
+].join('')
+
 const cases: Cases = {
   order,
   mixed,
@@ -2704,6 +2794,8 @@ const cases: Cases = {
   plates,
   said,
   scales,
+  limits,
+  resized,
   left,
   story: onFloor,
   onActor,

@@ -278,7 +278,9 @@ async function play(browser: string) {
       await settled()
     }
     const key = async (key: string, code: number) => {
-      await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code: key, windowsVirtualKeyCode: code })
+      // A native button needs the character too for Enter to activate it.
+      const down = key === 'Enter' ? { type: 'keyDown', text: '\r' } : { type: 'rawKeyDown' }
+      await send('Input.dispatchKeyEvent', { ...down, key, code: key, windowsVirtualKeyCode: code })
       await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key, windowsVirtualKeyCode: code })
     }
     /** Types at the end of the text, as a keyboard does, and waits for the drawing. */
@@ -387,6 +389,48 @@ async function play(browser: string) {
     )
     await settled()
 
+    // Tab from a selected node or bar to its links. Escape removes the link that has the keyboard.
+    for (const [model, item] of [
+      ['planes', '[data-id=A]'],
+      ['matrix', '[data-bar]'],
+    ]) {
+      await choose('Model', model)
+      const shape = `scene().querySelector('.tritone-stage ${item}')`
+      await read(`${shape}.focus()`)
+      await key('Enter', 13)
+      expect(await read<string>(`${shape}.ariaPressed`)).toBe('true')
+      for (let i = 0; i < 4 && (await focused()) !== 'to B'; i++) await key('Tab', 9)
+      expect(await focused()).toBe('to B')
+      await key('Escape', 27)
+      expect(
+        await read<[boolean, string, boolean]>(`[document.activeElement === ${shape}, ${shape}.ariaPressed,
+        !!scene().querySelector('.tritone-panel .tritone-hint')]`),
+      ).toEqual([true, 'false', true])
+      await key('Enter', 13)
+      await read("scene().querySelector('.tritone-panel [data-id=B]').focus()")
+      if (model === 'planes') await key('Enter', 13)
+      else await key(' ', 32)
+      expect(await read<string[]>('[document.activeElement.dataset.id, document.activeElement.ariaPressed]')).toEqual([
+        'B',
+        'true',
+      ])
+      // These controls stay in the page when the panel closes, so they keep the keyboard. The two that zoom are not
+      // drawn where no pointer hovers, as on the runner of a pull request.
+      const hovers = await read<boolean>("matchMedia('(hover: hover)').matches")
+      for (const action of hovers ? ['fit', 'out', 'in'] : ['fit']) {
+        const button = `scene().querySelector('[data-do=${action}]')`
+        await read(`${button}.focus()`)
+        await key('Escape', 27)
+        expect(
+          await read<boolean[]>(`[document.activeElement === ${button},
+          !!scene().querySelector('.tritone-panel .tritone-hint')]`),
+        ).toEqual([true, true])
+        await read(`${shape}.focus()`)
+        await key('Enter', 13)
+        expect(await read<string>(`${shape}.ariaPressed`)).toBe('true')
+      }
+    }
+
     // Two cells alike, then a cell on somebody else's plate. The last map keeps its selection and both
     // the keyboard and the buttons beside it still pick nodes. A corrected text gives a new map.
     await choose('Model', 'flat')
@@ -479,6 +523,55 @@ async function play(browser: string) {
     await send('Page.navigate', { url: address })
     await fresh()
     const bare = await read<Case>('kept()')
+
+    // A graph has no step to give a trail, even when the second scene is a flat map. Once the reader
+    // goes back to the start, that choice survives an edit and the address opens there too.
+    const launch = 'trail Launch\nstart Start\ngoal Goal\nmilestone a[A]\n  now'
+    for (const two of [false, true]) {
+      if (two) {
+        await choose('Sample', 'cycle')
+        await click('checkbox Two scenes')
+        await choose('Second model', 'flat')
+      }
+      const opening = async (step: string) => {
+        expect(await read<string>("new URLSearchParams(location.search).get('step')")).toBe(step)
+        for (const i of two ? [0, 1] : [0]) {
+          expect(await read<Told>(`told(${i})`)).toEqual({
+            type: 'story',
+            model: i ? 'flat' : 'floor',
+            step,
+            current: step,
+          })
+        }
+      }
+      await replace(launch)
+      await opening('1')
+      await read('scene().focus()')
+      await key('ArrowLeft', 37)
+      await type('\n%% still at the start')
+      await opening('0')
+      await send('Page.reload')
+      await fresh()
+      await opening('0')
+
+      // The first step of a story is a real choice, but it belongs to that story.
+      await choose('Sample', 'release')
+      await replace(launch)
+      await opening('1')
+    }
+
+    // Both views of a Mermaid sequence follow the address and each other, even back to the first step.
+    await send('Page.navigate', { url: `${address}?sample=sequence&scenes=2&model2=flat&step=2` })
+    await fresh()
+    expect(await read<string[]>('[told().current, told(1).current]')).toEqual(['2', '2'])
+    expect(await read<string>('location.search')).toContain('step=2')
+    await read('scene(1).focus()')
+    await key('ArrowLeft', 37)
+    expect(await read<string[]>('[told().current, told(1).current]')).toEqual(['1', '1'])
+    expect(await read<string>('location.search')).toContain('step=1')
+    await read(`scene().querySelector('[data-go="-1"]').click()`)
+    expect(await read<string[]>('[told().current, told(1).current]')).toEqual(['0', '0'])
+    expect(await read<string>('location.search')).not.toContain('step=')
 
     // An empty text is a case too. Loaded again with no edit the page is its sample; a text emptied is a `#` with
     // nothing after it, and loads again empty; a space is packed as any other text

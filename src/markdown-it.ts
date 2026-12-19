@@ -25,7 +25,7 @@ interface MarkdownIt {
 
 /**
  * markdown-it plugin: a fenced block tagged `tritone` becomes the diagram. A word after the tag is the model a
- * block of Mermaid text is drawn in: ` ```tritone city `.
+ * block of Mermaid text is drawn in: ` ```tritone city `. For a story or a trail, `flat` selects the map or the chart.
  *
  *     md.use(tritone, { host: 'https://diagrams.example.com' })
  *     md.use(tritone, { as: 'element' }) // no hosted site: the page itself loads Tritone and calls `run()`
@@ -44,7 +44,7 @@ export default function tritoneMarkdown(md: MarkdownIt, options: MarkdownOptions
     // written by whoever wrote the Markdown: percent-encoded, it cannot end the attribute it is in
     const source = encode(token.content)
     return options.as === 'image'
-      ? `<p><img src="${options.host}/svg/${source}.svg" alt="Tritone diagram" loading="lazy"></p>\n`
+      ? `<p><img src="${options.host}/svg/${source}.svg${model === 'flat' ? '?model=flat' : ''}" alt="Tritone diagram" loading="lazy"></p>\n`
       : `<iframe src="${options.host}/embed.html${model ? `?model=${encodeURIComponent(model)}` : ''}#${source}" title="Tritone diagram" loading="lazy" style="width:100%;height:${Number(options.height ?? 560)}px;border:0"></iframe>\n`
   }
 }

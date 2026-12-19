@@ -503,7 +503,7 @@ test('a sequence diagram is played as a story: on the floor in any model, flat i
   }
 })
 
-test('markdown-it: a tritone fence becomes an iframe or an image, other fences are left alone', () => {
+test('markdown-it: a tritone fence becomes an iframe or an image, other fences are left alone', async () => {
   const tokens = [
     { info: 'tritone', content: story },
     { info: 'js', content: 'x' },
@@ -522,7 +522,18 @@ test('markdown-it: a tritone fence becomes an iframe or an image, other fences a
 
   const image = { renderer: { rules: {} as Record<string, Fence | undefined> } }
   markdown(image, { host: 'https://d.example', as: 'image' })
-  expect(image.renderer.rules.fence!(tokens, 0)).toContain(`<img src="https://d.example/svg/${encode(story)}.svg"`)
+  const fence = image.renderer.rules.fence!
+  for (const content of [story, 'trail Launch\nmilestone a[Go live]']) {
+    const url = `https://d.example/svg/${encode(content)}.svg`
+    for (const info of ['tritone', 'tritone city']) {
+      expect(fence([{ info, content }], 0)).toContain(`<img src="${url}"`)
+    }
+    const flat = fence([{ info: 'tritone flat', content }], 0)
+    const src = /<img src="([^"]+)"/.exec(flat)![1]
+    expect(src).toBe(`${url}?model=flat`)
+    const response = await handleSvg(new Request(src))
+    expect(await response.text()).toBe((await render(content, { model: 'flat' })).svg)
+  }
 })
 
 test('markdown-it: as an element the text is in the page itself, and nothing it holds leaves its element', () => {

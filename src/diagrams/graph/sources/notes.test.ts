@@ -94,7 +94,7 @@ test('places: written as comments, one model at a time, and read back', () => {
   ])
 })
 
-test('places: a drag writes the lines of the nodes it names again, and leaves every other line as it is', () => {
+test('places: a drag keeps notes and the places of nodes no longer in the graph', () => {
   // the words of a note that end as a place does, and the place of a node taken out of the graph, which nobody reads
   const text =
     'flowchart LR\n  a --> b\n  %% @a: Upgraded at 2.1.0, 2.1.1, 2.2.0 in stages\n  %% @gone at 1,0,0 in stages\n'
@@ -107,17 +107,26 @@ test('places: a drag writes the lines of the nodes it names again, and leaves ev
   expect(writePlaces(moved, JSON.parse(JSON.stringify({ a: undefined, b: undefined })), 'stages')).toBe(moved)
 })
 
-test('places: a line ends at a \\n, a \\r\\n or a \\r alone, as Mermaid reads it, and is written with its own end', () => {
+test('places: a line ends at a \\n, a \\r\\n or a \\r alone, as Mermaid reads it', () => {
   // a \r alone: the mistake is said on its line, and a drag writes the line again
   const lone = 'flowchart LR\r  a --> b\r  %% @a at 1..5,0,0 in planes\r'
   expect(() => parsePlaces(lone, 'planes', ab)).toThrow('Tritone: line 3: the position of "a" in planes')
   expect(writePlaces(lone, { a: [2, 0, 0] }, 'planes')).toBe('flowchart LR\r  a --> b\n  %% @a at 2,0,0 in planes\n')
-  // a \r\n: the place is read, and the lines that stay keep their ends
+  // a \r\n: the place is read, and the first two lines keep their ends
   const windows = 'flowchart LR\r\n  a --> b\r\n  %% @a at 1,0,0 in planes\r\n  %% @b: A note.\r\n'
   expect([...parsePlaces(windows, 'planes', ab)]).toEqual([['a', [1, 0, 0]]])
   expect(writePlaces(windows, { a: [2, 0, 0] }, 'planes')).toBe(
     'flowchart LR\r\n  a --> b\r\n  %% @b: A note.\n  %% @a at 2,0,0 in planes\n',
   )
+})
+
+test('places: a move and a move back trim the end of the retained text and leave one LF', () => {
+  const text = 'flowchart LR\r\n  a --> b  \r\n  %% @a: A note.  \r\n\r\n'
+  const kept = 'flowchart LR\r\n  a --> b  \r\n  %% @a: A note.\n'
+  const moved = writePlaces(text, { a: [1, 0, 0] }, 'planes')
+  expect(moved).toBe(`${kept}  %% @a at 1,0,0 in planes\n`)
+  expect(writePlaces(moved, { a: [] }, 'planes')).toBe(kept)
+  expect(writePlaces('flowchart LR\n  a --> b', { a: [] }, 'planes')).toBe('flowchart LR\n  a --> b\n')
 })
 
 test('places: every number a drag or a page gives is read back as written, and a line of it replaced', () => {

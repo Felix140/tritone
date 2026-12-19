@@ -181,8 +181,9 @@ drawing and grows with it. The thin lines are a pixel or two wide at any size: i
 and in a picture a page shows small.
 
 What tells one shape from another is a small face of it, or a thin line on it. In `service`, `server`, `fleet`,
-`database`, `queue`, `laptop`, `browser` and `router` it is a face: a slot, a bay, a groove, the keys or a row of
-lights, dark as the line of the drawing or in a colour of its own. In the other kinds it is a line: the bricks of a
+`database`, `queue`, `ai`, `laptop`, `phone`, `browser` and `router` it is a face: a slot, a bay, a groove, the
+keys, a screen or a row of lights, dark as the line of the drawing or in a colour of its own. In most of the other
+kinds it is a line: the bricks of a
 `firewall`, the ribs of a `container`, the windows of a `company`.
 
 ### Colours
@@ -296,8 +297,9 @@ actor placed on the plate of a zone it is not in, or one that takes the plate of
 mistake, named with its line.
 
 In the live editor you can drag an actor to another cell instead: the editor writes `at col,row` for you, on
-every actor, so the others stay where they were. A cell where the actor would break a zone, as above, is refused: it stays where it
-was. The button that puts the actors back, over the scene, takes out again every `at` it wrote.
+every actor, so the others stay where they were. A cell another actor stands on, or where the actor would break a
+zone, as above, is refused: it stays where it was. The button that puts the actors back, over the scene, takes out
+again every `at` it wrote.
 
 The places of the actors with no `at` are each view's own: the staircase is the floor's, and [the flat
 view](#the-flat-view) stands them in lines, as a page is read. A cell written with `at` is the same cell in both,
@@ -511,13 +513,17 @@ number is shown without it: the second step written as `step 2. Save the order`,
 | `a <-> b: label` | What two sides do **both ways**, together: open a connection, sign. The route gets an arrow at both ends |
 | `and a -> b: label` | The message plays **together with the one before it**, not after it: two ways taken at once |
 | `if a -> b: label` | The way taken **when a condition holds**. Its diamond and label are filled |
-| `else a -> c: label` | The **other way out** of the `if` before it in the step: an open diamond and an outlined label on a broken line, played together with it |
+| `else a -> c: label` | The **other way out** of a condition, drawn with an open diamond and an outlined label on a broken line. It plays with the preceding message |
 | `a -> b as <id>: label` | The message **carries** an entry of [the legend](#the-legend): the whole message takes the colour of the entry. Any arrow takes it, after the second actor; `if` and `else` do not |
 | `pop <actor>: <emoji>` | Something **springs up** over an actor: a prize, a result. Most often one emoji |
 | `say <text>` | Narration, read beside the drawing: a sentence or two. Each `say` is a paragraph |
 | `idea <text>` | The one thing to remember. One per step; the last one wins |
 | `note <actor>: <text>` | A label pinned above an actor while this step is on screen |
 | `set <name> = <value>` | A metric shown above the scene |
+
+Spaces around an arrow are optional. Tritone reads the longest arrow that fits, so `a-->b` and `a-->>b` both
+mean `a --> b`, even when `a-` is also declared. An id that ends in a dash needs a space before its arrow:
+`a- -> b` goes from `a-`.
 
 The label of a message is optional. An emoji may stand wherever a text does: in a label, a note, a title. One end of
 a message may be a zone instead of an actor, when it reaches a whole environment: see [a message to a
@@ -591,8 +597,10 @@ step Ready, or not yet?
   say Who is ready books. The others get three e-mails that teach something.
 ```
 
-- `and` needs a message before it in the step, and `else` an `if`. An `if` may stand alone, and several `else`
-  may follow one.
+- `and` needs a message before it in the step. `else` needs an earlier `if` in the same step. An `if` may stand
+  alone, and several `else` messages may follow it.
+- To show both ways together, write `else` just after `if`, as above. Like `and`, `else` joins the round of the
+  preceding message. If a new message starts another round between `if` and `else`, `else` plays in that new round.
 - The story draws both ways. Their diamonds and labels tell them apart even when both lines leave the same actor.
   Say the condition in the title of the step.
 - A `pop` comes when the message written before it has landed, or as the step starts when none is. It stays until
@@ -822,6 +830,7 @@ it, has none, and shows the signs of the entries with nothing that says what the
   or with the first message to it or from it when that is sooner, its plate and its title together, and stays.
 - A message to a zone ends on the edge of its plate: what runs along it stops there, and the plate answers, its
   edge and its title drawn stronger from the second the message lands on it, or leaves it, to the end of the step.
+  Even when the last message lands on the zone, its answer stays in sight until the reader changes steps.
 - [Flat](#the-flat-view), every actor, every zone and every route a message will use is there from the first
   frame, and an actor and its name, and a route, are dimmed until they take part. This is the one thing the two
   views play differently: what comes on the floor lights up on the map, at the same second.
@@ -927,12 +936,14 @@ it, has none, and shows the signs of the entries with nothing that says what the
 - With reduced motion, each step is shown as it ends: every label and every line whole, no moving packet. No
   actor, zone or line grows or shrinks, no label or word comes, goes or glides, and there is no Motion. A zone that took part in the step is shown
   answering. Flat, a step still shows its rings and who is dimmed. Asking for less motion while the story
-  plays settles the current step and stops a [film](embedding.md#a-film) there. A film only to watch plays on by
-  itself once motion is allowed again.
+  plays settles the current step and stops a [film](embedding.md#a-film) there. A film only to watch that was
+  playing plays on by itself once motion is allowed again; one mounted while the reader asked for less motion
+  stays still.
 
 As an image ([how](embedding.md#3-markdown-image)), the story plays every step in turn and starts again, with the
-step number and title as a caption. Narration, ideas and metrics are part of the player, not of the image. A story
-with flows plays every flow, in order, as one walk.
+step number and title as a caption; for a reader who asked for less motion it holds its last step. Narration,
+ideas and metrics are part of the player, not of the image. A story with flows plays every flow, in order, as one
+walk.
 
 ## Mistakes
 
@@ -975,8 +986,9 @@ Tritone: line 20: the flow "Every night" has no step: write its steps after it
 Tritone: line 16: a subtitle says what the story or a flow is: write it right after the story or the flow
 ```
 
-The last one is found where the actors stand, and so is a zone whose actors, placed with `at`, take its plate onto
-another: each is named on the line that declares what has to move.
+The mistake of `cache`, which stands on a zone it is not in, is found where the actors stand, and so is a zone
+whose actors, placed with `at`, take its plate onto another: each is named on the line that declares what has to
+move.
 
 ## Limits
 
@@ -1009,9 +1021,9 @@ another: each is named on the line that declares what has to move.
 - Messages that play together from one actor may share the first stretch of their routes, and their labels then
   stand close: give those actors cells of their own with `at`.
 - An emoji is drawn by the font of the system that shows it: it is not the same picture everywhere.
-- Five kinds have their slots, grooves and keys as small faces, and the other 26 as thin lines: the two ways of
-  drawing stand side by side in a story. Those faces are as dark as the line of the drawing, so in the dark
-  theme they are light, and a slot reads as a plate more than as a hole.
+- Ten kinds have their slots, grooves, keys, screens and lights as small faces, and 23 others as thin lines: the
+  two ways of drawing stand side by side in a story. A slot, a groove or a key is as dark as the line of the
+  drawing, so in the dark theme it is light, and a slot reads as a plate more than as a hole.
 - A label lets a dot through as a whole patch, not where the dot is: a wide label is sheer from end to end while
   a dot is under one end of it. A dot counts as under a label once about half of it is: one that only touches an
   edge is in plain sight, and the label stays solid. What springs up over an actor has no patch, and a dot under

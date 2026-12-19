@@ -109,7 +109,8 @@ const measured: Record<string, number> = {
   // 43207 before the layouts reserved written cells for actors
   // 43516 before a film needed at least one step to start
   // 43535 before players followed changes in the preference for less motion
-  'index.ts': 43766,
+  // 43766 before an SVG on its own held the last frame for a reader who asked for less motion
+  'index.ts': 43916,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   // 655 before the statements of a trail, 789 before `tag`
@@ -127,7 +128,9 @@ const measured: Record<string, number> = {
   // of its mistake; 5984 before the signs of marked words were left out of what a step says
   // 5990 before the layouts reserved written cells for actors
   'advise.ts': 6128,
-  'markdown-it.ts': 531, // 454 with two modes: `element`, the third, writes the text itself and has to escape it
+  // 454 with two modes: `element`, the third, writes the text itself and has to escape it
+  // 531 before an image of a story or trail asked for flat kept that view
+  'markdown-it.ts': 558,
   // 12051 before that search; 13172 before those statements, which an image draws too; 14341 before the two that
   // zoom stood at the edge of the player, and 14446 while the stylesheet of the player, which an image never shows,
   // was in one file with the drawing's and came with it; 11691 while its error picture had an escape of its own;
@@ -159,7 +162,8 @@ const measured: Record<string, number> = {
   // could be marked, which an image draws too; 24385 before a line that is not read said what it shows of its mistake
   // 24833 before a message took the colour of its sender and a return an open sign, which an image draws too
   // 25266 before the layouts reserved written cells for actors
-  'server.ts': 25405,
+  // 25405 before a picture carried the rules for the last frame under reduced motion
+  'server.ts': 25488,
   // what `index.ts` fetches the first time a story is asked flat: the layout and the drawing of the flat view. What it
   // shares with the floor, the clock, the routes, the labels and the kinds, it is handed by the page that fetched it,
   // and imports none of: this is all a page fetches for it, and a page of stories on the floor the files it did.
@@ -211,7 +215,8 @@ const measured: Record<string, number> = {
   // 15384 before a name with dots in it was read
   // 15389 before the layouts reserved written cells for actors
   // 15391 before players followed changes in the preference for less motion
-  'diagrams/graph/pipeline.ts': 15463,
+  // 15463 before a graph on its own hid its packets under reduced motion
+  'diagrams/graph/pipeline.ts': 15532,
   // 901 before the nodes of a group in a group stood on a tile of their own, in a rectangle of the grid
   'diagrams/graph/models/planes.ts': 1376,
   'diagrams/graph/models/nodes.ts': 823,

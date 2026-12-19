@@ -123,8 +123,8 @@ export type Case = {
   /** Where there is a control that shows every link at once, what its two presses do: see `Wired`. */
   wired?: Wired
   /**
-   * In the release on the floor, at the step it goes to production, in the light theme and then in the dark: the
-   * colours the browser gives the edge production answers with, the patch over its title, and the ink of a route at rest.
+   * In the release on the floor, at both deployments in each theme. The colours of the edge, the patch under the title
+   * and the ink of a route at rest. The canvas test runs the clock to the end and checks both parts are visible.
    */
   answers?: string[][]
   /**
@@ -388,6 +388,9 @@ step Deploy
 step Check
   ci -> web: GET /health
   web --> ci: 200
+
+step Roll back
+  ci -> prod: deploy v1
 `
 const STORIES = {
   // what most stories look like
@@ -1125,12 +1128,14 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
           : undefined
       const answers =
         story === 'release'
-          ? ['light', 'dark'].map((scheme) => {
+          ? ['light', 'dark'].flatMap((scheme) => {
               host.style.setProperty('--tritone-scheme', scheme)
-              host.querySelector<HTMLElement>('[data-step="1"]')!.click()
-              const paint = (selector: string, what: 'stroke' | 'fill') =>
-                getComputedStyle(host.querySelector(`.tts-stage ${selector}`)!)[what]
-              return [paint('.edge', 'stroke'), paint('.pill.zone .on', 'fill'), paint('.route:not(.now)', 'stroke')]
+              return [1, 3].map((step) => {
+                host.querySelector<HTMLElement>(`[data-step="${step}"]`)!.click()
+                const paint = (selector: string, what: 'stroke' | 'fill') =>
+                  getComputedStyle(host.querySelector(`.tts-stage ${selector}`)!)[what]
+                return [paint('.edge', 'stroke'), paint('.pill.zone .on', 'fill'), paint('.route:not(.now)', 'stroke')]
+              })
             })
           : undefined
       // and so do the colours of the signs of the entries, in the legend and along a route, at a step that carries each
