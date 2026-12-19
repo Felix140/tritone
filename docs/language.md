@@ -511,7 +511,7 @@ number is shown without it: the second step written as `step 2. Save the order`,
 | `a <-> b: label` | What two sides do **both ways**, together: open a connection, sign. The route gets an arrow at both ends |
 | `and a -> b: label` | The message plays **together with the one before it**, not after it: two ways taken at once |
 | `if a -> b: label` | The way taken **when a condition holds**. Its diamond and label are filled |
-| `else a -> c: label` | The **other way out** of the `if` before it in the step: an open diamond and an outlined label on a broken line, played together with it |
+| `else a -> c: label` | The **other way out** of a condition, drawn with an open diamond and an outlined label on a broken line. It plays with the preceding message |
 | `a -> b as <id>: label` | The message **carries** an entry of [the legend](#the-legend): the whole message takes the colour of the entry. Any arrow takes it, after the second actor; `if` and `else` do not |
 | `pop <actor>: <emoji>` | Something **springs up** over an actor: a prize, a result. Most often one emoji |
 | `say <text>` | Narration, read beside the drawing: a sentence or two. Each `say` is a paragraph |
@@ -591,8 +591,10 @@ step Ready, or not yet?
   say Who is ready books. The others get three e-mails that teach something.
 ```
 
-- `and` needs a message before it in the step, and `else` an `if`. An `if` may stand alone, and several `else`
-  may follow one.
+- `and` needs a message before it in the step. `else` needs an earlier `if` in the same step. An `if` may stand
+  alone, and several `else` messages may follow it.
+- To show both ways together, write `else` just after `if`, as above. Like `and`, `else` joins the round of the
+  preceding message. If a new message starts another round between `if` and `else`, `else` plays in that new round.
 - The story draws both ways. Their diamonds and labels tell them apart even when both lines leave the same actor.
   Say the condition in the title of the step.
 - A `pop` comes when the message written before it has landed, or as the step starts when none is. It stays until
