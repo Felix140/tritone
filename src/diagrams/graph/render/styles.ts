@@ -49,6 +49,7 @@ export const sceneCss = `${tokens}
 .tritone-scene .band.off{opacity:.25}
 .tritone-scene .pkt{fill:var(--s-accent);pointer-events:none}
 .tritone-scene .pkt.idle{opacity:.8}
+@media (prefers-reduced-motion:reduce){.tritone-scene .pkt{display:none}}
 .tritone-scene marker path{fill:var(--s-muted)}
 .tritone-scene #tritone-arrow-on path{fill:var(--s-accent)}`
 

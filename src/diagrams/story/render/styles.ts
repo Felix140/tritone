@@ -92,6 +92,21 @@ export const storyCss = `${tokens}
 .tritone-story-scene .pill.caption text{fill:var(--t-soft)}`
 
 /**
+ * The rules that hold a picture that loops still for a reader who asked for less motion, in the browser that shows
+ * it, wherever it was drawn. Its markup is already its last frame, for a viewer that plays no animation (see `within`
+ * of the clock): they hide a group that ends before that frame, the line that grows under a dot and what runs along a
+ * route, so the whole lines stay with their tips, and hold every other group that comes or dims, and the patch of a
+ * label, solid, and a prize at its size. An animation weighs more than a rule of a stylesheet, so the two properties
+ * it writes are `!important`. A player writes no animation for that reader, and a trail and a map have rules of their
+ * own.
+ */
+export const stillCss = `
+@media (prefers-reduced-motion:reduce){
+.tritone-story-scene:not(.road,.streams) :is(.pkt,.route[pathLength],g[opacity="0"]:has(>animate)){display:none}
+.tritone-story-scene:not(.road,.streams) :not([opacity]):has(>animate[attributeName="opacity"]){opacity:1!important}
+.tritone-story-scene .pill.pop>g{transform:none!important}}`
+
+/**
  * The rules of the zones, which a drawing carries only when its story has some: a story with none is the picture it
  * was before there were zones. A plate is the colour of its zone mixed into the paper, with a thin edge of it mixed
  * into the ink, or the grey of a card when it has none. Its title is written in the paper on a patch of that colour

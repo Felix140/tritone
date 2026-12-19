@@ -373,6 +373,7 @@ type Motion = {
  * of a map and its stream at two moments of the clock, then try the controls each player offers. */
 async function quiet({ send, read }: Driver) {
   const dashes: string[][] = []
+  const pictures: { dot: number | null; growing: number; whole: number; words: string[]; scale: string }[][][] = []
   const players = () =>
     read<Motion>(`(() => {
     const film = document.querySelector('#live')
@@ -408,6 +409,26 @@ async function quiet({ send, read }: Driver) {
     }
     dashes.push(offsets)
     states.push(await players())
+    // Two moments of the first trip, then the moment the prize springs up in the second step.
+    pictures.push(
+      await read(`Array.from(document.querySelectorAll('#pictures svg'), svg => {
+      svg.pauseAnimations()
+      const seen = selector => Array.from(svg.querySelectorAll(selector)).filter(
+        part => part.getBoundingClientRect().width && part.checkVisibility({ opacityProperty: true }))
+      return [0.2, 0.8, 5.2].map(t => {
+        svg.setCurrentTime(t)
+        const dot = seen('.pkt')[0]
+        const pop = seen('.pop > g')[0]
+        return {
+          dot: dot ? dot.getCTM().e : null,
+          growing: seen('.route[pathLength]').length,
+          whole: seen('.route.now[marker-end]').length,
+          words: seen('.message, .caption').map(label => label.textContent),
+          scale: pop ? getComputedStyle(pop).transform : '',
+        }
+      })
+    })`),
+    )
   }
   // With less motion a turn draws no packets and a press takes the view the whole way in one frame.
   await read(`(() => {
@@ -425,7 +446,7 @@ async function quiet({ send, read }: Driver) {
   await Bun.sleep(150)
   const back = await players()
   await read("document.querySelector('#live [data-do=play]').click()")
-  return { dashes, states, turned, zoom, back, replay: await players() }
+  return { dashes, pictures, states, turned, zoom, back, replay: await players() }
 }
 
 async function play(
@@ -804,6 +825,27 @@ check('the dashes of a map run, and stand still in the drawing itself for a read
   // a link and its stream, each at two moments of the clock
   expect([moving[0] !== moving[1], moving[2] !== moving[3]]).toEqual([true, true])
   expect(still).toEqual(['0px', '0px', 'absent', 'absent'])
+})
+
+check('standalone pictures play on their own and hold the last frame for a reader who asks for less motion', () => {
+  const [moving, still] = cases!.quiet.pictures
+  expect(moving).toHaveLength(4)
+  for (const [first, next] of moving) {
+    expect(first.dot).not.toBeNull()
+    expect(next.dot).not.toBeNull()
+    expect(next.dot).not.toBe(first.dot)
+  }
+  // The floor, the flat story and the image endpoint all keep the last caption, line and prize.
+  for (const i of [0, 1, 2]) {
+    expect(moving[i][0].growing).toBe(1)
+    expect(moving[i][1].words).toEqual(['first', '1/2 · Send'])
+    expect(moving[i][2].words).toEqual(['last', '2/2 · Deliver'])
+    for (const frame of still[i]) {
+      expect(frame).toEqual({ dot: null, growing: 0, whole: 1, words: ['last', '2/2 · Deliver'], scale: 'none' })
+    }
+  }
+  // The links of a 3D graph have no moving dots either.
+  expect(still[3].map((frame) => frame.dot)).toEqual([null, null, null])
 })
 
 check('a live change to less motion ends a film, keeps the selected node and stops the canvas gliding', () => {
