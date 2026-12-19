@@ -428,8 +428,9 @@ Errors are thrown as exceptions with a readable message; `run()` and the element
 diagram. A mistake in the text is a `TritoneError`, which `tritone` exports: its `line`, counted from 1 as the text
 is written, blank lines and front matter included, is the line a page marks, in a story, in a trail, and on the
 place of a moved node in Mermaid text. What Mermaid or a model refuses is no `TritoneError`, and has no line to mark,
-and neither is a saved cell of a map or of a sequence diagram refused for where it is: two on one cell, a cell of
-the map that is not two whole numbers and a 0, or one that breaks a group. Its message names the nodes.
+and neither is a saved cell of a map or of a sequence diagram refused for where it is: two on one cell, a cell of the
+map that is not two whole numbers and a 0, or one that breaks a group. Its message names what to move: a node, two
+nodes, a node and a group, or two groups.
 
 ## What a page loads
 
@@ -951,8 +952,9 @@ frame.contentWindow.postMessage({ hold: true }, new URL(frame.src).origin) // { 
 
 For a reader who asked for less motion there is no film: a film only to watch mounted then is the step it opens on,
 still, with no control, even once motion is allowed again, and nothing moves that a button would pause. One that was
-playing stops on its step when the reader asks for less motion, and plays on when motion is allowed again. So the
-page shows its button only while the film plays: the landing page keeps each one hidden until its film plays.
+playing stops on its step when the reader asks for less motion, and plays on when motion is allowed again. So a page
+shows its button once its film plays, and none for a film mounted still: the landing page keeps each one hidden until
+its film plays.
 
 ## Theming
 

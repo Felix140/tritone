@@ -234,7 +234,8 @@ their spaces and line endings.
   until it is put right. A line of
   another model is not read, nor one that names no node: `%% @api: Upgraded at 2.1.0, 2.1.1, 2.2.0 in stages` is
   a [note](#notes) of `api`. A line without three numbers, as `at -,0,0`, is no moved node: it stays in the text as
-  a comment. `arrange` writes a number as JavaScript does, `1e-7` too, and refuses a place that is not numbers.
+  a comment. `arrange` writes a number as JavaScript does, `1e-7` too, and refuses a place that is not numbers
+  or that reaches past a million.
 - `in planes` names the model. Another model puts the node somewhere else, so each model has its own lines and
   ignores the others'. A [registered model](plugins.md#models) may have dots in its name, `in row.v2`, and a
   line of `row.v2` is no line of `row`.
@@ -252,9 +253,9 @@ their spaces and line endings.
 - On the map of [`flat`](#drawn-flat) a node stands on a cell, and its line says which: `%% @api at 3,2,0 in flat`
   is the cell in column 3 and row 2 of the map, counted from 0, as `at col,row` of a story, and a 0 for the third
   number. That is a place, not a distance: it is the same cell whatever the rest of the map does. A drag never puts
-  a node on a cell another node stands on, or on a cell of a group it is not in: the node stays on the last cell it
-  could take. The button that puts the nodes back takes their lines out. When you add nodes after dragging one, the
-  map places them in free cells and keeps the saved positions.
+  a node on a cell another node stands on, or where it would break a group, as a saved cell would: the node stays on
+  the last cell it could take. The button that puts the nodes back takes their lines out. When you add nodes after
+  dragging one, the map places them in free cells and keeps the saved positions.
   Two nodes explicitly assigned the same cell produce an error naming both. The map also refuses a saved
   cell on the plate of a group the node is outside, or two unrelated plates that touch or overlap, and a node with
   no saved cell when no free cell keeps it in its group and off every other plate. Move one of the named parts or
@@ -269,8 +270,8 @@ their spaces and line endings.
   not looked at; the map of a graph refuses a cell that is not two whole numbers and a 0, without its line. The
   button that puts the actors back takes the lines out. Each participant without a saved cell takes a free
   one in the chosen view. Two participants given the same cell are refused by name in both views. Drawn flat, saved
-  cells that put a participant on a box it is not in, or two boxes that touch or overlap, are refused by name too,
-  without their line; on the floor they are drawn as written.
+  cells that put a participant on a box it is not in, or two boxes that touch or overlap, are refused too, without
+  their line, and a box is named by its place, `box 1` for the first; on the floor they are drawn as written.
 
 ## Labels
 
