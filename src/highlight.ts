@@ -18,7 +18,8 @@ const RULES: [RegExp, string[]][] = [
     ['', 'k', '', 'a', 's', 'k', 'n', ''],
   ],
   [/^(\s*)(legend)(?=\s|$|<->|--?>)(\s*)(<->|-->>?|->>?)?((?:if|else)(?=\s))?(.*)$/s, ['', 'k', '', 'o', 'k', 's']],
-  // a message, and the entry of the legend it carries after `as`
+  // a message, its sender cut at the first whole arrow as the parser cuts it, and the entry of the legend it carries
+  // after `as`
   [
     /^(\s*)(?:(and|if|else)(\s+))?([\w-]+?)(\s*)(<->|-->>?|->>?)(\s*)([\w-]+)(?:(\s+as)(\s+[\w-]+))?(.*)$/s,
     ['', 'k', '', 'a', '', 'o', '', 'a', 'k', 'a', ''],

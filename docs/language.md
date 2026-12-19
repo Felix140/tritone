@@ -520,8 +520,8 @@ number is shown without it: the second step written as `step 2. Save the order`,
 | `set <name> = <value>` | A metric shown above the scene |
 
 Spaces around an arrow are optional. Tritone reads the longest arrow that fits, so `a-->b` and `a-->>b` both
-mean `a --> b`, even when `a-` is also declared. If the sender's id ends in a dash, put a space before the
-arrow to make the boundary clear, as in `a- -> b`.
+mean `a --> b`, even when `a-` is also declared. An id that ends in a dash needs a space before its arrow:
+`a- -> b` goes from `a-`.
 
 The label of a message is optional. An emoji may stand wherever a text does: in a label, a note, a title. One end of
 a message may be a zone instead of an actor, when it reaches a whole environment: see [a message to a
