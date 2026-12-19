@@ -92,6 +92,18 @@ export const storyCss = `${tokens}
 .tritone-story-scene .pill.caption text{fill:var(--t-soft)}`
 
 /**
+ * A story that loops already has its last frame in the markup. The clock gives a group that ends sooner
+ * opacity zero. Hide those groups, travelling packets and growing lines, leaving the whole lines with their
+ * tips. Hold the other groups and label patches solid and a prize at full size. SMIL takes precedence over
+ * ordinary rules, so the two properties it changes need `!important`. Trails and streams have their own rules.
+ */
+export const stillCss = `
+@media (prefers-reduced-motion:reduce){
+.tritone-story-scene:not(.road,.streams) :is(.pkt,.route[pathLength],g[opacity="0"]:has(>animate)){display:none}
+.tritone-story-scene:not(.road,.streams) :not([opacity]):has(>animate[attributeName="opacity"]){opacity:1!important}
+.tritone-story-scene .pill.pop>g{transform:none!important}}`
+
+/**
  * The rules of the zones, which a drawing carries only when its story has some: a story with none is the picture it
  * was before there were zones. A plate is the colour of its zone mixed into the paper, with a thin edge of it mixed
  * into the ink, or the grey of a card when it has none. Its title is written in the paper on a patch of that colour

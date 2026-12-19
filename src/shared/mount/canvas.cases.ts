@@ -32,7 +32,9 @@ import { mountStory } from '../../diagrams/story/mount/player'
 import { TAIL } from '../../diagrams/story/render/camera'
 import { drawStory } from '../../diagrams/story/render/renderer'
 import { tools } from '../../diagrams/story/render/tools'
-import { arrange, initialize, iso, mount } from '../../index'
+import { arrange, initialize, iso, mount, render } from '../../index'
+import { handleSvg } from '../../server'
+import { encode } from '../address'
 import type { Moved } from '../diagram'
 import type { FoundIcon } from '../icons'
 import { canvas, EXPAND } from './canvas'
@@ -2739,6 +2741,28 @@ const order = {
   nodes: [models, other].map((host) => host.querySelector<SVGElement>('[data-id]:not([data-id=B])')?.dataset.id),
 }
 for (const host of hosts) host.remove()
+
+// Standalone pictures alongside the players. The test seeks the same SVGs before and after the reader asks
+// for less motion. The graph uses the two nodes and the link Mermaid gave the mounts above.
+const source = `story A delivery
+a[A]
+b[B]
+c[C]
+step Send
+  a -> b: first
+step Deliver
+  b -> c: last
+  pop c: OK`
+const pictures = document.body.appendChild(document.createElement('div'))
+pictures.id = 'pictures'
+pictures.style.width = '540px'
+const response = await handleSvg(new Request(`https://d.example/svg/${encode(source)}.svg`))
+pictures.innerHTML = [
+  (await render(source)).svg,
+  (await render(source, { model: 'flat' })).svg,
+  await response.text(),
+  (await render('New', { model: 'planes' })).svg,
+].join('')
 
 const cases: Cases = {
   order,

@@ -58,6 +58,10 @@
 .tritone-story-scene .pill.pop text{font-size:26px;font-weight:700;paint-order:stroke;stroke:var(--t-paper);stroke-width:4px;stroke-linejoin:round}
 .tritone-story-scene .pill.caption rect{fill:var(--t-card);stroke:none}
 .tritone-story-scene .pill.caption text{fill:var(--t-soft)}
+@media (prefers-reduced-motion:reduce){
+.tritone-story-scene:not(.road,.streams) :is(.pkt,.route[pathLength],g[opacity="0"]:has(>animate)){display:none}
+.tritone-story-scene:not(.road,.streams) :not([opacity]):has(>animate[attributeName="opacity"]){opacity:1!important}
+.tritone-story-scene .pill.pop>g{transform:none!important}}
 .tritone-story-scene .plate{fill:var(--t-card);stroke:color-mix(in srgb,var(--t-ink) 25%,var(--t-paper));vector-effect:non-scaling-stroke}
 .tritone-story-scene .plate[class*=k-]{fill:color-mix(in srgb,var(--k) 22%,var(--t-paper));stroke:color-mix(in srgb,var(--k) 75%,var(--t-ink))}
 .tritone-story-scene .pill.zone rect{fill:color-mix(in srgb,var(--k,var(--t-soft)) 45%,var(--t-ink));stroke:none}

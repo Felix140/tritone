@@ -277,10 +277,13 @@ With `?model=flat` after `.svg` the picture is the story drawn [flat](language.m
 shows flat, and the link around it opens the diagram on that view. Any other model, or none, is the floor.
 
 - It plays every step in turn and starts again, with the step number and title as a caption.
-- A viewer that plays no animation at all (a rasteriser, a preview of a file) shows the last step, settled, with
-  every actor and every zone on the floor. One that plays it starts on the first step, as written: an actor arrives
-  with the step that first mentions it, and a zone with the first of its actors or the first message to it, so name
-  in the first step what a reader should see at once.
+- With `prefers-reduced-motion: reduce`, the picture holds the last step of the story, on the floor and flat.
+  The arrows are whole, the caption stays put and nothing travels along the routes. The browser reads the
+  preference even when a server drew the SVG. A viewer that plays no animation (a rasteriser, a preview of a
+  file) also shows the last step.
+- When the picture plays, it starts on the first step. An actor arrives with the step that first mentions it,
+  and a zone with the first of its actors or the first message to it. Name in the first step what a reader
+  should see at once.
 - It brings its own paper, so it reads on a page of any colour. Paper and ink follow the reader's light or dark
   setting, or the `color-scheme` of the page around it where the browser hands that to an image (Chromium does,
   Safari does not).
@@ -434,11 +437,11 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#5-api), and all a story needs | 43.8 kB |
+| `tritone` | The [API](#5-api), and all a story needs | 43.9 kB |
 | `tritone/highlight` | `highlight` | 0.8 kB |
 | `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 6.1 kB |
 | `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.6 kB |
-| `tritone/server` | `handleSvg` draws a [Markdown image](#3-markdown-image) of a story or a [trail](trail.md). `iconsOf` returns packs holding just the [icons](plugins.md#icon-packs) it names. `handleStore` serves [diagrams kept sealed](#a-diagram-kept-sealed) | 25.4 kB |
+| `tritone/server` | `handleSvg` draws a [Markdown image](#3-markdown-image) of a story or a [trail](trail.md). `iconsOf` returns packs holding just the [icons](plugins.md#icon-packs) it names. `handleStore` serves [diagrams kept sealed](#a-diagram-kept-sealed) | 25.5 kB |
 
 If `detect(text)` returns `graph`, load [Mermaid](graph.md) before calling `render` or `mount`. The page supplies
 Mermaid. Tritone fetches its own drawing code with `import()` as it needs it.
@@ -475,7 +478,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-47.3 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+47.4 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 
@@ -1018,6 +1021,9 @@ Alt, Ctrl and Command combinations are left to the browser or the page.
   so are the words beside the scene, and there is no [Motion](#motion) to turn on. A change to this preference
   takes effect with the diagram open. A graph keeps the selected node and the view. Its links stand still until
   motion is allowed again. A flat map the reader paused stays paused.
+- The SVG returned by `render` follows the same preference on its own. A story or a Mermaid sequence that would
+  loop holds its last step. A picture of a chosen step stays on that step. A 3D graph keeps its links without
+  the travelling dots, and the dashes of a flat map stand still.
 - On touch screens, a horizontal drag rotates a graph view and a vertical one scrolls the page. In a canvas two
   fingers pinch, wherever they land: the view grows about the point between them and follows it, and no actor or
   node moves with them. While the whole drawing is in sight one finger that goes up or down still scrolls the page

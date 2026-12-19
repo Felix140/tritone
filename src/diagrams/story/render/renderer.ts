@@ -7,7 +7,18 @@ import { type Entry, type Floor, type Message, type Step, type Story, WHOLE } fr
 import { type Clock, clock } from './clock'
 import { type Box, boxOf, clip, type Label, pill, places, settle, width, write } from './labels'
 import { floorAt, iso, UNIT } from './project'
-import { answerCss, entryCss, iconCss, linksCss, markCss, ringCss, storyCss, streamCss, zoneCss } from './styles'
+import {
+  answerCss,
+  entryCss,
+  iconCss,
+  linksCss,
+  markCss,
+  ringCss,
+  stillCss,
+  storyCss,
+  streamCss,
+  zoneCss,
+} from './styles'
 
 export interface StoryView {
   /** A flat trail in a narrow player reads in one column. */
@@ -1221,6 +1232,7 @@ export function renderStory(story: Story, view: StoryView = {}, drawing = drawSt
   const marks = story.road || story.steps.some((step) => [...step.messages, ...step.notes].some((said) => said.marks))
   const css =
     storyCss +
+    (view.loop && !story.road && !view.stream ? stillCss : '') +
     (story.zones.length ? zoneCss : '') +
     (aims ? answerCss : '') +
     (view.icons?.size ? iconCss : '') +
