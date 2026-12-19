@@ -106,6 +106,17 @@ step s
   ])
 })
 
+test('clock: an else joins the preceding message even when the if played in an earlier round', () => {
+  const story = parseStory(`story x
+a[A]
+b[B]
+c[C]
+if a -> b: yes
+b -> c: next
+else a -> c: no`)
+  expect(clock(story, {}).rounds).toEqual([[0, 1, 1]])
+})
+
 test('parser: mistakes name their line', () => {
   const line = (source: string) => {
     try {
