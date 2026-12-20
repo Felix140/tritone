@@ -111,7 +111,8 @@ the sixth say `If: The password is right` beside the scene, and the seventh `Oth
   the rest of [what a story gives](embedding.md#what-a-handle-can-do). Its `titles` are the words of each message,
   and `''` for a step of notes alone. The map of a graph drawn [`flat`](#drawn-flat) is played by the same player,
   as a story of one step: its handle says `step` 0 too, `hasSteps` is false of it, and it has no other step to go
-  to.
+  to. A page with controls of its own offers what each player has:
+  [what each diagram offers](embedding.md#what-each-diagram-offers).
 - **Labels are a story's**: a label of a message and a note on the floor are cut at 36 characters, the name of an
   actor and of a zone at 24. The title of a step and what is said beside the scene are whole.
 - **The limits of a story are not checked**: a diagram of many participants and messages plays whole, however long.
@@ -220,7 +221,7 @@ a selected node in place. The live editor records a move in a comment like this 
 %% @worker at 3.75,-1.5,0 in planes
 ```
 
-When a page [saves a move](embedding.md#the-canvas), `arrange` replaces the position comments for the nodes
+When a page [saves a move](embedding.md#a-move-kept-in-the-text), `arrange` replaces the position comments for the nodes
 and model in the move. It trims whitespace at the end of the remaining text and appends the new comments.
 The last line it kept and each new comment end in LF (`\n`), even in a file with CRLF. Earlier lines keep
 their spaces and line endings.

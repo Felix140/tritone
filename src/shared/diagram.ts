@@ -187,7 +187,7 @@ export interface SelectionHandle extends Handle {
 /**
  * The handle of a player drawn as a canvas (`canvas: true`), which the reader zooms and moves around in: a story, on
  * its floor or flat, a trail, a sequence diagram, the map of a graph and a graph in space. Each command does what its
- * button and its key do, by the same factor and within the same limits, written at the next frame, and leaves the
+ * button and its key do, by the same factor and within the same limits, over the same few frames, and leaves the
  * keyboard where it is. Under Motion the view is then the reader's, as after their own zoom: the camera lets it go
  * until the next step. None moves a node or an actor, and none plays a step again. A player in a page has none:
  * `hasCanvas` is false.
@@ -225,8 +225,8 @@ export interface ChoiceHandle extends Handle {
   /**
    * Turns Motion on, `true`, as its button does: the step on screen plays again from its start with a camera that
    * follows it. Or off, `false`: the camera lets go, nobody stands lit, the whole drawing is back, a trail writes its
-   * step again whole, and a film ends for good on the step on screen, which plays on but where its page holds it.
-   * Unlike `stop`, the step stays.
+   * step again whole, and a film ends for good on the step on screen. That step plays on, but where its page holds
+   * it. Unlike `stop`, the step stays.
    */
   setMotion(on: boolean): void
   /** What the player says of itself, with every field of the choices it may offer. */
@@ -246,10 +246,11 @@ export interface PositionHandle extends Handle {
    * Puts every actor back where it stood before the reader dragged the first, as Put the actors back does: in its cell
    * of the text, and one the text gives no cell to where the layout puts it. The player remembers where that was
    * across every mount of the text `arrange` gave in the element, and a text changed in any other way starts from the
-   * places it says. The step on screen, the keyboard and the part of the drawing the reader zoomed to stay as they
-   * are, and the element is sent the one `tritone:move` the button sends, with no `id`: whoever holds the text writes
-   * it back with `arrange`. While no actor stands elsewhere, or the reader holds one, it changes nothing and sends
-   * nothing. Unlike `fit`, it leaves the view to the reader, and unlike `stop`, the step and a film stay.
+   * places it says. The step on screen stays, and plays again from its start as after a drag, which lifts a pause;
+   * the keyboard stays where it is, and so does the part of the drawing the reader zoomed to, which under Motion the
+   * camera takes again. The element is sent the one `tritone:move` the button sends, with no `id`: whoever holds the
+   * text writes it back with `arrange`. While no actor stands elsewhere, or the reader holds one, it changes nothing
+   * and sends nothing. Unlike `fit`, it leaves the view to the reader, and unlike `stop`, the step and a film stay.
    */
   resetPositions(): void
   /** What the player says of itself, with whether an actor stands elsewhere. */
@@ -268,11 +269,16 @@ export interface StepSnapshot {
   readonly hasNext: boolean
   /**
    * What the step on screen does: it plays, it holds where it was paused, by the reader, by the page or as a film out
-   * of sight, or it has played all it has, where Play shows it again. A step drawn still, for a reader who asked for
-   * less motion, has played all it has.
+   * of sight, or it has played all it has, where Play shows it again. A film says `'ended'` too while it rests on a
+   * step before it goes on by itself, which `film` tells apart: `pause()` holds it there, and `play()` changes
+   * nothing. A step drawn still, for a reader who asked for less motion, has played all it has, until the page
+   * pauses, holds or stops it: `'paused'` there too.
    */
   readonly playback: 'playing' | 'paused' | 'ended'
-  /** Whether the story goes on to the next step by itself: a film, until the reader takes it. */
+  /**
+   * Whether the story goes on to the next step by itself: a film, until the reader takes it, the page stops it or
+   * turns Motion off, and not while the reader asks for less motion.
+   */
   readonly film: boolean
   /** Whether Motion is on: a camera follows each step. */
   readonly motion: boolean

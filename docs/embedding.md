@@ -16,6 +16,7 @@ diagram and the image of a story or of a trail. The image has an endpoint the li
 | A chat that has no MCP server | A [link](#in-a-chat) that the model writes |
 | Notion, Confluence and other embed blocks | Paste the address of the [iframe](#1-iframe) page |
 | Your own page or app | [Custom element](#4-custom-element) or the [API](#5-api) |
+| Your own page or app, with controls of its own | [A toolbar of its own](#a-toolbar-of-its-own): `mount` and the handle it gives, in JavaScript or in React |
 
 ## Where a diagram moves, and where it answers
 
@@ -335,8 +336,9 @@ a(laptop)[You]
 On first connection the element reads its own text and an optional `model` attribute. This selects the model for Mermaid text.
 For a story, `flat` draws a [map](language.md#the-flat-view), and for a trail, a [chart](trail.md#two-views).
 The element renders into itself, with no shadow root, so the page's
-[theme properties](#theming) reach it. This is the recommended bridge to React, Vue, Svelte and the
-rest: they all render custom elements.
+[theme properties](#theming) reach it. This is the bridge to React, Vue, Svelte and the rest for a diagram
+with the player's own controls: they all render custom elements. The element hands its page no handle: a page
+that draws controls of its own calls `mount`, as [a toolbar of its own](#a-toolbar-of-its-own) shows.
 
 Moving the same element to another parent or removing and reinserting it keeps its player and current step.
 If the diagram is still loading, the first request continues. Reconnecting the element never reads its text
@@ -446,7 +448,7 @@ each control on its own:
 | `hasSteps(handle)` | A story, on its floor or [flat](language.md#the-flat-view), a [trail](trail.md), and a [sequence diagram](graph.md#sequencediagram) of Mermaid | `step`, the step on screen counted from 0; `show(step)`, which plays that step from its start, the first for one before it and the last for one past it, and changes nothing for `NaN` or a number that is not whole; [`previous()`, `next()` and `replay()`](#steps-and-flows-of-its-own), which do what **Back**, **Next** and `R` do; `titles` and `flows`, which a page builds a menu of its own from; [`play()`, `pause()` and `stop()`](#play-pause-and-stop), which play the step, hold it and go back to the start of the first; `hold(on)`, which pauses and resumes the step and [a film](#a-film); a `getSnapshot()` that says [every field of a player of steps](#following-a-player) |
 | `hasSelection(handle)` | A graph of Mermaid text, in one of the [models](models.md) in space or drawn [flat](models.md#flat) as a map. Not a [sequence diagram](graph.md#sequencediagram), which plays as a story | [`select(id)`](#a-selection-of-its-own): the node whose id is that string, lit with its links and said beside the scene, as a press on it does, or the bar at that place among the items of a model that draws bars, a number. `select()` selects none. Its snapshot says which is selected, `selected`, which a press, a key and a link of the side change too |
 | `hasCanvas(handle)` | Every player drawn as [a canvas](#the-canvas), `canvas: true`: a story, a trail, a sequence diagram, the map of a graph and a graph in space | [`zoomIn()`, `zoomOut()` and `fit()`](#framed-by-the-page), which do what **Zoom in**, **Zoom out**, **Show the whole diagram** and `+`, `-`, `0` do |
-| `hasChoices(handle)` | A player that offers its reader a choice: a story, a trail, a sequence diagram and the map of a graph as a canvas, and a story in a page where a message travels over more than one step | [`setMotion(on)`, `setBare(on)` and `setLinks(on)`](#choices-of-its-own), which do what **Motion**, the button with the eye and Escape, and the button of every link do. Its snapshot says which it offers now, `canSetMotion`, `canSetBare` and `canSetLinks`, and what each is |
+| `hasChoices(handle)` | A player that offers its reader a choice: a story, a trail, a sequence diagram and the map of a graph as a canvas, and, in a page, a story of more than one step where a message travels | [`setMotion(on)`, `setBare(on)` and `setLinks(on)`](#choices-of-its-own), which do what **Motion**, the button with the eye and Escape, and the button of every link do. Its snapshot says which it offers now, `canSetMotion`, `canSetBare` and `canSetLinks`, and what each is |
 | `hasPositions(handle)` | A player whose reader drags its actors to other cells: a story, on its floor or flat, a sequence diagram and the map of a graph as a canvas. Not a trail, whose stations stand where its road puts them, nor a graph in space, which has no button that puts its nodes back | [`resetPositions()`](#actors-put-back-by-the-page), which does what **Put the actors back** does: every actor back where it stood before the first drag, with the one `tritone:move` the button sends. Its snapshot says whether an actor stands elsewhere, `canResetPositions` |
 
 ```ts
@@ -517,7 +519,8 @@ keyboard on the page's button:
   rest after a step too. It is `hold(true)`. A paused story changes nothing for a second `pause()`.
 - `play()` goes on from where the step was held, to the second. Once the step has played all it has, it plays it
   again from its start, as the button does. A film that plays goes on to its next step by itself, and `play()`
-  changes nothing while a step plays.
+  changes nothing while a step plays, nor while a film rests on a step that has played all it has: for those
+  seconds the snapshot says `'ended'` with `film`, and `pause()` holds the film there.
 - `stop()` ends a film, which goes on to no other step by itself, and shows the first step at its start, paused,
   until the next command: `play()` plays it from there, and **Back**, **Next** and `show()` show a step that plays.
   The first step is drawn whole at once, with no actor coming or going, and under [Motion](#motion) the camera is on
@@ -532,17 +535,23 @@ again with `play: true`, which gives a new handle. Here `run`, `stop` and `again
 
 ```js
 let player
+// a film that rests on a step that has ended goes on by itself: it is going, and the button holds it there too
+const going = () => {
+  const { playback, film } = player.getSnapshot()
+  return playback === 'playing' || (film && playback === 'ended')
+}
 const written = () => {
-  const { playback } = player.getSnapshot()
-  run.textContent = playback === 'playing' ? 'Pause' : playback === 'paused' ? 'Play' : 'Replay'
+  run.textContent = going() ? 'Pause' : player.getSnapshot().playback === 'paused' ? 'Play' : 'Replay'
 }
 const start = async () => {
-  player = await mount(element, text, { canvas: true, play: true, controls: false })
+  const film = await mount(element, text, { canvas: true, play: true, controls: false })
+  if (!film) return // a later press took the element first, and its mount gives the handle
+  player = film
   written()
   player.subscribe(written)
 }
 await start()
-run.addEventListener('click', () => (player.getSnapshot().playback === 'playing' ? player.pause() : player.play()))
+run.addEventListener('click', () => (going() ? player.pause() : player.play()))
 stop.addEventListener('click', () => player.stop())
 again.addEventListener('click', start) // the film again, from its first step
 ```
@@ -559,7 +568,7 @@ page's button:
 - `setMotion(on)` turns [Motion](#motion) on, `true`, and the step on screen plays again from its start with the
   camera that follows it. `false` turns it off: the camera lets go, nobody stands lit, the whole drawing is back,
   and a [trail](trail.md#a-trail-as-slides) writes its step again with every card. Motion off ends [a film](#a-film)
-  for good, on the step on screen, which plays on, but where its page holds it: unlike `stop()`, the step stays.
+  for good, on the step on screen. That step plays on, but where its page holds it: unlike `stop()`, the step stays.
 - `setBare(on)` puts the words away, `true`, for [the scene alone](#the-scene-alone), and brings them back,
   `false`, as `Esc` does. The keyboard that was on a part of the words, as the list of the flows, goes to the
   player, and the list closes.
@@ -651,8 +660,10 @@ page that draws controls of its own, `controls: false`, hides with the rest. Suc
   a drag is let go, and `false` once every actor is back. A drag the browser takes from the reader moves nothing,
   and changes nothing of it.
 - With every actor home, and while the reader holds one, `resetPositions()` changes nothing and sends nothing.
-- The step on screen and the keyboard stay as they are, and so does the part of the drawing the reader zoomed to:
-  unlike `fit()` it leaves the view to the reader, and unlike `stop()` it leaves the step and a film.
+- The step on screen stays, and plays again from its start with the actors in their places, as after a drag: a
+  pause is lifted, as by any step shown. The keyboard stays where it is, and so does the part of the drawing the
+  reader zoomed to, which under [Motion](#motion) the camera takes again, as at any step: unlike `fit()` it leaves
+  the view to the reader, and unlike `stop()` it leaves the step and a film.
 - The player remembers where the actors stood across every mount of the text `arrange` gave in the element, so a
   page that writes each move and mounts the text again puts them back where the writer had them. A text changed in
   any other way starts from the places it says. The handle a later mount replaced, and one let go, put back nothing
@@ -763,8 +774,9 @@ const player = await mount(element, text, { canvas: true, controls: false })
 const draw = () => {
   const { step, steps, hasPrevious, hasNext, playback } = player.getSnapshot()
   counter.textContent = `${step + 1} of ${steps}`
-  back.disabled = !hasPrevious
-  next.disabled = !hasNext
+  // a button with nothing to do says so, and keeps the keyboard, which a disabled one would drop to the page
+  back.setAttribute('aria-disabled', String(!hasPrevious))
+  next.setAttribute('aria-disabled', String(!hasNext))
   run.textContent = { playing: 'Pause', paused: 'Play', ended: 'Replay' }[playback]
 }
 draw() // the first read: a listener hears only of what changes after it came
@@ -781,7 +793,8 @@ import { useSyncExternalStore } from 'react'
 
 function Counter({ player }) {
   const { step, steps, playback } = useSyncExternalStore(player.subscribe, player.getSnapshot)
-  return <p aria-live="polite">Step {step + 1} of {steps}, {playback}</p>
+  // no live region: the player says the words of each step to a screen reader itself
+  return <p>Step {step + 1} of {steps}, {playback}</p>
 }
 ```
 
@@ -791,8 +804,8 @@ What a handle says depends on its player, as [what it can do](#what-a-handle-can
 | --- | --- | --- | --- |
 | `step`, `steps` | The step on screen, counted from 0, and how many there are: 0 for a story with actors alone, whose one still drawing is step 0 | 0 and 1: its one step | Not there |
 | `hasPrevious`, `hasNext` | Whether a step comes before the one on screen, which Back goes to, and after it, which Next goes to | `false` | Not there |
-| `playback` | `'playing'`; `'paused'`, by the reader, by the page with `pause()`, `hold(true)` or `stop()`, or as a film out of sight; `'ended'`, once the step has played all it has, where Play shows it again. A step drawn still for a reader who asked for less motion has ended | `'playing'` or `'paused'`, and `'ended'` for a reader who asked for less motion, where nothing moves | Not there |
-| `film` | Whether the story goes on to the next step by itself: [a film](#a-film), until the reader takes it or the page stops it | `false` | Not there |
+| `playback` | `'playing'`; `'paused'`, by the reader, by the page with `pause()`, `hold(true)` or `stop()`, or as a film out of sight; `'ended'`, once the step has played all it has, where Play shows it again. [A film](#a-film) says `'ended'` too while it rests on a step, before it goes on by itself: `film` tells the two apart, `pause()` holds it there and `play()` changes nothing. A step drawn still for a reader who asked for less motion has ended, until the page pauses, holds or stops it: `'paused'` there too | `'playing'` or `'paused'`, and `'ended'` for a reader who asked for less motion, where nothing moves | Not there |
+| `film` | Whether the story goes on to the next step by itself: [a film](#a-film), until the reader takes it, the page stops it or turns Motion off, and not while the reader asks for less motion | `false` | Not there |
 | `motion` | Whether [Motion](#motion) is on | `false` | Not there |
 | `canSetMotion` | Whether the player offers Motion, which [`setMotion`](#choices-of-its-own) turns on and off: in a canvas, while the reader has not asked for less motion | `false` | Not there |
 | `reducedMotion` | Whether the reader asked their system for less motion: nothing moves, and Motion is not offered | The same | Not there |
@@ -819,6 +832,291 @@ narrows it to a `StepSnapshot`, which has every one. `hasSelection` narrows it t
 snapshot, only whether an actor stands elsewhere, `canResetPositions`: [`tritone:move`](#the-canvas) tells where, for
 `arrange`. A [diagram type](plugins.md#diagram-types) a page registered has the two functions only if that type
 wrote them.
+
+## A toolbar of its own
+
+A page that draws the controls of a diagram itself, a toolbar over a canvas, a transport bar under a film, a
+component of React, mounts the diagram with `mount` and keeps the handle it gives. The other ways to embed are for
+something else:
+
+| Way | For | What the page has of the player |
+| --- | --- | --- |
+| [`mount`](#5-api) | A page that holds the player: controls of its own, a state it shows, the diagram let go when the page is done with it | The [handle](#what-a-handle-can-do): its commands, `getSnapshot()` and `subscribe` |
+| [`<tritone-diagram>`](#4-custom-element) | A diagram in the flow of a page, with the player's own controls, in plain HTML or in any framework | Nothing: the element hands its page no handle. `mount` in the same element gives one |
+| [An iframe](#1-iframe) | A diagram on a host, apart from the page | Messages, and only those: `{ hold: true }` and `{ hold: false }` for [a film only to watch](#a-film), and the answer to `tritone:theme?`, the [theme](#1-iframe) it asks for. No handle crosses a frame, nor any of its methods |
+| [`render`](#5-api) | A picture: a file, an image, a page with no script | Nothing: the SVG plays by itself, with no player |
+
+A command of the handle does what a control of the player does, and the page draws its controls from what the
+player says: no markup of the player read, no click sent into its scene, no timer that asks it again.
+
+### What each diagram offers
+
+What a toolbar can offer depends on the player `mount` drew, which a check of the handle says:
+
+| Diagram | `hasSteps` | `hasCanvas` | `hasChoices` | `hasPositions` | `hasSelection` |
+| --- | --- | --- | --- | --- | --- |
+| A [story](language.md), on its floor or flat | Yes | As a canvas | As a canvas, and in a page every link at once | As a canvas | No |
+| A [trail](trail.md) | Yes | As a canvas | As a canvas | No | No |
+| A [sequence diagram](graph.md#sequencediagram) of Mermaid | Yes | As a canvas | As a canvas, and in a page every link at once | As a canvas | No |
+| The [map](models.md#flat) of a graph | No: its one step plays for ever | As a canvas | As a canvas | As a canvas | Yes |
+| A graph in [space](models.md) | No | As a canvas | No | No | Yes |
+| A [diagram type](plugins.md#diagram-types) a page registered | No | No | No | No | No |
+
+`isHandle` is true of every one but the last, whose page knows its handle from that type. Each check has its
+example: [steps and flows](#steps-and-flows-of-its-own) and [play, pause and stop](#play-pause-and-stop) for
+`hasSteps`, [framed by the page](#framed-by-the-page) for `hasCanvas`, [choices of its own](#choices-of-its-own)
+for `hasChoices`, [actors put back by the page](#actors-put-back-by-the-page) for `hasPositions`, and
+[a selection of its own](#a-selection-of-its-own) for `hasSelection`. A trail is made to be presented:
+[present it](trail.md#present-it) says what a speaker does, and Motion makes each step
+[a slide](trail.md#a-trail-as-slides). Where a check is true, the snapshot says what has something to do now:
+`hasPrevious` and `hasNext`, `canSetMotion`, `canSetBare` and `canSetLinks`, `canResetPositions`.
+
+### In a page
+
+A story of three steps, as a film with a toolbar under it:
+
+```html
+<div id="diagram" style="height: 420px"></div>
+<div role="group" aria-label="Steps of the diagram">
+  <button type="button" id="back">Back</button>
+  <button type="button" id="run">Pause</button>
+  <button type="button" id="replay">Replay</button>
+  <button type="button" id="next">Next</button>
+  <button type="button" id="stop">Stop</button>
+  <span id="count"></span>
+</div>
+```
+
+```js
+import { hasSteps, mount } from 'tritone'
+
+const text = `story Sign in
+you(laptop)[You]
+app(server)[App]
+users(database)[Users]
+step Ask
+  you -> app: email and password
+step Check
+  app -> users: find the user
+  users --> app: the hash
+step Keep
+  app --> you: a session cookie`
+
+const [back, run, replay, next, stop, count] = ['back', 'run', 'replay', 'next', 'stop', 'count'].map((id) =>
+  document.getElementById(id),
+)
+// a film: Motion on, and each step goes on to the next by itself, until the reader takes it
+const player = await mount(document.getElementById('diagram'), text, { canvas: true, play: true, controls: false })
+
+if (hasSteps(player)) {
+  // a film that rests on a step that has ended goes on by itself: it is going, and Pause holds it there too
+  const going = () => {
+    const { playback, film } = player.getSnapshot()
+    return playback === 'playing' || (film && playback === 'ended')
+  }
+  const draw = () => {
+    const { step, steps, hasPrevious, hasNext, reducedMotion } = player.getSnapshot()
+    count.textContent = `Step ${step + 1} of ${steps}`
+    run.textContent = going() ? 'Pause' : 'Play'
+    // a button with nothing to do says so, and keeps the keyboard, which a disabled one would drop to the page
+    back.setAttribute('aria-disabled', String(!hasPrevious))
+    next.setAttribute('aria-disabled', String(!hasNext))
+    // for a reader who asked for less motion every step is drawn still: there is nothing to play
+    run.setAttribute('aria-disabled', String(reducedMotion))
+    replay.setAttribute('aria-disabled', String(reducedMotion))
+  }
+  draw() // the first read: a listener hears only of what changes after it came
+  player.subscribe(draw)
+  back.addEventListener('click', () => player.previous())
+  next.addEventListener('click', () => player.next())
+  run.addEventListener('click', () => {
+    if (player.getSnapshot().reducedMotion) return
+    if (going()) player.pause()
+    else player.play()
+  })
+  replay.addEventListener('click', () => player.getSnapshot().reducedMotion || player.replay())
+  stop.addEventListener('click', () => player.stop())
+}
+```
+
+The count and the buttons are drawn from the snapshot after each change, whatever made it, so they follow the
+reader as well as the page. With `controls: false` the scene keeps the keys of the player: there `←` and `→`
+change the step, `Space` pauses it and plays it on, or plays it again once it has ended, and `R` plays it again,
+and the count says so. The film is the page's: nothing the reader does takes it, and while it plays its scene
+leaves the wheel and a finger to the page, as a picture does. **Pause** holds it, in its rest after a step too,
+when the snapshot says `'ended'` and `film`; **Stop** ends it, and **Next** or `→` shows the next step, from which
+it goes on.
+
+- Each control is a `button` with its name in words, and one drawn as an icon has an `aria-label`. The group says
+  what they are for.
+- A button with nothing to do says `aria-disabled="true"` and keeps the keyboard: one that is `disabled` while it
+  has it drops it to the page, the moment **Next** reaches the last step. No command moves the keyboard either: it
+  stays on the page's button, and a reader who wants the scene goes there with `Tab`.
+- The count is no live region: the player says the words of each step to a screen reader as it shows them, and
+  the count would say the step a second time.
+- For a reader who asked for less motion, `reducedMotion`, every step is drawn still: **Play** and **Replay** have
+  nothing to do, Motion is not offered, and a film mounted then is the step it opens on.
+- A title of `titles`, as a menu of steps shows it, is plain text: `textContent` writes it, never `innerHTML`.
+- A scene its reader uses is never `inert`, which takes it from the keyboard and from a screen reader. Only
+  [a film only to watch](#a-film) is, and its **Pause** stands outside it.
+
+### Pause, stop and Motion
+
+Five commands for what plays, each for something else:
+
+| Command | Does |
+| --- | --- |
+| `play: true`, an option of `mount` | Starts [a film](#a-film): Motion on, and each step goes on to the next by itself. With the player's own controls the reader's first press takes it, and it stays on its step; with `controls: false` it is the page's, and nothing the reader does takes it. `film` of the snapshot says whether it goes on |
+| `pause()` | Holds the step where it is, and a film with it, in its rest after a step too. `play()` goes on from there, to the second |
+| `replay()` | Plays the step on screen again from its start, as `R` does. A film goes on from it |
+| `stop()` | Ends a film for good, and shows the first step at its start, held. Only a new `mount` with `play: true` starts another |
+| `setMotion(false)` | Ends a film as well, but on the step on screen, which plays on unless its page holds it: the camera lets go, and the whole drawing is back. Where `canSetMotion` is true |
+
+### Another text in the element
+
+A page shows another text over the last one, in the same element, with no `destroy()` first: the reader's
+choices stay with the element. What it hands `mount` with the text depends on what the text is:
+
+- **The same diagram, written again**: an edit, or a [move](#a-move-kept-in-the-text) written back with
+  `arrange`. Hand it the `step` and the `view` of the handle before it, so the reader stays on the step and on the
+  part of the drawing they were on. A step past the last of the new text opens on its last.
+- **Another diagram**, the next of a guide: hand it neither. It opens as its first reader sees it, on its first
+  step, or on the milestone marked `now` of a trail, with the whole drawing in sight.
+
+When two calls overlap on the element, only the latest draws, and the one before resolves to `undefined`: keep a
+handle once `isHandle` says it is one. A text with a mistake throws, and the diagram before it stays, with its
+handle and the toolbar on it. A move belongs to the text that drew the diagram the reader moved, never to one that
+has not drawn yet: see [a move kept in the text](#a-move-kept-in-the-text).
+
+### In React
+
+React stays in the page's app: the component is TypeScript over the public entry of the package, which has no
+entry for React and needs none.
+
+```tsx
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { type Handle, hasChoices, hasSteps, isHandle, mount } from 'tritone'
+
+// what the toolbar reads while no player of steps is there: a store that never changes
+const none = () => () => {}
+const nothing = () => undefined
+
+export function Diagram({ text, play = false }: { text: string; play?: boolean }) {
+  const scene = useRef<HTMLDivElement>(null)
+  const kept = useRef<Handle | undefined>(undefined) // the player in the element, for the next text and for the end
+  const gone = useRef(false)
+  const [player, setPlayer] = useState<Handle>()
+  const [mistake, setMistake] = useState('')
+  const steps = hasSteps(player) ? player : undefined
+  const shown = useSyncExternalStore(steps?.subscribe ?? none, steps?.getSnapshot ?? nothing, nothing)
+
+  useEffect(() => {
+    const element = scene.current
+    if (!element) return
+    const before = kept.current
+    // the same diagram written again: the reader stays on their step and on the part of the drawing they were on
+    const step = hasSteps(before) ? before.step : undefined
+    mount(element, text, { canvas: true, controls: false, play, step, view: before?.view }).then(
+      (handle) => {
+        if (!isHandle(handle)) return // a later text took the element first, and its mount gives the handle
+        if (gone.current) return handle.destroy() // the component went while the diagram was drawn
+        kept.current = handle
+        setPlayer(handle)
+        setMistake('')
+      },
+      // the diagram before it stays in the element, with its handle and its toolbar
+      (error: unknown) => setMistake(error instanceof Error ? error.message : String(error)),
+    )
+  }, [text, play])
+
+  useEffect(() => {
+    gone.current = false
+    return () => {
+      gone.current = true
+      kept.current?.destroy()
+      kept.current = undefined
+    }
+  }, [])
+
+  // a film that rests on a step that has ended goes on by itself: it is going, and Pause holds it there too
+  const going = shown?.playback === 'playing' || (shown?.film && shown.playback === 'ended')
+  const run = () => {
+    if (!steps || !shown || shown.reducedMotion) return
+    if (going) steps.pause()
+    else steps.play()
+  }
+  return (
+    <figure>
+      {/* the element Tritone fills: React puts nothing in it */}
+      <div ref={scene} style={{ height: 420 }} />
+      <div role="group" aria-label="Steps of the diagram">
+        <button type="button" aria-disabled={!shown?.hasPrevious} onClick={() => steps?.previous()}>
+          Back
+        </button>
+        <button type="button" aria-disabled={!shown || shown.reducedMotion} onClick={run}>
+          {going ? 'Pause' : 'Play'}
+        </button>
+        <button
+          type="button"
+          aria-disabled={!shown || shown.reducedMotion}
+          onClick={() => shown?.reducedMotion || steps?.replay()}
+        >
+          Replay
+        </button>
+        <button type="button" aria-disabled={!shown?.hasNext} onClick={() => steps?.next()}>
+          Next
+        </button>
+        <button type="button" aria-disabled={!steps} onClick={() => steps?.stop()}>
+          Stop
+        </button>
+        <button
+          type="button"
+          aria-pressed={shown?.motion ?? false}
+          aria-disabled={!shown?.canSetMotion}
+          onClick={() => hasChoices(steps) && shown?.canSetMotion && steps.setMotion(!shown.motion)}
+        >
+          Motion
+        </button>
+        {shown && (
+          <span>
+            Step {shown.step + 1} of {shown.steps}
+          </span>
+        )}
+      </div>
+      {mistake && <figcaption>{mistake}</figcaption>}
+    </figure>
+  )
+}
+```
+
+```tsx
+// `signIn` is the text of the story of the page above
+export const Page = () => (
+  <>
+    <Diagram text={signIn} />
+    <Diagram text={signIn} play />
+  </>
+)
+```
+
+In the first, `→` in the scene and **Next** of the toolbar change the same count. The second is a film, which goes
+on by itself until **Pause** holds it, from outside the diagram. A page that shows another diagram in the same
+place gives the component another `key`, `<Diagram key={name} text={stories[name]} />`: React makes another
+component, which opens the diagram as its first reader sees it, and lets the last one go.
+
+- **The element Tritone fills is React's in name only.** React renders the `div` and never anything in it; the
+  toolbar is beside it, so React never writes over the player, and the player never over a button.
+- **The effect runs in the browser alone.** On a server the component renders its toolbar with nothing to say, and
+  `nothing` is also what it reads as the page hydrates.
+- **`useSyncExternalStore` takes `subscribe` and `getSnapshot` of the handle as they are.** A read gives the same
+  frozen object while nothing changes, so React draws again only after a change, and before a player of steps is
+  there it reads a store that never changes.
+- **Strict Mode** mounts the component in development, takes it away and gives it back. The two mounts overlap on
+  the element: the first resolves to `undefined`, and `gone` is false again for the second.
+- **A text that changes** is mounted over the last with its step and its view, as an edit is. A mistake leaves the
+  diagram before it, and the toolbar on it.
+- **A mount that resolves after the component went** lets its diagram go, and the component that goes lets go the
+  one it had: the timer of a film, the listeners and what watches the size of the scene end with it.
 
 ## What a page loads
 
@@ -1027,12 +1325,12 @@ room around the scene included, and never from the panel.
 A page with buttons of its own beside a canvas, as an editor has, calls the [handle](#what-a-handle-can-do) of its
 player: `zoomIn()`, `zoomOut()` and `fit()` do what **Zoom in**, **Zoom out** and **Show the whole diagram** do, and
 `+`, `-` and `0`, by the same factor and within the same limits. They are true for every canvas, `hasCanvas(handle)`,
-and a player in a page has none. Each writes the view at the next frame, as a press does, and at once for a reader
-who asked for less motion, and leaves the keyboard on the page's button. None moves an actor or a node, none is told
-as a move, and none plays a step again: a story keeps its step and its clock, a graph in space its angle and the node
-selected. Under [Motion](#motion) the view is then the reader's, as after their own zoom, until the next step, which
-the camera takes it again at; a film goes on to that step by itself. `view` of the handle says where the view went,
-for the next `mount`.
+and a player in a page has none. Each takes the view there over a few frames, as a press does, and in one for a
+reader who asked for less motion, and leaves the keyboard on the page's button. None moves an actor or a node, none
+is told as a move, and none plays a step again: a story keeps its step and its clock, a graph in space its angle and
+the node selected. Under [Motion](#motion) the view is then the reader's, as after their own zoom, until the next
+step, which the camera takes it again at; a film goes on to that step by itself. `view` of the handle says where the
+view went, for the next `mount`.
 
 ```js
 const player = await mount(element, text, { canvas: true, controls: false })
@@ -1247,6 +1545,8 @@ the drawing it follows them at once, and so does the wheel, which a trackpad alr
 way stops where it is the moment a pointer lands or the wheel turns. With `prefers-reduced-motion` there is none
 of it: the view is at once where it was sent, and a label of a story is at once at its new place.
 
+### A move kept in the text
+
 When you release an actor or a node, it stays where you dropped it. If the browser cancels the drag, the
 diagram restores the positions it had at the start of the gesture and fires no `tritone:move` event. To move
 the actor or node after that, press it again. In a graph view, if another element takes the pointer during
@@ -1352,6 +1652,10 @@ The player then draws no control of its own, no button, no row of steps and no l
 element nobody could press one. Nothing in it answers a pointer, the wheel, a finger or a key, and none of it is
 read out as it changes: the film plays, the page scrolls over it, and a link beside it leads to where the story can
 be taken. Say what it shows in the text around it, since `inert` hides it from a screen reader.
+Only a film only to watch is `inert`: a scene its reader uses, with controls of the page as with its own, never
+is, since `inert` takes it from the keyboard and from a screen reader. A film with
+[a toolbar of its own](#a-toolbar-of-its-own) is the same film, `play: true` and `controls: false`, in a scene
+the reader keeps.
 
 A film moves for more than five seconds, so its reader must be able to pause it
 ([WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide)). The page gives it a button of its

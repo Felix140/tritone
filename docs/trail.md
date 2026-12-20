@@ -395,7 +395,7 @@ A trail is made to be shown: the whole way first, then a milestone at a time. In
 | Show the whole way | Nothing: with Motion off the whole road is on the stage. On a small stage it is [a map](#from-far-a-map), the stations by their numbers and their titles |
 | Say where the team is | Nothing: the player opens on the milestone marked `now`. To open on another station, ask for [a step](#put-it-somewhere) |
 | Start the talk | Press **Motion**: from then on each step is [a slide](#a-trail-as-slides), one station with its card as large as the stage shows it whole |
-| Go to the next milestone | **Next**, or `→`: the road is walked to the next station, and its card comes. At the goal they do nothing |
+| Go to the next milestone | **Next**, or `→`: the road is walked to the next station, and its card comes. At the last station they do nothing |
 | Go back | **Back**, or `←`: the slide before plays again |
 | Go to any milestone | Press its bar in the row of steps, between **Back** and **Next** |
 | Hold a slide, or play it again | `Space` pauses it and plays it on, and `R` plays it again |
@@ -527,13 +527,15 @@ milestone launch[Launch]
 counted from 0, so 0 is the start and 2 the second milestone.
 
 ```js
-import { mount, render } from 'tritone'
+import { hasSteps, mount, render } from 'tritone'
 
 // the player as a canvas, in an element that has a height: it opens on the milestone marked `now`
 const trail = await mount(element, text, { canvas: true })
-trail.show(2) // the second milestone
-trail.next() // the third, as Next: at the goal it does nothing
-trail.titles // ['Start', the title of each milestone, then 'Goal']
+if (hasSteps(trail)) {
+  trail.show(2) // the second milestone
+  trail.next() // the third, as Next: at the last station it does nothing
+  trail.titles // ['Start', the title of each milestone, then 'Goal' where the trail has a goal]
+}
 
 // the same trail flat, from its start: mounting again replaces what was there
 await mount(element, text, { canvas: true, model: 'flat', step: 0 })
@@ -544,7 +546,9 @@ const still = await render(text, { step: 2, model: 'flat' })
 ```
 
 To open the player as slides, give the element the class of [Motion](embedding.md#motion), `tritone-motion`,
-before the trail is mounted in it.
+before the trail is mounted in it. A page with controls of its own draws them from the handle, as for a story:
+[what each diagram offers](embedding.md#what-each-diagram-offers) says what a trail has, and
+[a toolbar of its own](embedding.md#a-toolbar-of-its-own) builds one in JavaScript and in React.
 
 ## A trail for each use
 
