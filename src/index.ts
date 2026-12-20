@@ -7,6 +7,7 @@ import {
   type Diagram,
   hasCanvas,
   hasChoices,
+  hasPositions,
   hasSelection,
   hasSteps,
   isHandle,
@@ -28,6 +29,7 @@ export type {
   Handle,
   Moved,
   Options,
+  PositionHandle,
   SelectionHandle,
   SelectionSnapshot,
   Snapshot,
@@ -38,6 +40,7 @@ export type { Icon, IconLoader, IconPack } from './shared/icons'
 export {
   hasCanvas,
   hasChoices,
+  hasPositions,
   hasSelection,
   hasSteps,
   isHandle,
@@ -76,9 +79,9 @@ const requests = new WeakMap<HTMLElement, () => boolean>()
 
 /**
  * Text → the interactive diagram inside `element`, or nothing if a later call took its place while it waited. It
- * resolves to the handle of the player it drew: `isHandle`, `hasSteps`, `hasSelection`, `hasCanvas` and `hasChoices`
- * say what that handle can do, with no cast and no guess of which player a text gets. A type registered with
- * `registerDiagram` gives what its own `mount` gives, which none of the five takes for a built-in handle.
+ * resolves to the handle of the player it drew: `isHandle`, `hasSteps`, `hasSelection`, `hasCanvas`, `hasChoices` and
+ * `hasPositions` say what that handle can do, with no cast and no guess of which player a text gets. A type registered
+ * with `registerDiagram` gives what its own `mount` gives, which none of the six takes for a built-in handle.
  */
 export async function mount(element: HTMLElement, text: string, options: Options = {}) {
   const current = () => requests.get(element) === current
@@ -138,6 +141,7 @@ export default {
   hasSelection,
   hasCanvas,
   hasChoices,
+  hasPositions,
   arrange,
   run,
   defineElement,

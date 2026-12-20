@@ -32,7 +32,18 @@ import { mountStory } from '../../diagrams/story/mount/player'
 import { TAIL } from '../../diagrams/story/render/camera'
 import { drawStory } from '../../diagrams/story/render/renderer'
 import { tools } from '../../diagrams/story/render/tools'
-import { arrange, hasCanvas, hasChoices, hasSelection, hasSteps, initialize, iso, mount, render } from '../../index'
+import {
+  arrange,
+  hasCanvas,
+  hasChoices,
+  hasPositions,
+  hasSelection,
+  hasSteps,
+  initialize,
+  iso,
+  mount,
+  render,
+} from '../../index'
 import { handleSvg } from '../../server'
 import { encode } from '../address'
 import type { Moved, Snapshot } from '../diagram'
@@ -218,6 +229,14 @@ export type Cases = {
    * changed nothing.
    */
   selection: { space: string[]; map: string[]; kept: boolean[] }
+  /**
+   * A story whose two actors a reader drags, written into its text with `arrange` and mounted again after each drag,
+   * then put back: by a button of the page through its handle, with no controls of its own, and by Put the actors
+   * back in its twin. At each moment whether its snapshot says an actor stands elsewhere, how many moves were told,
+   * the step on screen and where the keyboard is; each move told, as JSON; whether the text came back to the byte; and
+   * the frame of the drawing once it did.
+   */
+  putBack: Record<'page' | 'button', { said: string[]; told: string[]; same: boolean; view: string }>
   /**
    * The flat view of the story of Motion, as `mount` draws a story asked for flat. The words of a label through the
    * zooms of a canvas the width of a phone, each beside the pixels of 12 units of the drawing there; the shots of
@@ -3435,6 +3454,99 @@ for (const view of ['space', 'map'] as const) {
   page.remove()
 }
 
+// A page that draws controls of its own puts back the actors a reader dragged, as the button it hid does, beside a twin
+// put back by that button. Its holder writes each move into the text and mounts it again, on the step the reader had
+const putBack = {} as Cases['putBack']
+{
+  const original = [
+    'story Restore an order',
+    'web(laptop)[Browser] at 1,0',
+    'api(server)[Orders]',
+    'step Send',
+    '  web -> api: POST /orders',
+    'step Answer',
+    '  api --> web: 201',
+  ].join('\n')
+  const page = document.body.appendChild(document.createElement('button'))
+  page.textContent = 'Reset'
+  for (const by of ['page', 'button'] as const) {
+    const options = { canvas: true, model: 'floor', ...(by === 'page' && { controls: false }) }
+    const { host } = ours(`story, put back by its ${by}`, 'width:560px;height:480px')
+    const told: string[] = []
+    host.addEventListener('tritone:move', (event) => told.push(JSON.stringify((event as CustomEvent<Moved>).detail)))
+    let text = original
+    let handle: unknown = await mount(host, text, options)
+    if (!hasPositions(handle) || !hasSteps(handle)) throw new Error('canvas.cases.ts: a canvas puts no actor back')
+    handle.show(1)
+    page.focus()
+    const said: string[] = []
+    const say = (what: string) => {
+      const focus = document.activeElement === page ? 'page' : document.activeElement === host ? 'player' : 'elsewhere'
+      const can = hasPositions(handle) && handle.getSnapshot().canResetPositions
+      said.push(`${what}: ${can}, ${told.length} told, step ${hasSteps(handle) ? handle.step : 'none'}, ${focus}`)
+    }
+    // one actor taken a number of cells along each way, and let go, or the gesture taken from it
+    const drag = (id: string, cols: number, rows: number, end = 'pointerup') => {
+      const stage = host.querySelector('.tts-stage')!
+      const actor = stage.querySelector(`[data-actor=${id}]`)!
+      const from = middle(actor)
+      const [dx, dy] = iso(tools.CELL * cols, tools.CELL * rows)
+      const to: Point = [from[0] + dx * size(stage), from[1] + dy * size(stage)]
+      send(actor, 'pointerdown', 1, from)
+      send(stage, 'pointermove', 1, to)
+      send(stage, end, 1, to)
+    }
+    const held = async (changed = (text: string) => text) => {
+      text = changed(arrange(text, JSON.parse(told.at(-1)!)))
+      const step = hasSteps(handle) ? handle.step : 0
+      handle = (await mount(host, text, { ...options, step })) ?? handle
+    }
+    const button = () => host.querySelector<HTMLElement>('[data-do=reset]')!
+    const putThemBack = () => {
+      if (by === 'button') {
+        // a reader's press: the keyboard on the button, which goes
+        if (!button().hidden) button().focus()
+        button().click()
+      } else if (hasPositions(handle)) handle.resetPositions()
+    }
+    say('mounted')
+    drag('web', 1, 0, 'pointercancel')
+    say('a drag taken from the reader')
+    putThemBack()
+    say('put back with none moved')
+    drag('web', 1, 0)
+    await held()
+    say('dragged, written and mounted again')
+    const replaced = handle
+    drag('api', 0, 1)
+    await held()
+    say('dragged again, written and mounted again')
+    if (hasPositions(replaced)) replaced.resetPositions()
+    say('put back by the handle a mount replaced')
+    putThemBack()
+    say('put back')
+    await held()
+    say('written and mounted again')
+    const same = text === original
+    const view = host.querySelector('.tts-stage svg')!.getAttribute('viewBox')!
+    putThemBack()
+    say('put back with every actor home')
+    drag('web', 1, 0)
+    await held((text) => text.replace('Restore an order', 'Restore a refund'))
+    say('dragged, then written another way')
+    if (hasPositions(handle)) {
+      handle.resetPositions()
+      say('put back in the other text')
+      handle.destroy()
+      handle.resetPositions()
+    }
+    say('put back once let go')
+    putBack[by] = { said, told, same, view }
+    host.remove()
+  }
+  page.remove()
+}
+
 // A film of the flat view, last: the map plays on from step to step as the floor does, on the same clock
 const flatMovie = frame('story, a film, flat', () => {}, 'width:900px;height:600px').host
 await stories.mount(flatMovie, told, { canvas: true, play: true, model: 'flat' })
@@ -3737,6 +3849,7 @@ const cases: Cases = {
   framed,
   chose,
   selection,
+  putBack,
   story: onFloor,
   onActor,
   drag,

@@ -4,6 +4,7 @@ import {
   type CanvasHandle,
   type ChoiceHandle,
   type Options,
+  type PositionHandle,
   type SelectionHandle,
   type SelectionSnapshot,
   type StepHandle,
@@ -237,6 +238,7 @@ export function mountStory(
   let hovered: string | undefined // the actor under a pointer that hovers, in a canvas
   let focused: string | undefined // the actor that has the keyboard, on a map that is handed in
   let picked: string | undefined // and the one a press or Enter picked there, which the side says
+  let astray = false // whether an actor stands elsewhere than before the first drag: see `resetPositions`
   // What a page follows of the story (see `getSnapshot` of a handle), from what the player keeps: each change it makes
   // publishes, and the listeners hear of it once that turn is over. A map that is handed in says its one step, and
   // which actor is picked, `selected`, as a graph in space says its node
@@ -254,6 +256,7 @@ export function mountStory(
     canSetBare: Boolean(alone),
     links: wired,
     canSetLinks: Boolean(wiring),
+    canResetPositions: astray,
     ...(handed && { selected: picked ?? null }),
   }))
   let directing = 0 // the frame the camera of Motion waits for, while it follows a step
@@ -949,11 +952,11 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     // a canvas is as tall as its drawing asks at the width it has: the stylesheet reads the shape of the drawing
     const whole = stage.querySelector('svg')!.viewBox.baseVal
     stage.style.setProperty('--tts-shape', String(whole.height / whole.width))
-    // There once an actor stands where it did not: a press puts every one back, and the button goes. The keyboard
-    // that was on it stays in the player.
-    const moved = story.actors.some((actor) => String(actor.at) !== String(start[actor.id]))
-    if (!moved && reset && document.activeElement === reset) host.focus({ preventScroll: true })
-    reset?.toggleAttribute('hidden', !moved)
+    // There once an actor stands where it did not, in a canvas, where a reader drags: a press puts every one back, and
+    // the button goes. The keyboard that was on it stays in the player. A page follows it as `canResetPositions`
+    astray = Boolean(view) && story.actors.some((actor) => String(actor.at) !== String(start[actor.id]))
+    if (!astray && reset && document.activeElement === reset) host.focus({ preventScroll: true })
+    reset?.toggleAttribute('hidden', !astray)
 
     // A metric keeps the last value any step up to this one gave it, in its flow where the story has flows: a flow is a
     // walk of its own. The control says the flow on screen, and so does the list it opens. A value that changes comes
@@ -1048,6 +1051,17 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     host.dispatchEvent(
       new CustomEvent('tritone:move', { bubbles: true, detail: { id, at: cells, model: options.model } }),
     )
+  }
+  /**
+   * Every actor back where it stood before the first drag, for Put the actors back and for the page alike: the step
+   * stays, and so does the keyboard, and whoever holds the text is told, with no actor dragged. With every actor in
+   * its place, or one a pointer holds, it changes nothing and tells nobody.
+   */
+  const resetPositions = () => {
+    if (!astray || moving) return
+    for (const actor of story.actors) actor.at = start[actor.id]
+    show(at)
+    tell()
   }
 
   const togglePause = () => {
@@ -1147,11 +1161,8 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
       } else if (button.dataset.do === 'bare') setBare(!host.classList.contains('tritone-bare'))
       else if (button.dataset.do === 'motion') setMotion(!cine)
       else if (button.dataset.do === 'links') setLinks(!wired)
-      else if (button.dataset.do === 'reset') {
-        for (const actor of story.actors) actor.at = start[actor.id]
-        show(at)
-        tell()
-      } else if (button.dataset.do !== 'flow') framed(button.dataset.do)
+      else if (button.dataset.do === 'reset') resetPositions()
+      else if (button.dataset.do !== 'flow') framed(button.dataset.do)
     },
     on,
   )
@@ -1398,7 +1409,15 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
   const framing = view && { zoomIn: () => framed('in'), zoomOut: () => framed('out'), fit: () => framed('fit') }
   // and the choices of the reader, where the player offers one: the scene alone, in a canvas, and every link at once
   const choices = (alone || wiring) && { setBare, setLinks, setMotion }
-  const can = [...(framing ? (['canvas'] as const) : []), ...(choices ? (['choices'] as const) : [])]
+  // and where a reader drags the actors, in a canvas but on a trail, what puts them back
+  const positions = view && !story.road && { resetPositions }
+  const can = [
+    ...(framing ? (['canvas'] as const) : []),
+    ...(choices ? (['choices'] as const) : []),
+    ...(positions ? (['positions'] as const) : []),
+  ]
+  // the commands of the three, in one: `Object.assign` types no more sources than three
+  const offered = Object.assign({}, framing, choices, positions)
   // A map that is handed in keeps these for the pages that used them, and is no player of steps: its one step plays
   // for ever, with no other to go back or on to. Its nodes are its actors, which a page selects as a press picks
   // them, by their id: a number names a bar, which a map draws none of
@@ -1411,16 +1430,19 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     const map = handOver(
       host,
       on.signal,
-      Object.assign(commands, framing, choices, { select }),
+      Object.assign(commands, offered, { select }),
       followed as Followed<StepSnapshot & SelectionSnapshot>,
     )
-    abilities.set(map satisfies SelectionHandle & Partial<CanvasHandle & ChoiceHandle>, ['selection', ...can])
+    abilities.set(map satisfies SelectionHandle & Partial<CanvasHandle & ChoiceHandle & PositionHandle>, [
+      'selection',
+      ...can,
+    ])
     return map
   }
   const handle = handOver(
     host,
     on.signal,
-    Object.assign(commands, framing, choices, {
+    Object.assign(commands, offered, {
       previous: () => go(-1),
       next: () => go(1),
       replay: () => show(at),
@@ -1451,6 +1473,6 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     }),
     followed,
   )
-  abilities.set(handle satisfies StepHandle & Partial<CanvasHandle & ChoiceHandle>, ['steps', ...can])
+  abilities.set(handle satisfies StepHandle & Partial<CanvasHandle & ChoiceHandle & PositionHandle>, ['steps', ...can])
   return handle
 }

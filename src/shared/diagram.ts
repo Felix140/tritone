@@ -54,7 +54,10 @@ export interface Options {
 
 /** What a reader moved with the pointer: the `detail` of a `tritone:move` event. */
 export interface Moved {
-  /** The one that was dragged. None when a control put every one back where it was. */
+  /**
+   * The one that was dragged. None when every one was put back where it stood before the first drag, by Put the actors
+   * back or by `resetPositions` of a page.
+   */
   id?: string
   /**
    * Where each thing that has a place now is: the floor cell of an actor, how far a node went from its place. An
@@ -72,7 +75,8 @@ export interface Moved {
  * What every handle a built-in player gives has. `mount` resolves to the handle of the player it put in the element,
  * and `isHandle` tells one from whatever a type registered with `registerDiagram` gives. What else a handle can do has
  * a type and a check of its own, each true or false apart from the others: `StepHandle` and `hasSteps`,
- * `SelectionHandle` and `hasSelection`, `CanvasHandle` and `hasCanvas`, `ChoiceHandle` and `hasChoices`. A command
+ * `SelectionHandle` and `hasSelection`, `CanvasHandle` and `hasCanvas`, `ChoiceHandle` and `hasChoices`,
+ * `PositionHandle` and `hasPositions`. A command
  * every built-in player has goes here, one only some have in the type of what it is for, and an ability no handle had
  * yet in a type and a check of their own; each ships with its code in every player that has it, which writes it in
  * `abilities`, so a type never says what no player does.
@@ -230,6 +234,28 @@ export interface ChoiceHandle extends Handle {
     Pick<StepSnapshot, 'motion' | 'canSetMotion' | 'bare' | 'canSetBare' | 'links' | 'canSetLinks'>
 }
 
+/**
+ * The handle of a player whose reader drags its actors to other cells: a story, on its floor or flat, a sequence
+ * diagram and the map of a graph, as a canvas. A page puts them back where they stood before the first drag, as Put
+ * the actors back does, and follows whether one stands elsewhere, `canResetPositions` of the snapshot: for a page
+ * with controls of its own, `controls: false`, which hides that button. A trail, whose stations stand where its road
+ * puts them, and a graph in space, which has no such button, have none.
+ */
+export interface PositionHandle extends Handle {
+  /**
+   * Puts every actor back where it stood before the reader dragged the first, as Put the actors back does: in its cell
+   * of the text, and one the text gives no cell to where the layout puts it. The player remembers where that was
+   * across every mount of the text `arrange` gave in the element, and a text changed in any other way starts from the
+   * places it says. The step on screen, the keyboard and the part of the drawing the reader zoomed to stay as they
+   * are, and the element is sent the one `tritone:move` the button sends, with no `id`: whoever holds the text writes
+   * it back with `arrange`. While no actor stands elsewhere, or the reader holds one, it changes nothing and sends
+   * nothing. Unlike `fit`, it leaves the view to the reader, and unlike `stop`, the step and a film stay.
+   */
+  resetPositions(): void
+  /** What the player says of itself, with whether an actor stands elsewhere. */
+  getSnapshot(): Snapshot & Pick<StepSnapshot, 'canResetPositions'>
+}
+
 /** What a player of steps says of itself, for a page that draws Back, Next and Play of its own: see `getSnapshot`. */
 export interface StepSnapshot {
   /** The step on screen, counted from 0. */
@@ -268,6 +294,12 @@ export interface StepSnapshot {
    * where a message travels, which a trail is not.
    */
   readonly canSetLinks: boolean
+  /**
+   * Whether an actor stands somewhere else than before the reader dragged the first, which `resetPositions` of a
+   * `PositionHandle` puts back as Put the actors back does: once a drag is let go, and until every actor is back. Only
+   * where a reader drags the actors: in a canvas, but on a trail.
+   */
+  readonly canResetPositions: boolean
 }
 
 /** What a graph of Mermaid text says of its selection: see `SelectionHandle`. */
@@ -291,7 +323,7 @@ export type Snapshot = Partial<StepSnapshot & SelectionSnapshot>
  * What each handle a built-in player gave can do, by the handle: what the checks below read. A player writes its own
  * as it gives it, and nothing else does, so the result of a type a page registered is none of them, whatever it holds.
  */
-export const abilities = new WeakMap<object, ('steps' | 'selection' | 'canvas' | 'choices')[]>()
+export const abilities = new WeakMap<object, ('steps' | 'selection' | 'canvas' | 'choices' | 'positions')[]>()
 
 // The checks are functions, as everything the default export of index.ts holds: its declaration names each by its own
 // type, which a constant would give as a type of the module, `import(".")`, that no project of Node can read
@@ -319,6 +351,11 @@ export function hasCanvas(value: unknown): value is CanvasHandle {
 /** True for the handle of a player of stories that offers its reader a choice, which a page sets. See `ChoiceHandle`. */
 export function hasChoices(value: unknown): value is ChoiceHandle {
   return isHandle(value) && abilities.get(value)!.includes('choices')
+}
+
+/** True for the handle of a player whose actors a reader drags, which a page puts back. See `PositionHandle`. */
+export function hasPositions(value: unknown): value is PositionHandle {
+  return isHandle(value) && abilities.get(value)!.includes('positions')
 }
 
 /**
