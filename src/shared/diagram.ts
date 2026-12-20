@@ -162,13 +162,22 @@ export interface StepHandle extends Handle {
   getSnapshot(): StepSnapshot
 }
 
-/** The handle of a graph drawn in space by a model: a page selects one of its nodes, as a press on it does. */
+/**
+ * The handle of a graph of Mermaid text, drawn in space by a model or flat as a map: a page selects one of its nodes,
+ * as a press on it does, and follows which one is selected, `selected` of its snapshot. A sequence diagram plays as a
+ * story, and has none.
+ */
 export interface SelectionHandle extends Handle {
   /**
-   * Selects the node with this id, or the bar at this place among the items of a model that draws bars: it is lit
-   * with its links, and the side says its notes and links. With none, nothing is selected.
+   * Selects the node whose id is this string, `'0'` among them, or the bar at this place among the items of a model
+   * that draws bars, a number: it is lit with its links, it says it is pressed, and the side says what it says of it,
+   * as after a press on it. With none, `null` or `undefined`, nothing is selected. An id no node has, a number that is
+   * no bar (a map draws none) and the one already selected change nothing. The keyboard stays where it is, and nothing
+   * moves: the text, where the nodes stand and the view stay as they are, and no `tritone:move` is sent.
    */
-  select(id?: string | number): void
+  select(id?: string | number | null): void
+  /** What the graph says of itself: which node or bar is selected, and on a map what its one step does. */
+  getSnapshot(): Snapshot & SelectionSnapshot
 }
 
 /**
@@ -261,13 +270,22 @@ export interface StepSnapshot {
   readonly canSetLinks: boolean
 }
 
+/** What a graph of Mermaid text says of its selection: see `SelectionHandle`. */
+export interface SelectionSnapshot {
+  /**
+   * The id of the node selected, the place of the bar selected, a number, or `null` while nothing is: a press, a key,
+   * a link of the side and `select` change it alike, and a pointer that hovers and a drag do not.
+   */
+  readonly selected: string | number | null
+}
+
 /**
- * What a handle says of its player, each field where the player has it. A player of steps has every one, as
- * `StepSnapshot` says. The map of a graph drawn `flat` has them too, for its one step, which plays for ever with no
+ * What a handle says of its player, each field where the player has it. A player of steps has every one of
+ * `StepSnapshot`. The map of a graph drawn `flat` has them too, for its one step, which plays for ever with no
  * Motion: `steps` is 1, `film` and `motion` are false, `links` is true, and of the choices it offers the scene alone,
- * in a canvas. A graph drawn in space by a model has none of them yet.
+ * in a canvas. It says `selected` too, as a graph drawn in space by a model does, which says nothing else.
  */
-export type Snapshot = Partial<StepSnapshot>
+export type Snapshot = Partial<StepSnapshot & SelectionSnapshot>
 
 /**
  * What each handle a built-in player gave can do, by the handle: what the checks below read. A player writes its own
@@ -288,7 +306,7 @@ export function hasSteps(value: unknown): value is StepHandle {
   return isHandle(value) && abilities.get(value)!.includes('steps')
 }
 
-/** True for the handle of a graph in space, whose nodes a page selects. See `SelectionHandle`. */
+/** True for the handle of a graph of Mermaid text, in space or flat, whose nodes a page selects. See `SelectionHandle`. */
 export function hasSelection(value: unknown): value is SelectionHandle {
   return isHandle(value) && abilities.get(value)!.includes('selection')
 }

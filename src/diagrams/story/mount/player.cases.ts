@@ -4,7 +4,7 @@
  * one under the other.
  */
 
-import { hasChoices, hasSteps } from '../../../shared/diagram'
+import { hasChoices, hasSelection, hasSteps } from '../../../shared/diagram'
 import type { FoundIcon } from '../../../shared/icons'
 import { mapOf } from '../../graph/map'
 import { sideOf } from '../../graph/mount/panel'
@@ -279,6 +279,13 @@ export type Mapped = {
    * again, then one on the floor.
    */
   said: Picked[]
+  /** Whether its handle selects, then what its snapshot says is selected at each of those moments. */
+  selected: (string | number | null | boolean)[]
+  /**
+   * From a button of the page, after `select('orders')`, the same again and `select()`: what the snapshot says is
+   * selected, what is pressed, what the side says and whether the button still has the keyboard.
+   */
+  commanded: string[]
   /** How many moves the holder of the text was told of: a press that moves nothing picks, and moves nothing. */
   moves: number
 }
@@ -1531,7 +1538,7 @@ for (const mode of ['page', 'canvas'] as const) {
     let moves = 0
     host.addEventListener('tritone:move', () => moves++)
     const canvas = mode === 'canvas'
-    mountStory(
+    const handle = mountStory(
       host,
       mapOf(PLATFORM, new Map()),
       { canvas, model: 'flat' },
@@ -1539,6 +1546,7 @@ for (const mode of ['page', 'canvas'] as const) {
       flat(tools),
       sideOf(PLATFORM, ICONS, canvas),
     )
+    if (!hasSelection(handle)) throw new Error('player.cases.ts: a map has no handle that selects')
     const corner = host.getBoundingClientRect()
     const box = (selector: string): Box => {
       const { x, y, width: w, height: h } = host.querySelector(selector)!.getBoundingClientRect()
@@ -1564,6 +1572,7 @@ for (const mode of ['page', 'canvas'] as const) {
     // the keyboard is nowhere yet: it may still be in the case before, which is put away
     ;(document.activeElement as HTMLElement | null)?.blur()
     const said = [read()]
+    const selected: Mapped['selected'] = [hasSelection(handle), handle.getSnapshot().selected]
     const sight = (selector: string) =>
       Array.from(host.querySelectorAll(`.tts-stage ${selector}`)).filter((one) =>
         one.checkVisibility({ visibilityProperty: true }),
@@ -1581,9 +1590,22 @@ for (const mode of ['page', 'canvas'] as const) {
     ].entries()) {
       step()
       said.push(read())
+      selected.push(handle.getSnapshot().selected)
       // the streams of the links of the first node picked, which stand out with them
       if (!i) over.push(sight('.pkt.stream').length)
     }
+    // a button of the page selects a node, the same one again and none, and keeps the keyboard
+    const page = part.appendChild(document.createElement('button'))
+    page.focus()
+    const commanded: string[] = []
+    for (const id of ['orders', 'orders', undefined]) {
+      handle.select(id)
+      const { side, pressed } = read()
+      commanded.push(
+        `${handle.getSnapshot().selected} · ${pressed.join() || 'none'} · ${side.split(' | ')[1] ?? side} · ${document.activeElement === page ? 'page' : 'moved'}`,
+      )
+    }
+    page.remove()
     const svg = host.querySelector('.tts-stage svg')!
     mapped.push({
       width,
@@ -1615,6 +1637,8 @@ for (const mode of ['page', 'canvas'] as const) {
           `${one.getAttribute('role')} ${one.getAttribute('aria-label')} ${one.getAttribute('aria-pressed')} ${one.tabIndex}`,
       ),
       said,
+      selected,
+      commanded,
       moves,
     })
     part.hidden = true

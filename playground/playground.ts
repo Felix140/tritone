@@ -12,13 +12,14 @@
  *
  * A script that drives the page waits for `aria-busy` of `main`, which is true from a change to the end of the
  * drawing that answers it, with the address written first. What each scene shows is on its section: `data-type`,
- * `data-model` and, for a story, `data-step`.
+ * `data-model`, for a story `data-step`, and for a graph the node or the bar selected, `data-selected`.
  */
 import mermaid from 'mermaid'
 import { highlight } from '../src/highlight'
 import {
   arrange,
   detect,
+  hasSelection,
   initialize,
   modelNames,
   mount,
@@ -160,13 +161,22 @@ function draw() {
       const start = performance.now()
       preview.error.textContent = ''
       try {
-        const handle = (await mount(preview.scene, text, {
+        const mounted = await mount(preview.scene, text, {
           canvas: true,
           model,
           step,
           view: preview.shown?.story === story ? preview.shown.handle.view : undefined,
-        })) as Handle
+        })
+        const handle = mounted as Handle
         preview.shown = { story, handle, text }
+        // a graph says on its section what is selected, as its handle tells it, until a later mount ends the listener
+        const selected = () => {
+          const { selected } = hasSelection(mounted) ? mounted.getSnapshot() : { selected: null }
+          if (selected === null) delete preview.element.dataset.selected
+          else preview.element.dataset.selected = String(selected)
+        }
+        selected()
+        if (hasSelection(mounted)) mounted.subscribe(selected)
         // A flat map has one internal step. Leave it out like a 3D graph's missing step, but keep
         // a step a Mermaid sequence opened on and a reader's choice of zero in a story or trail.
         if (turn !== latest) return

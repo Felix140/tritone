@@ -671,6 +671,8 @@ check(
       lines,
       actors,
       said,
+      selected,
+      commanded,
       moves,
     } of mapped) {
       const label = `a map at ${width}px, ${mode}`
@@ -718,6 +720,14 @@ check(
           { side: cart, pressed: ['cart'], focus: 'cache' },
           { side: first, pressed: [], focus: 'cache' },
         ],
+      ])
+      // its handle selects, and its snapshot says the node pressed at each of those moments
+      expect([label, selected]).toEqual([label, [true, null, 'cart', 'cache', 'web', null, 'cart', null, 'cart', null]])
+      // a button of the page selects a node as a press does, the same one again changes nothing, and none lets it go;
+      // the button keeps the keyboard
+      expect([label, commanded]).toEqual([
+        label,
+        ['orders · orders · Orders · page', 'orders · orders · Orders · page', `null · none · ${first} · page`],
       ])
       // and none of it moved a node
       expect([label, moves]).toEqual([label, 0])

@@ -389,7 +389,9 @@ async function play(browser: string) {
     )
     await settled()
 
-    // Tab from a selected node or bar to its links. Escape removes the link that has the keyboard.
+    // Tab from a selected node or bar to its links. Escape removes the link that has the keyboard. The section of the
+    // scene says what its graph says is selected: the id of the node, or the place of the bar
+    const told = "scene().closest('section').dataset.selected"
     for (const [model, item] of [
       ['planes', '[data-id=A]'],
       ['matrix', '[data-bar]'],
@@ -399,6 +401,7 @@ async function play(browser: string) {
       await read(`${shape}.focus()`)
       await key('Enter', 13)
       expect(await read<string>(`${shape}.ariaPressed`)).toBe('true')
+      expect(await read<string>(told)).toBe(await read<string>(`${shape}.dataset.id ?? ${shape}.dataset.bar`))
       for (let i = 0; i < 4 && (await focused()) !== 'to B'; i++) await key('Tab', 9)
       expect(await focused()).toBe('to B')
       await key('Escape', 27)
@@ -406,6 +409,7 @@ async function play(browser: string) {
         await read<[boolean, string, boolean]>(`[document.activeElement === ${shape}, ${shape}.ariaPressed,
         !!scene().querySelector('.tritone-panel .tritone-hint')]`),
       ).toEqual([true, 'false', true])
+      expect(await read<string>(told)).toBeUndefined()
       await key('Enter', 13)
       await read("scene().querySelector('.tritone-panel [data-id=B]').focus()")
       if (model === 'planes') await key('Enter', 13)
@@ -414,6 +418,8 @@ async function play(browser: string) {
         'B',
         'true',
       ])
+      // a link of the panel selects the node at its other end, which the section says too
+      expect(await read<string>(told)).toBe('B')
       // These controls stay in the page when the panel closes, so they keep the keyboard. The two that zoom are not
       // drawn where no pointer hovers, as on the runner of a pull request.
       const hovers = await read<boolean>("matchMedia('(hover: hover)').matches")
@@ -447,13 +453,16 @@ async function play(browser: string) {
       await replace(text)
       const map = await read<Shown>('shown()')
       expect(map.error).toContain(message)
-      expect([map.nodes, await read<string>(selected)]).toEqual([3, 'A'])
+      expect([map.nodes, await read<string>(selected), await read<string>(told)]).toEqual([3, 'A', 'A'])
       await read("scene().querySelector('.tts-side [data-id=B]').click()")
-      expect(await read<string>(selected)).toBe('B')
+      expect([await read<string>(selected), await read<string>(told)]).toEqual(['B', 'B'])
     }
     await replace(`${saved}\n%% @C at 3,0,0 in flat`)
     expect(await read<Shown>('shown()')).toEqual({ error: '', nodes: 3, drawn: true })
-    expect(await read<string>(selected)).toBeUndefined()
+    expect([await read<string | undefined>(selected), await read<string | undefined>(told)]).toEqual([
+      undefined,
+      undefined,
+    ])
     await choose('Model', 'planes')
 
     // the two buttons beside the menu of samples: before the first one is the last, and the button keeps the keyboard
@@ -667,6 +676,7 @@ async function play(browser: string) {
       id: node.id,
       pressed: await read<string>(`document.querySelector('[data-testid$="scene"] [aria-pressed="true"]')?.dataset.id`),
       panel: await read<string>("scene().querySelector('.tritone-panel').textContent"),
+      told: await read<string>(told),
     }
     // a drag on the paper turns the scene, and so do the arrow keys on its stage
     const stage = await read<Box>("box(scene().querySelector('.tritone-stage'))")
@@ -1108,9 +1118,11 @@ check(
 )
 
 check('a press on a node picks it, and the side says its name', () => {
-  const { id, pressed, panel } = played!.picked
+  const { id, pressed, panel, told } = played!.picked
   expect(pressed).toBe(id)
   expect(panel).toContain(LABELS[id])
+  // and the section of the scene says it, as the handle of the graph tells the page
+  expect(told).toBe(id)
 })
 
 check('a drag on the paper and the arrow keys each turn the scene, and Ctrl with the wheel zooms in', () => {

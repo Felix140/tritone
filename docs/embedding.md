@@ -444,7 +444,7 @@ each control on its own:
 | --- | --- | --- |
 | `isHandle(handle)` | Every diagram Tritone mounts: a story, a trail, and Mermaid text in any model | `view`: where the reader is looking, and in a graph in space from which angle. Hand it to the next `mount` of the element as `view`, to open there again. `destroy()`, which [lets the diagram go](#letting-a-diagram-go) when the page takes it away. `getSnapshot()` and `subscribe(listener)`, with which a page [follows the player](#following-a-player) |
 | `hasSteps(handle)` | A story, on its floor or [flat](language.md#the-flat-view), a [trail](trail.md), and a [sequence diagram](graph.md#sequencediagram) of Mermaid | `step`, the step on screen counted from 0; `show(step)`, which plays that step from its start, the first for one before it and the last for one past it, and changes nothing for `NaN` or a number that is not whole; [`previous()`, `next()` and `replay()`](#steps-and-flows-of-its-own), which do what **Back**, **Next** and `R` do; `titles` and `flows`, which a page builds a menu of its own from; [`play()`, `pause()` and `stop()`](#play-pause-and-stop), which play the step, hold it and go back to the start of the first; `hold(on)`, which pauses and resumes the step and [a film](#a-film); a `getSnapshot()` that says [every field of a player of steps](#following-a-player) |
-| `hasSelection(handle)` | A graph in one of the [models](models.md) in space | `select(id)`: the node with that id, lit with its links and said beside the scene, as a press on it does, or the bar at that place among the items of a model that draws bars. `select()` selects none |
+| `hasSelection(handle)` | A graph of Mermaid text, in one of the [models](models.md) in space or drawn [flat](models.md#flat) as a map. Not a [sequence diagram](graph.md#sequencediagram), which plays as a story | [`select(id)`](#a-selection-of-its-own): the node whose id is that string, lit with its links and said beside the scene, as a press on it does, or the bar at that place among the items of a model that draws bars, a number. `select()` selects none. Its snapshot says which is selected, `selected`, which a press, a key and a link of the side change too |
 | `hasCanvas(handle)` | Every player drawn as [a canvas](#the-canvas), `canvas: true`: a story, a trail, a sequence diagram, the map of a graph and a graph in space | [`zoomIn()`, `zoomOut()` and `fit()`](#framed-by-the-page), which do what **Zoom in**, **Zoom out**, **Show the whole diagram** and `+`, `-`, `0` do |
 | `hasChoices(handle)` | A player that offers its reader a choice: a story, a trail, a sequence diagram and the map of a graph as a canvas, and a story in a page where a message travels over more than one step | [`setMotion(on)`, `setBare(on)` and `setLinks(on)`](#choices-of-its-own), which do what **Motion**, the button with the eye and Escape, and the button of every link do. Its snapshot says which it offers now, `canSetMotion`, `canSetBare` and `canSetLinks`, and what each is |
 
@@ -462,8 +462,9 @@ await mount(element, edited, { canvas: true, controls: false, view: isHandle(pla
 
 TypeScript reads the same lines with no cast: each check narrows what `mount` gave, which is `unknown` until one
 says what it is, and the package exports the types they narrow it to, `Handle`, `StepHandle`, `SelectionHandle`,
-`CanvasHandle` and `ChoiceHandle`.
-A graph drawn as a [map](models.md#flat) plays its one step for ever: it is a handle, and `hasSteps` is false for it.
+`CanvasHandle` and `ChoiceHandle`, and the two of a snapshot, `StepSnapshot` and `SelectionSnapshot`.
+A graph drawn as a [map](models.md#flat) plays its one step for ever: `hasSteps` is false for it, and `hasSelection`
+true, as for a graph in space.
 The checks read what the player that drew the handle said of it, and nothing of its text, so what a
 [diagram type](plugins.md#diagram-types) a page registered gives is none of them, even when that type takes over the
 text of a story: its page knows the shape of it from that type. The commands of a handle come with their player:
@@ -594,6 +595,44 @@ A choice a page sets stays with the element, as one the reader made does: the st
 another element has its own. `controls: false` and the scene alone are two things: the first draws no control,
 the second puts the words away, and a page may ask for both.
 
+### A selection of its own
+
+A page that lists the nodes of a graph of Mermaid text beside it, as a sidebar does, keeps its list and the graph
+on the same node with the [handle](#what-a-handle-can-do), where `hasSelection(handle)` is true: a graph in space
+and its [map](graph.md#drawn-flat) alike, so the list holds while the reader goes from one model to the other.
+
+- `select(id)` selects the node whose id is that string, `'0'` among them, as a press on it does: it is lit with its
+  links, it says it is pressed, and the side says it. A number is the place of a bar among the items of a model that
+  draws bars, as [`matrix`](models.md#matrix) does. `select()` and `select(null)` select none.
+- An id no node has, a number that is no bar (a map draws none) and the node already selected change nothing: the
+  side is not written again, and no listener is called.
+- The keyboard stays on the page's control, and nothing moves: the text, where the nodes stand and the view stay as
+  they are, and no `tritone:move` is sent.
+- The [snapshot](#following-a-player) says what is selected, `selected`: the id, the place of a bar, or `null`. A
+  press, `Enter` and `Space`, `Esc`, a link of the side and `select` change it alike, and the listeners hear of it
+  once; a pointer that hovers and a drag do not.
+
+```js
+const player = await mount(element, text, { canvas: true, model })
+if (hasSelection(player)) {
+  const mark = () => {
+    const { selected } = player.getSnapshot()
+    for (const row of list.querySelectorAll('button[data-node]'))
+      row.setAttribute('aria-pressed', String(row.dataset.node === selected))
+  }
+  mark()
+  player.subscribe(mark)
+  list.addEventListener('click', (event) => {
+    const row = event.target.closest('button[data-node]')
+    if (row) player.select(row.dataset.node === player.getSnapshot().selected ? null : row.dataset.node)
+  })
+}
+```
+
+A page that mounts the text again, in another model, selects the node again with the new handle: a selection is
+the player's, and is not kept with the element. A [sequence diagram](graph.md#sequencediagram) plays as a story, and
+has no node to select. [Selection](graph.md#selection) says what a graph does with a node selected.
+
 ### Letting a diagram go
 
 A page that takes a diagram away, as a route that changes, a dialog that closes or a component that goes, calls
@@ -709,6 +748,7 @@ What a handle says depends on its player, as [what it can do](#what-a-handle-can
 | `canSetBare` | Whether the player offers the scene alone, which `setBare` puts away and brings back: in a canvas | The same | Not there |
 | `links` | Whether [every link](#every-link-at-once) is drawn at once | `true` | Not there |
 | `canSetLinks` | Whether the player offers every link at once, which `setLinks` turns on and off: in a story of more than one step where a message travels, which a trail is not | `false` | Not there |
+| `selected` | Not there | The id of the node selected, or `null` | The id of the node selected, the place of the bar selected, a number, or `null`: see [a selection of its own](#a-selection-of-its-own) |
 
 A listener is called once the turn of a change is over, and reads `getSnapshot()` then: what one press, key or
 command changes together, as Motion turned on, which plays the step again, is one call. None comes while nothing
@@ -721,10 +761,10 @@ in the element and `destroy()` end every listener of the handle before them: a p
 the new handle. A handle that ended takes no listener, and its `getSnapshot()` says what the player said last.
 
 In TypeScript `getSnapshot()` of a `Handle` gives a `Snapshot`, any field of which may be missing, and `hasSteps`
-narrows it to a `StepSnapshot`, which has every one. A graph in space says nothing yet: its snapshot is empty, and
-never changes. Where the reader moved an actor or a node is not in a snapshot: [`tritone:move`](#the-canvas) tells it,
-for `arrange`. A [diagram type](plugins.md#diagram-types) a page registered has the two functions only if that type
-wrote them.
+narrows it to a `StepSnapshot`, which has every one. `hasSelection` narrows it to one that says `selected`, a
+`SelectionSnapshot`, which is all a graph in space says. Where the reader moved an actor or a node is not in a
+snapshot: [`tritone:move`](#the-canvas) tells it, for `arrange`. A [diagram type](plugins.md#diagram-types) a page
+registered has the two functions only if that type wrote them.
 
 ## What a page loads
 
@@ -733,7 +773,7 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#5-api), and all a story needs | 45.3 kB |
+| `tritone` | The [API](#5-api), and all a story needs | 45.4 kB |
 | `tritone/highlight` | `highlight` | 0.8 kB |
 | `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 6.1 kB |
 | `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.6 kB |
@@ -742,7 +782,7 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 If `detect(text)` returns `graph`, load [Mermaid](graph.md) before calling `render` or `mount`. The page supplies
 Mermaid. Tritone fetches its own drawing code with `import()` as it needs it.
 
-- A graph in space needs the graph pipeline once, 16.1 kB, and the model the text is drawn in, 0.8 to 1.5 kB
+- A graph in space needs the graph pipeline once, 16.2 kB, and the model the text is drawn in, 0.8 to 1.5 kB
   for a built-in model. A model added with [`registerModel`](plugins.md#models) is there from the start.
 - A graph drawn as a map uses the graph pipeline and the [flat view](language.md#the-flat-view) of a story.
   Tritone fetches that view the first time a story or a graph is asked for flat, 5.2 kB.
@@ -763,7 +803,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 77.8 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 78.0 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash
@@ -774,7 +814,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-48.8 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+48.9 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 
@@ -1339,11 +1379,13 @@ reads `--tritone-scheme` and `--tritone-paper` like any diagram.
 Alt, Ctrl and Command combinations are left to the browser or the page.
 
 - Every control is a real button; the narration and the node panel are announced when they change. The
-  commands of a handle a page's own controls call, as `next()`, `pause()`, `zoomIn()` and `setMotion()`, leave the
-  keyboard on those controls, and change what the player's own control says, pressed or not, with the snapshot: see
-  [steps and flows of its own](#steps-and-flows-of-its-own), [play, pause and stop](#play-pause-and-stop),
-  [framed by the page](#framed-by-the-page) and [choices of its own](#choices-of-its-own). Words a page puts away with
-  `setBare(true)` take the keyboard they had, on the list of the flows, to the player, which keeps its name. A
+  commands of a handle a page's own controls call, as `next()`, `pause()`, `zoomIn()`, `setMotion()` and `select()`,
+  leave the keyboard on those controls, and change what the player's own control says, pressed or not, with the
+  snapshot: see [steps and flows of its own](#steps-and-flows-of-its-own), [play, pause and stop](#play-pause-and-stop),
+  [framed by the page](#framed-by-the-page), [choices of its own](#choices-of-its-own) and
+  [a selection of its own](#a-selection-of-its-own). A node a page selects says it is pressed, and the side says it,
+  as after a press, while the keyboard in the graph goes on as it was. Words a page puts away with `setBare(true)`
+  take the keyboard they had, on the list of the flows, to the player, which keeps its name. A
   control a page asked for none of, `controls: false`, is not drawn: it takes no room and the keyboard does not stop
   on it, and the scene of a canvas still takes the keys. The metrics
   and the legend of a story are lists named for a screen reader: **Metrics** and **Legend**. A sign of the legend

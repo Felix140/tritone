@@ -4,6 +4,8 @@ import {
   type CanvasHandle,
   type ChoiceHandle,
   type Options,
+  type SelectionHandle,
+  type SelectionSnapshot,
   type StepHandle,
   type StepSnapshot,
 } from '../../../shared/diagram'
@@ -11,7 +13,7 @@ import { esc } from '../../../shared/escape'
 import type { FoundIcon } from '../../../shared/icons'
 import { marked, marking } from '../../../shared/marks'
 import { canvas, EXPAND, ZOOM } from '../../../shared/mount/canvas'
-import { claim, follow, handOver } from '../../../shared/mount/host'
+import { claim, type Followed, follow, handOver } from '../../../shared/mount/host'
 import { CELL, moveActor } from '../layout'
 import { lit, shot, TAIL } from '../render/camera'
 import { clip } from '../render/labels'
@@ -234,8 +236,10 @@ export function mountStory(
   let feet: Drawing['feet'] = new Map() // and where each actor stands on it
   let hovered: string | undefined // the actor under a pointer that hovers, in a canvas
   let focused: string | undefined // the actor that has the keyboard, on a map that is handed in
+  let picked: string | undefined // and the one a press or Enter picked there, which the side says
   // What a page follows of the story (see `getSnapshot` of a handle), from what the player keeps: each change it makes
-  // publishes, and the listeners hear of it once that turn is over. A map that is handed in says its one step
+  // publishes, and the listeners hear of it once that turn is over. A map that is handed in says its one step, and
+  // which actor is picked, `selected`, as a graph in space says its node
   const { publish, followed } = follow(on.signal, () => ({
     step: at,
     steps: steps.length,
@@ -250,8 +254,8 @@ export function mountStory(
     canSetBare: Boolean(alone),
     links: wired,
     canSetLinks: Boolean(wiring),
+    ...(handed && { selected: picked ?? null }),
   }))
-  let picked: string | undefined // and the one a press or Enter picked there, which the side says
   let directing = 0 // the frame the camera of Motion waits for, while it follows a step
   let taken = false // whether the reader took the view from that camera, which then moves it no more until a step
   let shone = '' // who the clock of Motion lights, as the stage was last marked for it
@@ -489,6 +493,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
       token.setAttribute('aria-pressed', String(token.dataset.actor === picked))
     light()
     say(handed!.side(picked))
+    publish()
   }
   /**
    * Under Motion whoever plays in the round on the clock is lit, with its name, and a zone with the title of its plate:
@@ -1395,10 +1400,21 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
   const choices = (alone || wiring) && { setBare, setLinks, setMotion }
   const can = [...(framing ? (['canvas'] as const) : []), ...(choices ? (['choices'] as const) : [])]
   // A map that is handed in keeps these for the pages that used them, and is no player of steps: its one step plays
-  // for ever, with no other to go back or on to
+  // for ever, with no other to go back or on to. Its nodes are its actors, which a page selects as a press picks
+  // them, by their id: a number names a bar, which a map draws none of
   if (handed) {
-    const map = handOver(host, on.signal, Object.assign(commands, framing, choices), followed)
-    abilities.set(map satisfies Partial<CanvasHandle & ChoiceHandle>, can)
+    const select = (id?: string | number | null) => {
+      const known = id == null || (typeof id === 'string' && story.actors.some((actor) => actor.id === id))
+      if (known && (id ?? undefined) !== picked) pick(id ?? undefined)
+    }
+    // the read above gives `selected` to a map that is handed in alone, which its type cannot tell: this one has it
+    const map = handOver(
+      host,
+      on.signal,
+      Object.assign(commands, framing, choices, { select }),
+      followed as Followed<StepSnapshot & SelectionSnapshot>,
+    )
+    abilities.set(map satisfies SelectionHandle & Partial<CanvasHandle & ChoiceHandle>, ['selection', ...can])
     return map
   }
   const handle = handOver(

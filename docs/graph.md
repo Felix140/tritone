@@ -284,6 +284,21 @@ angle the reader turned the scene to and the node selected stay as they are. Its
 too, and its scene still takes the keyboard, a pinch and a drag. A graph [drawn flat](#drawn-flat) is a map played
 as a story: it has the same commands, and with `controls: false` none of the controls of a story.
 
+## Selection
+
+A press on a node of a graph in space, or `Enter` or `Space` once Tab has reached it, selects it: the node is lit
+with its links, it says it is pressed, the labels of its links are written, and the panel beside the scene says its
+[note](#notes) and its links, each a button that selects the node at its other end. A bar of a model that draws
+bars, as `matrix` does, is selected the same way, and the panel says the links it counts. A second press, a press on
+the floor or `Esc` lets it go, and `Esc` from a link of the panel gives the keyboard back to the node. A drag turns
+the scene, or moves a node, and selects nothing. A graph [drawn flat](#drawn-flat) selects its nodes the same way.
+
+A page selects a node with `select(id)` of the handle, by its id, in space and on the map alike, and follows the
+node selected, `selected` of its snapshot, to keep a list of its own beside the graph on the same node: see
+[a selection of its own](embedding.md#a-selection-of-its-own). A string is the id of a node, `'0'` among them, and a
+number the place of a bar among the items of the scene. What names neither changes nothing, and nothing a page
+selects moves a node, the view or the keyboard: the text stays as it is.
+
 ## Labels
 
 A node has its label on its roof, or under it when it is a sphere, cut at 22 characters. A bar has the number of
@@ -335,7 +350,9 @@ handed the graph. Nothing of it turns: it is seen from straight above, and a rea
   stands back, and a stream of dots runs along each of its links. The side says the way to its group, its note and
   its links, each a button that leads to the node at its other end. A second press, a press on the floor or `Esc`
   lets it go. Every node is a button, which Tab reaches. A drag ending where it began still counts as a drag. When
-  Escape closes the panel from one of its links, focus returns to the selected node.
+  Escape closes the panel from one of its links, focus returns to the selected node. A page selects a node with
+  `select(id)` of the handle and follows `selected` of its snapshot, as on a graph in space: see
+  [selection](#selection). A map draws no bar, and a number selects nothing.
 - In a [canvas](embedding.md#the-canvas) a drag moves a node to another cell: see [moved nodes](#moved-nodes).
 - In a Sankey map a source node and its group share a name. The ring marks the node and its links reach its tile.
 - A map holds what a story drawn flat [holds](language.md#what-one-story-holds): with the whole of it in sight, up

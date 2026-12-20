@@ -93,6 +93,7 @@ const TYPED = `import tritone, {
   registerModel,
   render,
   type SelectionHandle,
+  type SelectionSnapshot,
   type Snapshot,
   type StepHandle,
   type StepSnapshot,
@@ -137,6 +138,12 @@ export async function controls(host: HTMLElement, text: string): Promise<Handle 
   }
   if (hasSelection(player)) player.select('api')
   if (hasSelection(player)) player.select(0)
+  if (hasSelection(player)) {
+    // what is selected, a node by its id or a bar by its place, or none, and handed back as it is
+    const selected: string | number | null = player.getSnapshot().selected
+    player.select(selected)
+    player.select(null)
+  }
   if (hasCanvas(player)) {
     player.zoomIn()
     player.zoomOut()
@@ -155,6 +162,8 @@ export async function controls(host: HTMLElement, text: string): Promise<Handle 
 }
 // a button of the page that shows the whole drawing of whichever canvas it is handed
 export const fitted = (player: CanvasHandle): void => player.fit()
+// the row of a list beside a graph that says it is the one selected, from what its graph says
+export const current = (id: string, { selected }: SelectionSnapshot): boolean => selected === id
 // and one that says whether the words are put away, which it puts away or brings back
 export const pressed = (player: ChoiceHandle): boolean => {
   const { bare, canSetBare } = player.getSnapshot()
@@ -189,6 +198,8 @@ export async function guessed(host: HTMLElement) {
   if (hasSteps(player)) player.fit()
   // @ts-expect-error
   if (hasCanvas(player)) player.setMotion(true)
+  // @ts-expect-error
+  if (hasCanvas(player)) player.select('api')
   if (hasSteps(player)) {
     // @ts-expect-error
     player.titles.push('x')
@@ -276,6 +287,10 @@ try {
   said('map', mapped)
   const sequenced = await mount(document.querySelector('#f'), 'sequenceDiagram')
   said('sequence', sequenced)
+  // the map selects a node as a graph in space does, and says which; a sequence diagram has no node to select
+  const unselected = mapped.getSnapshot().selected
+  mapped.select('db')
+  out.selected = [unselected, mapped.getSnapshot().selected, 'select' in sequenced]
   const trail = 'trail Go\\nstart Here\\ngoal There\\nmilestone a[A]\\n  now\\nmilestone b[B]'
   const walked = await mount(document.querySelector('#g'), trail)
   said('trail', walked)
@@ -401,6 +416,7 @@ type Seen = {
   icon: boolean
   handles: Record<string, [handle: boolean, steps: boolean, selection: boolean, canvas: boolean, choices: boolean]>
   chosen: boolean[]
+  selected: (string | number | null | boolean)[]
   moved: [boolean, string]
   back: [boolean, boolean, string, string]
   retry: boolean[]
@@ -652,12 +668,14 @@ test.skipIf(!installed?.seen)('a handle says what it can do: steps, a selection,
       story: [true, true, false, false, false],
       flat: [true, true, false, false, false],
       graph: [true, false, true, true, false],
-      map: [true, false, false, false, false],
+      map: [true, false, true, false, false],
       sequence: [true, true, false, false, false],
       trail: [true, true, false, false, false],
       plugin: [false, false, false, false, false],
     })
     expect(seen.chosen).toEqual([true, false, false, true, true])
+    // the map of a graph selects as a graph in space does, and its snapshot says the node: a sequence has none
+    expect(seen.selected).toEqual([null, 'db', false])
   }
 })
 

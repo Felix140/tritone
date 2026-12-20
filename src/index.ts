@@ -29,6 +29,7 @@ export type {
   Moved,
   Options,
   SelectionHandle,
+  SelectionSnapshot,
   Snapshot,
   StepHandle,
   StepSnapshot,
