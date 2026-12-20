@@ -308,6 +308,42 @@ main {
   border-radius: 12px;
 }
 
+/* the controls of the page under a scene: the browser's buttons, a surface each, as the two beside a menu, on as many
+   rows as the window asks for, and the step on screen after them */
+.own {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.own button {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--fill);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.own button:hover {
+  background: var(--press);
+}
+
+/* one with nothing to do now: in the softer ink, and still where the keyboard is */
+.own button[aria-disabled="true"] {
+  background: var(--fill);
+  color: var(--soft);
+}
+
+.own span {
+  margin-left: auto;
+  color: var(--soft);
+  font: 12px / 1.5 var(--mono);
+}
+
 .error {
   margin: 0;
   padding: 8px 10px;
