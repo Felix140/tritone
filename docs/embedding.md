@@ -355,7 +355,7 @@ Everything is exported from `src/index.ts` of the package.
 | `detect(text)` | Returns the diagram type that will draw the text: `story`, `trail`, `graph`, or a registered one |
 | `render(text, options)` | Returns `{ svg, type }`. The SVG needs no script. Stories and trails render without a DOM or Mermaid. They play every step in a loop, or show one still step with `step` (counted from 0). Use `paper: false` to leave out their paper. For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads) |
 | `mount(element, text, options)` | Replaces the diagram when the new text draws. If Tritone rejects the text or its layout, the call throws and the previous diagram still answers the reader. A superseded call can resolve to `undefined`. Otherwise it resolves to the [handle](#what-a-handle-can-do) of the player it drew, whose `destroy()` [lets the diagram go](#letting-a-diagram-go) and whose `subscribe` lets the page [follow it](#following-a-player). For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads) |
-| `isHandle(value)`, `hasSteps(value)`, `hasSelection(value)`, `hasCanvas(value)`, `hasChoices(value)` | Say what a handle `mount` gave can do, each apart from the others: see [what a handle can do](#what-a-handle-can-do) |
+| `isHandle(value)`, `hasSteps(value)`, `hasSelection(value)`, `hasCanvas(value)`, `hasChoices(value)`, `hasPositions(value)` | Say what a handle `mount` gave can do, each apart from the others: see [what a handle can do](#what-a-handle-can-do) |
 | `arrange(text, moved)` | Returns the text with the `detail` of a `tritone:move` event written into it. In a story it edits the actors' `at` clauses and keeps every other character. For Mermaid text it throws if the model name is invalid or a coordinate is not a finite number between −1,000,000 and 1,000,000. It rewrites Mermaid [position comments](graph.md#moved-nodes) at the end, trimming whitespace from the end of the remaining text and adding a final LF |
 | `run({ querySelector })` | Mounts every matching element. Default selector: `.tritone` |
 | `defineElement(name)` | Defines the custom element. Default name: `tritone-diagram` |
@@ -447,22 +447,25 @@ each control on its own:
 | `hasSelection(handle)` | A graph of Mermaid text, in one of the [models](models.md) in space or drawn [flat](models.md#flat) as a map. Not a [sequence diagram](graph.md#sequencediagram), which plays as a story | [`select(id)`](#a-selection-of-its-own): the node whose id is that string, lit with its links and said beside the scene, as a press on it does, or the bar at that place among the items of a model that draws bars, a number. `select()` selects none. Its snapshot says which is selected, `selected`, which a press, a key and a link of the side change too |
 | `hasCanvas(handle)` | Every player drawn as [a canvas](#the-canvas), `canvas: true`: a story, a trail, a sequence diagram, the map of a graph and a graph in space | [`zoomIn()`, `zoomOut()` and `fit()`](#framed-by-the-page), which do what **Zoom in**, **Zoom out**, **Show the whole diagram** and `+`, `-`, `0` do |
 | `hasChoices(handle)` | A player that offers its reader a choice: a story, a trail, a sequence diagram and the map of a graph as a canvas, and a story in a page where a message travels over more than one step | [`setMotion(on)`, `setBare(on)` and `setLinks(on)`](#choices-of-its-own), which do what **Motion**, the button with the eye and Escape, and the button of every link do. Its snapshot says which it offers now, `canSetMotion`, `canSetBare` and `canSetLinks`, and what each is |
+| `hasPositions(handle)` | A player whose reader drags its actors to other cells: a story, on its floor or flat, a sequence diagram and the map of a graph as a canvas. Not a trail, whose stations stand where its road puts them, nor a graph in space, which has no button that puts its nodes back | [`resetPositions()`](#actors-put-back-by-the-page), which does what **Put the actors back** does: every actor back where it stood before the first drag, with the one `tritone:move` the button sends. Its snapshot says whether an actor stands elsewhere, `canResetPositions` |
 
 ```ts
-import { hasCanvas, hasChoices, hasSelection, hasSteps, isHandle, mount } from 'tritone'
+import { hasCanvas, hasChoices, hasPositions, hasSelection, hasSteps, isHandle, mount } from 'tritone'
 
 const player = await mount(element, text, { canvas: true, controls: false })
 if (hasSteps(player)) player.show(2) // the third step
 if (hasSelection(player)) player.select('db') // the node `db`, with its links
 if (hasCanvas(player)) player.fit() // the whole drawing
 if (hasChoices(player) && player.getSnapshot().canSetMotion) player.setMotion(true) // a camera follows each step
+if (hasPositions(player)) player.resetPositions() // the actors back where they stood, once one was dragged
 // the next text opens where the reader was
 await mount(element, edited, { canvas: true, controls: false, view: isHandle(player) ? player.view : undefined })
 ```
 
 TypeScript reads the same lines with no cast: each check narrows what `mount` gave, which is `unknown` until one
 says what it is, and the package exports the types they narrow it to, `Handle`, `StepHandle`, `SelectionHandle`,
-`CanvasHandle` and `ChoiceHandle`, and the two of a snapshot, `StepSnapshot` and `SelectionSnapshot`.
+`CanvasHandle`, `ChoiceHandle` and `PositionHandle`, and the two of a snapshot, `StepSnapshot` and
+`SelectionSnapshot`.
 A graph drawn as a [map](models.md#flat) plays its one step for ever: `hasSteps` is false for it, and `hasSelection`
 true, as for a graph in space.
 The checks read what the player that drew the handle said of it, and nothing of its text, so what a
@@ -633,6 +636,55 @@ A page that mounts the text again, in another model, selects the node again with
 the player's, and is not kept with the element. A [sequence diagram](graph.md#sequencediagram) plays as a story, and
 has no node to select. [Selection](graph.md#selection) says what a graph does with a node selected.
 
+### Actors put back by the page
+
+A reader who dragged actors of a story to other cells puts every one back with **Put the actors back**, which a
+page that draws controls of its own, `controls: false`, hides with the rest. Such a page offers its own with the
+[handle](#what-a-handle-can-do), where `hasPositions(handle)` is true: a story, on its floor or flat, a
+[sequence diagram](graph.md#sequencediagram) and the [map](graph.md#drawn-flat) of a graph, as a canvas.
+
+- `resetPositions()` is the button's own function: every actor goes back where it stood before the first drag, in
+  its cell of the text, and an actor the text gives no cell to where the layout puts it. The element is sent the one
+  [`tritone:move`](#the-canvas) the button sends, with no `id`, the model, and `[]` for an actor with no cell of its
+  own, so the page writes it back with `arrange` as after a drag, and gets its text back to the byte.
+- The [snapshot](#following-a-player) says when there is something to put back: `canResetPositions` is `true` once
+  a drag is let go, and `false` once every actor is back. A drag the browser takes from the reader moves nothing,
+  and changes nothing of it.
+- With every actor home, and while the reader holds one, `resetPositions()` changes nothing and sends nothing.
+- The step on screen and the keyboard stay as they are, and so does the part of the drawing the reader zoomed to:
+  unlike `fit()` it leaves the view to the reader, and unlike `stop()` it leaves the step and a film.
+- The player remembers where the actors stood across every mount of the text `arrange` gave in the element, so a
+  page that writes each move and mounts the text again puts them back where the writer had them. A text changed in
+  any other way starts from the places it says. The handle a later mount replaced, and one let go, put back nothing
+  of what came after.
+
+```js
+let text = source
+let player
+const offer = () => {
+  const can = hasPositions(player) && player.getSnapshot().canResetPositions
+  reset.setAttribute('aria-disabled', String(!can))
+}
+async function draw() {
+  const step = hasSteps(player) ? player.step : 0
+  player = (await mount(element, text, { canvas: true, controls: false, step })) ?? player
+  offer()
+  if (hasPositions(player)) player.subscribe(offer)
+}
+element.addEventListener('tritone:move', (event) => {
+  text = arrange(text, event.detail)
+  draw()
+})
+// with no actor elsewhere it does nothing, so the button can stay where the keyboard is
+reset.addEventListener('click', () => {
+  if (hasPositions(player)) player.resetPositions()
+})
+await draw()
+```
+
+The button of the page says it has nothing to do with `aria-disabled`, not `disabled`: a button that is disabled
+while it has the keyboard drops it to the page, the moment the actors are back.
+
 ### Letting a diagram go
 
 A page that takes a diagram away, as a route that changes, a dialog that closes or a component that goes, calls
@@ -748,6 +800,7 @@ What a handle says depends on its player, as [what it can do](#what-a-handle-can
 | `canSetBare` | Whether the player offers the scene alone, which `setBare` puts away and brings back: in a canvas | The same | Not there |
 | `links` | Whether [every link](#every-link-at-once) is drawn at once | `true` | Not there |
 | `canSetLinks` | Whether the player offers every link at once, which `setLinks` turns on and off: in a story of more than one step where a message travels, which a trail is not | `false` | Not there |
+| `canResetPositions` | Whether an actor stands elsewhere than before the reader dragged the first, which [`resetPositions`](#actors-put-back-by-the-page) puts back: in a canvas, once a drag is let go. `false` in a page and on a trail, where nothing is dragged | The same, for its nodes | Not there |
 | `selected` | Not there | The id of the node selected, or `null` | The id of the node selected, the place of the bar selected, a number, or `null`: see [a selection of its own](#a-selection-of-its-own) |
 
 A listener is called once the turn of a change is over, and reads `getSnapshot()` then: what one press, key or
@@ -763,8 +816,9 @@ the new handle. A handle that ended takes no listener, and its `getSnapshot()` s
 In TypeScript `getSnapshot()` of a `Handle` gives a `Snapshot`, any field of which may be missing, and `hasSteps`
 narrows it to a `StepSnapshot`, which has every one. `hasSelection` narrows it to one that says `selected`, a
 `SelectionSnapshot`, which is all a graph in space says. Where the reader moved an actor or a node is not in a
-snapshot: [`tritone:move`](#the-canvas) tells it, for `arrange`. A [diagram type](plugins.md#diagram-types) a page
-registered has the two functions only if that type wrote them.
+snapshot, only whether an actor stands elsewhere, `canResetPositions`: [`tritone:move`](#the-canvas) tells where, for
+`arrange`. A [diagram type](plugins.md#diagram-types) a page registered has the two functions only if that type
+wrote them.
 
 ## What a page loads
 
@@ -773,7 +827,7 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#5-api), and all a story needs | 45.4 kB |
+| `tritone` | The [API](#5-api), and all a story needs | 45.5 kB |
 | `tritone/highlight` | `highlight` | 0.8 kB |
 | `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 6.1 kB |
 | `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.6 kB |
@@ -803,7 +857,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 78.0 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 78.1 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash
@@ -814,7 +868,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-48.9 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+49.0 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 
@@ -896,7 +950,7 @@ With `canvas: true` the scene takes the room its element has, and the reader mov
 | Follow a story as a film | **Motion**: [see below](#motion) |
 | See what an actor of a story is linked to | Rest a pointer on it: [an actor under the pointer](#an-actor-under-the-pointer) |
 | Move an actor of a story | Drag it to another floor cell |
-| Put the actors of a story back | The button with the arrow that turns back, among the controls once an actor was dragged: every actor returns to where it stood before any was dragged, and the button goes, leaving the keyboard on the player |
+| Put the actors of a story back | The button with the arrow that turns back, among the controls once an actor was dragged: every actor returns to where it stood before any was dragged, and the button goes, leaving the keyboard on the player. A page with controls of its own calls [`resetPositions()`](#actors-put-back-by-the-page) |
 | Move a node of a graph view | Press the node and drag it. A drag from the floor turns the scene. A drag from outside the scene leaves both the node and the view in place |
 
 Give the element a height: a canvas fills it. The embed page and the live editor are canvases.
@@ -1237,7 +1291,8 @@ new positions. Earlier line endings stay as written. The last line it kept and e
 even on a move back. So a file with CRLF can have mixed line endings, trailing spaces and blank lines at the end
 disappear, and a file with no final newline gains one.
 
-**Put the actors back** fires the same event with no `id` in a story, a Mermaid sequence or a flat map.
+**Put the actors back**, and [`resetPositions()`](#actors-put-back-by-the-page) of a page that hid it, fire the
+same event with no `id` in a story, a Mermaid sequence or a flat map.
 In a story the event gives `[]` for each actor the layout had placed, and `arrange` removes its `at`.
 If the original positions were written as `arrange` writes them, `at 2,1`, this restores the original story
 byte for byte. Mount the text `arrange` gave in the same element and the player still knows where the actors
@@ -1379,13 +1434,16 @@ reads `--tritone-scheme` and `--tritone-paper` like any diagram.
 Alt, Ctrl and Command combinations are left to the browser or the page.
 
 - Every control is a real button; the narration and the node panel are announced when they change. The
-  commands of a handle a page's own controls call, as `next()`, `pause()`, `zoomIn()`, `setMotion()` and `select()`,
-  leave the keyboard on those controls, and change what the player's own control says, pressed or not, with the
-  snapshot: see [steps and flows of its own](#steps-and-flows-of-its-own), [play, pause and stop](#play-pause-and-stop),
-  [framed by the page](#framed-by-the-page), [choices of its own](#choices-of-its-own) and
-  [a selection of its own](#a-selection-of-its-own). A node a page selects says it is pressed, and the side says it,
-  as after a press, while the keyboard in the graph goes on as it was. Words a page puts away with `setBare(true)`
-  take the keyboard they had, on the list of the flows, to the player, which keeps its name. A
+  commands of a handle a page's own controls call, as `next()`, `pause()`, `zoomIn()`, `setMotion()`, `select()`
+  and `resetPositions()`, leave the keyboard on those controls, and change what the player's own control says,
+  pressed or not, with the snapshot: see [steps and flows of its own](#steps-and-flows-of-its-own),
+  [play, pause and stop](#play-pause-and-stop), [framed by the page](#framed-by-the-page),
+  [choices of its own](#choices-of-its-own), [a selection of its own](#a-selection-of-its-own) and
+  [actors put back by the page](#actors-put-back-by-the-page). A node a page selects says it is pressed, and the
+  side says it, as after a press, while the keyboard in the graph goes on as it was. Actors a page puts back leave
+  the keyboard on its control, where **Put the actors back**, which goes once they are, leaves it on the player.
+  Words a page puts away with `setBare(true)` take the keyboard they had, on the list of the flows, to the player,
+  which keeps its name. A
   control a page asked for none of, `controls: false`, is not drawn: it takes no room and the keyboard does not stop
   on it, and the scene of a canvas still takes the keys. The metrics
   and the legend of a story are lists named for a screen reader: **Metrics** and **Legend**. A sign of the legend

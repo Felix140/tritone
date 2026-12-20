@@ -924,6 +924,45 @@ check(
     expect(kept).toEqual([true, true, true, true])
   },
 )
+check('a page puts back the actors a reader dragged, as Put the actors back does, and follows when it may', () => {
+  const { page, button } = cases!.putBack
+  const moments = [
+    'mounted: false, 0 told, step 1',
+    // a gesture taken from the reader moves nothing and tells nothing, and with nothing moved nothing is put back
+    'a drag taken from the reader: false, 0 told, step 1',
+    'put back with none moved: false, 0 told, step 1',
+    // once a drag is let go, an actor stands elsewhere, in the mount of the text the holder wrote too
+    'dragged, written and mounted again: true, 1 told, step 1',
+    'dragged again, written and mounted again: true, 2 told, step 1',
+    // the handle a later mount replaced puts back nothing of the story after it
+    'put back by the handle a mount replaced: true, 2 told, step 1',
+    // one move, and the step stays
+    'put back: false, 3 told, step 1',
+    'written and mounted again: false, 3 told, step 1',
+    'put back with every actor home: false, 3 told, step 1',
+    // a text written another way starts from the places it says, and so does what puts them back
+    'dragged, then written another way: false, 4 told, step 1',
+    'put back in the other text: false, 4 told, step 1',
+    'put back once let go: false, 4 told, step 1',
+  ]
+  // The button of the page keeps the keyboard throughout. A press on Put the actors back, which then goes, leaves it in
+  // the player, and once the player lets the element go it is nowhere, as the element is the page's again
+  expect(page.said).toEqual(moments.map((moment) => `${moment}, page`))
+  expect(button.said).toEqual(
+    moments.map((moment, i) => `${moment}, ${i < 6 ? 'page' : i < moments.length - 1 ? 'player' : 'elsewhere'}`),
+  )
+  // The moves the holder was told of: each drag names its actor, and gives every actor a cell. Putting them back names
+  // none, gives the browser the cell the text gave it and the service, which the layout placed, none; with the model
+  expect(page.told).toEqual([
+    '{"id":"web","at":{"web":[2,0],"api":[0,0]},"model":"floor"}',
+    '{"id":"api","at":{"web":[2,0],"api":[0,1]},"model":"floor"}',
+    '{"at":{"web":[1,0],"api":[]},"model":"floor"}',
+    '{"id":"web","at":{"web":[2,0],"api":[0,0]},"model":"floor"}',
+  ])
+  // the page and the button do the same: the same moves, the text back to the byte, the same drawing in the frame
+  expect([button.told, button.same, button.view]).toEqual([page.told, true, page.view])
+  expect(page.same).toBe(true)
+})
 
 check('a map node accepts an assistive click and Escape from a panel link returns focus to its node', () => {
   expect(cases!.picks.activated.split(', ')[0]).toBe('web')

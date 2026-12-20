@@ -255,7 +255,8 @@ their spaces and line endings.
   is the cell in column 3 and row 2 of the map, counted from 0, as `at col,row` of a story, and a 0 for the third
   number. That is a place, not a distance: it is the same cell whatever the rest of the map does. A drag never puts
   a node on a cell another node stands on, or where it would break a group, as a saved cell would: the node stays on
-  the last cell it could take. The button that puts the nodes back takes their lines out. When you add nodes after
+  the last cell it could take. The button that puts the nodes back takes their lines out, and so does
+  [`resetPositions()`](embedding.md#actors-put-back-by-the-page) of a page. When you add nodes after
   dragging one, the map places them in free cells and keeps the saved positions.
   Two nodes explicitly assigned the same cell produce an error naming both. The map also refuses a saved
   cell on the plate of a group the node is outside, or two unrelated plates that touch or overlap, and a node with
@@ -269,10 +270,11 @@ their spaces and line endings.
   the floor and flat, so both views read that line, and both say a mistake in its numbers, with its line. In a
   sequence diagram a cell whose first two numbers are not whole, as `1.5,2,0`, is not read, and its third number is
   not looked at; the map of a graph refuses a cell that is not two whole numbers and a 0, without its line. The
-  button that puts the actors back takes the lines out. Each participant without a saved cell takes a free
-  one in the chosen view. Two participants given the same cell are refused by name in both views. Drawn flat, saved
-  cells that put a participant on a box it is not in, or two boxes that touch or overlap, are refused too, without
-  their line, and a box is named by its place, `box 1` for the first; on the floor they are drawn as written.
+  button that puts the actors back, or `resetPositions()` of a page, takes the lines out. Each participant without a
+  saved cell takes a free one in the chosen view. Two participants given the same cell are refused by name in both
+  views. Drawn flat, saved cells that put a participant on a box it is not in, or two boxes that touch or overlap,
+  are refused too, without their line, and a box is named by its place, `box 1` for the first; on the floor they are
+  drawn as written.
 
 ## Zoom and fit
 

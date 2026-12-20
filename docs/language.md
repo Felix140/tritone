@@ -299,7 +299,8 @@ mistake, named with its line.
 In the live editor you can drag an actor to another cell instead: the editor writes `at col,row` for you, on
 every actor, so the others stay where they were. A cell another actor stands on, or where the actor would break a
 zone, as above, is refused: it stays where it was. The button that puts the actors back, over the scene, takes out
-again every `at` it wrote.
+again every `at` it wrote. A page that draws controls of its own puts them back the same way, with
+[`resetPositions()`](embedding.md#actors-put-back-by-the-page) of its player.
 
 The places of the actors with no `at` are each view's own: the staircase is the floor's, and [the flat
 view](#the-flat-view) stands them in lines, as a page is read. A cell written with `at` is the same cell in both,

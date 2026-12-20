@@ -745,7 +745,7 @@ check('in a frame that grows with it, the scene fits the taller of the drawing a
 })
 
 check(
-  'a canvas has a button that puts the actors back: off until one is dragged, and the text gets its places back',
+  'a canvas has a button that puts the actors back, and its page a command: off until one is dragged, and the text gets its places back',
   () => {
     for (const [label, { mode, back }] of each()) {
       // in a page nothing is dragged, and there is no such button
@@ -763,6 +763,11 @@ check(
             home: true,
             text: [true, true],
             focus: [true, true],
+            // The same from a button of the page, through the handle: its snapshot says an actor stands elsewhere
+            // once the two drags are let go, and none once its command put them back, which tells of it once and
+            // gives the text back to the byte, with the keyboard still on the button. The handle the second mount
+            // replaced tells nothing, and neither does the command with every actor home.
+            page: { has: true, can: [false, true, false, false], told: [0, 1, 0], same: true, kept: true },
           },
         ])
     }

@@ -4,7 +4,7 @@
  * one under the other.
  */
 
-import { hasChoices, hasSelection, hasSteps } from '../../../shared/diagram'
+import { hasChoices, hasPositions, hasSelection, hasSteps } from '../../../shared/diagram'
 import type { FoundIcon } from '../../../shared/icons'
 import { mapOf } from '../../graph/map'
 import { sideOf } from '../../graph/mount/panel'
@@ -348,6 +348,14 @@ export type Back = {
    * nobody holding the text, and with a holder.
    */
   focus: boolean[]
+  /**
+   * The same from a button of the page, through the handle, with a holder: whether the handle puts the actors back;
+   * what its snapshot says before the two drags, after them, after the command and in the mount of the text it gave;
+   * how many moves were told by the command of the handle the second mount replaced, by the command, and by the
+   * command again with every actor home; whether the text came back to the byte, and whether the button kept the
+   * keyboard.
+   */
+  page: { has: boolean; can: boolean[]; told: number[]; same: boolean; kept: boolean }
 }
 
 const MODES = ['page', 'canvas', 'chat'] as const
@@ -1109,7 +1117,14 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
           drag(outside[0], free[0] - col, free[1] - row)
           refused = [spots() === first, told === 0, off()]
         }
-        back = { off: [off()], told: false, home: false, text: [false, false], focus: [] }
+        back = {
+          off: [off()],
+          told: false,
+          home: false,
+          text: [false, false],
+          focus: [],
+          page: { has: false, can: [], told: [], same: false, kept: false },
+        }
         // The two moves: the first actor two cells along one way, the second two along the other. Flat, where those
         // cells are taken, the directory two lines up and the balancer one along, each to a cell of no zone
         const moves: [number | string, number, number][] =
@@ -1136,7 +1151,7 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
         let text = STORIES[story]
         const held = (changed = (text: string) => text) => {
           text = changed(arrange(text, moved.at))
-          mountStory(host, parseStory(text), { canvas: true }, ICONS, projection)
+          handle = mountStory(host, parseStory(text), { canvas: true }, ICONS, projection)
         }
         drag(...moves[0])
         held()
@@ -1149,6 +1164,40 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
         back.text[1] = text === STORIES[story]
         back.off.push(off())
         back.focus.push(document.activeElement === host)
+
+        // the same from a button of the page, through the handle: what its snapshot says, the one move it tells, the
+        // text given back, and the keyboard left on the button. The handle a later mount replaced tells nothing, and
+        // neither does the command with every actor home
+        // the button is under the player, and brings no scroll: the page scrolled, the cases after this one would be
+        // measured as it scrolls back while their player changes height
+        const page = host.parentElement!.appendChild(document.createElement('button'))
+        page.focus({ preventScroll: true })
+        const can = () => hasPositions(handle) && handle.getSnapshot().canResetPositions
+        const command = () => {
+          const before = told
+          if (hasPositions(handle)) handle.resetPositions()
+          return told - before
+        }
+        back.page.has = hasPositions(handle)
+        back.page.can.push(can())
+        drag(...moves[0])
+        held()
+        const replaced = handle
+        drag(...moves[1])
+        held()
+        back.page.can.push(can())
+        const current = handle
+        handle = replaced
+        back.page.told.push(command())
+        handle = current
+        back.page.told.push(command())
+        back.page.can.push(can())
+        held()
+        back.page.can.push(can())
+        back.page.same = text === STORIES[story]
+        back.page.told.push(command())
+        back.page.kept = document.activeElement === page
+        page.remove()
 
         // a text the writer changed is another text: its actors are where it says, and that is where they start
         drag(...moves[0])

@@ -919,6 +919,23 @@ test('arrange: each diagram type writes what was moved in its own way, and a typ
   expect(arrange('hello world', { id: 'x', at: { x: [1, 1] } })).toBe('hello world')
 })
 
+test('arrange: the move that puts the actors back gives the text back to the byte, after the drags it undoes', () => {
+  const text = [
+    'story Restore an order',
+    'web(laptop)[Browser] at 1,0',
+    'api(server)[Orders]',
+    'step Send',
+    '  web -> api: POST /orders',
+  ].join('\n')
+  // each drag gives every actor a cell, the one the layout placed too
+  const moved = arrange(text, { id: 'web', at: { web: [2, 0], api: [0, 0] }, model: 'floor' })
+  const again = arrange(moved, { id: 'api', at: { web: [2, 0], api: [0, 1] }, model: 'floor' })
+  expect(again).toContain('web(laptop)[Browser] at 2,0\napi(server)[Orders] at 0,1')
+  // what Put the actors back and `resetPositions` of a page send: no actor dragged, the cell the text gave the browser,
+  // and none for the service, which the layout places again
+  expect(arrange(again, { at: { web: [1, 0], api: [] }, model: 'floor' })).toBe(text)
+})
+
 test('render: a story asked for with every link is the picture with everyone on it and every route in the ink, in both views', async () => {
   const text = 'story x\na(server)[A]\nb(database)[B]\nc(queue)[C]\nstep One\n  a -> b: hi\nstep Two\n  b -> c: on'
   const [plain, whole, map] = await Promise.all(

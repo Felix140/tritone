@@ -118,8 +118,10 @@ const measured: Record<string, number> = {
   // before it could run a step with `play`, `pause` and `stop`; 44949 before a page could zoom and fit a canvas with
   // `zoomIn`, `zoomOut` and `fit`, and tell one with `hasCanvas`; 45076 before a page could set Motion, the scene alone
   // and every link at once with `setMotion`, `setBare` and `setLinks`, and tell what a player offers with `hasChoices`;
-  // 45320 before a page could select a node of the map of a graph, and follow the node selected there
-  'index.ts': 45379,
+  // 45320 before a page could select a node of the map of a graph, and follow the node selected there; 45379 before a
+  // page could put back the actors a reader dragged with `resetPositions`, follow `canResetPositions` and tell the
+  // players that may with `hasPositions`
+  'index.ts': 45470,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   // 655 before the statements of a trail, 789 before `tag`
