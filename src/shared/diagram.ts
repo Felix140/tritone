@@ -88,6 +88,20 @@ export interface Handle {
    * nothing. Every command of such a handle does nothing either, and its `view` still says where the reader was.
    */
   destroy(): void
+  /**
+   * What the player says of itself now, for a page that shows it in controls of its own: a frozen object, the same one
+   * as long as nothing in it changed, so two reads compare by identity. Each field is there where the player has it:
+   * see `Snapshot`. Once a later `mount` or `destroy` ended the player, it gives what the player said last.
+   */
+  getSnapshot(): Snapshot
+  /**
+   * Calls `listener` after each change of what `getSnapshot` gives, once the turn that changed it is over: what one
+   * press, key, command, advance of a film, hold or end of a step changes is one call, and nothing calls it while
+   * nothing changes. Gives back the function that ends it, which does nothing called again. A later `mount` in the
+   * element and `destroy` end every listener, and a handle that ended keeps none. Both functions work passed on alone,
+   * as `useSyncExternalStore` of React takes them.
+   */
+  subscribe(listener: () => void): () => void
 }
 
 /**
@@ -105,6 +119,8 @@ export interface StepHandle extends Handle {
    * into sight, and a step shown after it plays, as after Pause.
    */
   hold(on: boolean): void
+  /** What the player of steps says of itself: every field of `StepSnapshot`. */
+  getSnapshot(): StepSnapshot
 }
 
 /** The handle of a graph drawn in space by a model: a page selects one of its nodes, as a press on it does. */
@@ -115,6 +131,41 @@ export interface SelectionHandle extends Handle {
    */
   select(id?: string | number): void
 }
+
+/** What a player of steps says of itself, for a page that draws Back, Next and Play of its own: see `getSnapshot`. */
+export interface StepSnapshot {
+  /** The step on screen, counted from 0. */
+  readonly step: number
+  /** How many steps there are. */
+  readonly steps: number
+  /** Whether a step comes before the one on screen, which Back goes to. */
+  readonly hasPrevious: boolean
+  /** Whether a step comes after it, which Next goes to. */
+  readonly hasNext: boolean
+  /**
+   * What the step on screen does: it plays, it holds where it was paused, by the reader, by the page or as a film out
+   * of sight, or it has played all it has, where Play shows it again. A step drawn still, for a reader who asked for
+   * less motion, has played all it has.
+   */
+  readonly playback: 'playing' | 'paused' | 'ended'
+  /** Whether the story goes on to the next step by itself: a film, until the reader takes it. */
+  readonly film: boolean
+  /** Whether Motion is on: a camera follows each step. */
+  readonly motion: boolean
+  /** Whether the reader asked their system for less motion: nothing moves, and Motion is not offered. */
+  readonly reducedMotion: boolean
+  /** Whether the scene is alone, with the words beside it put away. */
+  readonly bare: boolean
+  /** Whether every link is drawn at once, and not only as the story reaches it. */
+  readonly links: boolean
+}
+
+/**
+ * What a handle says of its player, each field where the player has it. A player of steps has every one, as
+ * `StepSnapshot` says. The map of a graph drawn `flat` has them too, for its one step, which plays for ever with no
+ * Motion: `steps` is 1, and `film` and `motion` are false. A graph drawn in space by a model has none of them yet.
+ */
+export type Snapshot = Partial<StepSnapshot>
 
 /**
  * What each handle a built-in player gave can do, by the handle: what the checks below read. A player writes its own

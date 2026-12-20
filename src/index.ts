@@ -12,7 +12,16 @@ export { TritoneError } from './diagrams/story/language/parser'
 export { iso } from './diagrams/story/render/project'
 export type { Actor, Entry, Kind, Message, Step, Story, Zone } from './diagrams/story/types'
 export { CARRIED, decode, encode, kept, pack, seal, unpack, unseal } from './shared/address'
-export type { Diagram, Handle, Moved, Options, SelectionHandle, StepHandle } from './shared/diagram'
+export type {
+  Diagram,
+  Handle,
+  Moved,
+  Options,
+  SelectionHandle,
+  Snapshot,
+  StepHandle,
+  StepSnapshot,
+} from './shared/diagram'
 export type { Icon, IconLoader, IconPack } from './shared/icons'
 export { hasSelection, hasSteps, isHandle, modelNames, registerIcons, registerKind, registerModel }
 

@@ -361,6 +361,8 @@ async function hovers({ send, read }: Driver): Promise<number[][]> {
 
 type Motion = {
   step: string
+  /** What a page that follows the film last heard of it: whether it is a film, Motion and less motion. */
+  followed: boolean[]
   film: boolean
   control: string | null
   drawing: boolean
@@ -378,8 +380,10 @@ async function quiet({ send, read }: Driver) {
     read<Motion>(`(() => {
     const film = document.querySelector('#live')
     const graph = document.querySelector('#selected')
+    const { film: rolling, motion, reducedMotion } = JSON.parse(film.dataset.followed)
     return {
       step: film.querySelector('[aria-current=step]').dataset.step,
+      followed: [rolling, motion, reducedMotion],
       film: film.classList.contains('tritone-film'),
       control: film.querySelector('[data-do=motion]')?.getAttribute('aria-pressed') ?? null,
       drawing: !!film.querySelector('animateMotion'),
@@ -858,6 +862,7 @@ check('a live change to less motion ends a film, keeps the selected node and sto
   } = cases!.quiet
   expect(playing).toEqual({
     step: '1',
+    followed: [true, true, false],
     film: true,
     control: 'true',
     drawing: true,
@@ -865,10 +870,19 @@ check('a live change to less motion ends a film, keeps the selected node and sto
     selected: 'API',
     hidden: false,
   })
-  expect(reduced).toEqual({ ...playing, film: false, control: null, drawing: false, graph: false, hidden: true })
+  // a page that follows the film hears of each change of the preference, the one that leaves the film off too
+  expect(reduced).toEqual({
+    ...playing,
+    followed: [false, false, true],
+    film: false,
+    control: null,
+    drawing: false,
+    graph: false,
+    hidden: true,
+  })
   expect(turned).toEqual(reduced)
   expect(zoom).toBe('1.25')
-  expect(back).toEqual({ ...playing, film: false, control: 'false', drawing: false })
+  expect(back).toEqual({ ...playing, followed: [false, false, false], film: false, control: 'false', drawing: false })
   expect(replay).toEqual({ ...back, drawing: true })
 })
 
@@ -1403,6 +1417,44 @@ check('a page lets go of a diagram with destroy: nothing of it is left or moves,
     kept: [true, 1, true, ours],
   })
 })
+
+check(
+  'a page follows a player: one update a change, once its turn is over, and none from another or once it ended',
+  () => {
+    expect(cases!.followed).toEqual({
+      // the first read, the same object read again, frozen
+      same: ['0/2 -> playing', true, true],
+      // a key, Back, the button that runs the step and Space, a command, the scene alone, every link, which plays the
+      // step again, then its end, which comes with no input; nothing once the page ended its listener
+      story: [
+        '1/2 <- playing',
+        '0/2 -> playing',
+        '0/2 -> paused',
+        '0/2 -> playing',
+        '1/2 <- playing',
+        '1/2 <- playing bare',
+        '1/2 <- playing bare links',
+        '1/2 <- ended bare links',
+      ],
+      // out of sight, where it holds by itself, and back; held, and held again, which changes nothing; let go past its
+      // end, where it rests; gone on by itself; taken by a press of the reader
+      film: [
+        '0/3 -> paused film motion',
+        '0/3 -> playing film motion',
+        '0/3 -> paused film motion',
+        '0/3 -> ended film motion',
+        '1/3 <> playing film motion',
+        '1/3 <> playing motion',
+      ],
+      apart: ['right 1', 'right 0', 'left 1'],
+      // the listener of the handle replaced and of the one let go are not called again; each still says its step
+      ended: [['before', 'after'], 1, 1, 'function'],
+      scene: ['{}', true, true, 0, 'function'],
+      // the map's one step, which plays for ever with every link: its scene alone, then paused
+      map: ['0/1 -- playing links', '0/1 -- playing bare links', '0/1 -- paused bare links'],
+    })
+  },
+)
 
 check('a view that waits for its frame is not written on the diagram that took its element', () => {
   expect(cases!.left).toBe('0 0 1200 200')

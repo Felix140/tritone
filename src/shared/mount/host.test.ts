@@ -1,5 +1,5 @@
-import { expect, test } from 'bun:test'
-import { claim, handOver, release } from './host'
+import { expect, spyOn, test } from 'bun:test'
+import { claim, follow, handOver, release } from './host'
 
 // the slice of an element `claim` and `release` touch: the tests run without a DOM. The page gave it a class of its
 // own, `card`, one of the library's, `tritone-motion`, with which it asks for Motion, and a label of its own
@@ -104,21 +104,99 @@ test('a handle a later mount replaced lets nothing go: the element is the later 
 test('every command of a handle does nothing once its element is let go or taken, and it still says what it saw', () => {
   const { host, children, play } = element()
   let shown = 0
-  const old = handOver(host, play('tritone-story'), {
-    show: (by: number) => {
-      shown += by
+  const life = play('tritone-story')
+  const old = handOver(
+    host,
+    life,
+    {
+      show: (by: number) => {
+        shown += by
+      },
+      get step() {
+        return shown
+      },
     },
-    get step() {
-      return shown
-    },
-  })
+    follow(life, () => ({ step: shown })).followed,
+  )
   old.show(2)
   // a later mount takes the element: the old handle moves nothing, and lets nothing go
-  const next = handOver(host, play('tritone-story'), { show: () => {} })
+  const later = play('tritone-story')
+  const next = handOver(host, later, { show: () => {} }, follow(later, () => ({})).followed)
   old.show(5)
   old.destroy()
   expect([shown, old.step, children.length]).toEqual([2, 2, 1])
+  // what a page follows of it still answers: what it said last, and a listener that is never called, ended in vain
+  const end = old.subscribe(() => {})
+  end()
+  expect([old.getSnapshot(), typeof end]).toEqual([{ step: 2 }, 'function'])
   next.destroy()
   next.destroy()
   expect(children.length).toBe(0)
+})
+
+/** What a page awaits to have heard of a change: the end of the turn it was made in, and of what that turn queued. */
+const turn = () => new Promise((done) => setTimeout(done))
+
+test('a page follows a player: the same snapshot until a field changes, and one call a turn, once it is over', async () => {
+  const life = new AbortController()
+  let step = 0
+  let paused = false
+  const { publish, followed } = follow(life.signal, () => ({ step, paused }))
+  const first = followed.getSnapshot()
+  expect([followed.getSnapshot() === first, Object.isFrozen(first)]).toEqual([true, true])
+  const heard: unknown[] = []
+  const stop = followed.subscribe(() => heard.push(followed.getSnapshot()))
+  // two changes in one turn are one call, after it, which reads both
+  step = 1
+  publish()
+  paused = true
+  publish()
+  expect(heard).toEqual([])
+  await turn()
+  expect(heard).toEqual([{ step: 1, paused: true }])
+  // nothing changed, or changed and back in one turn: nobody is called, and a read is the object read before
+  const second = followed.getSnapshot()
+  publish()
+  paused = false
+  publish()
+  paused = true
+  publish()
+  await turn()
+  expect([heard.length, followed.getSnapshot() === second]).toEqual([1, true])
+  // the same function given twice is two listeners, each ended apart; one that throws is reported, and the ones after
+  // it are called all the same; one that a listener before it ended is not called
+  const calls: string[] = []
+  const reported = spyOn(globalThis, 'reportError').mockImplementation(() => {})
+  const twice = () => calls.push('twice')
+  const once = followed.subscribe(twice)
+  followed.subscribe(twice)
+  const throwing = followed.subscribe(() => {
+    throw new Error('a listener of the page')
+  })
+  let never = () => {}
+  followed.subscribe(() => never())
+  never = followed.subscribe(() => calls.push('never'))
+  step = 2
+  publish()
+  await turn()
+  throwing()
+  const errors = reported.mock.calls.map(([error]) => String(error))
+  reported.mockRestore()
+  expect([calls, errors]).toEqual([['twice', 'twice'], ['Error: a listener of the page']])
+  once()
+  once()
+  stop()
+  step = 3
+  publish()
+  await turn()
+  expect([calls, heard.length]).toEqual([['twice', 'twice', 'twice'], 2])
+  // the player ends: what it said as it ended is what it says, and nobody is called or kept any more
+  step = 4
+  life.abort()
+  step = 5
+  publish()
+  await turn()
+  const end = followed.subscribe(() => calls.push('after'))
+  end()
+  expect([followed.getSnapshot(), calls.length, typeof end]).toEqual([{ step: 4, paused: true }, 3, 'function'])
 })

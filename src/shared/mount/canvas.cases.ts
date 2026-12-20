@@ -35,7 +35,7 @@ import { tools } from '../../diagrams/story/render/tools'
 import { arrange, hasSteps, initialize, iso, mount, render } from '../../index'
 import { handleSvg } from '../../server'
 import { encode } from '../address'
-import type { Moved } from '../diagram'
+import type { Moved, Snapshot } from '../diagram'
 import type { FoundIcon } from '../icons'
 import { canvas, EXPAND } from './canvas'
 
@@ -353,6 +353,25 @@ export type Cases = {
    * whether that mount was refused, the step its handle then shows, whether it is still drawn, and the element once
    * that handle lets it go.
    */
+  /**
+   * What a page that follows a player is told, each update written as what a page shows of a player of steps (see
+   * `noted`). A story: the first read, whether a second is the same object and whether it is frozen, then each update
+   * as the reader presses a key and the buttons of the player, the page commands it, the step ends with no input, and
+   * once the page ended its listener. A film: each update as it goes out of sight and back, the page holds it twice
+   * and lets it go, the film goes on by itself and the reader takes it. Two stories side by side, each heard by its own listener. A story mounted over
+   * and let go: who is heard, the step each handle still says, and what `subscribe` of a handle that ended gives. A
+   * graph in space: its snapshot, whether it is the same and frozen, how many calls a selection made, and what
+   * `subscribe` gives. The map of a graph: its first snapshot and each update as its scene is put alone and paused.
+   */
+  followed: {
+    same: (string | boolean)[]
+    story: string[]
+    film: string[]
+    apart: string[]
+    ended: (string[] | number | string)[]
+    scene: (string | number | boolean)[]
+    map: string[]
+  }
   destroyed: {
     gone: (string | number | boolean)[][]
     apart: (string | number)[]
@@ -2550,6 +2569,161 @@ const afterwards = async (host: HTMLElement) => {
   host.remove()
 }
 
+// A page follows its players with `subscribe` and `getSnapshot` of their handles, as a toolbar of its own does: a story
+// under keys, its own buttons and commands, and the end of a step that comes with no input; a film held, let go, gone
+// on by itself and taken by the reader; two stories side by side; a story mounted over and let go; a graph in space;
+// and the map of a graph. Each update is read once the turn of its change is over. Before the films below
+const followed: Cases['followed'] = { same: [], story: [], film: [], apart: [], ended: [], scene: [], map: [] }
+/** What a page shows of a player of steps, as a line: the step of how many, Back and Next, what it does, what is on. */
+const noted = (seen: Snapshot) =>
+  [
+    `${seen.step}/${seen.steps}`,
+    `${seen.hasPrevious ? '<' : '-'}${seen.hasNext ? '>' : '-'}`,
+    seen.playback,
+    ...(['film', 'motion', 'reducedMotion', 'bare', 'links'] as const).filter((field) => seen[field]),
+  ].join(' ')
+const press = (host: HTMLElement, key: string) =>
+  host.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+{
+  const { host } = ours('story, followed by a page as a reader steps through it')
+  // the two functions passed on alone, as `useSyncExternalStore` of React takes them
+  const { subscribe, getSnapshot, show, destroy } = mountStory(host, story, { canvas: true })
+  await frames()
+  const first = getSnapshot()
+  followed.same = [noted(first), first === getSnapshot(), Object.isFrozen(first)]
+  const stop = subscribe(() => followed.story.push(noted(getSnapshot())))
+  press(host, 'ArrowRight')
+  await frames()
+  host.querySelector<HTMLElement>('[data-go="-1"]')!.click()
+  await frames()
+  // the button that runs the step pauses it, and Space plays it on
+  host.querySelector<HTMLElement>('[data-do=play]')!.click()
+  await frames()
+  press(host, ' ')
+  await frames()
+  show(1)
+  await frames()
+  host.querySelector<HTMLElement>('[data-do=bare]')!.click()
+  await frames()
+  host.querySelector<HTMLElement>('[data-do=links]')!.click()
+  await frames()
+  // past the end of the step: the button that runs it looks at the clock again a second later at most
+  host.querySelector<SVGSVGElement>('.tts-stage svg')!.setCurrentTime(60)
+  await pause(1100)
+  await frames()
+  stop()
+  stop()
+  press(host, 'ArrowLeft')
+  await frames()
+  destroy()
+  host.remove()
+}
+{
+  const { host } = ours(
+    'a film followed by a page: out of sight and back, held, let go, gone on by itself, then taken',
+    'width:480px;height:300px',
+  )
+  host.scrollIntoView({ block: 'center' })
+  const reel = await mount(host, told, { canvas: true, play: true })
+  await frames()
+  if (hasSteps(reel)) {
+    reel.subscribe(() => followed.film.push(noted(reel.getSnapshot())))
+    // out of the window, where it holds by itself, and back
+    for (const into of [false, true]) {
+      if (into) host.scrollIntoView({ block: 'center' })
+      else scrollTo(0, 0)
+      await frames()
+      await pause(100)
+    }
+    reel.hold(true)
+    await frames()
+    reel.hold(true)
+    await frames()
+    // held past the end of the step and its rest, then let go: the step has played all it has, at once, and once the
+    // camera gets there the film goes on to the next step
+    host.querySelector<SVGSVGElement>('.tts-stage svg')!.setCurrentTime(60)
+    reel.hold(false)
+    for (let i = 0; i < 180 && reel.step === 0; i++) await frames()
+    await frames()
+    // a press anywhere on the player: the reader takes the film
+    host.click()
+    await frames()
+    reel.destroy()
+  }
+  host.remove()
+}
+{
+  const [one, two] = ['first', 'second'].map((which) => ours(`story, the ${which} of two side by side, followed`).host)
+  const left = mountStory(one, story, { canvas: true })
+  const right = mountStory(two, story, { canvas: true })
+  left.subscribe(() => followed.apart.push(`left ${left.getSnapshot().step}`))
+  right.subscribe(() => followed.apart.push(`right ${right.getSnapshot().step}`))
+  right.show(1)
+  await frames()
+  press(two, 'ArrowLeft')
+  await frames()
+  left.show(1)
+  await frames()
+  left.destroy()
+  right.destroy()
+  one.remove()
+  two.remove()
+}
+{
+  // the listener of a handle a later mount replaced is not called again, and neither is one of a handle let go
+  const { host } = ours('story, followed, then mounted over and let go')
+  const heard: string[] = []
+  const before = mountStory(host, story, { canvas: true })
+  before.subscribe(() => heard.push('before'))
+  before.show(1)
+  await frames()
+  const after = mountStory(host, story, { canvas: true })
+  after.subscribe(() => heard.push('after'))
+  after.show(1)
+  await frames()
+  before.show(0)
+  const late = before.subscribe(() => heard.push('late'))
+  late()
+  after.destroy()
+  after.show(0)
+  await frames()
+  followed.ended = [heard, before.getSnapshot().step, after.getSnapshot().step, typeof late]
+  host.remove()
+}
+{
+  // a graph in space has nothing a page follows yet: a selection tells nobody
+  const { host } = ours('a graph in space, followed')
+  const scene = mountScene(host, graph, blocks, { canvas: true })
+  const empty = scene.getSnapshot()
+  let calls = 0
+  const end = scene.subscribe(() => calls++)
+  scene.select('api')
+  await frames()
+  followed.scene = [JSON.stringify(empty), empty === scene.getSnapshot(), Object.isFrozen(empty), calls, typeof end]
+  scene.destroy()
+  host.remove()
+}
+{
+  const { host } = ours('the map of a graph, followed', 'width:560px;height:640px')
+  const map = mountStory(
+    host,
+    mapOf(graph, new Map()),
+    { canvas: true, model: 'flat' },
+    new Map(),
+    flat(tools),
+    sideOf(graph, new Map()),
+  )
+  await frames()
+  followed.map.push(noted(map.getSnapshot()))
+  map.subscribe(() => followed.map.push(noted(map.getSnapshot())))
+  host.querySelector<HTMLElement>('[data-do=bare]')!.click()
+  await frames()
+  host.querySelector<HTMLElement>('[data-do=play]')!.click()
+  await frames()
+  map.destroy()
+  host.remove()
+}
+
 // Put the clock past the first rest on a visible stage. Even a single explicit step loops, replacing the
 // drawing. A story of actors alone keeps the same drawing, and never starts the camera.
 const rests: Cases['rests'] = { errors: [], films: [] }
@@ -2879,7 +3053,14 @@ keysHost.id = 'selected'
 keyedGraph.select('api')
 frame(
   'a film when the reader asks for less motion',
-  (host) => mountStory(host, tale, { canvas: true, play: true, step: 1 }),
+  (host) => {
+    const live = mountStory(host, tale, { canvas: true, play: true, step: 1 })
+    const follow = () => {
+      host.dataset.followed = JSON.stringify(live.getSnapshot())
+    }
+    follow()
+    live.subscribe(follow)
+  },
   'width:640px;height:420px',
 ).host.id = 'live'
 
@@ -2988,6 +3169,7 @@ const cases: Cases = {
   resized,
   left,
   destroyed,
+  followed,
   story: onFloor,
   onActor,
   drag,
