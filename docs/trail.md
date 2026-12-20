@@ -437,7 +437,10 @@ A slide, from one press to the next:
    builds row by row.
 
 **Back** plays the slide before again, and its station comes again. **Pause** holds a slide as it is, half come,
-and **Replay** plays it again. Turning Motion off brings back the whole way.
+and **Replay** plays it again. Turning Motion off brings back the whole way, every card written, and the step on
+screen stays the one it was. A page with controls of its own does the same with `setMotion(on)` of the handle, which a
+trail offers as a canvas, and puts its words away with `setBare(on)`: see
+[choices of its own](embedding.md#choices-of-its-own). A trail has no button of every link: its road is its one link.
 
 The last step ends the talk. Sparks in every colour fly from where the way ends, and the camera stays on that
 station, as on any slide: the card of the goal is on screen for as long as the speaker leaves it there, and

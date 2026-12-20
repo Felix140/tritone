@@ -355,7 +355,7 @@ Everything is exported from `src/index.ts` of the package.
 | `detect(text)` | Returns the diagram type that will draw the text: `story`, `trail`, `graph`, or a registered one |
 | `render(text, options)` | Returns `{ svg, type }`. The SVG needs no script. Stories and trails render without a DOM or Mermaid. They play every step in a loop, or show one still step with `step` (counted from 0). Use `paper: false` to leave out their paper. For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads) |
 | `mount(element, text, options)` | Replaces the diagram when the new text draws. If Tritone rejects the text or its layout, the call throws and the previous diagram still answers the reader. A superseded call can resolve to `undefined`. Otherwise it resolves to the [handle](#what-a-handle-can-do) of the player it drew, whose `destroy()` [lets the diagram go](#letting-a-diagram-go) and whose `subscribe` lets the page [follow it](#following-a-player). For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads) |
-| `isHandle(value)`, `hasSteps(value)`, `hasSelection(value)`, `hasCanvas(value)` | Say what a handle `mount` gave can do, each apart from the others: see [what a handle can do](#what-a-handle-can-do) |
+| `isHandle(value)`, `hasSteps(value)`, `hasSelection(value)`, `hasCanvas(value)`, `hasChoices(value)` | Say what a handle `mount` gave can do, each apart from the others: see [what a handle can do](#what-a-handle-can-do) |
 | `arrange(text, moved)` | Returns the text with the `detail` of a `tritone:move` event written into it. In a story it edits the actors' `at` clauses and keeps every other character. For Mermaid text it throws if the model name is invalid or a coordinate is not a finite number between −1,000,000 and 1,000,000. It rewrites Mermaid [position comments](graph.md#moved-nodes) at the end, trimming whitespace from the end of the remaining text and adding a final LF |
 | `run({ querySelector })` | Mounts every matching element. Default selector: `.tritone` |
 | `defineElement(name)` | Defines the custom element. Default name: `tritone-diagram` |
@@ -446,21 +446,23 @@ each control on its own:
 | `hasSteps(handle)` | A story, on its floor or [flat](language.md#the-flat-view), a [trail](trail.md), and a [sequence diagram](graph.md#sequencediagram) of Mermaid | `step`, the step on screen counted from 0; `show(step)`, which plays that step from its start, the first for one before it and the last for one past it, and changes nothing for `NaN` or a number that is not whole; [`previous()`, `next()` and `replay()`](#steps-and-flows-of-its-own), which do what **Back**, **Next** and `R` do; `titles` and `flows`, which a page builds a menu of its own from; [`play()`, `pause()` and `stop()`](#play-pause-and-stop), which play the step, hold it and go back to the start of the first; `hold(on)`, which pauses and resumes the step and [a film](#a-film); a `getSnapshot()` that says [every field of a player of steps](#following-a-player) |
 | `hasSelection(handle)` | A graph in one of the [models](models.md) in space | `select(id)`: the node with that id, lit with its links and said beside the scene, as a press on it does, or the bar at that place among the items of a model that draws bars. `select()` selects none |
 | `hasCanvas(handle)` | Every player drawn as [a canvas](#the-canvas), `canvas: true`: a story, a trail, a sequence diagram, the map of a graph and a graph in space | [`zoomIn()`, `zoomOut()` and `fit()`](#framed-by-the-page), which do what **Zoom in**, **Zoom out**, **Show the whole diagram** and `+`, `-`, `0` do |
+| `hasChoices(handle)` | A player that offers its reader a choice: a story, a trail, a sequence diagram and the map of a graph as a canvas, and a story in a page where a message travels over more than one step | [`setMotion(on)`, `setBare(on)` and `setLinks(on)`](#choices-of-its-own), which do what **Motion**, the button with the eye and Escape, and the button of every link do. Its snapshot says which it offers now, `canSetMotion`, `canSetBare` and `canSetLinks`, and what each is |
 
 ```ts
-import { hasCanvas, hasSelection, hasSteps, isHandle, mount } from 'tritone'
+import { hasCanvas, hasChoices, hasSelection, hasSteps, isHandle, mount } from 'tritone'
 
 const player = await mount(element, text, { canvas: true, controls: false })
 if (hasSteps(player)) player.show(2) // the third step
 if (hasSelection(player)) player.select('db') // the node `db`, with its links
 if (hasCanvas(player)) player.fit() // the whole drawing
+if (hasChoices(player) && player.getSnapshot().canSetMotion) player.setMotion(true) // a camera follows each step
 // the next text opens where the reader was
 await mount(element, edited, { canvas: true, controls: false, view: isHandle(player) ? player.view : undefined })
 ```
 
 TypeScript reads the same lines with no cast: each check narrows what `mount` gave, which is `unknown` until one
-says what it is, and the package exports the types they narrow it to, `Handle`, `StepHandle`, `SelectionHandle` and
-`CanvasHandle`.
+says what it is, and the package exports the types they narrow it to, `Handle`, `StepHandle`, `SelectionHandle`,
+`CanvasHandle` and `ChoiceHandle`.
 A graph drawn as a [map](models.md#flat) plays its one step for ever: it is a handle, and `hasSteps` is false for it.
 The checks read what the player that drew the handle said of it, and nothing of its text, so what a
 [diagram type](plugins.md#diagram-types) a page registered gives is none of them, even when that type takes over the
@@ -542,6 +544,55 @@ again.addEventListener('click', start) // the film again, from its first step
 ```
 
 A page calls these and never clicks in the scene: a click there is the reader's, and takes [a film](#a-film).
+
+### Choices of its own
+
+A page with buttons of its own beside a player, as a toolbar over a canvas has, sets the three choices a reader
+makes on the player's own controls with its [handle](#what-a-handle-can-do), where `hasChoices(handle)` is true.
+Each does what that control does, changes the [snapshot](#following-a-player) once, and leaves the keyboard on the
+page's button:
+
+- `setMotion(on)` turns [Motion](#motion) on, `true`, and the step on screen plays again from its start with the
+  camera that follows it. `false` turns it off: the camera lets go, nobody stands lit, the whole drawing is back,
+  and a [trail](trail.md#a-trail-as-slides) writes its step again with every card. Motion off ends [a film](#a-film)
+  for good, on the step on screen, which plays on, but where its page holds it: unlike `stop()`, the step stays.
+- `setBare(on)` puts the words away, `true`, for [the scene alone](#the-scene-alone), and brings them back,
+  `false`, as `Esc` does. The keyboard that was on a part of the words, as the list of the flows, goes to the
+  player, and the list closes.
+- `setLinks(on)` draws [every link at once](#every-link-at-once), `true`, or each as the story reaches it, `false`:
+  the step on screen plays again from its start over them, as after a press.
+
+Each changes nothing where the player does not offer that choice now, for the value it has already, which leaves
+the clock and the view as they are, and for a value that is not `true` or `false`. The snapshot says which it
+offers, `canSetMotion`, `canSetBare` and `canSetLinks`, and what each is, `motion`, `bare` and `links`, so a page
+draws only the buttons that do something, each pressed or not:
+
+| Choice | Offered by |
+| --- | --- |
+| Motion | A story, a trail and a sequence diagram as a canvas, while the reader has not asked for less motion: never for a reader who asked for it, nor on the map of a graph, which has no step to follow |
+| The scene alone | A story, a trail, a sequence diagram and the map of a graph as a canvas |
+| Every link at once | A story of more than one step where a message travels, in a page or as a canvas. Not a trail, whose road is its one link, nor the map of a graph, which draws every link always |
+
+```js
+const player = await mount(element, text, { canvas: true, controls: false })
+const draw = () => {
+  const { motion, canSetMotion, bare, canSetBare } = player.getSnapshot()
+  film.hidden = !canSetMotion
+  film.setAttribute('aria-pressed', String(motion))
+  alone.hidden = !canSetBare
+  alone.setAttribute('aria-pressed', String(bare))
+}
+if (hasChoices(player)) {
+  draw()
+  player.subscribe(draw)
+  film.addEventListener('click', () => player.setMotion(!player.getSnapshot().motion))
+  alone.addEventListener('click', () => player.setBare(!player.getSnapshot().bare))
+}
+```
+
+A choice a page sets stays with the element, as one the reader made does: the story mounted there next has it, and
+another element has its own. `controls: false` and the scene alone are two things: the first draws no control,
+the second puts the words away, and a page may ask for both.
 
 ### Letting a diagram go
 
@@ -652,9 +703,12 @@ What a handle says depends on its player, as [what it can do](#what-a-handle-can
 | `playback` | `'playing'`; `'paused'`, by the reader, by the page with `pause()`, `hold(true)` or `stop()`, or as a film out of sight; `'ended'`, once the step has played all it has, where Play shows it again. A step drawn still for a reader who asked for less motion has ended | `'playing'` or `'paused'`, and `'ended'` for a reader who asked for less motion, where nothing moves | Not there |
 | `film` | Whether the story goes on to the next step by itself: [a film](#a-film), until the reader takes it or the page stops it | `false` | Not there |
 | `motion` | Whether [Motion](#motion) is on | `false` | Not there |
+| `canSetMotion` | Whether the player offers Motion, which [`setMotion`](#choices-of-its-own) turns on and off: in a canvas, while the reader has not asked for less motion | `false` | Not there |
 | `reducedMotion` | Whether the reader asked their system for less motion: nothing moves, and Motion is not offered | The same | Not there |
 | `bare` | Whether the scene is [alone](#the-scene-alone) | The same | Not there |
+| `canSetBare` | Whether the player offers the scene alone, which `setBare` puts away and brings back: in a canvas | The same | Not there |
 | `links` | Whether [every link](#every-link-at-once) is drawn at once | `true` | Not there |
+| `canSetLinks` | Whether the player offers every link at once, which `setLinks` turns on and off: in a story of more than one step where a message travels, which a trail is not | `false` | Not there |
 
 A listener is called once the turn of a change is over, and reads `getSnapshot()` then: what one press, key or
 command changes together, as Motion turned on, which plays the step again, is one call. None comes while nothing
@@ -679,7 +733,7 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#5-api), and all a story needs | 45.1 kB |
+| `tritone` | The [API](#5-api), and all a story needs | 45.3 kB |
 | `tritone/highlight` | `highlight` | 0.8 kB |
 | `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 6.1 kB |
 | `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.6 kB |
@@ -709,7 +763,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 77.5 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 77.8 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash
@@ -720,7 +774,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-48.6 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+48.8 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 
@@ -905,7 +959,9 @@ The button with the eye, over the scene of a story, puts the words away: the tit
 the legend, the narration and the hint about the keys. What is left is the scene, with its controls over it, where
 they were, and **Back** and **Next** under it, and the scene has all the room: nothing lies on the floor of the
 canvas. A second press brings the words back, and so does `Esc`. The button says which of the two a press does,
-and whether it is pressed.
+and whether it is pressed. A page with controls of its own puts the words away and brings them back with
+`setBare(on)` of the handle: see [choices of its own](#choices-of-its-own). A player its page asked for with no
+controls, `controls: false`, shows its words until the page puts them away, and `Esc` brings them back there too.
 
 The live editor gives the scene alone the whole window, edge to edge, on a wide screen and on a phone: its bar and
 the pane of the source are put away with the words, and come back with them. Its stylesheet does it alone, reading the class of the element with `:has`: no script. With the source put
@@ -936,9 +992,11 @@ const { svg } = await render(text, { model: 'flat', links: true })
 ```
 
 A page asks for it with `links`, and [the embed page](#1-iframe) with `?links`: the story opens with the button
-pressed. The choice stays with the element, as its class `tritone-links`, for the story mounted in it next. Two
-routes that would lie on one line are drawn [side by side](language.md#where-actors-stand) in every drawing, so
-with every link in sight each can still be followed from one end to the other.
+pressed. A page with controls of its own turns it on and off with `setLinks(on)` of the handle, as a press does:
+see [choices of its own](#choices-of-its-own). The choice stays with the element, as its class `tritone-links`, for
+the story mounted in it next. Two routes that would lie on one line are drawn
+[side by side](language.md#where-actors-stand) in every drawing, so with every link in sight each can still be
+followed from one end to the other.
 
 ### An actor under the pointer
 
@@ -1048,7 +1106,9 @@ an actor, that actor and its links stand out, as they do with Motion off, and no
 
 The view is the reader's as soon as they take it: a press on the scene, the wheel, a key or a button that moves
 the view stops the camera where it is, and it takes the view again at the next step. Who is lit still follows the
-clock, to the end of the step. A second press on **Motion** shows the whole drawing again, and lights nobody. Like the scene alone, the choice stays with the element, as its class
+clock, to the end of the step. A second press on **Motion** shows the whole drawing again, and lights nobody. A page
+turns Motion on and off with `setMotion(on)` of the handle, as a press does, where its snapshot says `canSetMotion`:
+see [choices of its own](#choices-of-its-own). Like the scene alone, the choice stays with the element, as its class
 `tritone-motion`: a page that wants a story to open under Motion gives its element that class before it mounts
 the story, which is what [the embed page](#1-iframe) does for `?motion`, and the live editor in a window under
 1000px wide, where a wide drawing is as small as a phone's width makes it.
@@ -1204,7 +1264,9 @@ own, outside the `inert` element, where the keyboard reaches it, and the button 
 `film.pause()` holds the story where it is, the step on screen, its camera and the step after it, and `film.play()`
 lets it play on, as `film.hold(true)` and `film.hold(false)` do. A film its page holds stays held when it comes back
 into sight. `film.stop()` ends it on the start of its first step, and nothing starts it again but a new `mount`
-with `play: true`: see [play, pause and stop](#play-pause-and-stop). A page that takes the film away calls
+with `play: true`: see [play, pause and stop](#play-pause-and-stop). `film.setMotion(false)` ends it as well, but on
+the step on screen, which plays on unless the page holds it: a film is Motion going on by itself, and the scene
+takes the pointer again once the film is over, as after the reader's first press. A page that takes the film away calls
 `film.destroy()`: the timer of its steps, what watches whether it is in sight and what
 listens for the reader's setting of motion end with it, and its button has nothing left to hold.
 
@@ -1277,11 +1339,13 @@ reads `--tritone-scheme` and `--tritone-paper` like any diagram.
 Alt, Ctrl and Command combinations are left to the browser or the page.
 
 - Every control is a real button; the narration and the node panel are announced when they change. The
-  commands of a handle a page's own controls call, as `next()`, `pause()` and `zoomIn()`, leave the keyboard on those
-  controls, and change what the button that runs the step says with the snapshot: see
-  [steps and flows of its own](#steps-and-flows-of-its-own), [play, pause and stop](#play-pause-and-stop) and
-  [framed by the page](#framed-by-the-page). A control a page asked for none of, `controls: false`, is not drawn: it
-  takes no room and the keyboard does not stop on it, and the scene of a canvas still takes the keys. The metrics
+  commands of a handle a page's own controls call, as `next()`, `pause()`, `zoomIn()` and `setMotion()`, leave the
+  keyboard on those controls, and change what the player's own control says, pressed or not, with the snapshot: see
+  [steps and flows of its own](#steps-and-flows-of-its-own), [play, pause and stop](#play-pause-and-stop),
+  [framed by the page](#framed-by-the-page) and [choices of its own](#choices-of-its-own). Words a page puts away with
+  `setBare(true)` take the keyboard they had, on the list of the flows, to the player, which keeps its name. A
+  control a page asked for none of, `controls: false`, is not drawn: it takes no room and the keyboard does not stop
+  on it, and the scene of a canvas still takes the keys. The metrics
   and the legend of a story are lists named for a screen reader: **Metrics** and **Legend**. A sign of the legend
   is for the eye, and a screen reader reads its words; what is at rest at a step is only fainter.
 - The row of steps is a list of buttons, **Steps**, which Tab goes through. Each is named for its step, "Step 8:

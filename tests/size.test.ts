@@ -116,8 +116,9 @@ const measured: Record<string, number> = {
   // 44363 before a page could follow a player, with `subscribe` and `getSnapshot` of its handle; 44752 before it could
   // go a step with `previous` and `next`, play one again with `replay` and read the `titles` and the `flows`; 44887
   // before it could run a step with `play`, `pause` and `stop`; 44949 before a page could zoom and fit a canvas with
-  // `zoomIn`, `zoomOut` and `fit`, and tell one with `hasCanvas`
-  'index.ts': 45076,
+  // `zoomIn`, `zoomOut` and `fit`, and tell one with `hasCanvas`; 45076 before a page could set Motion, the scene alone
+  // and every link at once with `setMotion`, `setBare` and `setLinks`, and tell what a player offers with `hasChoices`
+  'index.ts': 45320,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   // 655 before the statements of a trail, 789 before `tag`

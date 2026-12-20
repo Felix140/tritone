@@ -72,10 +72,10 @@ export interface Moved {
  * What every handle a built-in player gives has. `mount` resolves to the handle of the player it put in the element,
  * and `isHandle` tells one from whatever a type registered with `registerDiagram` gives. What else a handle can do has
  * a type and a check of its own, each true or false apart from the others: `StepHandle` and `hasSteps`,
- * `SelectionHandle` and `hasSelection`, `CanvasHandle` and `hasCanvas`. A command every built-in player has goes here,
- * one only some have in the type of what it is for, and an ability no handle had yet in a type and a check of their
- * own; each ships with its code in every player that has it, which writes it in `abilities`, so a type never says what
- * no player does.
+ * `SelectionHandle` and `hasSelection`, `CanvasHandle` and `hasCanvas`, `ChoiceHandle` and `hasChoices`. A command
+ * every built-in player has goes here, one only some have in the type of what it is for, and an ability no handle had
+ * yet in a type and a check of their own; each ships with its code in every player that has it, which writes it in
+ * `abilities`, so a type never says what no player does.
  */
 export interface Handle {
   /**
@@ -188,6 +188,39 @@ export interface CanvasHandle extends Handle {
   fit(): void
 }
 
+/**
+ * The handle of a player of stories that offers its reader a choice: a story, on its floor or flat, a trail, a sequence
+ * diagram and the map of a graph as a canvas, and a story in a page that has every link at once to offer. Each setter
+ * does what the control of its choice does, and leaves the keyboard where it is. Where the player does not offer that
+ * choice now, and for the value it has already, it changes nothing, and so does a value that is not `true` or `false`:
+ * `canSetBare`, `canSetLinks` and `canSetMotion` of the snapshot say which it offers, and `bare`, `links` and `motion`
+ * what each is. A choice stays with the element, as a class of it, for the story mounted there next.
+ */
+export interface ChoiceHandle extends Handle {
+  /**
+   * Puts the words beside the scene away, `true`, as the button with the eye does, or brings them back, `false`, as it
+   * and Escape do: the title, the metrics, the legend, the narration and the keys. The player keeps its name for a
+   * screen reader, and the keyboard, where it was in the words, goes to the player. Apart from `controls: false`,
+   * which draws no control and leaves the words.
+   */
+  setBare(on: boolean): void
+  /**
+   * Draws every link at once, `true`, or each as the story reaches it, `false`, as the button of every link does: the
+   * step on screen plays again from its start over them.
+   */
+  setLinks(on: boolean): void
+  /**
+   * Turns Motion on, `true`, as its button does: the step on screen plays again from its start with a camera that
+   * follows it. Or off, `false`: the camera lets go, nobody stands lit, the whole drawing is back, a trail writes its
+   * step again whole, and a film ends for good on the step on screen, which plays on but where its page holds it.
+   * Unlike `stop`, the step stays.
+   */
+  setMotion(on: boolean): void
+  /** What the player says of itself, with every field of the choices it may offer. */
+  getSnapshot(): Snapshot &
+    Pick<StepSnapshot, 'motion' | 'canSetMotion' | 'bare' | 'canSetBare' | 'links' | 'canSetLinks'>
+}
+
 /** What a player of steps says of itself, for a page that draws Back, Next and Play of its own: see `getSnapshot`. */
 export interface StepSnapshot {
   /** The step on screen, counted from 0. */
@@ -208,18 +241,31 @@ export interface StepSnapshot {
   readonly film: boolean
   /** Whether Motion is on: a camera follows each step. */
   readonly motion: boolean
+  /**
+   * Whether the player offers Motion now, which `setMotion` of a `ChoiceHandle` turns on and off: in a canvas, but on
+   * the map of a graph, and while the reader has not asked for less motion.
+   */
+  readonly canSetMotion: boolean
   /** Whether the reader asked their system for less motion: nothing moves, and Motion is not offered. */
   readonly reducedMotion: boolean
   /** Whether the scene is alone, with the words beside it put away. */
   readonly bare: boolean
+  /** Whether the player offers the scene alone, which `setBare` turns on and off: in a canvas. */
+  readonly canSetBare: boolean
   /** Whether every link is drawn at once, and not only as the story reaches it. */
   readonly links: boolean
+  /**
+   * Whether the player offers every link at once, which `setLinks` turns on and off: in a story of more than one step
+   * where a message travels, which a trail is not.
+   */
+  readonly canSetLinks: boolean
 }
 
 /**
  * What a handle says of its player, each field where the player has it. A player of steps has every one, as
  * `StepSnapshot` says. The map of a graph drawn `flat` has them too, for its one step, which plays for ever with no
- * Motion: `steps` is 1, and `film` and `motion` are false. A graph drawn in space by a model has none of them yet.
+ * Motion: `steps` is 1, `film` and `motion` are false, `links` is true, and of the choices it offers the scene alone,
+ * in a canvas. A graph drawn in space by a model has none of them yet.
  */
 export type Snapshot = Partial<StepSnapshot>
 
@@ -227,7 +273,7 @@ export type Snapshot = Partial<StepSnapshot>
  * What each handle a built-in player gave can do, by the handle: what the checks below read. A player writes its own
  * as it gives it, and nothing else does, so the result of a type a page registered is none of them, whatever it holds.
  */
-export const abilities = new WeakMap<object, ('steps' | 'selection' | 'canvas')[]>()
+export const abilities = new WeakMap<object, ('steps' | 'selection' | 'canvas' | 'choices')[]>()
 
 // The checks are functions, as everything the default export of index.ts holds: its declaration names each by its own
 // type, which a constant would give as a type of the module, `import(".")`, that no project of Node can read
@@ -250,6 +296,11 @@ export function hasSelection(value: unknown): value is SelectionHandle {
 /** True for the handle of a player drawn as a canvas, which a page zooms and fits. See `CanvasHandle`. */
 export function hasCanvas(value: unknown): value is CanvasHandle {
   return isHandle(value) && abilities.get(value)!.includes('canvas')
+}
+
+/** True for the handle of a player of stories that offers its reader a choice, which a page sets. See `ChoiceHandle`. */
+export function hasChoices(value: unknown): value is ChoiceHandle {
+  return isHandle(value) && abilities.get(value)!.includes('choices')
 }
 
 /**

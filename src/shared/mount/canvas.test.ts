@@ -1180,6 +1180,51 @@ check(
   },
 )
 
+check('a page sets the choices: Motion off ends a film on its step, and words put away keep the keyboard', () => {
+  const { films, away, reduced, trail, focus } = cases!.chose
+  // Motion off ends a film for good on the step on screen, which plays on: the scene takes the pointer, nobody is lit,
+  // the whole drawing is back, no next step comes past the end and the rest, and the same value again changes nothing
+  expect(films).toEqual(
+    ['only to watch', 'controls'].map(
+      (film) =>
+        `${film}: film, Motion offered, playing at 1 · no film, no Motion offered, playing at 1 · auto · 0 lit · whole · no film at 1 · same`,
+    ),
+  )
+  // a film held out of the window plays on once Motion is off, but where its page holds it, and less motion then
+  // motion again bring back no film: the step is drawn still
+  expect(away).toEqual(
+    [
+      ['let play', 'playing'],
+      ['held', 'paused'],
+    ].map(
+      ([film, then]) =>
+        `${film}: film, Motion offered, paused at 1 · no film, no Motion offered, ${then} at 1 · no film, no Motion offered, ended at 1`,
+    ),
+  )
+  // for less motion no Motion is offered, and a page turns none on; once motion is allowed it does
+  expect(reduced).toEqual([
+    'no film, no Motion not offered, ended at 1',
+    'no film, no Motion offered, ended at 1',
+    'no film, Motion offered, playing at 1',
+    'no film, no Motion not offered, ended at 1',
+  ])
+  // a trail under Motion leaves out the cards ahead of its walk, and has them all once it is off, floor and chart; one
+  // its page holds has them all too, and stays held
+  expect(trail).toEqual([
+    [5, 3, 5, 5, 1],
+    [5, 3, 5, 5, 1],
+  ])
+  // the words put away give the keyboard they had to the player and close the list; a button of the page keeps it, a
+  // value that is no boolean changes nothing, Escape brings the words back, and the player keeps its name throughout
+  expect(focus).toEqual([
+    'AAn order is placed2 steps, open, words, named',
+    'player, closed, bare, named',
+    'page, closed, bare, named',
+    'page, closed, bare, named',
+    'player, closed, words, named',
+  ])
+})
+
 check('a film only to watch plays on once motion is allowed again, held by its page or out of the window', () => {
   // a film, its drawing moves, it is held
   const [on, still, held] = [
