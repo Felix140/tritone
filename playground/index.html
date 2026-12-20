@@ -16,6 +16,7 @@
       </span>
       <label><input type="checkbox" id="dark" /> Dark theme</label>
       <label><input type="checkbox" id="two" /> Two scenes</label>
+      <label><input type="checkbox" id="page" /> Page controls</label>
     </header>
     <main>
       <section class="source" aria-label="Source">
@@ -44,6 +45,7 @@
         </div>
         <p class="error" role="alert" hidden></p>
         <div class="scene" data-testid="scene"></div>
+        <div class="own" role="group" aria-label="Controls of the scene" hidden></div>
       </section>
       <section class="preview" aria-label="Second scene" hidden>
         <div class="bar">
@@ -57,6 +59,7 @@
         </div>
         <p class="error" role="alert" hidden></p>
         <div class="scene" data-testid="second-scene"></div>
+        <div class="own" role="group" aria-label="Controls of the second scene" hidden></div>
       </section>
     </main>
     <script type="module" src="./playground.ts"></script>
