@@ -240,6 +240,8 @@ check('one press shows every link at once, on the same step, and the next shows 
     expect([label, whole.ink, whole.step]).toEqual([label, '0.6', before.step])
     // and the second press gives back the scene as it was
     expect([label, after]).toEqual([label, before])
+    // a page that sets it does what the presses do, and the value it has already draws nothing
+    expect([label, wired!.set]).toEqual([label, [true, true, true]])
     if (whole.actors > before.actors && whole.routes > before.routes) grew++
   }
   // a story whose first step has not reached everyone shows more of it
@@ -299,11 +301,21 @@ check('the control of Motion is painted as no other, and says its name where the
     // only a canvas has a view to move
     if (mode === 'page') expect([label, motion]).toEqual([label, undefined])
     else {
-      const { w, h, named, paint } = motion!
+      const { w, h, named, paint, set } = motion!
       // a picture of several colours that turns, and the others are one flat colour
       expect([label, paint]).toEqual([label, ['linear-gradient', 'tts-flow']])
       expect([label, h, named, named ? w > 60 : w === 32]).toEqual([label, 32, width >= NAMED, true])
+      // a page that sets it turns it on and off as the control says, and the value it has already draws nothing
+      expect([label, set]).toEqual([label, [true, true, true]])
     }
+  }
+})
+
+check('a handle sets the choices a player offers, and its snapshot says which those are', () => {
+  for (const [label, { offers, mode, wired }] of each()) {
+    // a canvas offers Motion and the scene alone, and a story every link at once where a message travels
+    const canvas = mode !== 'page'
+    expect([label, offers]).toEqual([label, [canvas || Boolean(wired), canvas, canvas, Boolean(wired)]])
   }
 })
 
@@ -327,6 +339,9 @@ check('one press shows the scene alone, with Back and Next under it, and the nex
       expect([label, stage[1].w >= stage[0].w - 1]).toEqual([label, true])
       if (story !== 'long') expect([label, stage[1].h >= stage[0].h - 1]).toEqual([label, true])
       expect([label, same]).toEqual([label, true])
+      // a page that sets it puts the words away as the press did, the value it has already changes nothing, and
+      // Escape brings every part back
+      expect([label, alone!.set]).toEqual([label, [true, true, true]])
     }
   }
 })
@@ -337,6 +352,9 @@ check('a player drawn with no controls shows no button, and its title or its sce
   expect(watched.map(({ width, bare, shown, top }) => [width, bare, shown, Math.round(top)])).toEqual(
     [360, 900, 1300].flatMap((width) => [
       [width, false, 0, 0],
+      // put away by its page, and back with Escape: none of its controls comes with the words
+      [width, 'set', 0, 0],
+      [width, 'escaped', 0, 0],
       [width, true, 0, 0],
     ]),
   )
@@ -951,6 +969,9 @@ check(
         'stop: same · 0 · paused · drawn',
         'stop: same · 0 · paused · drawn',
         'play: same · 0 · playing · kept',
+        'links: same · 0 · playing · drawn',
+        'links: same · 0 · playing · kept',
+        'links off: same · 0 · playing · drawn',
       ])
       expect(titles).toEqual([
         'She pays',

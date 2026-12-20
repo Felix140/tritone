@@ -844,7 +844,9 @@ it, has none, and shows the signs of the entries with nothing that says what the
   **Replay**, the button that runs a step once it is over, or `R` plays a step again.
 - A page with controls of its own pauses the step, plays it on from where it was or again once it is over, and stops
   the story on the start of its first step, which ends a film: see
-  [play, pause and stop](embedding.md#play-pause-and-stop).
+  [play, pause and stop](embedding.md#play-pause-and-stop). It turns Motion on and off, puts the words away and
+  brings them back, and shows every link at once, as the player's own controls do: see
+  [choices of its own](embedding.md#choices-of-its-own). Motion turned off ends a film on the step on screen.
 - Between **Back** and **Next** the player has a row with a mark for each step: the steps behind the reader are
   darker, the step on screen is in the ink, and a press on a mark goes to its step. In a story of more steps than
   the row has room for, it has two levels and never scrolls: the steps of the group the reader is in, and one

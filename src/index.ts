@@ -3,7 +3,16 @@ import type { MermaidLike } from './diagrams/graph/sources'
 import { story } from './diagrams/story'
 import { registerKind } from './diagrams/story/kinds'
 import { trail } from './diagrams/trail'
-import { type Diagram, hasCanvas, hasSelection, hasSteps, isHandle, type Moved, type Options } from './shared/diagram'
+import {
+  type Diagram,
+  hasCanvas,
+  hasChoices,
+  hasSelection,
+  hasSteps,
+  isHandle,
+  type Moved,
+  type Options,
+} from './shared/diagram'
 import { registerIcons } from './shared/icons'
 
 export type { Camera, Graph, GraphEdge, GraphGroup, GraphNode, Item, Model, Scene, Vec3 } from './diagrams/graph/types'
@@ -14,6 +23,7 @@ export type { Actor, Entry, Kind, Message, Step, Story, Zone } from './diagrams/
 export { CARRIED, decode, encode, kept, pack, seal, unpack, unseal } from './shared/address'
 export type {
   CanvasHandle,
+  ChoiceHandle,
   Diagram,
   Handle,
   Moved,
@@ -24,7 +34,17 @@ export type {
   StepSnapshot,
 } from './shared/diagram'
 export type { Icon, IconLoader, IconPack } from './shared/icons'
-export { hasCanvas, hasSelection, hasSteps, isHandle, modelNames, registerIcons, registerKind, registerModel }
+export {
+  hasCanvas,
+  hasChoices,
+  hasSelection,
+  hasSteps,
+  isHandle,
+  modelNames,
+  registerIcons,
+  registerKind,
+  registerModel,
+}
 
 // asked in order: `graph` claims everything, so it stays last
 const diagrams: Diagram[] = [story, trail, graph]
@@ -55,9 +75,9 @@ const requests = new WeakMap<HTMLElement, () => boolean>()
 
 /**
  * Text → the interactive diagram inside `element`, or nothing if a later call took its place while it waited. It
- * resolves to the handle of the player it drew: `isHandle`, `hasSteps`, `hasSelection` and `hasCanvas` say what that
- * handle can do, with no cast and no guess of which player a text gets. A type registered with `registerDiagram` gives
- * what its own `mount` gives, which none of the four takes for a built-in handle.
+ * resolves to the handle of the player it drew: `isHandle`, `hasSteps`, `hasSelection`, `hasCanvas` and `hasChoices`
+ * say what that handle can do, with no cast and no guess of which player a text gets. A type registered with
+ * `registerDiagram` gives what its own `mount` gives, which none of the five takes for a built-in handle.
  */
 export async function mount(element: HTMLElement, text: string, options: Options = {}) {
   const current = () => requests.get(element) === current
@@ -116,6 +136,7 @@ export default {
   hasSteps,
   hasSelection,
   hasCanvas,
+  hasChoices,
   arrange,
   run,
   defineElement,

@@ -32,7 +32,7 @@ import { mountStory } from '../../diagrams/story/mount/player'
 import { TAIL } from '../../diagrams/story/render/camera'
 import { drawStory } from '../../diagrams/story/render/renderer'
 import { tools } from '../../diagrams/story/render/tools'
-import { arrange, hasCanvas, hasSelection, hasSteps, initialize, iso, mount, render } from '../../index'
+import { arrange, hasCanvas, hasChoices, hasSelection, hasSteps, initialize, iso, mount, render } from '../../index'
 import { handleSvg } from '../../server'
 import { encode } from '../address'
 import type { Moved, Snapshot } from '../diagram'
@@ -196,6 +196,19 @@ export type Cases = {
    * step and its rest.
    */
   resumes: { states: boolean[][]; steps: number[] }
+  /**
+   * The reader's choices, set by a page. Motion turned off in a film only to watch and in one with its controls: what
+   * the snapshot says before and after, whether the scene takes the pointer again and anybody is still lit, whether the
+   * view is the whole drawing, what it says once the end of the step and its rest are past, and how many changes the
+   * same value again tells. A film only to watch out of the window, turned off there, then less motion and motion
+   * again: once as its page lets it play, once as its page holds it. A story mounted for less motion: what it offers and
+   * whether Motion turns on, then once motion is allowed, and for less motion again. A trail on its floor and as a
+   * chart: whether Motion leaves cards out, and whether they are all back once it is off. The scene alone set while the
+   * keyboard is on a flow of the open list of flows, then while it is on a button of the page, a value that is not a
+   * boolean, and Escape: where the keyboard is, whether the list is open, whether the words are away, and whether the
+   * player kept its name.
+   */
+  chose: { films: string[]; away: string[]; reduced: string[]; trail: number[][]; focus: string[] }
   /**
    * The flat view of the story of Motion, as `mount` draws a story asked for flat. The words of a label through the
    * zooms of a canvas the width of a phone, each beside the pixels of 12 units of the drawing there; the shots of
@@ -3149,6 +3162,176 @@ stilled.setting(false)
 filming(stilled.host)
 stilled.host.remove()
 
+// The reader's choices set by a page: Motion turned off in a film ends it on the step on screen, less motion leaves a
+// page nothing to turn on, a trail gets its cards back, and the words put away give the player the keyboard they had
+const chose: Cases['chose'] = { films: [], away: [], reduced: [], trail: [], focus: [] }
+{
+  // a trail of four stations, the team at the second, and a story of two flows
+  const ROAD = `trail A launch
+start A free beta
+milestone billing[Billing]
+  - Checkout and invoices
+milestone beta[Private beta]
+  - 50 teams on the paid plan
+  now
+milestone launch[Launch]
+  - Open to everyone
+goal 1,000 paying teams
+`
+  const kept = parseStory(`story Two flows to choose from
+customer(user)[Customer]
+web(laptop)[Web shop]
+bank(bank)[Bank]
+
+flow An order is placed
+step She pays
+  customer -> web: pay
+step The bank answers
+  web -> bank: charge
+
+flow An order is refunded
+step She asks
+  customer -> web: refund
+`)
+  const said = (handle: unknown) => {
+    if (!hasChoices(handle) || !hasSteps(handle)) throw new Error('canvas.cases.ts: a story has no handle of choices')
+    const { film, motion, canSetMotion, playback, step } = handle.getSnapshot()
+    return `${film ? 'film' : 'no film'}, ${motion ? 'Motion' : 'no Motion'} ${canSetMotion ? 'offered' : 'not offered'}, ${playback} at ${step}`
+  }
+  for (const controls of [false, true]) {
+    let handle!: ReturnType<typeof mountStory>
+    const { host } = frame(
+      `story, a film${controls ? '' : ' only to watch'}, Motion turned off by its page`,
+      (element) => {
+        handle = mountStory(element, tale, { canvas: true, play: true, controls, step: 1 })
+      },
+      'width:640px;height:420px',
+    )
+    if (!hasChoices(handle)) throw new Error('canvas.cases.ts: a film has no handle of choices')
+    host.scrollIntoView({ block: 'center' })
+    await frames()
+    await pause(400)
+    const before = said(handle)
+    handle.setMotion(false)
+    await frames()
+    const stage = host.querySelector<HTMLElement>('.tts-stage')!
+    const after = said(handle)
+    const taking = getComputedStyle(stage).pointerEvents
+    const lit = host.querySelectorAll('.tts-stage .lit').length
+    // the view glides to the whole drawing: shown whole again, it is where it went
+    await pause(800)
+    const view = stage.querySelector('svg')!.getAttribute('viewBox')
+    handle.fit()
+    await pause(800)
+    const whole = stage.querySelector('svg')!.getAttribute('viewBox') === view
+    // past the end of the step and its rest, no next step comes
+    stage.querySelector<SVGSVGElement>('svg')!.setCurrentTime(60)
+    for (let i = 0; i < 30; i++) await tick()
+    const { step, film } = handle.getSnapshot()
+    // and the same value again changes nothing the page follows
+    const snapshot = handle.getSnapshot()
+    handle.setMotion(false)
+    chose.films.push(
+      `${controls ? 'controls' : 'only to watch'}: ${before} · ${after} · ${taking} · ${lit} lit · ${whole ? 'whole' : 'zoomed'} · ${film ? 'film' : 'no film'} at ${step} · ${handle.getSnapshot() === snapshot ? 'same' : 'changed'}`,
+    )
+    handle.destroy()
+    host.remove()
+  }
+  // out of the window a film only to watch holds; turned off there it plays on, but where its page holds it, and less
+  // motion then motion again bring no film back
+  for (const held of [false, true]) {
+    const away = onlyWatched(`story, a film only to watch${held ? ', held by its page' : ''}, out of the window`, false)
+    if (!hasChoices(away.handle) || !hasSteps(away.handle)) throw new Error('canvas.cases.ts: no handle of choices')
+    await frames()
+    if (held) away.handle.hold(true)
+    scrollTo(0, 0)
+    await frames()
+    await pause(100)
+    const before = said(away.handle)
+    away.handle.setMotion(false)
+    await frames()
+    const after = said(away.handle)
+    away.setting(true)
+    away.setting(false)
+    await frames()
+    chose.away.push(`${held ? 'held' : 'let play'}: ${before} · ${after} · ${said(away.handle)}`)
+    away.handle.destroy()
+    away.host.remove()
+  }
+  // mounted for less motion: a page has no Motion to turn on, until motion is allowed again
+  const reduced = onlyWatched('story, a film only to watch, mounted for less motion, Motion set by its page', true)
+  if (!hasChoices(reduced.handle)) throw new Error('canvas.cases.ts: a story has no handle of choices')
+  reduced.handle.setMotion(true)
+  chose.reduced.push(said(reduced.handle))
+  reduced.setting(false)
+  chose.reduced.push(said(reduced.handle))
+  reduced.handle.setMotion(true)
+  chose.reduced.push(said(reduced.handle))
+  reduced.setting(true)
+  chose.reduced.push(said(reduced.handle))
+  reduced.handle.destroy()
+  reduced.host.remove()
+  // a trail on its floor and as a chart: Motion leaves out the cards ahead of its walk, and gives them all back once off
+  for (const model of [undefined, 'flat']) {
+    const { host } = frame(
+      `trail${model ? ', as a chart' : ''}, Motion set by its page`,
+      () => {},
+      'width:640px;height:420px',
+    )
+    const trail = await mount(host, ROAD, { canvas: true, model })
+    if (!hasChoices(trail)) throw new Error('canvas.cases.ts: a trail has no handle of choices')
+    const cards = () => host.querySelectorAll('.tts-stage .callout').length
+    const all = cards()
+    trail.setMotion(true)
+    await frames()
+    const slide = cards()
+    trail.setMotion(false)
+    await frames()
+    chose.trail.push([all, slide, cards()])
+    trail.destroy()
+    host.remove()
+  }
+  // the words put away take the keyboard they had to the player, and close the list of the flows; the keyboard on a
+  // button of the page stays there, a value that is no boolean changes nothing, and Escape brings the words back
+  {
+    let handle!: ReturnType<typeof mountStory>
+    const { host } = frame(
+      'story with flows, the scene alone set by its page',
+      (element) => {
+        handle = mountStory(element, kept, { canvas: true })
+      },
+      'width:640px;height:480px',
+    )
+    if (!hasChoices(handle)) throw new Error('canvas.cases.ts: a story has no handle of choices')
+    const page = document.body.appendChild(document.createElement('button'))
+    page.textContent = 'Words'
+    const name = host.getAttribute('aria-label')
+    const list = host.querySelector<HTMLElement>('.tts-flows')!
+    const where = () => {
+      const active = document.activeElement
+      const at = active === host ? 'player' : active === page ? 'page' : (active?.textContent ?? 'none')
+      return `${at}, ${list.matches(':popover-open') ? 'open' : 'closed'}, ${handle.getSnapshot().bare ? 'bare' : 'words'}, ${host.getAttribute('aria-label') === name ? 'named' : 'renamed'}`
+    }
+    host.querySelector<HTMLElement>('.tts-flow')!.click()
+    list.querySelector<HTMLElement>('button')!.focus()
+    chose.focus.push(where())
+    handle.setBare(true)
+    chose.focus.push(where())
+    handle.setBare(false)
+    page.focus()
+    handle.setBare(true)
+    chose.focus.push(where())
+    handle.setBare('no' as unknown as boolean)
+    chose.focus.push(where())
+    host.focus()
+    host.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    chose.focus.push(where())
+    handle.destroy()
+    host.remove()
+    page.remove()
+  }
+}
+
 // A film of the flat view, last: the map plays on from step to step as the floor does, on the same clock
 const flatMovie = frame('story, a film, flat', () => {}, 'width:900px;height:600px').host
 await stories.mount(flatMovie, told, { canvas: true, play: true, model: 'flat' })
@@ -3443,6 +3626,7 @@ const cases: Cases = {
   destroyed,
   followed,
   framed,
+  chose,
   story: onFloor,
   onActor,
   drag,

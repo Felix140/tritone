@@ -1,5 +1,12 @@
 import { BEST } from '../../../advise'
-import { abilities, type CanvasHandle, type Options, type StepHandle, type StepSnapshot } from '../../../shared/diagram'
+import {
+  abilities,
+  type CanvasHandle,
+  type ChoiceHandle,
+  type Options,
+  type StepHandle,
+  type StepSnapshot,
+} from '../../../shared/diagram'
 import { esc } from '../../../shared/escape'
 import type { FoundIcon } from '../../../shared/icons'
 import { marked, marking } from '../../../shared/marks'
@@ -237,9 +244,12 @@ export function mountStory(
     playback,
     film: rolling,
     motion: cine,
+    canSetMotion: Boolean(film) && motion,
     reducedMotion: !motion,
     bare: host.classList.contains('tritone-bare'),
+    canSetBare: Boolean(alone),
     links: wired,
+    canSetLinks: Boolean(wiring),
   }))
   let picked: string | undefined // and the one a press or Enter picked there, which the side says
   let directing = 0 // the frame the camera of Motion waits for, while it follows a step
@@ -1044,6 +1054,49 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     running()
     direct()
   }
+  // A choice of the reader, the scene alone, every link at once or Motion, is turned on or off by its control, a key
+  // and a command of the page alike, where the player offers it: see `canSetBare`, `canSetLinks` and `canSetMotion`.
+  // The value it has already changes nothing, nor does one that is not `true` or `false`.
+  const choosing = (offered: unknown, now: boolean, on: unknown) =>
+    Boolean(offered) && typeof on === 'boolean' && on !== now
+  const setBare = (on: boolean) => {
+    if (!choosing(alone, host.classList.contains('tritone-bare'), on)) return
+    host.classList.toggle('tritone-bare', on)
+    // the words put away take the keyboard they had with them, to the player, and close the list of the flows
+    if (on && host.contains(document.activeElement?.closest('.tts-head,.tts-side') ?? null)) {
+      list?.hidePopover()
+      host.focus({ preventScroll: true })
+    }
+    chosen()
+  }
+  const setLinks = (on: boolean) => {
+    if (!choosing(wiring, wired, on)) return
+    // the step plays again over the whole wiring, or as the story had reached it: whoever comes grows, as at a step
+    wired = host.classList.toggle('tritone-links', on)
+    chosen()
+    show(at)
+  }
+  const setMotion = (on: boolean) => {
+    if (!choosing(film && motion, cine, on)) return
+    cine = host.classList.toggle('tritone-motion', on)
+    // Off, a film ends for good, as when its page stops it, but on the step on screen: it was Motion going on by
+    // itself. A step a film held out of sight plays on, but where its page holds it
+    if (!cine && rolling) {
+      rolling = host.classList.toggle('tritone-film', false)
+      unattended = false
+      hold(holding)
+    }
+    chosen()
+    // on, the step plays again with its camera; off, the whole drawing is back, and nobody stands dimmed
+    if (cine) show(at)
+    else {
+      cancelAnimationFrame(directing)
+      shine([])
+      // a trail under Motion leaves out the cards ahead of its walk: its step is written again, whole
+      if (story.road) show(at)
+      view?.fit()
+    }
+  }
   /**
    * Zooms in, `in`, out, `out`, or shows the whole drawing, `fit`, for a button and a command of the page alike: the
    * view is the reader's from here to the next step, which a camera of Motion takes it again at.
@@ -1081,27 +1134,10 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
       else if (button.dataset.do === 'play') {
         if (!paused && over()) show(at)
         else togglePause()
-      } else if (button.dataset.do === 'bare') {
-        host.classList.toggle('tritone-bare')
-        chosen()
-      } else if (button.dataset.do === 'motion') {
-        // on, the step plays again with its camera; off, the whole drawing is back, and nobody stands dimmed
-        cine = host.classList.toggle('tritone-motion')
-        chosen()
-        if (cine) show(at)
-        else {
-          cancelAnimationFrame(directing)
-          shine([])
-          // a trail under Motion leaves out the cards ahead of its walk: its step is written again, whole
-          if (story.road) show(at)
-          view?.fit()
-        }
-      } else if (button.dataset.do === 'links') {
-        // the step plays again over the whole wiring, or as the story had reached it: whoever comes grows, as at a step
-        wired = host.classList.toggle('tritone-links')
-        chosen()
-        show(at)
-      } else if (button.dataset.do === 'reset') {
+      } else if (button.dataset.do === 'bare') setBare(!host.classList.contains('tritone-bare'))
+      else if (button.dataset.do === 'motion') setMotion(!cine)
+      else if (button.dataset.do === 'links') setLinks(!wired)
+      else if (button.dataset.do === 'reset') {
         for (const actor of story.actors) actor.at = start[actor.id]
         show(at)
         tell()
@@ -1133,7 +1169,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
       else if (!handed && (event.key === 'r' || event.key === 'R')) show(at)
       // the key does what the button that runs the step says, and Escape brings the words back to a scene alone
       else if (event.key === ' ' && !onButton && !run.hidden) run.click()
-      else if (event.key === 'Escape' && alone && host.classList.contains('tritone-bare')) alone.click()
+      else if (event.key === 'Escape' && host.classList.contains('tritone-bare')) setBare(false)
       else return
       event.preventDefault()
     },
@@ -1350,18 +1386,20 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
   }
   // a canvas: what its buttons and keys do to the view
   const framing = view && { zoomIn: () => framed('in'), zoomOut: () => framed('out'), fit: () => framed('fit') }
-  const can = framing ? (['canvas'] as const) : []
+  // and the choices of the reader, where the player offers one: the scene alone, in a canvas, and every link at once
+  const choices = (alone || wiring) && { setBare, setLinks, setMotion }
+  const can = [...(framing ? (['canvas'] as const) : []), ...(choices ? (['choices'] as const) : [])]
   // A map that is handed in keeps these for the pages that used them, and is no player of steps: its one step plays
   // for ever, with no other to go back or on to
   if (handed) {
-    const map = handOver(host, on.signal, Object.assign(commands, framing), followed)
-    abilities.set(map satisfies Partial<CanvasHandle>, [...can])
+    const map = handOver(host, on.signal, Object.assign(commands, framing, choices), followed)
+    abilities.set(map satisfies Partial<CanvasHandle & ChoiceHandle>, can)
     return map
   }
   const handle = handOver(
     host,
     on.signal,
-    Object.assign(commands, framing, {
+    Object.assign(commands, framing, choices, {
       previous: () => go(-1),
       next: () => go(1),
       replay: () => show(at),
@@ -1392,6 +1430,6 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     }),
     followed,
   )
-  abilities.set(handle satisfies StepHandle & Partial<CanvasHandle>, ['steps', ...can])
+  abilities.set(handle satisfies StepHandle & Partial<CanvasHandle & ChoiceHandle>, ['steps', ...can])
   return handle
 }
