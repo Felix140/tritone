@@ -354,7 +354,7 @@ Everything is exported from `src/index.ts` of the package.
 | --- | --- |
 | `detect(text)` | Returns the diagram type that will draw the text: `story`, `trail`, `graph`, or a registered one |
 | `render(text, options)` | Returns `{ svg, type }`. The SVG needs no script. Stories and trails render without a DOM or Mermaid. They play every step in a loop, or show one still step with `step` (counted from 0). Use `paper: false` to leave out their paper. For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads) |
-| `mount(element, text, options)` | Replaces the diagram when the new text draws. If Tritone rejects the text or its layout, the call throws and the previous diagram still answers the reader. A superseded call can resolve to `undefined`. Otherwise it resolves to the [handle](#what-a-handle-can-do) of the player it drew, whose `destroy()` [lets the diagram go](#letting-a-diagram-go). For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads) |
+| `mount(element, text, options)` | Replaces the diagram when the new text draws. If Tritone rejects the text or its layout, the call throws and the previous diagram still answers the reader. A superseded call can resolve to `undefined`. Otherwise it resolves to the [handle](#what-a-handle-can-do) of the player it drew, whose `destroy()` [lets the diagram go](#letting-a-diagram-go) and whose `subscribe` lets the page [follow it](#following-a-player). For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads) |
 | `isHandle(value)`, `hasSteps(value)`, `hasSelection(value)` | Say what a handle `mount` gave can do, each apart from the others: see [what a handle can do](#what-a-handle-can-do) |
 | `arrange(text, moved)` | Returns the text with the `detail` of a `tritone:move` event written into it. In a story it edits the actors' `at` clauses and keeps every other character. For Mermaid text it throws if the model name is invalid or a coordinate is not a finite number between −1,000,000 and 1,000,000. It rewrites Mermaid [position comments](graph.md#moved-nodes) at the end, trimming whitespace from the end of the remaining text and adding a final LF |
 | `run({ querySelector })` | Mounts every matching element. Default selector: `.tritone` |
@@ -442,8 +442,8 @@ each control on its own:
 
 | Check | True for | The handle has |
 | --- | --- | --- |
-| `isHandle(handle)` | Every diagram Tritone mounts: a story, a trail, and Mermaid text in any model | `view`: where the reader is looking, and in a graph in space from which angle. Hand it to the next `mount` of the element as `view`, to open there again. `destroy()`, which [lets the diagram go](#letting-a-diagram-go) when the page takes it away |
-| `hasSteps(handle)` | A story, on its floor or [flat](language.md#the-flat-view), a [trail](trail.md), and a [sequence diagram](graph.md#sequencediagram) of Mermaid | `step`, the step on screen counted from 0; `show(step)`, which plays that step from its start, the first for one before it and the last for one past it; `hold(on)`, which pauses and resumes the step and [a film](#a-film) |
+| `isHandle(handle)` | Every diagram Tritone mounts: a story, a trail, and Mermaid text in any model | `view`: where the reader is looking, and in a graph in space from which angle. Hand it to the next `mount` of the element as `view`, to open there again. `destroy()`, which [lets the diagram go](#letting-a-diagram-go) when the page takes it away. `getSnapshot()` and `subscribe(listener)`, with which a page [follows the player](#following-a-player) |
+| `hasSteps(handle)` | A story, on its floor or [flat](language.md#the-flat-view), a [trail](trail.md), and a [sequence diagram](graph.md#sequencediagram) of Mermaid | `step`, the step on screen counted from 0; `show(step)`, which plays that step from its start, the first for one before it and the last for one past it; `hold(on)`, which pauses and resumes the step and [a film](#a-film); a `getSnapshot()` that says [every field of a player of steps](#following-a-player) |
 | `hasSelection(handle)` | A graph in one of the [models](models.md) in space | `select(id)`: the node with that id, lit with its links and said beside the scene, as a press on it does, or the bar at that place among the items of a model that draws bars. `select()` selects none |
 
 ```ts
@@ -530,6 +530,69 @@ export function Diagram({ text }) {
 A [diagram type](plugins.md#diagram-types) a page registered gives a handle of its own, which has a `destroy` only
 if that type wrote one.
 
+### Following a player
+
+A page that draws controls of its own shows the player's state beside them: the step, whether Back and Next can go,
+whether the step plays. `getSnapshot()` of the handle says it, and `subscribe(listener)` calls the listener after
+each change, whatever made it: a key, a button of the player, a command of the page, a film that goes on by itself,
+a step that ends, the reader's setting of motion.
+
+```js
+const player = await mount(element, text, { canvas: true, controls: false })
+const draw = () => {
+  const { step, steps, hasPrevious, hasNext, playback } = player.getSnapshot()
+  counter.textContent = `${step + 1} of ${steps}`
+  back.disabled = !hasPrevious
+  next.disabled = !hasNext
+  run.textContent = { playing: 'Pause', paused: 'Play', ended: 'Replay' }[playback]
+}
+draw() // the first read: a listener hears only of what changes after it came
+const unsubscribe = player.subscribe(draw)
+// when the toolbar leaves the page
+unsubscribe()
+```
+
+A read gives the same frozen object as long as nothing in it changed, so a page compares two reads with `===`, and
+both functions work passed on alone, with no `bind`, as a store of React takes them:
+
+```jsx
+import { useSyncExternalStore } from 'react'
+
+function Counter({ player }) {
+  const { step, steps, playback } = useSyncExternalStore(player.subscribe, player.getSnapshot)
+  return <p aria-live="polite">Step {step + 1} of {steps}, {playback}</p>
+}
+```
+
+What a handle says depends on its player, as [what it can do](#what-a-handle-can-do) does:
+
+| Field | A player of steps | The map of a graph | A graph in space |
+| --- | --- | --- | --- |
+| `step`, `steps` | The step on screen, counted from 0, and how many there are | 0 and 1: its one step | Not there |
+| `hasPrevious`, `hasNext` | Whether a step comes before the one on screen, which Back goes to, and after it, which Next goes to | `false` | Not there |
+| `playback` | `'playing'`; `'paused'`, by the reader, by the page with `hold(true)` or as a film out of sight; `'ended'`, once the step has played all it has, where Play shows it again. A step drawn still for a reader who asked for less motion has ended | `'playing'` or `'paused'`, and `'ended'` for a reader who asked for less motion, where nothing moves | Not there |
+| `film` | Whether the story goes on to the next step by itself: [a film](#a-film), until the reader takes it | `false` | Not there |
+| `motion` | Whether [Motion](#motion) is on | `false` | Not there |
+| `reducedMotion` | Whether the reader asked their system for less motion: nothing moves, and Motion is not offered | The same | Not there |
+| `bare` | Whether the scene is [alone](#the-scene-alone) | The same | Not there |
+| `links` | Whether [every link](#every-link-at-once) is drawn at once | `true` | Not there |
+
+A listener is called once the turn of a change is over, and reads `getSnapshot()` then: what one press, key or
+command changes together, as Motion turned on, which plays the step again, is one call. None comes while nothing
+changes, and none for a frame: the end of a step is heard when the player itself sees it, which is when its button
+of Play changes. A change the page makes, as `show(2)`, is read at once, and heard once the turn is over. A listener
+that throws is reported, as an error the page did not catch, and the others are called all the same.
+
+`subscribe` gives back the function that ends that listener, which does nothing when called again. A later `mount`
+in the element and `destroy()` end every listener of the handle before them: a page that mounts again subscribes to
+the new handle. A handle that ended takes no listener, and its `getSnapshot()` says what the player said last.
+
+In TypeScript `getSnapshot()` of a `Handle` gives a `Snapshot`, any field of which may be missing, and `hasSteps`
+narrows it to a `StepSnapshot`, which has every one. A graph in space says nothing yet: its snapshot is empty, and
+never changes. Where the reader moved an actor or a node is not in a snapshot: [`tritone:move`](#the-canvas) tells it,
+for `arrange`. A [diagram type](plugins.md#diagram-types) a page registered has the two functions only if that type
+wrote them.
+
 ## What a page loads
 
 The package has five entries of code, and each carries what it needs and nothing else. The weights are minified and
@@ -537,7 +600,7 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#5-api), and all a story needs | 44.4 kB |
+| `tritone` | The [API](#5-api), and all a story needs | 44.8 kB |
 | `tritone/highlight` | `highlight` | 0.8 kB |
 | `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 6.1 kB |
 | `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.6 kB |
@@ -546,7 +609,7 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 If `detect(text)` returns `graph`, load [Mermaid](graph.md) before calling `render` or `mount`. The page supplies
 Mermaid. Tritone fetches its own drawing code with `import()` as it needs it.
 
-- A graph in space needs the graph pipeline once, 15.8 kB, and the model the text is drawn in, 0.8 to 1.5 kB
+- A graph in space needs the graph pipeline once, 16.1 kB, and the model the text is drawn in, 0.8 to 1.5 kB
   for a built-in model. A model added with [`registerModel`](plugins.md#models) is there from the start.
 - A graph drawn as a map uses the graph pipeline and the [flat view](language.md#the-flat-view) of a story.
   Tritone fetches that view the first time a story or a graph is asked for flat, 5.2 kB.
@@ -567,7 +630,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 76.7 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 77.1 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash
@@ -578,7 +641,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-47.9 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+48.3 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 

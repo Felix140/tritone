@@ -89,7 +89,9 @@ const TYPED = `import tritone, {
   registerModel,
   render,
   type SelectionHandle,
+  type Snapshot,
   type StepHandle,
+  type StepSnapshot,
 } from 'tritone'
 import { advise, MOST } from 'tritone/advise'
 import { highlight } from 'tritone/highlight'
@@ -126,6 +128,16 @@ export async function controls(host: HTMLElement, text: string): Promise<Handle 
   if (isHandle(player)) player.destroy()
   return isHandle(again) ? again : either
 }
+// what React asks of a store, as a page that follows a player with it hands them on
+declare function useSyncExternalStore<T>(subscribe: (onChange: () => void) => () => void, getSnapshot: () => T): T
+export function toolbar(player: Handle): string {
+  const shown: Snapshot = useSyncExternalStore(player.subscribe, player.getSnapshot)
+  const end: () => void = player.subscribe(() => {})
+  end()
+  if (!hasSteps(player)) return String(shown.step ?? '')
+  const steps: StepSnapshot = player.getSnapshot()
+  return \`\${steps.step + 1} of \${steps.steps}\${steps.hasNext ? ' →' : ''} \${steps.playback}\`
+}
 export const silent: Diagram = { id: 'silent', detect: () => false, render: async () => '', mount: async () => {} }
 export const own: Diagram = { id: 'own', detect: () => false, render: async () => '', mount: async () => ({ own: 1 }) }
 export async function guessed(host: HTMLElement) {
@@ -141,6 +153,12 @@ export async function guessed(host: HTMLElement) {
     player.select('api')
     // @ts-expect-error
     player.step = 2
+    // @ts-expect-error
+    player.getSnapshot().step = 2
+  }
+  if (isHandle(player)) {
+    // @ts-expect-error
+    const step: number = player.getSnapshot().step
   }
   // @ts-expect-error
   if (isHandle(player)) player.hold(true)
@@ -158,7 +176,7 @@ const page = (
   entry: string,
 ) => `<!doctype html><meta charset="utf-8"><title>Tritone from its archive</title><link rel="icon" href="data:,">
 <body><div id="a"></div><div id="b"></div><div id="c" style="height:400px"></div><div id="d"></div>
-<div id="e"></div><div id="f"></div><div id="g"></div><div id="h"></div><div id="i" class="ours" aria-label="Ours"></div>
+<div id="e"></div><div id="f"></div><div id="g"></div><div id="h"></div><div id="i" class="ours" aria-label="Ours"></div><div id="j"></div>
 <script type="module">
 const out = {}
 const asked = () => performance.getEntriesByType('resource').filter((entry) => entry.name.endsWith('.js')).length
@@ -223,6 +241,20 @@ try {
   after.destroy()
   out.destroyed.push([...ours.attributes].map((attribute) => attribute.name + '=' + attribute.value), ours.childElementCount)
 
+  // A page follows a story: the same frozen snapshot read twice, one update for a step it shows, none once its
+  // listener ended
+  const watched = await mount(document.querySelector('#j'), story + '\\nstep Write\\n  app -> db: save')
+  const first = watched.getSnapshot()
+  const heard = []
+  const stop = watched.subscribe(() => heard.push(watched.getSnapshot().step))
+  watched.show(1)
+  await new Promise((done) => setTimeout(done))
+  stop()
+  watched.show(0)
+  await new Promise((done) => setTimeout(done))
+  out.followed = [first === watched.getSnapshot() ? 'same' : 'new', Object.isFrozen(first), first.steps, heard]
+  watched.destroy()
+
   // Move the element before its first draw, then move the player itself and take it out and back.
   // Four steps leave room for a second listener to take a single press too far after reconnection.
   defineElement()
@@ -277,6 +309,7 @@ type Seen = {
   back: [boolean, boolean, string, string]
   retry: boolean[]
   destroyed: [number, number, string[], number]
+  followed: [string, boolean, number, number[]]
   error?: string
 }
 
@@ -533,6 +566,14 @@ test.skipIf(!installed?.seen)('a page lets a diagram go, and the handle a later 
     expect(seen.error).toBeUndefined()
     // the step the diagram after it plays and its two actors, then the element as the page wrote it, and empty
     expect(seen.destroyed).toEqual([1, 2, ['id=i', 'class=ours', 'aria-label=Ours'], 0])
+  }
+})
+
+test.skipIf(!installed?.seen)('a page follows a player: one update for a step it shows, none once it ended', () => {
+  for (const seen of Object.values(installed!.seen!)) {
+    expect(seen.error).toBeUndefined()
+    // the snapshot read last is a new one, since the step changed; the first was frozen, and said two steps
+    expect(seen.followed).toEqual(['new', true, 2, [1]])
   }
 })
 

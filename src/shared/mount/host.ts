@@ -65,15 +65,83 @@ export function release(host: HTMLElement, signal: AbortSignal) {
   if (!held.page.classed && !host.classList.length) host.removeAttribute('class')
 }
 
+/** What a page follows of a player: see `getSnapshot` and `subscribe` of `Handle` in shared/diagram.ts. */
+export interface Followed<S> {
+  getSnapshot(): Readonly<S>
+  subscribe(listener: () => void): () => void
+}
+
 /**
- * The handle a player gives its page: `handle` as the player wrote it, with `destroy`, which lets the element go
- * (see `release`). Every command of it does nothing once `signal` is aborted, by a later mount in the element or by
- * `destroy`, so a handle a page kept cannot move the diagram that took its place, take the keyboard or tell of a
- * move. What it says, as `view`, it still says.
+ * What a page follows of a player, and `publish`, which the player calls at each change it makes. `read` says what
+ * the player is now, a field each, from the state it keeps: never from what it drew, never at every frame. A read gives
+ * the same frozen object as long as no field changed. The listeners are called once the turn of a change is over, so what
+ * one press, key, command, step of a film or hold changes together is one call, and none comes while nothing changed;
+ * one that throws is reported, and the others are called all the same. Once `signal` is aborted, by a later mount in
+ * the element or by `destroy`, no listener is called again or kept, and a read gives what the player said last.
  */
-export function handOver<T extends object>(host: HTMLElement, signal: AbortSignal, handle: T): T & { destroy(): void } {
+export function follow<S extends object>(signal: AbortSignal, read: () => S) {
+  const listeners = new Set<() => void>()
+  let given: Readonly<S> | undefined
+  let told: Readonly<S> | undefined
+  let queued = false
+  const take = () => {
+    const now = read()
+    if (!given || Object.keys(now).some((field) => now[field as keyof S] !== given![field as keyof S]))
+      given = Object.freeze(now)
+    return given
+  }
+  const getSnapshot = () => (signal.aborted && given ? given : take())
+  const publish = () => {
+    if (queued || signal.aborted) return
+    queued = true
+    queueMicrotask(() => {
+      queued = false
+      if (signal.aborted || getSnapshot() === told) return
+      told = given
+      for (const listener of [...listeners]) {
+        // one that a listener before it ended is not called
+        if (!listeners.has(listener)) continue
+        try {
+          listener()
+        } catch (error) {
+          reportError(error)
+        }
+      }
+    })
+  }
+  // what the player says as it ends, before the element is the page's again, is what it says from then on
+  signal.addEventListener('abort', () => {
+    take()
+    listeners.clear()
+  })
+  const subscribe = (listener: () => void) => {
+    if (signal.aborted) return () => {}
+    // what a listener could read as it comes is what it was told, so a change the player made before is not told again
+    told ??= getSnapshot()
+    // a listener of its own for each call, so the same function given twice is ended once at a time
+    const own = () => listener()
+    listeners.add(own)
+    return () => {
+      listeners.delete(own)
+    }
+  }
+  return { publish, followed: { getSnapshot, subscribe } satisfies Followed<S> }
+}
+
+/**
+ * The handle a player gives its page: `handle` as the player wrote it, what a page follows of it (see `follow`), and
+ * `destroy`, which lets the element go (see `release`). Every command of it does nothing once `signal` is aborted, by
+ * a later mount in the element or by `destroy`, so a handle a page kept cannot move the diagram that took its place,
+ * take the keyboard or tell of a move. What it says, as `view` and `getSnapshot`, it still says.
+ */
+export function handOver<T extends object, S>(
+  host: HTMLElement,
+  signal: AbortSignal,
+  handle: T,
+  followed: Followed<S>,
+): T & Followed<S> & { destroy(): void } {
   for (const [key, { value }] of Object.entries(Object.getOwnPropertyDescriptors(handle)))
     if (typeof value === 'function')
       Object.assign(handle, { [key]: (...args: unknown[]) => (signal.aborted ? undefined : value(...args)) })
-  return Object.assign(handle, { destroy: () => release(host, signal) })
+  return Object.assign(handle, followed, { destroy: () => release(host, signal) })
 }

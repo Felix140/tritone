@@ -2,7 +2,7 @@ import { abilities, type Options, type SelectionHandle } from '../../../shared/d
 import { esc } from '../../../shared/escape'
 import type { FoundIcon } from '../../../shared/icons'
 import { canvas, EXPAND, onPointerEnd } from '../../../shared/mount/canvas'
-import { claim, handOver } from '../../../shared/mount/host'
+import { claim, follow, handOver } from '../../../shared/mount/host'
 import { UNIT, unproject } from '../render/project'
 import { drawScene, renderSvg, tone } from '../render/svg'
 import { shift } from '../shift'
@@ -284,12 +284,18 @@ export function mountScene(
   describe()
   // what a page does with the scene: see `SelectionHandle` in shared/diagram.ts, and `handOver`, which adds `destroy`
   // and stills every command once a later mount or `destroy` ends the player
-  const handle = handOver(host, on.signal, {
-    select,
-    get view() {
-      return { box: view?.box, camera: { ...camera } }
+  // A page follows nothing of a graph in space yet: its snapshot is empty, and never changes
+  const handle = handOver(
+    host,
+    on.signal,
+    {
+      select,
+      get view() {
+        return { box: view?.box, camera: { ...camera } }
+      },
     },
-  })
+    follow(on.signal, () => ({})).followed,
+  )
   abilities.set(handle satisfies SelectionHandle, ['selection'])
   return handle
 }

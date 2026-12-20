@@ -232,7 +232,9 @@ tritone.registerDiagram(timeline)
   `mount` hands it to the page as it is. The checks of a built-in handle, `isHandle`, `hasSteps` and `hasSelection`
   (see [what a handle can do](embedding.md#what-a-handle-can-do)), read what the built-in player that drew it said of
   it, so they are false for yours, even when your type takes over the text of a story and its handle has the same
-  names: a page that uses it knows its shape from you.
+  names: a page that uses it knows its shape from you. So does a page that
+  [follows a player](embedding.md#following-a-player): your handle has a `getSnapshot` and a `subscribe` if you
+  write them, to the same contract.
 - A diagram lasts until the page lets it go or mounts another in the element. A built-in handle lets go with
   `destroy()`, and a built-in type mounted in the element ends the built-in player before it the same way: see
   [letting a diagram go](embedding.md#letting-a-diagram-go). Nothing tells your type that a later `mount` took its

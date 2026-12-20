@@ -1,10 +1,10 @@
 import { BEST } from '../../../advise'
-import { abilities, type Options, type StepHandle } from '../../../shared/diagram'
+import { abilities, type Options, type StepHandle, type StepSnapshot } from '../../../shared/diagram'
 import { esc } from '../../../shared/escape'
 import type { FoundIcon } from '../../../shared/icons'
 import { marked, marking } from '../../../shared/marks'
 import { canvas, EXPAND } from '../../../shared/mount/canvas'
-import { claim, handOver } from '../../../shared/mount/host'
+import { claim, follow, handOver } from '../../../shared/mount/host'
 import { CELL, moveActor } from '../layout'
 import { lit, shot, TAIL } from '../render/camera'
 import { clip } from '../render/labels'
@@ -179,6 +179,7 @@ export function mountStory(
   const unattended = watch && rolling
   const take = () => {
     if (!watch) rolling = host.classList.toggle('tritone-film', false)
+    publish()
   }
   // Reserve one cell per metric, as wide and tall as any of its values across all flows. The dash is the
   // value before the first set in a flow. Only the current value is read and animated.
@@ -216,6 +217,7 @@ export function mountStory(
   let glides: Animation[] = [] // the labels that glide from one step to the next: see `relabel`
   let holding = false // whether the page holds the story: see `hold`
   let away = false // whether a film is out of sight, where it holds by itself
+  let playback: StepSnapshot['playback'] = 'playing' // what the button that runs the step does: see `running`
   let most = 1 // and how many times at most, which a canvas asks its drawing: see `most` of a drawing
   let fresh = false // while the drawing on the stage was written in this very turn
   let place: (size: number) => string[][] = () => [] // where the labels of that drawing go at another size
@@ -224,6 +226,20 @@ export function mountStory(
   let feet: Drawing['feet'] = new Map() // and where each actor stands on it
   let hovered: string | undefined // the actor under a pointer that hovers, in a canvas
   let focused: string | undefined // the actor that has the keyboard, on a map that is handed in
+  // What a page follows of the story (see `getSnapshot` of a handle), from what the player keeps: each change it makes
+  // publishes, and the listeners hear of it once that turn is over. A map that is handed in says its one step
+  const { publish, followed } = follow(on.signal, () => ({
+    step: at,
+    steps: steps.length,
+    hasPrevious: at > 0,
+    hasNext: at < steps.length - 1,
+    playback,
+    film: rolling,
+    motion: cine,
+    reducedMotion: !motion,
+    bare: host.classList.contains('tritone-bare'),
+    links: wired,
+  }))
   let picked: string | undefined // and the one a press or Enter picked there, which the side says
   let directing = 0 // the frame the camera of Motion waits for, while it follows a step
   let taken = false // whether the reader took the view from that camera, which then moves it no more until a step
@@ -727,7 +743,8 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
       if (paused && glide.playState === 'running') glide.pause()
       else if (!paused && glide.playState === 'paused') glide.play()
     const time = clock()
-    const does = paused ? 'Play' : over() ? 'Replay this step' : 'Pause'
+    playback = paused ? 'paused' : over() ? 'ended' : 'playing'
+    const does = playback === 'paused' ? 'Play' : playback === 'ended' ? 'Replay this step' : 'Pause'
     if (run.title !== does) {
       run.title = does
       run.setAttribute('aria-label', does)
@@ -735,6 +752,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     }
     if (does === 'Pause' && !handed && time !== before)
       watching = window.setTimeout(running, Math.min(play.end - time, 1) * 1000 + 20, time)
+    publish()
   }
   /** And so do the one that puts the words away and the one of every link, and the one of Motion says whether it is on. */
   const chosen = () => {
@@ -750,6 +768,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     wiring?.setAttribute('title', all)
     film?.setAttribute('aria-pressed', String(cine))
     film?.setAttribute('title', cine ? 'Stop Motion: show the whole drawing' : 'Motion: a camera follows each step')
+    publish()
   }
 
   // The row of steps has a mark for each where they all fit. Where they do not it has two levels: the steps of the
@@ -1195,6 +1214,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     'change',
     () => {
       motion = !reduced.matches
+      publish()
       if (!motion && (document.activeElement === film || (handed && document.activeElement === run)))
         host.focus({ preventScroll: true })
       if (handed) run.hidden = !motion
@@ -1292,19 +1312,24 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
   // What a page does with the story: see `StepHandle` in shared/diagram.ts, which says each, and `handOver`, which adds
   // `destroy` and stills every command once a later mount or `destroy` ends the player. A map that is handed in keeps
   // these for the pages that used them, and is no player of steps: its one step plays for ever
-  const handle = handOver(host, on.signal, {
-    show,
-    get step() {
-      return at
+  const handle = handOver(
+    host,
+    on.signal,
+    {
+      show,
+      get step() {
+        return at
+      },
+      get view() {
+        return view?.box
+      },
+      hold(on: boolean) {
+        holding = on
+        if (paused !== (on || (rolling && away))) togglePause()
+      },
     },
-    get view() {
-      return view?.box
-    },
-    hold(on: boolean) {
-      holding = on
-      if (paused !== (on || (rolling && away))) togglePause()
-    },
-  })
+    followed,
+  )
   abilities.set(handle satisfies StepHandle, handed ? [] : ['steps'])
   return handle
 }
