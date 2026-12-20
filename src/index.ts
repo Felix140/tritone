@@ -3,7 +3,7 @@ import type { MermaidLike } from './diagrams/graph/sources'
 import { story } from './diagrams/story'
 import { registerKind } from './diagrams/story/kinds'
 import { trail } from './diagrams/trail'
-import type { Diagram, Moved, Options } from './shared/diagram'
+import { type Diagram, hasSelection, hasSteps, isHandle, type Moved, type Options } from './shared/diagram'
 import { registerIcons } from './shared/icons'
 
 export type { Camera, Graph, GraphEdge, GraphGroup, GraphNode, Item, Model, Scene, Vec3 } from './diagrams/graph/types'
@@ -12,9 +12,9 @@ export { TritoneError } from './diagrams/story/language/parser'
 export { iso } from './diagrams/story/render/project'
 export type { Actor, Entry, Kind, Message, Step, Story, Zone } from './diagrams/story/types'
 export { CARRIED, decode, encode, kept, pack, seal, unpack, unseal } from './shared/address'
-export type { Diagram, Moved, Options } from './shared/diagram'
+export type { Diagram, Handle, Moved, Options, SelectionHandle, StepHandle } from './shared/diagram'
 export type { Icon, IconLoader, IconPack } from './shared/icons'
-export { modelNames, registerIcons, registerKind, registerModel }
+export { hasSelection, hasSteps, isHandle, modelNames, registerIcons, registerKind, registerModel }
 
 // asked in order: `graph` claims everything, so it stays last
 const diagrams: Diagram[] = [story, trail, graph]
@@ -43,7 +43,12 @@ export async function render(text: string, options: Options = {}) {
 // A request takes precedence at once, but only a player ready to draw takes the element from the last one.
 const requests = new WeakMap<HTMLElement, () => boolean>()
 
-/** Text → the interactive diagram inside `element`, or nothing if a later call took its place while it waited. */
+/**
+ * Text → the interactive diagram inside `element`, or nothing if a later call took its place while it waited. It
+ * resolves to the handle of the player it drew: `isHandle`, `hasSteps` and `hasSelection` say what that handle can do,
+ * with no cast and no guess of which player a text gets. A type registered with `registerDiagram` gives what its own
+ * `mount` gives, which none of the three takes for a built-in handle.
+ */
 export async function mount(element: HTMLElement, text: string, options: Options = {}) {
   const current = () => requests.get(element) === current
   requests.set(element, current)
@@ -97,6 +102,9 @@ export default {
   detect,
   render,
   mount,
+  isHandle,
+  hasSteps,
+  hasSelection,
   arrange,
   run,
   defineElement,

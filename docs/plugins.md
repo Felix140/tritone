@@ -228,7 +228,11 @@ tritone.registerDiagram(timeline)
   element. After a wait, check the fourth argument before touching the element. Tritone passes a function
   that returns false as soon as another call asks for that element, even for a different diagram type. Once the
   diagram is in the element, resolve to an object, its handle, as the built-in types do: a page reads `undefined`
-  as a call that a later one replaced, and keeps no move of a diagram it never saw drawn.
+  as a call that a later one replaced, and keeps no move of a diagram it never saw drawn. The handle is yours, and
+  `mount` hands it to the page as it is. The checks of a built-in handle, `isHandle`, `hasSteps` and `hasSelection`
+  (see [what a handle can do](embedding.md#what-a-handle-can-do)), read what the built-in player that drew it said of
+  it, so they are false for yours, even when your type takes over the text of a story and its handle has the same
+  names: a page that uses it knows its shape from you.
 - Throw an `Error` with a message a writer can act on. `run()` and the custom element write it in place of the
   diagram, and a page that calls `mount` catches it. The error of a call that a later one replaced is dropped.
 - `arrange(text, moved)` is optional: write it if a reader can move things in your diagram. Fire `tritone:move`

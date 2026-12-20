@@ -1,4 +1,4 @@
-import type { Options } from '../../../shared/diagram'
+import { abilities, type Options, type SelectionHandle } from '../../../shared/diagram'
 import { esc } from '../../../shared/escape'
 import type { FoundIcon } from '../../../shared/icons'
 import { canvas, EXPAND, onPointerEnd } from '../../../shared/mount/canvas'
@@ -282,11 +282,13 @@ export function mountScene(
   )
 
   describe()
-  return {
+  // what a page does with the scene: see `SelectionHandle` in shared/diagram.ts
+  const handle = {
     select,
-    /** Where the reader is looking, and from which angle: hand it to the next `mount` as `view` to stay there. */
     get view() {
       return { box: view?.box, camera: { ...camera } }
     },
-  }
+  } satisfies SelectionHandle
+  abilities.set(handle, ['selection'])
+  return handle
 }
