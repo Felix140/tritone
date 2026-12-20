@@ -59,6 +59,9 @@ export function mountScene(
   }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let selected: string | number | undefined
+  // What a page follows of the graph (see `SelectionSnapshot` in shared/diagram.ts): each selection publishes, and the
+  // listeners hear of it once that turn is over
+  const { publish, followed } = follow(on.signal, () => ({ selected: selected ?? null }))
   // what the panel says of a node: see `panelOf`
   const said = panelOf(graph, icons)
 
@@ -136,6 +139,7 @@ export function mountScene(
     selected = id
     draw()
     describe()
+    publish()
   }
 
   let active:
@@ -286,13 +290,18 @@ export function mountScene(
   describe()
   // what a page does with the scene: see `SelectionHandle` in shared/diagram.ts, and `handOver`, which adds `destroy`
   // and stills every command once a later mount or `destroy` ends the player
-  // A page follows nothing of a graph in space yet: its snapshot is empty, and never changes
   const handle = handOver(
     host,
     on.signal,
     Object.assign(
       {
-        select,
+        // a node by its id, a string, a bar by its place, a number, or none; what names neither changes nothing
+        select(id?: string | number | null) {
+          const known =
+            id == null ||
+            (typeof id === 'number' ? base.items[id]?.kind === 'bar' : graph.nodes.some((node) => node.id === id))
+          if (known && (id ?? undefined) !== selected) select(id ?? undefined)
+        },
         get view() {
           return { box: view?.box, camera: { ...camera } }
         },
@@ -300,7 +309,7 @@ export function mountScene(
       // a canvas: what its buttons and keys do to the view
       view && { zoomIn: () => view.zoom(ZOOM), zoomOut: () => view.zoom(1 / ZOOM), fit: () => view.fit() },
     ),
-    follow(on.signal, () => ({})).followed,
+    followed,
   )
   abilities.set(
     handle satisfies SelectionHandle & Partial<CanvasHandle>,

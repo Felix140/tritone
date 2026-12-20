@@ -210,6 +210,15 @@ export type Cases = {
    */
   chose: { films: string[]; away: string[]; reduced: string[]; trail: number[][]; focus: string[] }
   /**
+   * A graph with a node named `0` and a bar first among its items, in space and as its map, which a page selects with
+   * its handle from a button of its own: at first, then `select('0')`, the same again, `select(0)`, an id no node
+   * has, `select()` and `select(null)`. Each time what the snapshot says is selected, as JSON, what says it is
+   * pressed, the title of the side, whether the button still has the keyboard, how many times a listener was called
+   * and how many moves were told of. Then whether the side and the view were left as they were by the call that
+   * changed nothing.
+   */
+  selection: { space: string[]; map: string[]; kept: boolean[] }
+  /**
    * The flat view of the story of Motion, as `mount` draws a story asked for flat. The words of a label through the
    * zooms of a canvas the width of a phone, each beside the pixels of 12 units of the drawing there; the shots of
    * Motion before the first message leaves, halfway, and once the step is over; and the step on screen each time the
@@ -403,8 +412,8 @@ export type Cases = {
    * once the page ended its listener. A film: each update as it goes out of sight and back, the page holds it twice
    * and lets it go, the film goes on by itself and the reader takes it. Two stories side by side, each heard by its own listener. A story mounted over
    * and let go: who is heard, the step each handle still says, and what `subscribe` of a handle that ended gives. A
-   * graph in space: its snapshot, whether it is the same and frozen, how many calls a selection made, and what
-   * `subscribe` gives. The map of a graph: its first snapshot and each update as its scene is put alone and paused.
+   * graph in space: its first snapshot and the one after a node is selected, whether they are one object, whether the
+   * first is frozen, how many calls that selection and the same one again made, and what `subscribe` gives. The map of a graph: its first snapshot and each update as its scene is put alone and paused.
    */
   followed: {
     same: (string | boolean)[]
@@ -2134,8 +2143,9 @@ for (const [button, presses] of [
   read()
 }
 names.kept = sheetOfNames.querySelector('.node') === block
-// drawn again with nothing selected, the labels are the ones the zoom left
+// drawn again with nothing selected, once a node was, the labels are the ones the zoom left
 const zoomed = sheetOfNames.lastElementChild!.outerHTML
+named!.select('Ledger')
 named!.select()
 names.same = zoomed === sheetOfNames.lastElementChild!.outerHTML && sheetOfNames.querySelector('.node') !== block
 // close up again, the name that was left out is back, with its icon
@@ -2734,15 +2744,25 @@ const press = (host: HTMLElement, key: string) =>
   host.remove()
 }
 {
-  // a graph in space has nothing a page follows yet: a selection tells nobody
+  // a graph in space says which node or bar is selected: a selection tells its listeners once, and the same again none
   const { host } = ours('a graph in space, followed')
   const scene = mountScene(host, graph, blocks, { canvas: true })
-  const empty = scene.getSnapshot()
+  const first = scene.getSnapshot()
   let calls = 0
   const end = scene.subscribe(() => calls++)
   scene.select('api')
   await frames()
-  followed.scene = [JSON.stringify(empty), empty === scene.getSnapshot(), Object.isFrozen(empty), calls, typeof end]
+  scene.select('api')
+  await frames()
+  const now = scene.getSnapshot()
+  followed.scene = [
+    JSON.stringify(first),
+    JSON.stringify(now),
+    first === now,
+    Object.isFrozen(first),
+    calls,
+    typeof end,
+  ]
   scene.destroy()
   host.remove()
 }
@@ -2836,9 +2856,9 @@ const framed: Cases['framed'] = { moves: [], kept: [], canvas: [], bare: [], mot
     if (hasSelection(handle)) for (const { handle: twin } of twins) (twin as typeof handle).select('api')
     await still()
     // what framing leaves as it was: the drawing and the step of a player of steps or of a map, the angle and the
-    // node selected of a graph in space
+    // node selected of a graph in space, which a map selects as well
     const kept = () =>
-      hasSelection(handle)
+      name === 'graph'
         ? [
             JSON.stringify((handle.view as { camera: unknown }).camera),
             told.host.querySelector('.tritone-title')?.textContent,
@@ -3341,6 +3361,80 @@ step She asks
   }
 }
 
+// A page selects the nodes of a graph with buttons of its own: a node by its id, a string, and a bar by its place, a
+// number, first among the items of the scene, as `0` is
+const zero: Graph = {
+  type: 'flowchart',
+  nodes: [
+    { id: '0', label: 'Zero' },
+    { id: 'api', label: 'API' },
+  ],
+  groups: [],
+  edges: [{ from: '0', to: 'api', label: 'calls' }],
+}
+const counted: Scene = {
+  ...blocks,
+  items: [
+    { kind: 'bar', layer: 0, at: [0, 1.5, 0.3], size: [0.5, 0.5, 0.6], group: '', edges: [0], label: 'Calls' },
+    { kind: 'slab', layer: 0, at: [0, 0, 0], size: [6, 4, 0.2], group: '' },
+    { kind: 'box', layer: 0, at: [-1.5, 0, 0.6], size: [1, 1, 1], node: '0' },
+    { kind: 'box', layer: 0, at: [1.5, 0, 0.6], size: [1, 1, 1], node: 'api' },
+    { kind: 'link', layer: 0, path: blocks.items.find((item) => item.kind === 'link')!.path, edge: 0 },
+  ] as Scene['items'],
+}
+const selection: Cases['selection'] = { space: [], map: [], kept: [] }
+for (const view of ['space', 'map'] as const) {
+  const host = frame(`a graph whose page selects its nodes, ${view}`, () => {}).host
+  const page = document.body.appendChild(document.createElement('button'))
+  page.textContent = 'Select'
+  const handle =
+    view === 'space'
+      ? mountScene(host, zero, counted, { canvas: true })
+      : mountStory(
+          host,
+          mapOf(zero, new Map()),
+          { canvas: true, model: 'flat' },
+          new Map(),
+          flat(tools),
+          sideOf(zero, new Map(), true),
+        )
+  let moves = 0
+  host.addEventListener('tritone:move', () => moves++)
+  let heard = 0
+  if (!hasSelection(handle)) throw new Error(`no selection in ${view}`)
+  handle.subscribe(() => heard++)
+  page.focus()
+  const said = () =>
+    [
+      JSON.stringify(handle.getSnapshot().selected),
+      Array.from(
+        host.querySelectorAll<SVGElement>('[aria-pressed=true]'),
+        ({ dataset }) => dataset.id ?? dataset.actor ?? `bar ${dataset.bar}`,
+      ).join() || 'none',
+      host
+        .querySelector(':is(.tritone-panel, .tts-side) :is(.tritone-title, .tritone-hint)')!
+        .textContent!.split('.')[0],
+      document.activeElement === page ? 'page' : 'moved',
+      heard,
+      moves,
+    ].join(' · ')
+  const side = () => host.querySelector(':is(.tritone-panel, .tts-side) p')
+  const box = () => JSON.stringify(handle.view)
+  const done = () => new Promise((resolve) => setTimeout(resolve))
+  selection[view].push(said())
+  for (const [i, id] of ['0', '0', 0, 'nope', undefined, null].entries()) {
+    const [before, seen] = [side(), box()]
+    handle.select(id)
+    await done()
+    selection[view].push(said())
+    // the node already selected, selected again
+    if (i === 1) selection.kept.push(side() === before, box() === seen)
+  }
+  handle.destroy()
+  host.remove()
+  page.remove()
+}
+
 // A film of the flat view, last: the map plays on from step to step as the floor does, on the same clock
 const flatMovie = frame('story, a film, flat', () => {}, 'width:900px;height:600px').host
 await stories.mount(flatMovie, told, { canvas: true, play: true, model: 'flat' })
@@ -3455,15 +3549,21 @@ const platform: Graph = {
 }
 const picking = frame(
   'a map of a graph, under a real mouse, a finger and real keys',
-  (host) =>
-    mountStory(
+  (host) => {
+    const map = mountStory(
       host,
       mapOf(platform, new Map()),
       { canvas: true, model: 'flat' },
       new Map(),
       flat(tools),
       sideOf(platform, new Map(), true),
-    ),
+    )
+    // what it says is selected, which a page follows, where the test reads it
+    if (hasSelection(map))
+      map.subscribe(() => {
+        host.dataset.selected = String(map.getSnapshot().selected)
+      })
+  },
   'width:560px;height:640px',
 )
 picking.host.id = 'pick'
@@ -3636,6 +3736,7 @@ const cases: Cases = {
   followed,
   framed,
   chose,
+  selection,
   story: onFloor,
   onActor,
   drag,

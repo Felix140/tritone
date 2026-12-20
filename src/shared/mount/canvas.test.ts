@@ -300,6 +300,7 @@ async function picks({ send, read, key }: Driver): Promise<Picks> {
         host.querySelector('.tts-side :is(.tritone-title, .tritone-hint)').textContent.split('.')[0],
         host.dataset.moves ?? '0',
         document.activeElement?.dataset?.actor ? getComputedStyle(document.activeElement).outlineStyle : '-',
+        host.dataset.selected ?? 'null',
       ].join(', ')
     })()`)
   const middle = (selector: string) =>
@@ -877,6 +878,53 @@ check('a drag returning to its origin leaves the map selection alone', () => {
   expect(cases!.picks.roundTrip.split(', ')[0]).toBe('none')
 })
 
+check(
+  'on a map the snapshot says the node a mouse, a finger, a key or a link picked, and a pointer or drag none',
+  () => {
+    const { mouse, keys, finger, drag, roundTrip, activated } = cases!.picks
+    // what is pressed and what the page was told is selected, at every moment: a pointer that hovers over another node
+    // on its way, and a drag, change neither
+    for (const state of [...mouse, ...keys, ...finger, drag, roundTrip, activated]) {
+      const parts = state.split(', ')
+      expect([state, parts[6]]).toEqual([state, parts[0] === 'none' ? 'null' : parts[0]])
+    }
+  },
+)
+
+check(
+  'a page selects a node of a graph by its id and a bar by its place, in space and on a map, and follows it',
+  () => {
+    const { space, map, kept } = cases!.selection
+    const hint = 'Select a node to read its notes and links'
+    expect(space).toEqual([
+      `null · none · ${hint}, or a bar to read the links it counts · page · 0 · 0`,
+      // a string is the id of a node, `'0'` among them: it is pressed, the side says it, and the page keeps the keyboard
+      '"0" · 0 · Zero · page · 1 · 0',
+      // the one selected again changes nothing, and nobody is told
+      '"0" · 0 · Zero · page · 1 · 0',
+      // a number is the place of a bar among the items: the first is one
+      '0 · bar 0 · Calls · page · 2 · 0',
+      // an id no node has changes nothing
+      '0 · bar 0 · Calls · page · 2 · 0',
+      // none lets it go, and none again changes nothing
+      `null · none · ${hint}, or a bar to read the links it counts · page · 3 · 0`,
+      `null · none · ${hint}, or a bar to read the links it counts · page · 3 · 0`,
+    ])
+    expect(map).toEqual([
+      `null · none · ${hint} · page · 0 · 0`,
+      '"0" · 0 · Zero · page · 1 · 0',
+      '"0" · 0 · Zero · page · 1 · 0',
+      // a map draws no bar, and a number changes nothing
+      '"0" · 0 · Zero · page · 1 · 0',
+      '"0" · 0 · Zero · page · 1 · 0',
+      `null · none · ${hint} · page · 2 · 0`,
+      `null · none · ${hint} · page · 2 · 0`,
+    ])
+    // the node selected again leaves the side and the view as they were, in both
+    expect(kept).toEqual([true, true, true, true])
+  },
+)
+
 check('a map node accepts an assistive click and Escape from a panel link returns focus to its node', () => {
   expect(cases!.picks.activated.split(', ')[0]).toBe('web')
   expect(cases!.picks.escapeFocus).toBe('web')
@@ -970,22 +1018,22 @@ check(
     const hint = 'Select a node to read its notes and links'
     expect(cases!.picks.keys).toEqual([
       // from the button that runs the map
-      `none, page, none, ${hint}, 0, -`,
-      // Tab: the first node has the keyboard, and is lit as under a pointer, with a ring in the ink
-      `none, customer, customer, ${hint}, 0, solid`,
-      // Enter picks it
-      'customer, customer, customer, Customer, 0, solid',
+      `none, page, none, ${hint}, 0, -, null`,
+      // Tab: the first node has the keyboard, and is lit as under a pointer, with a ring in the ink: it is not selected
+      `none, customer, customer, ${hint}, 0, solid, null`,
+      // Enter picks it, and the snapshot says it is selected
+      'customer, customer, customer, Customer, 0, solid, customer',
       // Tab: the next one is lit, and the one picked stays picked
-      'customer, web, web, Customer, 0, solid',
+      'customer, web, web, Customer, 0, solid, customer',
       // Space picks that one
-      'web, web, web, Web shop, 0, solid',
+      'web, web, web, Web shop, 0, solid, web',
       // Escape lets it go
-      `none, web, web, ${hint}, 0, solid`,
+      `none, web, web, ${hint}, 0, solid, null`,
       // Tab goes on through every node, in the order of the map, and out of it
-      `none, cart, cart, ${hint}, 0, solid`,
-      `none, cache, cache, ${hint}, 0, solid`,
-      `none, bank, bank, ${hint}, 0, solid`,
-      `none, page, none, ${hint}, 0, -`,
+      `none, cart, cart, ${hint}, 0, solid, null`,
+      `none, cache, cache, ${hint}, 0, solid, null`,
+      `none, bank, bank, ${hint}, 0, solid, null`,
+      `none, page, none, ${hint}, 0, -, null`,
     ])
   },
 )
@@ -1681,7 +1729,8 @@ check(
       apart: ['right 1', 'right 0', 'left 1'],
       // the listener of the handle replaced and of the one let go are not called again; each still says its step
       ended: [['before', 'after'], 1, 1, 'function'],
-      scene: ['{}', true, true, 0, 'function'],
+      // a graph in space says which node is selected: one update for a selection, none for the same one again
+      scene: ['{"selected":null}', '{"selected":"api"}', false, true, 1, 'function'],
       // the map's one step, which plays for ever with every link: its scene alone, then paused
       map: ['0/1 -- playing links', '0/1 -- playing bare links', '0/1 -- paused bare links'],
     })
