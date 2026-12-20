@@ -175,8 +175,9 @@ export function mountStory(
   let rolling = host.classList.toggle('tritone-film', cine && autoplay)
   const watch = host.classList.toggle('tritone-watch', options.controls === false)
   // A film only to watch, which nobody takes: less motion stops it, and with no control to start it again it plays on
-  // once motion is allowed. Not one mounted for less motion, which its page shows still, with nothing to pause it.
-  const unattended = watch && rolling
+  // once motion is allowed. Not one mounted for less motion, which its page shows still, with nothing to pause it, nor
+  // one its page stopped (`stop`).
+  let unattended = watch && rolling
   const take = () => {
     if (!watch) rolling = host.classList.toggle('tritone-film', false)
     publish()
@@ -612,6 +613,11 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     })
   }
   /**
+   * The room of the stage a shot is told, where a label of the drawing's own size is still read at 11 pixels. A stage
+   * the page has not laid out yet has no room to tell: every round is then held whole.
+   */
+  const room = () => view?.size.map((pixels) => (pixels * 12) / 11 || Number.POSITIVE_INFINITY)
+  /**
    * Motion: the view of the canvas is a camera, and it follows the step on screen. `shot` says what to look at
    * at each moment of the step: who plays in the round of that moment, held whole where the stage shows that much
    * with a label of the drawing's own size still read at 11 pixels, which is the room it is told here. At every
@@ -635,9 +641,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
       if (t < end) directing = requestAnimationFrame(direct)
       return
     }
-    // a stage the page has not laid out yet has no room to tell: every round is then held whole
-    const room = view?.size.map((pixels) => (pixels * 12) / 11 || Number.POSITIVE_INFINITY)
-    const to = shot(play, t + AHEAD, room)
+    const to = shot(play, t + AHEAD, room())
     const { x, y, width, height } = drawing.viewBox.baseVal
     // a frame that comes late counts as three at most: the camera does not leap after a rest
     const left = CAMERA ** Math.min(3, ((time ?? then) - then) / (1000 / 60))
@@ -819,7 +823,8 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
   const show = (index: number) => {
     const from = at
     at = Math.min(Math.max(index, 0), Math.max(steps.length - 1, 0))
-    paused = false
+    // a step shown plays, but in a film out of sight, which holds it until it is back
+    paused = rolling && away
     holding = false
     taken = false
     // who stands on the stage before this step is drawn, and the plates of the zones they stand in: none, when the
@@ -843,6 +848,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     // again, or drawn again for a control or a drag, has its labels at once, as its actors are
     const [was, stood] = [motion && at !== from ? labelled() : [], feet]
     draw(motion)
+    if (paused) stage.querySelector('svg')!.pauseAnimations()
     running()
     // From one step to another, an actor that comes grows out of its place on the floor, a little past its size
     // and back, and its name comes with it; one that leaves, when the reader goes back, shrinks into its place.
@@ -1035,6 +1041,11 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     else svg.unpauseAnimations()
     running()
     direct()
+  }
+  /** The page holds the story, `true`, or lets it play on: see `hold` of `StepHandle` in shared/diagram.ts. */
+  const hold = (on: boolean) => {
+    holding = on
+    if (paused !== (on || (rolling && away))) togglePause()
   }
 
   host.addEventListener(
@@ -1235,7 +1246,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
         chosen()
         show(at)
         holding = held
-        if (holding || away) togglePause()
+        if (paused !== (holding || away)) togglePause()
         return
       } else {
         film?.remove()
@@ -1329,10 +1340,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     get view() {
       return view?.box
     },
-    hold(on: boolean) {
-      holding = on
-      if (paused !== (on || (rolling && away))) togglePause()
-    },
+    hold,
   }
   // A map that is handed in keeps these for the pages that used them, and is no player of steps: its one step plays
   // for ever, with no other to go back or on to
@@ -1348,6 +1356,24 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
       previous: () => go(-1),
       next: () => go(1),
       replay: () => show(at),
+      // on from where a pause held it, and the step again once it has played all it has, but in a film, which goes on
+      // by itself, from out of sight once it is back
+      play() {
+        hold(false)
+        if (!paused && !rolling && over()) show(at)
+      },
+      pause: () => hold(true),
+      // The film ends, and the first step waits at its start for a command, the camera of Motion on its first shot. It
+      // is drawn as at the first drawing: what comes and goes between two steps would be held at its start with it, and
+      // an actor that comes would wait unseen
+      stop() {
+        rolling = host.classList.toggle('tritone-film', false)
+        unattended = false
+        stage.replaceChildren()
+        show(0)
+        hold(true)
+        if (cine) view?.go(shot(play, AHEAD, room()), 0)
+      },
       titles: Object.freeze(steps.map((step) => step.title)),
       flows: Object.freeze(
         flows.map(({ title, subtitle, first }) =>

@@ -145,13 +145,14 @@ async function keys({ send, read, key }: Driver): Promise<Keys> {
 }
 
 /**
- * Real keys on the toolbar a page wrote over a story with no controls, then on the player itself: after each, the
- * button of the page that has the keyboard (`player` when the player has it), the line the page writes, the count and
- * the current mark of the player, what its Next says it leads to, and whether the drawing on the stage is still the one
- * from before the key.
+ * Real keys on the toolbar a page wrote over a story with no controls, then on the player itself, then on Pause, Play
+ * and Stop of the page: after each, the button of the page that has the keyboard (`player` when the player has it), the
+ * line the page writes, the count and the current mark of the player, what its Next says it leads to, and whether the
+ * drawing on the stage is still the one from before the key; after the last three, how the page was told the step
+ * plays, and what the button of the player that runs it would do.
  */
 async function toolbars({ read, key }: Driver): Promise<string[]> {
-  const state = () =>
+  const state = (playing = false) =>
     read<string>(`(() => {
       const host = document.getElementById('toolbar')
       const svg = host.querySelector('.tts-stage svg')
@@ -164,13 +165,17 @@ async function toolbars({ read, key }: Driver): Promise<string[]> {
         host.querySelector('[aria-current=step]').getAttribute('aria-label'),
         host.querySelector('.tts-nav>.go').getAttribute('aria-label'),
         kept ? 'kept' : 'drawn',
+        ...(${playing} ? [
+          document.querySelector('#tools p').dataset.playback,
+          host.querySelector('[data-do=play]').getAttribute('aria-label'),
+        ] : []),
       ].join(' | ')
     })()`)
-  const presses = async (times: number, name = 'Enter', code = 13) => {
+  const presses = async (times: number, name = 'Enter', code = 13, playing = false) => {
     const seen = []
     for (let press = 0; press < times; press++) {
       await key(name, code)
-      seen.push(await state())
+      seen.push(await state(playing))
     }
     return seen
   }
@@ -192,6 +197,15 @@ async function toolbars({ read, key }: Driver): Promise<string[]> {
     ...(await presses(1, 'r', 82)),
     ...(await presses(1, 'ArrowLeft', 37)),
   )
+  // Pause, Play and Stop of the page, twice each, then Play once more
+  await read("document.querySelector('#tools [data-command=pause]').focus()")
+  seen.push(...(await presses(2, 'Enter', 13, true)))
+  await key('Tab', 9, 8)
+  seen.push(...(await presses(2, 'Enter', 13, true)))
+  for (let press = 0; press < 2; press++) await key('Tab', 9)
+  seen.push(...(await presses(2, 'Enter', 13, true)))
+  for (let press = 0; press < 2; press++) await key('Tab', 9, 8)
+  seen.push(...(await presses(1, 'Enter', 13, true)))
   return seen
 }
 
@@ -1009,7 +1023,7 @@ check('the row of a long story, under real keys: Tab goes through its marks, Ent
 })
 
 check(
-  'a toolbar of the page over a story with no controls, under real keys: one step a press, none past an end, and the keyboard stays',
+  'a toolbar of the page over a story with no controls, under real keys: one step a press, none past an end, Pause, Play and Stop, and the keyboard stays',
   () => {
     const said = (step: number) =>
       [
@@ -1039,6 +1053,16 @@ check(
       `player | ${said(3)} | kept`,
       `player | ${said(3)} | drawn`,
       `player | ${said(2)} | drawn`,
+      // Pause of the page holds the step, and again changes nothing; Play goes on, and again changes nothing; Stop
+      // draws the first step at its start, paused, twice; Play plays it. Each keeps the keyboard on its button, and
+      // the page is told what the button of the player would say
+      `pause | ${said(2)} | kept | paused | Play`,
+      `pause | ${said(2)} | kept | paused | Play`,
+      `play | ${said(2)} | kept | playing | Pause`,
+      `play | ${said(2)} | kept | playing | Pause`,
+      `stop | ${said(0)} | drawn | paused | Play`,
+      `stop | ${said(0)} | drawn | paused | Play`,
+      `play | ${said(0)} | kept | playing | Pause`,
     ])
   },
 )
@@ -1097,7 +1121,7 @@ check('a film of actors alone stays at zero through the first rest, and a single
 })
 
 check('a film has Motion on, holds out of the window, goes from step to step and round again, until a press', () => {
-  const { motion, held, steps, scene, watch } = cases!.plays
+  const { motion, held, steps, scene, watch, commands } = cases!.plays
   expect(motion).toBe('true')
   // while it plays its scene takes no pointer, so the wheel and a finger scroll the page past it; pressed, it does
   expect(scene).toEqual(['none', 'auto'])
@@ -1108,6 +1132,26 @@ check('a film has Motion on, holds out of the window, goes from step to step and
   expect(steps).toEqual([1, 2, 0, 0])
   // a film only to watch is no reader's: a press and the keyboard leave it a film, whose scene takes no pointer
   expect(watch).toEqual(['true', 'none'])
+  // Its page pauses it and plays it on, from where it was, and a second press changes nothing; the window does not
+  // undo a pause. Paused once its step and its rest are over, it waits, and goes on once played. Stopped, it is the
+  // first step at its start, in the window too; played, that step plays and the film goes no further; over, it plays
+  // again. What the page is told and what the button would do agree at every command
+  expect(commands).toEqual([
+    'pause: 1 paused film held at 0 Play kept',
+    'pause: 1 paused film held at 0 Play kept',
+    'out of the window and back: 1 paused film held at 0 Play kept',
+    'play: 1 playing film runs Pause kept',
+    'play: 1 playing film runs Pause kept',
+    'pause past its rest: 1 paused film held at 60 Play kept',
+    'play, and the film goes on: 2 playing film runs Pause drawn',
+    'out of the window: 2 paused film held Play kept',
+    'stop: 0 paused no film held at 0 Play drawn',
+    'back in the window: 0 paused no film held at 0 Play kept',
+    'stop: 0 paused no film held at 0 Play drawn',
+    'play: 0 playing no film runs Pause kept',
+    'past its end and its rest: 0 ended no film runs Replay this step kept',
+    'play: 0 playing no film runs Pause drawn',
+  ])
 })
 
 check('a film only to watch plays on once motion is allowed again, held by its page or out of the window', () => {
@@ -1118,10 +1162,28 @@ check('a film only to watch plays on once motion is allowed again, held by its p
     [true, true, true],
   ]
   expect(cases!.resumes).toEqual({
-    // played on; held by its page; out of the window; and, mounted for less motion, still
-    states: [on, still, on, held, still, held, on, held, still, held, on, still, still],
-    // from the step it stopped on, then the next after its rest
-    steps: [1, 2],
+    // played on; held by its page; out of the window; stopped by its page, then still for less motion, and still once
+    // motion is allowed again; and, mounted for less motion, still
+    states: [
+      on,
+      still,
+      on,
+      held,
+      still,
+      held,
+      on,
+      held,
+      still,
+      held,
+      on,
+      [false, true, true],
+      still,
+      still,
+      still,
+      still,
+    ],
+    // from the step it stopped on, then the next after its rest; the first step, once stopped
+    steps: [1, 2, 0],
   })
 })
 

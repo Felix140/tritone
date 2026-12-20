@@ -942,6 +942,15 @@ check(
         'show -Infinity: same · 0 · playing · drawn',
         'show 2: same · 2 · playing · drawn',
         '←: same · 1 · playing · drawn',
+        // Pause of the page holds the step where it is, as the button does, and again changes nothing; Play goes on
+        // from there, and again changes nothing; Stop draws the first step at its start, paused, and Play plays it
+        'pause: same · 1 · paused · kept',
+        'pause: same · 1 · paused · kept',
+        'play: same · 1 · playing · kept',
+        'play: same · 1 · playing · kept',
+        'stop: same · 0 · paused · drawn',
+        'stop: same · 0 · paused · drawn',
+        'play: same · 0 · playing · kept',
       ])
       expect(titles).toEqual([
         'She pays',
@@ -959,10 +968,11 @@ check(
         },
         { title: 'Every night', first: 4 },
       ])
-      // a story of one step, and one of actors alone, which has none: Back and Next change nothing, Replay draws again
+      // a story of one step, and one of actors alone, which has none: Back and Next change nothing, Replay draws again,
+      // Pause holds the step and Play lets it go on, and Stop draws the first step again
       expect(others).toEqual([
-        [['Read'], 1, ['0 kept', '0 kept', '0 drawn']],
-        [[], 0, ['0 kept', '0 kept', '0 drawn']],
+        [['Read'], 1, ['0 kept', '0 kept', '0 drawn', '0 kept', '0 kept', '0 drawn']],
+        [[], 0, ['0 kept', '0 kept', '0 drawn', '0 kept', '0 kept', '0 drawn']],
       ])
     }
   },
