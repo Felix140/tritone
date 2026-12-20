@@ -4,6 +4,7 @@
  * one under the other.
  */
 
+import { hasSteps } from '../../../shared/diagram'
 import type { FoundIcon } from '../../../shared/icons'
 import { mapOf } from '../../graph/map'
 import { sideOf } from '../../graph/mount/panel'
@@ -1655,6 +1656,96 @@ const map = { from: [8, 2], to: [10, 4], alone: false, thin: false, told: [] as 
 }
 
 /**
+ * The story of three flows moved by the commands of its handle, with no controls (`controls: false`), beside its twin
+ * moved by the player's own buttons and keys, on the floor and flat: after each move, what it was, whether the twins
+ * say the same, the step, how it plays and whether the drawing is still the one from before. Then the steps and the
+ * flows the handle says, and those of a story of one step and of one of actors alone, as each command leaves them.
+ */
+export type Commanded = {
+  view: 'floor' | 'flat'
+  moves: string[]
+  titles: readonly string[]
+  flows: readonly { title: string; subtitle?: string; first: number }[]
+  /** For each of the two other stories: its titles, how many steps it says, then what each command left. */
+  others: [titles: readonly string[], steps: number, after: string[]][]
+}
+const commanded: Commanded[] = (['floor', 'flat'] as const).map((view) => {
+  const part = document.body.appendChild(document.createElement('section'))
+  part.insertAdjacentHTML('beforeend', `<h2>flows, commanded, ${view}</h2>`)
+  const projection = view === 'flat' ? flat(tools) : isometric
+  const twin = (options: { controls?: boolean }, text = STORIES.flows) => {
+    const host = part.appendChild(document.createElement('div'))
+    host.style.width = '560px'
+    return [host, mountStory(host, parseStory(text), options, ICONS, projection)] as const
+  }
+  const [pressed] = twin({})
+  const [host, told] = twin({ controls: false })
+  if (!hasSteps(told)) throw new Error('player.cases.ts: a story has no handle of steps')
+  const drawing = (of: HTMLElement) => of.querySelector('.tts-stage svg')
+  const said = (of: HTMLElement) =>
+    [
+      of.querySelector('.tts-count')?.textContent,
+      of.querySelector('[aria-current=step]')?.getAttribute('aria-label'),
+      of.querySelector('.tts-nav>.go')?.getAttribute('aria-label'),
+      of.querySelector('.tts-side [aria-live]')?.textContent,
+      Array.from(of.querySelectorAll('.tts-chips li'), (chip) => chip.textContent).join(', '),
+    ].join(' | ')
+  const press = (selector: string) => pressed.querySelector<HTMLButtonElement>(selector)!.click()
+  const key = (name: string) => pressed.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }))
+  const moves: string[] = []
+  const move = (what: string, command: () => void, byPress: () => void) => {
+    const before = drawing(host)
+    command()
+    byPress()
+    const { step, playback } = told.getSnapshot()
+    moves.push(
+      `${what}: ${said(host) === said(pressed) ? 'same' : 'differs'} · ${step} · ${playback} · ${drawing(host) === before ? 'kept' : 'drawn'}`,
+    )
+  }
+  move('previous', told.previous, () => press('[data-go="-1"]'))
+  for (let i = 0; i < 5; i++) move('next', told.next, () => press('.tts-nav>.go'))
+  move('→', told.next, () => key('ArrowRight'))
+  move(
+    'pause',
+    () => told.hold(true),
+    () => press('[data-do=play]'),
+  )
+  move('replay', told.replay, () => key('r'))
+  for (const index of [1.5, Number.NaN])
+    move(
+      `show ${index}`,
+      () => told.show(index),
+      () => {},
+    )
+  move(
+    'show -Infinity',
+    () => told.show(Number.NEGATIVE_INFINITY),
+    () => press('[data-step="0"]'),
+  )
+  move(
+    'show 2',
+    () => told.show(2),
+    () => press('[data-step="2"]'),
+  )
+  move('←', told.previous, () => key('ArrowLeft'))
+  // a story of one step and one of actors alone, with no controls: what their handles say, and what each command does
+  const others = ['story One step\napp(service)[App]\ndb(database)[DB]\nstep Read\n  app -> db: get', STORIES.bare].map(
+    (text) => {
+      const [of, handle] = twin({ controls: false }, text)
+      if (!hasSteps(handle)) throw new Error('player.cases.ts: a story has no handle of steps')
+      const after = [handle.previous, handle.next, handle.replay].map((command) => {
+        const before = drawing(of)
+        command()
+        return `${handle.getSnapshot().step} ${drawing(of) === before ? 'kept' : 'drawn'}`
+      })
+      return [handle.titles, handle.getSnapshot().steps, after] as Commanded['others'][number]
+    },
+  )
+  part.hidden = true
+  return { view, moves, titles: told.titles, flows: told.flows, others }
+})
+
+/**
  * A story with flows drawn with no controls (`controls: false`), as a canvas, at a narrow width and at two wide ones,
  * with its words and as the scene alone: how many of its buttons are shown, and how far under the padding of the
  * player its title is, or its scene where the words are put away. The controls stood there.
@@ -1765,6 +1856,7 @@ for (const [id, measured] of [
   ['cases', cases],
   ['rows', marked],
   ['flows', flowing],
+  ['commanded', commanded],
   ['phone', phone],
   ['long', long],
   ['map', map],

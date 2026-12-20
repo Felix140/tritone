@@ -443,7 +443,7 @@ each control on its own:
 | Check | True for | The handle has |
 | --- | --- | --- |
 | `isHandle(handle)` | Every diagram Tritone mounts: a story, a trail, and Mermaid text in any model | `view`: where the reader is looking, and in a graph in space from which angle. Hand it to the next `mount` of the element as `view`, to open there again. `destroy()`, which [lets the diagram go](#letting-a-diagram-go) when the page takes it away. `getSnapshot()` and `subscribe(listener)`, with which a page [follows the player](#following-a-player) |
-| `hasSteps(handle)` | A story, on its floor or [flat](language.md#the-flat-view), a [trail](trail.md), and a [sequence diagram](graph.md#sequencediagram) of Mermaid | `step`, the step on screen counted from 0; `show(step)`, which plays that step from its start, the first for one before it and the last for one past it; `hold(on)`, which pauses and resumes the step and [a film](#a-film); a `getSnapshot()` that says [every field of a player of steps](#following-a-player) |
+| `hasSteps(handle)` | A story, on its floor or [flat](language.md#the-flat-view), a [trail](trail.md), and a [sequence diagram](graph.md#sequencediagram) of Mermaid | `step`, the step on screen counted from 0; `show(step)`, which plays that step from its start, the first for one before it and the last for one past it, and changes nothing for `NaN` or a number that is not whole; [`previous()`, `next()` and `replay()`](#steps-and-flows-of-its-own), which do what **Back**, **Next** and `R` do; `titles` and `flows`, which a page builds a menu of its own from; `hold(on)`, which pauses and resumes the step and [a film](#a-film); a `getSnapshot()` that says [every field of a player of steps](#following-a-player) |
 | `hasSelection(handle)` | A graph in one of the [models](models.md) in space | `select(id)`: the node with that id, lit with its links and said beside the scene, as a press on it does, or the bar at that place among the items of a model that draws bars. `select()` selects none |
 
 ```ts
@@ -463,6 +463,40 @@ The checks read what the player that drew the handle said of it, and nothing of 
 [diagram type](plugins.md#diagram-types) a page registered gives is none of them, even when that type takes over the
 text of a story: its page knows the shape of it from that type. The commands of a handle come with their player:
 a check is never true of one that does not have them.
+
+### Steps and flows of its own
+
+A page that mounts a story with `controls: false` draws none of the player's controls, and builds its own from the
+handle. `previous()` and `next()` go one step, as **Back** and **Next** do, and their keys, `←` and `→`: at either
+end they change nothing, and the drawing, its clock and a pause stay as they are. `replay()` plays the step on screen
+again from its start, as `R` does. Each changes what a press would: the step, its words, its metrics, the step
+marked current, the names of **Back** and **Next**, and the [snapshot](#following-a-player), once. None moves the
+keyboard: it stays on the page's own button.
+
+`titles` is the title of each step, in their order, and `flows` each flow of a story that has them, with its title,
+its subtitle where it has one, and its first step among all the steps. They are the player's own: the steps of a
+[trail](trail.md), from its start to its goal, and those of a [sequence diagram](graph.md#sequencediagram), a
+message each. Both are plain text, so a page writes them as text, never as markup:
+
+```js
+const player = await mount(element, text, { controls: false })
+for (const [i, title] of player.titles.entries()) {
+  const button = row.appendChild(document.createElement('button'))
+  button.textContent = title || `Step ${i + 1}` // a step written before any `step` line has no title
+  button.addEventListener('click', () => player.show(i))
+}
+for (const { title, first } of player.flows) {
+  const button = menu.appendChild(document.createElement('button'))
+  button.textContent = title
+  button.addEventListener('click', () => player.show(first))
+}
+back.addEventListener('click', () => player.previous())
+next.addEventListener('click', () => player.next())
+```
+
+A story with actors alone has no step: `titles` is empty, and the player shows its one still drawing as step 0. A
+trail opens on the milestone marked `now`, or on its start, which is step 0, unless the page asks for a `step`. The
+[map](models.md#flat) of a graph has none of these: its one step plays for ever, and there is no other to go to.
 
 ### Letting a diagram go
 
@@ -568,7 +602,7 @@ What a handle says depends on its player, as [what it can do](#what-a-handle-can
 
 | Field | A player of steps | The map of a graph | A graph in space |
 | --- | --- | --- | --- |
-| `step`, `steps` | The step on screen, counted from 0, and how many there are | 0 and 1: its one step | Not there |
+| `step`, `steps` | The step on screen, counted from 0, and how many there are: 0 for a story with actors alone, whose one still drawing is step 0 | 0 and 1: its one step | Not there |
 | `hasPrevious`, `hasNext` | Whether a step comes before the one on screen, which Back goes to, and after it, which Next goes to | `false` | Not there |
 | `playback` | `'playing'`; `'paused'`, by the reader, by the page with `hold(true)` or as a film out of sight; `'ended'`, once the step has played all it has, where Play shows it again. A step drawn still for a reader who asked for less motion has ended | `'playing'` or `'paused'`, and `'ended'` for a reader who asked for less motion, where nothing moves | Not there |
 | `film` | Whether the story goes on to the next step by itself: [a film](#a-film), until the reader takes it | `false` | Not there |
@@ -600,7 +634,7 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#5-api), and all a story needs | 44.8 kB |
+| `tritone` | The [API](#5-api), and all a story needs | 44.9 kB |
 | `tritone/highlight` | `highlight` | 0.8 kB |
 | `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 6.1 kB |
 | `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.6 kB |
@@ -630,7 +664,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 77.1 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 77.3 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash
@@ -641,7 +675,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-48.3 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+48.4 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 
@@ -1158,7 +1192,7 @@ reads `--tritone-scheme` and `--tritone-paper` like any diagram.
 
 | Key | Stories | Graph views |
 | --- | --- | --- |
-| `←` `→` | Previous and next step | Rotate |
+| `←` `→` | Previous and next step, as **Back** and **Next**: nothing at the first step and at the last | Rotate |
 | `↑` `↓` | | Tilt, where the model allows |
 | `R` | Replay the step | |
 | `Space` | What the button that runs the step says: pause, play on, or play the step again once it is over | Select the focused node or bar |
@@ -1169,7 +1203,9 @@ reads `--tritone-scheme` and `--tritone-paper` like any diagram.
 
 Alt, Ctrl and Command combinations are left to the browser or the page.
 
-- Every control is a real button; the narration and the node panel are announced when they change. The metrics
+- Every control is a real button; the narration and the node panel are announced when they change. The
+  commands of a handle a page's own controls call, as `next()`, leave the keyboard on those controls: see
+  [steps and flows of its own](#steps-and-flows-of-its-own). The metrics
   and the legend of a story are lists named for a screen reader: **Metrics** and **Legend**. A sign of the legend
   is for the eye, and a screen reader reads its words; what is at rest at a step is only fainter.
 - The row of steps is a list of buttons, **Steps**, which Tab goes through. Each is named for its step, "Step 8:

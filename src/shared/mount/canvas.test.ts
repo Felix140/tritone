@@ -144,6 +144,57 @@ async function keys({ send, read, key }: Driver): Promise<Keys> {
   return { tab, enter, press, leave }
 }
 
+/**
+ * Real keys on the toolbar a page wrote over a story with no controls, then on the player itself: after each, the
+ * button of the page that has the keyboard (`player` when the player has it), the line the page writes, the count and
+ * the current mark of the player, what its Next says it leads to, and whether the drawing on the stage is still the one
+ * from before the key.
+ */
+async function toolbars({ read, key }: Driver): Promise<string[]> {
+  const state = () =>
+    read<string>(`(() => {
+      const host = document.getElementById('toolbar')
+      const svg = host.querySelector('.tts-stage svg')
+      const kept = svg.dataset.kept === 'yes'
+      svg.dataset.kept = 'yes'
+      return [
+        document.activeElement.dataset.command ?? (host.contains(document.activeElement) ? 'player' : 'page'),
+        document.querySelector('#tools p').textContent,
+        host.querySelector('.tts-count').textContent,
+        host.querySelector('[aria-current=step]').getAttribute('aria-label'),
+        host.querySelector('.tts-nav>.go').getAttribute('aria-label'),
+        kept ? 'kept' : 'drawn',
+      ].join(' | ')
+    })()`)
+  const presses = async (times: number, name = 'Enter', code = 13) => {
+    const seen = []
+    for (let press = 0; press < times; press++) {
+      await key(name, code)
+      seen.push(await state())
+    }
+    return seen
+  }
+  await read("document.getElementById('toolbar').scrollIntoView({ block: 'center' })")
+  await read("document.querySelector('#tools [data-command=next]').focus()")
+  const seen = [await state(), ...(await presses(4))]
+  // to Replay, then back to Back
+  await key('Tab', 9)
+  seen.push(...(await presses(1)))
+  for (let press = 0; press < 2; press++) await key('Tab', 9, 8)
+  seen.push(...(await presses(4)))
+  // on to the button of the second flow
+  for (let press = 0; press < 4; press++) await key('Tab', 9)
+  seen.push(...(await presses(1)))
+  // the keys of the player, on the player
+  await read("document.getElementById('toolbar').focus()")
+  seen.push(
+    ...(await presses(2, 'ArrowRight', 39)),
+    ...(await presses(1, 'r', 82)),
+    ...(await presses(1, 'ArrowLeft', 37)),
+  )
+  return seen
+}
+
 /** Real keys, a real mouse and a finger on the list of the flows, the last on a phone. */
 async function lists({ send, read, key }: Driver): Promise<Lists> {
   const state = () =>
@@ -453,10 +504,15 @@ async function quiet({ send, read }: Driver) {
   return { dashes, pictures, states, turned, zoom, back, replay: await players() }
 }
 
-async function play(
-  browser: string,
-): Promise<
-  Cases & { keys: Keys; lists: Lists; picks: Picks; hovers: number[][]; quiet: Awaited<ReturnType<typeof quiet>> }
+async function play(browser: string): Promise<
+  Cases & {
+    keys: Keys
+    lists: Lists
+    picks: Picks
+    hovers: number[][]
+    quiet: Awaited<ReturnType<typeof quiet>>
+    toolbars: string[]
+  }
 > {
   // A module: the page waits for a frame after its fingers moved, and only a module may wait where it stands. Built
   // by `bun build` in a process of its own: inside `bun test`, Bun 1.3.9 loses files of the package as it bundles
@@ -525,8 +581,16 @@ async function play(
         const drive = driver(socket)
         // the maps before the list of the flows, which leaves the window a phone's
         const [row, map, still] = [await keys(drive), await picks(drive), await quiet(drive)]
-        const lit = await hovers(drive)
-        return { ...JSON.parse(cases), keys: row, picks: map, quiet: still, hovers: lit, lists: await lists(drive) }
+        const [lit, bar] = [await hovers(drive), await toolbars(drive)]
+        return {
+          ...JSON.parse(cases),
+          keys: row,
+          picks: map,
+          quiet: still,
+          hovers: lit,
+          toolbars: bar,
+          lists: await lists(drive),
+        }
       }
       await Bun.sleep(100)
     }
@@ -943,6 +1007,41 @@ check('the row of a long story, under real keys: Tab goes through its marks, Ent
   // puts the mark of that step away with its group, and the mark of the step on screen takes the keyboard
   expect(leave).toEqual(['Steps 29 to 35', 'Step 28: Call 28 (current)', 'Step 29: Call 29 (current)'])
 })
+
+check(
+  'a toolbar of the page over a story with no controls, under real keys: one step a press, none past an end, and the keyboard stays',
+  () => {
+    const said = (step: number) =>
+      [
+        '1 of 4: She pays | Flow A · Step 1 / 2 | Step 1: She pays | Next step: The bank answers',
+        '2 of 4: The bank answers | Flow A · Step 2 / 2 | Step 2: The bank answers | Next flow: An order is refunded',
+        '3 of 4: He asks for his money | Flow B · Step 1 / 2 | Step 1: He asks for his money | Next step: The money goes back',
+        '4 of 4: The money goes back | Flow B · Step 2 / 2 | Step 2: The money goes back | The end',
+      ][step]
+    expect(cases!.toolbars).toEqual([
+      `next | ${said(0)} | drawn`,
+      // Next of the page, three times to the end, and once more, which changes nothing
+      `next | ${said(1)} | drawn`,
+      `next | ${said(2)} | drawn`,
+      `next | ${said(3)} | drawn`,
+      `next | ${said(3)} | kept`,
+      // Replay plays the step again
+      `replay | ${said(3)} | drawn`,
+      // Back, three times to the start, and once more
+      `back | ${said(2)} | drawn`,
+      `back | ${said(1)} | drawn`,
+      `back | ${said(0)} | drawn`,
+      `back | ${said(0)} | kept`,
+      // the button of the second flow opens its first step
+      `An order is refunded | ${said(2)} | drawn`,
+      // → twice on the player, the second at the end; R; ←
+      `player | ${said(3)} | drawn`,
+      `player | ${said(3)} | kept`,
+      `player | ${said(3)} | drawn`,
+      `player | ${said(2)} | drawn`,
+    ])
+  },
+)
 
 check(
   'the list of the flows of a story, under real keys, a real mouse and a finger: it opens, is walked and closes',

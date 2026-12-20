@@ -8,15 +8,16 @@
  * check rules (nothing sticks out, the narration is beside the scene from `BESIDE` on) and not pixels, so they say the
  * same on a Mac and on Linux, whose fonts differ. And what the legend says, which of it rests at each step, how many
  * actors a flat story holds on a phone, the row of a story of 35 steps and of one of 100, which have more steps than it
- * has room for, what the player of a story with flows says as a reader goes from one flow to another, and how far
- * every word a story writes on a patch is from the colour of that patch, in both themes, on the floor and flat.
+ * has room for, what the player of a story with flows says as a reader goes from one flow to another, and as a page
+ * moves it with the commands of its handle, beside a twin moved by its buttons and keys, and how far every word a
+ * story writes on a patch is from the colour of that patch, in both themes, on the floor and flat.
  *
  * The page they measured stays in `node_modules/.cache/tritone/player.html`: open it to look at every case.
  */
 import { expect, test } from 'bun:test'
 import { existsSync } from 'node:fs'
 import { TONES } from '../types'
-import type { Box, Case, Flowing, Mapped, Painted, Row, Watched, Zoom } from './player.cases'
+import type { Box, Case, Commanded, Flowing, Mapped, Painted, Row, Watched, Zoom } from './player.cases'
 import { BESIDE, LEVEL, NAMED, REACH } from './styles'
 
 // the height of the frame a canvas is given in `player.cases.ts`, which runs in the browser and cannot be imported here
@@ -38,6 +39,7 @@ type Measured = {
   cases: Case[]
   rows: Row[]
   flows: Flowing[]
+  commanded: Commanded[]
   phone: [actors: number, words: number, size: number][]
   long: [actors: number, words: number, size: number][]
   map: { from: number[]; to: number[]; alone: boolean; thin: boolean; told: number[] }
@@ -75,10 +77,11 @@ async function measure(browser: string): Promise<Measured> {
     { stdout: 'pipe', stderr: 'ignore' },
   )
   const page = await new Response(run.stdout).text()
-  const [cases, rows, flows, phone, long, map, mapped, watched, painted] = [
+  const [cases, rows, flows, commanded, phone, long, map, mapped, watched, painted] = [
     'cases',
     'rows',
     'flows',
+    'commanded',
     'phone',
     'long',
     'map',
@@ -86,12 +89,13 @@ async function measure(browser: string): Promise<Measured> {
     'watched',
     'painted',
   ].map((id) => new RegExp(` id="${id}">(.*?)<\\/script>`, 's').exec(page)?.[1])
-  if (!cases || !rows || !flows || !phone || !long || !map || !mapped || !watched || !painted)
+  if (!cases || !rows || !flows || !commanded || !phone || !long || !map || !mapped || !watched || !painted)
     throw new Error(`player.test.ts: ${browser} did not give the page back`)
   return {
     cases: JSON.parse(cases),
     rows: JSON.parse(rows),
     flows: JSON.parse(flows),
+    commanded: JSON.parse(commanded),
     phone: JSON.parse(phone),
     long: JSON.parse(long),
     map: JSON.parse(map),
@@ -101,12 +105,13 @@ async function measure(browser: string): Promise<Measured> {
   }
 }
 
-const { cases, rows, flows, phone, long, map, mapped, watched, painted } = chrome
+const { cases, rows, flows, commanded, phone, long, map, mapped, watched, painted } = chrome
   ? await measure(chrome)
   : {
       cases: [],
       rows: [],
       flows: [],
+      commanded: [],
       phone: [],
       long: [],
       map: { from: [], to: [], alone: false, thin: false, told: [] },
@@ -914,6 +919,54 @@ const light = (colour: string) => {
   const [r, g, b] = colour.match(/[\d.]+/g)!.map((part) => Number(part) / 255)
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
+
+check(
+  'a page moves a story with no controls as its buttons and keys do: one step a command, none past an end, and the same words',
+  () => {
+    expect(commanded.map(({ view }) => view)).toEqual(['floor', 'flat'])
+    for (const { moves, titles, flows, others } of commanded) {
+      // each move made on the twin with buttons and keys, which says the same at every one; `NaN` and a number that is
+      // not whole, which no press makes, change nothing, and one before the first is the first
+      expect(moves).toEqual([
+        'previous: same · 0 · playing · kept',
+        'next: same · 1 · playing · drawn',
+        'next: same · 2 · playing · drawn',
+        'next: same · 3 · playing · drawn',
+        'next: same · 4 · playing · drawn',
+        'next: same · 4 · playing · kept',
+        '→: same · 4 · playing · kept',
+        'pause: same · 4 · paused · kept',
+        'replay: same · 4 · playing · drawn',
+        'show 1.5: same · 4 · playing · kept',
+        'show NaN: same · 4 · playing · kept',
+        'show -Infinity: same · 0 · playing · drawn',
+        'show 2: same · 2 · playing · drawn',
+        '←: same · 1 · playing · drawn',
+      ])
+      expect(titles).toEqual([
+        'She pays',
+        'The bank answers',
+        'He asks for his money',
+        'The money goes back',
+        'The orders are counted',
+      ])
+      expect(flows).toEqual([
+        { title: 'An order is placed', subtitle: 'From the basket to the receipt.', first: 0 },
+        {
+          title: 'A parcel never arrives, and its order is refunded weeks later',
+          subtitle: 'The same parts, the other way.',
+          first: 2,
+        },
+        { title: 'Every night', first: 4 },
+      ])
+      // a story of one step, and one of actors alone, which has none: Back and Next change nothing, Replay draws again
+      expect(others).toEqual([
+        [['Read'], 1, ['0 kept', '0 kept', '0 drawn']],
+        [[], 0, ['0 kept', '0 kept', '0 drawn']],
+      ])
+    }
+  },
+)
 
 check('a mark is on a light plate in both themes, and an icon drawn in lines is the ink on the paper', () => {
   for (const [label, { icons }] of each((one) => one.story === 'icons')) {

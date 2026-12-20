@@ -1007,6 +1007,13 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     // a button that no longer applies cannot keep the keyboard: the other one takes it
     if (held instanceof HTMLButtonElement && held.disabled && host.contains(held)) (at ? back : next).focus()
   }
+  /**
+   * Back and Next, their keys and the commands of a page: one step, and none past either end, where the drawing, its
+   * clock and a pause stay as they are. Showing the step on screen again is Replay's, and its key's.
+   */
+  const go = (by: number) => {
+    if (steps[at + by]) show(at + by)
+  }
 
   /**
    * Whoever holds the text is told where every actor now stands, `[]` for one with no place of its own, and which
@@ -1048,7 +1055,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
         // the list closes and gives the keyboard back to the control, and the flow opens on its first step
         list?.hidePopover()
         show(flows[Number(button.dataset.flow)].first)
-      } else if (button.dataset.go) show(at + Number(button.dataset.go))
+      } else if (button.dataset.go) go(Number(button.dataset.go))
       else if (button.dataset.do === 'play') {
         if (!paused && over()) show(at)
         else togglePause()
@@ -1104,8 +1111,8 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
         return
       }
       const onButton = (event.target as Element).closest('button')
-      if (!handed && event.key === 'ArrowRight') show(at + 1)
-      else if (!handed && event.key === 'ArrowLeft') show(at - 1)
+      if (!handed && event.key === 'ArrowRight') go(1)
+      else if (!handed && event.key === 'ArrowLeft') go(-1)
       else if (!handed && (event.key === 'r' || event.key === 'R')) show(at)
       // the key does what the button that runs the step says, and Escape brings the words back to a scene alone
       else if (event.key === ' ' && !onButton && !run.hidden) run.click()
@@ -1310,26 +1317,46 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
   show(at)
   if (control) host.querySelector<HTMLElement>(`[data-do=${control}]`)?.focus({ preventScroll: true })
   // What a page does with the story: see `StepHandle` in shared/diagram.ts, which says each, and `handOver`, which adds
-  // `destroy` and stills every command once a later mount or `destroy` ends the player. A map that is handed in keeps
-  // these for the pages that used them, and is no player of steps: its one step plays for ever
+  // `destroy` and stills every command once a later mount or `destroy` ends the player
+  const commands = {
+    show(index: number) {
+      // a whole number, or one past either end: `NaN` and a fraction are no step. A page may hand a string of one
+      if (Math.trunc(index) === Number(index)) show(Number(index))
+    },
+    get step() {
+      return at
+    },
+    get view() {
+      return view?.box
+    },
+    hold(on: boolean) {
+      holding = on
+      if (paused !== (on || (rolling && away))) togglePause()
+    },
+  }
+  // A map that is handed in keeps these for the pages that used them, and is no player of steps: its one step plays
+  // for ever, with no other to go back or on to
+  if (handed) {
+    const map = handOver(host, on.signal, commands, followed)
+    abilities.set(map, [])
+    return map
+  }
   const handle = handOver(
     host,
     on.signal,
-    {
-      show,
-      get step() {
-        return at
-      },
-      get view() {
-        return view?.box
-      },
-      hold(on: boolean) {
-        holding = on
-        if (paused !== (on || (rolling && away))) togglePause()
-      },
-    },
+    Object.assign(commands, {
+      previous: () => go(-1),
+      next: () => go(1),
+      replay: () => show(at),
+      titles: Object.freeze(steps.map((step) => step.title)),
+      flows: Object.freeze(
+        flows.map(({ title, subtitle, first }) =>
+          Object.freeze(subtitle ? { title, subtitle, first } : { title, first }),
+        ),
+      ),
+    }),
     followed,
   )
-  abilities.set(handle satisfies StepHandle, handed ? [] : ['steps'])
+  abilities.set(handle satisfies StepHandle, ['steps'])
   return handle
 }
