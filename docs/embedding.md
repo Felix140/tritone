@@ -355,7 +355,7 @@ Everything is exported from `src/index.ts` of the package.
 | `detect(text)` | Returns the diagram type that will draw the text: `story`, `trail`, `graph`, or a registered one |
 | `render(text, options)` | Returns `{ svg, type }`. The SVG needs no script. Stories and trails render without a DOM or Mermaid. They play every step in a loop, or show one still step with `step` (counted from 0). Use `paper: false` to leave out their paper. For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads) |
 | `mount(element, text, options)` | Replaces the diagram when the new text draws. If Tritone rejects the text or its layout, the call throws and the previous diagram still answers the reader. A superseded call can resolve to `undefined`. Otherwise it resolves to the [handle](#what-a-handle-can-do) of the player it drew, whose `destroy()` [lets the diagram go](#letting-a-diagram-go) and whose `subscribe` lets the page [follow it](#following-a-player). For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads) |
-| `isHandle(value)`, `hasSteps(value)`, `hasSelection(value)` | Say what a handle `mount` gave can do, each apart from the others: see [what a handle can do](#what-a-handle-can-do) |
+| `isHandle(value)`, `hasSteps(value)`, `hasSelection(value)`, `hasCanvas(value)` | Say what a handle `mount` gave can do, each apart from the others: see [what a handle can do](#what-a-handle-can-do) |
 | `arrange(text, moved)` | Returns the text with the `detail` of a `tritone:move` event written into it. In a story it edits the actors' `at` clauses and keeps every other character. For Mermaid text it throws if the model name is invalid or a coordinate is not a finite number between −1,000,000 and 1,000,000. It rewrites Mermaid [position comments](graph.md#moved-nodes) at the end, trimming whitespace from the end of the remaining text and adding a final LF |
 | `run({ querySelector })` | Mounts every matching element. Default selector: `.tritone` |
 | `defineElement(name)` | Defines the custom element. Default name: `tritone-diagram` |
@@ -379,7 +379,7 @@ Options:
 | `view` | All built-in types | The `view` of the [handle](#what-a-handle-can-do) of the diagram that was in the element, to open where the reader was |
 | `keys` | Stories and trails | `false` leaves out the line under the player that says its keys, for a page that says them itself, or has no room for them |
 | `play` | Stories and trails on a canvas | `true` starts [a film](#a-film) with Motion on and each step going on to the next by itself |
-| `controls` | Stories and trails | `false` draws the player with no control of its own: no button, no row of steps and no line of keys, for [a film only to watch](#a-film), which its page pauses with a button of its own |
+| `controls` | Stories, trails and graphs in space | `false` draws the player with no control of its own. A story and a trail have no button, no row of steps and no line of keys, for [a film only to watch](#a-film), which its page pauses with a button of its own, or for a page with [controls of its own](#steps-and-flows-of-its-own). A graph in space has no button that zooms or shows the whole drawing, for a page that [frames it](#framed-by-the-page) |
 | `links` | Stories | `true` shows [every link at once](#every-link-at-once): everyone on the stage and every route in the ink, at every step. Given to `render`, the picture has it |
 
 Two more functions have an entry of their own, so a page that only shows code does not load the rest, and a page that only shows diagrams does not load either:
@@ -445,19 +445,22 @@ each control on its own:
 | `isHandle(handle)` | Every diagram Tritone mounts: a story, a trail, and Mermaid text in any model | `view`: where the reader is looking, and in a graph in space from which angle. Hand it to the next `mount` of the element as `view`, to open there again. `destroy()`, which [lets the diagram go](#letting-a-diagram-go) when the page takes it away. `getSnapshot()` and `subscribe(listener)`, with which a page [follows the player](#following-a-player) |
 | `hasSteps(handle)` | A story, on its floor or [flat](language.md#the-flat-view), a [trail](trail.md), and a [sequence diagram](graph.md#sequencediagram) of Mermaid | `step`, the step on screen counted from 0; `show(step)`, which plays that step from its start, the first for one before it and the last for one past it, and changes nothing for `NaN` or a number that is not whole; [`previous()`, `next()` and `replay()`](#steps-and-flows-of-its-own), which do what **Back**, **Next** and `R` do; `titles` and `flows`, which a page builds a menu of its own from; [`play()`, `pause()` and `stop()`](#play-pause-and-stop), which play the step, hold it and go back to the start of the first; `hold(on)`, which pauses and resumes the step and [a film](#a-film); a `getSnapshot()` that says [every field of a player of steps](#following-a-player) |
 | `hasSelection(handle)` | A graph in one of the [models](models.md) in space | `select(id)`: the node with that id, lit with its links and said beside the scene, as a press on it does, or the bar at that place among the items of a model that draws bars. `select()` selects none |
+| `hasCanvas(handle)` | Every player drawn as [a canvas](#the-canvas), `canvas: true`: a story, a trail, a sequence diagram, the map of a graph and a graph in space | [`zoomIn()`, `zoomOut()` and `fit()`](#framed-by-the-page), which do what **Zoom in**, **Zoom out**, **Show the whole diagram** and `+`, `-`, `0` do |
 
 ```ts
-import { hasSelection, hasSteps, isHandle, mount } from 'tritone'
+import { hasCanvas, hasSelection, hasSteps, isHandle, mount } from 'tritone'
 
 const player = await mount(element, text, { canvas: true, controls: false })
 if (hasSteps(player)) player.show(2) // the third step
 if (hasSelection(player)) player.select('db') // the node `db`, with its links
+if (hasCanvas(player)) player.fit() // the whole drawing
 // the next text opens where the reader was
 await mount(element, edited, { canvas: true, controls: false, view: isHandle(player) ? player.view : undefined })
 ```
 
 TypeScript reads the same lines with no cast: each check narrows what `mount` gave, which is `unknown` until one
-says what it is, and the package exports the types they narrow it to, `Handle`, `StepHandle` and `SelectionHandle`.
+says what it is, and the package exports the types they narrow it to, `Handle`, `StepHandle`, `SelectionHandle` and
+`CanvasHandle`.
 A graph drawn as a [map](models.md#flat) plays its one step for ever: it is a handle, and `hasSteps` is false for it.
 The checks read what the player that drew the handle said of it, and nothing of its text, so what a
 [diagram type](plugins.md#diagram-types) a page registered gives is none of them, even when that type takes over the
@@ -676,7 +679,7 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#5-api), and all a story needs | 44.9 kB |
+| `tritone` | The [API](#5-api), and all a story needs | 45.1 kB |
 | `tritone/highlight` | `highlight` | 0.8 kB |
 | `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 6.1 kB |
 | `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.6 kB |
@@ -706,7 +709,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 77.3 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 77.5 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash
@@ -717,7 +720,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-48.5 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+48.6 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 
@@ -870,6 +873,31 @@ nothing fades. The panel of the selected node, the legend and the button with th
 drawing, together on one patch of the paper, in the colours of the widget, and the two that zoom on a patch of their
 own in its bottom right corner, where a pointer hovers. A drag turns the scene from anywhere on that paper, the
 room around the scene included, and never from the panel.
+
+### Framed by the page
+
+A page with buttons of its own beside a canvas, as an editor has, calls the [handle](#what-a-handle-can-do) of its
+player: `zoomIn()`, `zoomOut()` and `fit()` do what **Zoom in**, **Zoom out** and **Show the whole diagram** do, and
+`+`, `-` and `0`, by the same factor and within the same limits. They are true for every canvas, `hasCanvas(handle)`,
+and a player in a page has none. Each writes the view at the next frame, as a press does, and at once for a reader
+who asked for less motion, and leaves the keyboard on the page's button. None moves an actor or a node, none is told
+as a move, and none plays a step again: a story keeps its step and its clock, a graph in space its angle and the node
+selected. Under [Motion](#motion) the view is then the reader's, as after their own zoom, until the next step, which
+the camera takes it again at; a film goes on to that step by itself. `view` of the handle says where the view went,
+for the next `mount`.
+
+```js
+const player = await mount(element, text, { canvas: true, controls: false })
+if (hasCanvas(player)) {
+  zoomIn.addEventListener('click', () => player.zoomIn())
+  zoomOut.addEventListener('click', () => player.zoomOut())
+  fit.addEventListener('click', () => player.fit())
+}
+```
+
+With `controls: false` a graph in space draws neither the two buttons that zoom nor the one that shows the whole
+drawing: they take no room and the keyboard does not stop on them. Its panel, its legend and its keys stay, and its
+scene still takes the keyboard, a pinch and a drag. A story with `controls: false` draws none of its controls.
 
 ### The scene alone
 
@@ -1249,9 +1277,11 @@ reads `--tritone-scheme` and `--tritone-paper` like any diagram.
 Alt, Ctrl and Command combinations are left to the browser or the page.
 
 - Every control is a real button; the narration and the node panel are announced when they change. The
-  commands of a handle a page's own controls call, as `next()` and `pause()`, leave the keyboard on those controls,
-  and change what the button that runs the step says with the snapshot: see
-  [steps and flows of its own](#steps-and-flows-of-its-own) and [play, pause and stop](#play-pause-and-stop). The metrics
+  commands of a handle a page's own controls call, as `next()`, `pause()` and `zoomIn()`, leave the keyboard on those
+  controls, and change what the button that runs the step says with the snapshot: see
+  [steps and flows of its own](#steps-and-flows-of-its-own), [play, pause and stop](#play-pause-and-stop) and
+  [framed by the page](#framed-by-the-page). A control a page asked for none of, `controls: false`, is not drawn: it
+  takes no room and the keyboard does not stop on it, and the scene of a canvas still takes the keys. The metrics
   and the legend of a story are lists named for a screen reader: **Metrics** and **Legend**. A sign of the legend
   is for the eye, and a screen reader reads its words; what is at rest at a step is only fainter.
 - The row of steps is a list of buttons, **Steps**, which Tab goes through. Each is named for its step, "Step 8:

@@ -115,8 +115,9 @@ const measured: Record<string, number> = {
   // command of a handle let go or replaced did nothing
   // 44363 before a page could follow a player, with `subscribe` and `getSnapshot` of its handle; 44752 before it could
   // go a step with `previous` and `next`, play one again with `replay` and read the `titles` and the `flows`; 44887
-  // before it could run a step with `play`, `pause` and `stop`
-  'index.ts': 44949,
+  // before it could run a step with `play`, `pause` and `stop`; 44949 before a page could zoom and fit a canvas with
+  // `zoomIn`, `zoomOut` and `fit`, and tell one with `hasCanvas`
+  'index.ts': 45076,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   // 655 before the statements of a trail, 789 before `tag`
@@ -224,8 +225,9 @@ const measured: Record<string, number> = {
   // 15463 before a graph on its own hid its packets under reduced motion
   // 15532 before the handle of a graph in space said that a page selects its nodes; 15561 before a page could let it
   // go, with the code it shares with the story player for that, and the frame a drag waits for went with it
-  // 15819 before a page could follow it, with the code it shares with the story player for that
-  'diagrams/graph/pipeline.ts': 16081,
+  // 15819 before a page could follow it, with the code it shares with the story player for that; 16081 before a page
+  // could zoom and fit it with its handle, and ask for none of its buttons that do
+  'diagrams/graph/pipeline.ts': 16142,
   // 901 before the nodes of a group in a group stood on a tile of their own, in a rectangle of the grid
   'diagrams/graph/models/planes.ts': 1376,
   'diagrams/graph/models/nodes.ts': 823,

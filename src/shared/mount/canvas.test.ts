@@ -1154,6 +1154,32 @@ check('a film has Motion on, holds out of the window, goes from step to step and
   ])
 })
 
+check(
+  'a page zooms and fits each canvas as its buttons and keys do, and keeps the keyboard, the step and the angle',
+  () => {
+    const { moves, kept, canvas, bare, motion, told } = cases!.framed
+    const players = ['story', 'story, flat', 'map of a graph', 'graph']
+    // twice in, once out, then the whole drawing: the three twins end in the same view, and the button keeps the
+    // keyboard
+    expect(moves).toEqual(
+      players.flatMap((name) =>
+        ['zoom in', 'zoom in', 'zoom out', 'show the whole diagram'].map((what) => `${name}, ${what}: same, page`),
+      ),
+    )
+    // the drawing and the step of a player of steps and of a map, the angle and the node selected of a graph
+    expect(kept).toEqual(players.map((name) => `${name}: kept, kept`))
+    // a story and a graph as a canvas can be framed, and in a page they cannot
+    expect(canvas).toEqual([true, true, false, false])
+    // with no controls a graph has no button that frames it, its stage takes the keyboard, a command and a key both
+    // zoom, and its panel and its legend are there
+    expect(bare).toEqual([0, true, true, true, true])
+    // under Motion the view stays where the command left it, and the step plays on in the same drawing
+    expect(motion).toEqual([true, true, true])
+    // and no move is told: framing moves nobody
+    expect(told).toBe(0)
+  },
+)
+
 check('a film only to watch plays on once motion is allowed again, held by its page or out of the window', () => {
   // a film, its drawing moves, it is held
   const [on, still, held] = [

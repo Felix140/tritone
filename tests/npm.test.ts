@@ -78,8 +78,10 @@ console.log(JSON.stringify({
 // What \`mount\` gives is told apart by the checks the package exports, with no cast, and a type of the page's own may
 // give nothing or anything
 const TYPED = `import tritone, {
+  type CanvasHandle,
   type Diagram,
   type Handle,
+  hasCanvas,
   hasSelection,
   hasSteps,
   isHandle,
@@ -133,12 +135,19 @@ export async function controls(host: HTMLElement, text: string): Promise<Handle 
   }
   if (hasSelection(player)) player.select('api')
   if (hasSelection(player)) player.select(0)
+  if (hasCanvas(player)) {
+    player.zoomIn()
+    player.zoomOut()
+    player.fit()
+  }
   const either: StepHandle | SelectionHandle | undefined = hasSteps(player) || hasSelection(player) ? player : undefined
   const again = await mount(host, text, { view: isHandle(player) ? player.view : undefined })
   // the handle the second mount replaced: it lets nothing go, and the one after it holds the element
   if (isHandle(player)) player.destroy()
   return isHandle(again) ? again : either
 }
+// a button of the page that shows the whole drawing of whichever canvas it is handed
+export const fitted = (player: CanvasHandle): void => player.fit()
 // what React asks of a store, as a page that follows a player with it hands them on
 declare function useSyncExternalStore<T>(subscribe: (onChange: () => void) => () => void, getSnapshot: () => T): T
 export function toolbar(player: Handle): string {
@@ -163,6 +172,8 @@ export async function guessed(host: HTMLElement) {
   if (isHandle(player)) player.next()
   // @ts-expect-error
   if (isHandle(player)) player.stop()
+  // @ts-expect-error
+  if (hasSteps(player)) player.fit()
   if (hasSteps(player)) {
     // @ts-expect-error
     player.titles.push('x')
@@ -200,11 +211,21 @@ const page = (
 const out = {}
 const asked = () => performance.getEntriesByType('resource').filter((entry) => entry.name.endsWith('.js')).length
 try {
-  const { defineElement, hasSelection, hasSteps, initialize, isHandle, mount, registerDiagram, registerIcons } =
-    await import('./node_modules/tritone/dist/${entry}')
-  // what a handle is, as the three checks say it: the player that drew it, and no guess from its text
+  const {
+    defineElement,
+    hasCanvas,
+    hasSelection,
+    hasSteps,
+    initialize,
+    isHandle,
+    mount,
+    registerDiagram,
+    registerIcons,
+  } = await import('./node_modules/tritone/dist/${entry}')
+  // what a handle is, as the four checks say it: the player that drew it, and no guess from its text
   const handles = {}
-  const said = (name, handle) => (handles[name] = [isHandle(handle), hasSteps(handle), hasSelection(handle)])
+  const said = (name, handle) =>
+    (handles[name] = [isHandle(handle), hasSteps(handle), hasSelection(handle), hasCanvas(handle)])
   const story = ${JSON.stringify(STORY)}
   said('story', await mount(document.querySelector('#a'), story))
   out.story = [document.querySelectorAll('#a [data-actor]').length, asked()]
@@ -358,7 +379,7 @@ type Seen = {
   flat: number[]
   graph: number[]
   icon: boolean
-  handles: Record<string, [handle: boolean, steps: boolean, selection: boolean]>
+  handles: Record<string, [handle: boolean, steps: boolean, selection: boolean, canvas: boolean]>
   moved: [boolean, string]
   back: [boolean, boolean, string, string]
   retry: boolean[]
@@ -601,21 +622,24 @@ check('TypeScript reads the declarations, in a project of Node and in one with a
   ])
 })
 
-test.skipIf(!installed?.seen)('a handle says what it can do: steps, selection, or neither for a map', () => {
-  for (const seen of Object.values(installed!.seen!)) {
-    expect(seen.error).toBeUndefined()
-    // one registry for the entry and the files it fetches: a graph in space is drawn by a file the page fetched later
-    expect(seen.handles).toEqual({
-      story: [true, true, false],
-      flat: [true, true, false],
-      graph: [true, false, true],
-      map: [true, false, false],
-      sequence: [true, true, false],
-      trail: [true, true, false],
-      plugin: [false, false, false],
-    })
-  }
-})
+test.skipIf(!installed?.seen)(
+  'a handle says what it can do: steps, selection, a canvas, or none for a map in a page',
+  () => {
+    for (const seen of Object.values(installed!.seen!)) {
+      expect(seen.error).toBeUndefined()
+      // one registry for the entry and the files it fetches: a graph in space is drawn by a file the page fetched later
+      expect(seen.handles).toEqual({
+        story: [true, true, false, false],
+        flat: [true, true, false, false],
+        graph: [true, false, true, true],
+        map: [true, false, false, false],
+        sequence: [true, true, false, false],
+        trail: [true, true, false, false],
+        plugin: [false, false, false, false],
+      })
+    }
+  },
+)
 
 test.skipIf(!installed?.seen)('a page lets a diagram go, and the handle a later mount replaced lets nothing go', () => {
   for (const seen of Object.values(installed!.seen!)) {

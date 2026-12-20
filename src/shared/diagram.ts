@@ -36,9 +36,11 @@ export interface Options {
    */
   play?: boolean
   /**
-   * Story diagrams: false draws the player with no control of its own: no button, no row of steps and no line of
-   * keys. For a film only to watch, which nothing a reader does takes and which the page holds with a button of its
-   * own (`hold` of what `mount` gives); under less motion it is the step it opens on, still.
+   * False draws a player with no control of its own. A story, a trail and a sequence diagram have no button, no row of
+   * steps and no line of keys: for a film only to watch, which nothing a reader does takes and which the page holds
+   * with a button of its own (`pause` of what `mount` gives), or for a page that draws controls of its own; under less
+   * motion it is the step it opens on, still. A graph in space has no button that zooms or shows the whole drawing, for
+   * a page with its own (`zoomIn`, `zoomOut` and `fit`): its legend, its panel and its keys stay.
    */
   controls?: boolean
   /**
@@ -70,9 +72,10 @@ export interface Moved {
  * What every handle a built-in player gives has. `mount` resolves to the handle of the player it put in the element,
  * and `isHandle` tells one from whatever a type registered with `registerDiagram` gives. What else a handle can do has
  * a type and a check of its own, each true or false apart from the others: `StepHandle` and `hasSteps`,
- * `SelectionHandle` and `hasSelection`. A command every built-in player has goes here, one only some have in the type of
- * what it is for, and an ability no handle had yet in a type and a check of their own; each ships with its code in
- * every player that has it, which writes it in `abilities`, so a type never says what no player does.
+ * `SelectionHandle` and `hasSelection`, `CanvasHandle` and `hasCanvas`. A command every built-in player has goes here,
+ * one only some have in the type of what it is for, and an ability no handle had yet in a type and a check of their
+ * own; each ships with its code in every player that has it, which writes it in `abilities`, so a type never says what
+ * no player does.
  */
 export interface Handle {
   /**
@@ -168,6 +171,23 @@ export interface SelectionHandle extends Handle {
   select(id?: string | number): void
 }
 
+/**
+ * The handle of a player drawn as a canvas (`canvas: true`), which the reader zooms and moves around in: a story, on
+ * its floor or flat, a trail, a sequence diagram, the map of a graph and a graph in space. Each command does what its
+ * button and its key do, by the same factor and within the same limits, written at the next frame, and leaves the
+ * keyboard where it is. Under Motion the view is then the reader's, as after their own zoom: the camera lets it go
+ * until the next step. None moves a node or an actor, and none plays a step again. A player in a page has none:
+ * `hasCanvas` is false.
+ */
+export interface CanvasHandle extends Handle {
+  /** Zooms in about the middle of what is on screen, as Zoom in and `+` do. */
+  zoomIn(): void
+  /** Zooms out about the middle of what is on screen, as Zoom out and `-` do. */
+  zoomOut(): void
+  /** Shows the whole drawing again, as Show the whole diagram and `0` do. */
+  fit(): void
+}
+
 /** What a player of steps says of itself, for a page that draws Back, Next and Play of its own: see `getSnapshot`. */
 export interface StepSnapshot {
   /** The step on screen, counted from 0. */
@@ -207,9 +227,9 @@ export type Snapshot = Partial<StepSnapshot>
  * What each handle a built-in player gave can do, by the handle: what the checks below read. A player writes its own
  * as it gives it, and nothing else does, so the result of a type a page registered is none of them, whatever it holds.
  */
-export const abilities = new WeakMap<object, ('steps' | 'selection')[]>()
+export const abilities = new WeakMap<object, ('steps' | 'selection' | 'canvas')[]>()
 
-// The three are functions, as everything the default export of index.ts holds: its declaration names each by its own
+// The checks are functions, as everything the default export of index.ts holds: its declaration names each by its own
 // type, which a constant would give as a type of the module, `import(".")`, that no project of Node can read
 
 /** True for a handle a built-in player gave: it has a `view`. */
@@ -225,6 +245,11 @@ export function hasSteps(value: unknown): value is StepHandle {
 /** True for the handle of a graph in space, whose nodes a page selects. See `SelectionHandle`. */
 export function hasSelection(value: unknown): value is SelectionHandle {
   return isHandle(value) && abilities.get(value)!.includes('selection')
+}
+
+/** True for the handle of a player drawn as a canvas, which a page zooms and fits. See `CanvasHandle`. */
+export function hasCanvas(value: unknown): value is CanvasHandle {
+  return isHandle(value) && abilities.get(value)!.includes('canvas')
 }
 
 /**
