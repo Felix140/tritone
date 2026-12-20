@@ -79,21 +79,23 @@ step Read
 `mount` puts the diagram a reader steps through in an element of a page:
 
 ```js
-import { mount } from 'tritone'
+import { hasSteps, mount } from 'tritone'
 
 const text = document.querySelector('#source').textContent
 const diagram = await mount(document.querySelector('#diagram'), text)
 // with { canvas: true }, in an element that has a height, the reader zooms, moves around and drags the actors
+if (hasSteps(diagram)) diagram.show(1) // a story, a trail or a sequence diagram: its second step
 ```
 
 Stories need nothing else. Mermaid text needs Mermaid 12.3.0 loaded on the page first, and handed to
 `initialize({ mermaid })` when it is not the global one. [Embedding](docs/embedding.md) has every way in: an iframe,
-an image, a custom element, a Markdown plugin, the image endpoint, the API.
+an image, a custom element, a Markdown plugin, the image endpoint, the API, and
+[what the handle `mount` gives can do](docs/embedding.md#what-a-handle-can-do).
 
-In a project with a bundler, `tritone` is 43.9 kB for a page of stories, and the code that draws Mermaid
+In a project with a bundler, `tritone` is 44.1 kB for a page of stories, and the code that draws Mermaid
 text, each of the ten models in space and the flat view of a story, which also draws the map of Mermaid text, are
 fetched the first time a text needs them. A page with no bundler takes the library as one file, `dist/tritone.js`
-of the package, with every part inside it: 76.2 kB compressed, one request. Or as the entry `dist/index.js` with
+of the package, with every part inside it: 76.4 kB compressed, one request. Or as the entry `dist/index.js` with
 the files beside it, which fetches as a bundler's would: see
 [what a page loads](docs/embedding.md#what-a-page-loads).
 

@@ -1,5 +1,5 @@
 import { BEST } from '../../../advise'
-import type { Options } from '../../../shared/diagram'
+import { abilities, type Options, type StepHandle } from '../../../shared/diagram'
 import { esc } from '../../../shared/escape'
 import type { FoundIcon } from '../../../shared/icons'
 import { marked, marking } from '../../../shared/marks'
@@ -1289,24 +1289,21 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
   chosen()
   show(at)
   if (control) host.querySelector<HTMLElement>(`[data-do=${control}]`)?.focus({ preventScroll: true })
-  return {
+  // What a page does with the story: see `StepHandle` in shared/diagram.ts, which says each. A map that is handed in
+  // keeps these for the pages that used them, and is no player of steps: its one step plays for ever
+  const handle = {
     show,
-    /** The step on screen, counted from 0. */
     get step() {
       return at
     },
-    /** Where the reader is looking: hand it to the next `mount` as `view` to stay there. */
     get view() {
       return view?.box
     },
-    /**
-     * Holds the story where it is, `true`, or lets it play on, `false`: the step on screen, its camera and, in a film,
-     * the step after it. It is Pause, for a page with a button of its own: a film it holds stays held when it comes
-     * back into sight, and a step shown after it plays, as after Pause.
-     */
     hold(on: boolean) {
       holding = on
       if (paused !== (on || (rolling && away))) togglePause()
     },
-  }
+  } satisfies StepHandle
+  abilities.set(handle, handed ? [] : ['steps'])
+  return handle
 }

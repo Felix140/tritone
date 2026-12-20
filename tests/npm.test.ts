@@ -73,9 +73,24 @@ console.log(JSON.stringify({
 }))
 `
 
-// What a project of TypeScript writes against the declarations. The last line is a mistake TypeScript has to see: with
-// declarations it could not follow, everything would be \`any\`, and a mistake would pass
-const TYPED = `import tritone, { type Diagram, type Model, type Options, mount, registerModel, render } from 'tritone'
+// What a project of TypeScript writes against the declarations. The lines after \`@ts-expect-error\` are mistakes
+// TypeScript has to see: with declarations it could not follow, everything would be \`any\`, and a mistake would pass.
+// What \`mount\` gives is told apart by the checks the package exports, with no cast, and a type of the page's own may
+// give nothing or anything
+const TYPED = `import tritone, {
+  type Diagram,
+  type Handle,
+  hasSelection,
+  hasSteps,
+  isHandle,
+  type Model,
+  type Options,
+  mount,
+  registerModel,
+  render,
+  type SelectionHandle,
+  type StepHandle,
+} from 'tritone'
 import { advise, MOST } from 'tritone/advise'
 import { highlight } from 'tritone/highlight'
 import markdown, { type MarkdownOptions } from 'tritone/markdown-it'
@@ -99,6 +114,35 @@ export const answer: Promise<Response> = handleSvg(new Request('https://example.
 export const prefix: string = general.prefix
 export { markdown, mount, tritone }
 export type { Diagram, MarkdownOptions, Store }
+export async function controls(host: HTMLElement, text: string): Promise<Handle | undefined> {
+  const player = await mount(host, text, { canvas: true, controls: false })
+  if (hasSteps(player)) player.show(player.step + 1)
+  if (hasSteps(player)) player.hold(true)
+  if (hasSelection(player)) player.select('api')
+  if (hasSelection(player)) player.select(0)
+  const either: StepHandle | SelectionHandle | undefined = hasSteps(player) || hasSelection(player) ? player : undefined
+  const again = await mount(host, text, { view: isHandle(player) ? player.view : undefined })
+  return isHandle(again) ? again : either
+}
+export const silent: Diagram = { id: 'silent', detect: () => false, render: async () => '', mount: async () => {} }
+export const own: Diagram = { id: 'own', detect: () => false, render: async () => '', mount: async () => ({ own: 1 }) }
+export async function guessed(host: HTMLElement) {
+  const player = await mount(host, 'story x')
+  // @ts-expect-error
+  player.show(1)
+  if (hasSelection(player)) {
+    // @ts-expect-error
+    player.show(1)
+  }
+  if (hasSteps(player)) {
+    // @ts-expect-error
+    player.select('api')
+    // @ts-expect-error
+    player.step = 2
+  }
+  // @ts-expect-error
+  if (isHandle(player)) player.hold(true)
+}
 // @ts-expect-error
 export const wrong: number = highlight('story x')
 `
@@ -110,32 +154,58 @@ const page = (
   entry: string,
 ) => `<!doctype html><meta charset="utf-8"><title>Tritone from its archive</title><link rel="icon" href="data:,">
 <body><div id="a"></div><div id="b"></div><div id="c" style="height:400px"></div><div id="d"></div>
+<div id="e"></div><div id="f"></div><div id="g"></div><div id="h"></div>
 <script type="module">
 const out = {}
 const asked = () => performance.getEntriesByType('resource').filter((entry) => entry.name.endsWith('.js')).length
 try {
-  const { defineElement, initialize, mount, registerIcons } = await import('./node_modules/tritone/dist/${entry}')
+  const { defineElement, hasSelection, hasSteps, initialize, isHandle, mount, registerDiagram, registerIcons } =
+    await import('./node_modules/tritone/dist/${entry}')
+  // what a handle is, as the three checks say it: the player that drew it, and no guess from its text
+  const handles = {}
+  const said = (name, handle) => (handles[name] = [isHandle(handle), hasSteps(handle), hasSelection(handle)])
   const story = ${JSON.stringify(STORY)}
-  await mount(document.querySelector('#a'), story)
+  said('story', await mount(document.querySelector('#a'), story))
   out.story = [document.querySelectorAll('#a [data-actor]').length, asked()]
-  await mount(document.querySelector('#b'), story, { model: 'flat' })
+  said('flat', await mount(document.querySelector('#b'), story, { model: 'flat' }))
   out.flat = [document.querySelectorAll('#b [data-actor]').length, asked()]
   const db = {
     getGroups: () => [{ id: 'aws', title: 'AWS' }],
     getServices: () => [{ id: 'fn', title: 'Resize', in: 'aws' }, { id: 'db', title: 'Orders DB', in: 'aws' }],
     getEdges: () => [{ lhsId: 'fn', rhsId: 'db' }],
   }
+  // and of a sequence diagram, a participant each and a message between them, as Mermaid hands them over
+  const sequence = {
+    getActorKeys: () => ['app', 'api'],
+    getActors: () => new Map([['app', { description: 'App' }], ['api', { description: 'API' }]]),
+    getBoxes: () => [],
+    getMessages: () => [{ from: 'app', to: 'api', message: 'get', type: 0 }],
+    LINETYPE: { SOLID: 0, NOTE: 2 },
+  }
+  const read = (text) => (text.startsWith('sequenceDiagram') ? ['sequence', sequence] : ['architecture', db])
   initialize({
     mermaid: {
-      parse: async () => ({ diagramType: 'architecture' }),
-      mermaidAPI: { getDiagramFromText: async () => ({ db }) },
+      parse: async (text) => ({ diagramType: read(text)[0] }),
+      mermaidAPI: { getDiagramFromText: async (text) => ({ db: read(text)[1] }) },
     },
   })
-  await mount(document.querySelector('#c'), 'architecture-beta', { canvas: true, model: 'ring' })
+  said('graph', await mount(document.querySelector('#c'), 'architecture-beta', { canvas: true, model: 'ring' }))
   out.graph = [document.querySelectorAll('#c svg [data-id]').length, asked()]
   registerIcons(await (await fetch('./node_modules/tritone/dist/icons/tech.json')).json())
   await mount(document.querySelector('#d'), story)
   out.icon = document.querySelector('#d').innerHTML.includes('tritone-icon-')
+  said('map', await mount(document.querySelector('#e'), 'architecture-beta', { model: 'flat' }))
+  said('sequence', await mount(document.querySelector('#f'), 'sequenceDiagram'))
+  said('trail', await mount(document.querySelector('#g'), 'trail Go\\nstart Here\\ngoal There\\nmilestone a[A]'))
+  // a type of the page that takes over the text of a story, and gives what the story player would
+  registerDiagram({
+    id: 'takeover',
+    detect: (text) => text.startsWith('story Taken over'),
+    render: async () => '<svg/>',
+    mount: async () => ({ show() {}, step: 0, hold() {}, view: undefined }),
+  })
+  said('plugin', await mount(document.querySelector('#h'), 'story Taken over'))
+  out.handles = handles
 
   // Move the element before its first draw, then move the player itself and take it out and back.
   // Four steps leave room for a second listener to take a single press too far after reconnection.
@@ -186,6 +256,7 @@ type Seen = {
   flat: number[]
   graph: number[]
   icon: boolean
+  handles: Record<string, [handle: boolean, steps: boolean, selection: boolean]>
   moved: [boolean, string]
   back: [boolean, boolean, string, string]
   retry: boolean[]
@@ -422,6 +493,22 @@ check('TypeScript reads the declarations, in a project of Node and in one with a
     ['nodenext', ''],
     ['bundler', ''],
   ])
+})
+
+test.skipIf(!installed?.seen)('a handle says what it can do: steps, selection, or neither for a map', () => {
+  for (const seen of Object.values(installed!.seen!)) {
+    expect(seen.error).toBeUndefined()
+    // one registry for the entry and the files it fetches: a graph in space is drawn by a file the page fetched later
+    expect(seen.handles).toEqual({
+      story: [true, true, false],
+      flat: [true, true, false],
+      graph: [true, false, true],
+      map: [true, false, false],
+      sequence: [true, true, false],
+      trail: [true, true, false],
+      plugin: [false, false, false],
+    })
+  }
 })
 
 test.skipIf(!installed?.seen)('a custom element keeps its player and step when moved or reinserted', () => {

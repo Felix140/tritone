@@ -67,6 +67,72 @@ export interface Moved {
 }
 
 /**
+ * What every handle a built-in player gives has. `mount` resolves to the handle of the player it put in the element,
+ * and `isHandle` tells one from whatever a type registered with `registerDiagram` gives. What else a handle can do has
+ * a type and a check of its own, each true or false apart from the others: `StepHandle` and `hasSteps`,
+ * `SelectionHandle` and `hasSelection`. A command every built-in player has goes here, one only some have in the type of
+ * what it is for, and an ability no handle had yet in a type and a check of their own; each ships with its code in
+ * every player that has it, which writes it in `abilities`, so a type never says what no player does.
+ */
+export interface Handle {
+  /**
+   * Where the reader is looking, and in a graph in space from which angle: hand it to the next `mount` of the element
+   * as `view`, to open there again. Its numbers are the player's own.
+   */
+  readonly view: unknown
+}
+
+/**
+ * The handle of a player of steps: a story, on its floor or flat, a trail, and a sequence diagram of Mermaid, which
+ * plays as a story. A graph drawn as a map plays its one step for ever, and is none: `hasSteps` is false for it.
+ */
+export interface StepHandle extends Handle {
+  /** The step on screen, counted from 0. */
+  readonly step: number
+  /** Shows a step, counted from 0, from its start: one before the first is the first, one past the last the last. */
+  show(index: number): void
+  /**
+   * Holds the story where it is, `true`, or lets it play on, `false`: the step on screen, its camera and, in a film,
+   * the step after it. It is Pause, for a page with a button of its own: a film it holds stays held when it comes back
+   * into sight, and a step shown after it plays, as after Pause.
+   */
+  hold(on: boolean): void
+}
+
+/** The handle of a graph drawn in space by a model: a page selects one of its nodes, as a press on it does. */
+export interface SelectionHandle extends Handle {
+  /**
+   * Selects the node with this id, or the bar at this place among the items of a model that draws bars: it is lit
+   * with its links, and the side says its notes and links. With none, nothing is selected.
+   */
+  select(id?: string | number): void
+}
+
+/**
+ * What each handle a built-in player gave can do, by the handle: what the checks below read. A player writes its own
+ * as it gives it, and nothing else does, so the result of a type a page registered is none of them, whatever it holds.
+ */
+export const abilities = new WeakMap<object, ('steps' | 'selection')[]>()
+
+// The three are functions, as everything the default export of index.ts holds: its declaration names each by its own
+// type, which a constant would give as a type of the module, `import(".")`, that no project of Node can read
+
+/** True for a handle a built-in player gave: it has a `view`. */
+export function isHandle(value: unknown): value is Handle {
+  return typeof value === 'object' && value !== null && abilities.has(value)
+}
+
+/** True for the handle of a player of steps: a story, a trail, a sequence diagram of Mermaid. See `StepHandle`. */
+export function hasSteps(value: unknown): value is StepHandle {
+  return isHandle(value) && abilities.get(value)!.includes('steps')
+}
+
+/** True for the handle of a graph in space, whose nodes a page selects. See `SelectionHandle`. */
+export function hasSelection(value: unknown): value is SelectionHandle {
+  return isHandle(value) && abilities.get(value)!.includes('selection')
+}
+
+/**
  * A diagram type, as in Mermaid: it knows its own text, and how to turn it into a picture.
  * Register one with `tritone.registerDiagram()` to add a language or a renderer from outside.
  */
@@ -76,7 +142,11 @@ export interface Diagram {
   detect(text: string): boolean
   /** A complete SVG that needs no script: static, or playing on its own. */
   render(text: string, options: Options): Promise<string>
-  /** After a wait, write to the element only if this is still the latest call to `mount` on it. */
+  /**
+   * After a wait, write to the element only if this is still the latest call to `mount` on it. Resolve to the handle of
+   * what was drawn, an object of the type's own, or to nothing once a later call took the element: `mount` hands it
+   * to the page as it is, and the checks of a built-in handle, `isHandle` among them, are false for it.
+   */
   mount(element: HTMLElement, text: string, options: Options, current?: () => boolean): Promise<unknown>
   /** The text with what the reader moved written into it. A type nothing can be moved in leaves this out. */
   arrange?(text: string, moved: Moved): string

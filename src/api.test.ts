@@ -3,8 +3,12 @@ import type { Model } from './index'
 import {
   arrange,
   detect,
+  hasSelection,
+  hasSteps,
   initialize,
+  isHandle,
   modelNames,
+  mount,
   registerDiagram,
   registerIcons,
   registerKind,
@@ -74,6 +78,33 @@ test('plugins: a registered diagram is asked first, a registered kind is drawn',
   const image = await handleSvg(new Request(`https://d.example/svg/${encode('hello world')}.svg`))
   expect(image.status).toBe(400)
   expect(detect(story)).toBe('story')
+})
+
+test('handles: what a type a page registered gives is handed on as it is, and no check takes it for a built-in one', async () => {
+  // One type takes over the text of a story and gives an object of its own, with the names of a built-in handle in it,
+  // and one gives nothing. Their `mount` touches no element, so none is needed: only the turn of one is kept
+  const own = { show() {}, step: 0, hold() {}, select() {}, view: [0, 0, 100, 100] }
+  registerDiagram({
+    id: 'takeover',
+    detect: (text) => text.startsWith('story Taken over'),
+    render: async () => '<svg/>',
+    mount: async () => own,
+  })
+  registerDiagram({
+    id: 'silent',
+    detect: (text) => text.startsWith('silent'),
+    render: async () => '',
+    mount: async () => {},
+  })
+  const element = {} as HTMLElement
+  const text = 'story Taken over\na(server)[A]\nstep One'
+  expect([detect(text), detect('silent'), detect(story)]).toEqual(['takeover', 'silent', 'story'])
+  const [taken, silent] = [await mount(element, text), await mount(element, 'silent')]
+  expect([taken === own, silent]).toEqual([true, undefined])
+  // what a built-in player gave is known by the player, which no other object can say it is
+  for (const value of [taken, silent, null, 0, 'story', [], {}, { view: undefined }]) {
+    expect([isHandle(value), hasSteps(value), hasSelection(value)]).toEqual([false, false, false])
+  }
 })
 
 test('icons: a pack by its prefix, a bare name in every pack in turn, `pack:name` in one, a loader called once', async () => {
