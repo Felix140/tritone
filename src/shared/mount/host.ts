@@ -8,9 +8,10 @@ type Claim = {
   name: string
   /**
    * What the page had on the element before a player first took it: its classes of the library's namespace, as
-   * `tritone-motion`, with which it asks for Motion, and the attributes a player writes. Kept until one lets it go.
+   * `tritone-motion`, with which it asks for Motion, whether it had a class attribute at all, and the attributes a
+   * player writes. Kept until one lets it go.
    */
-  page: { classes: string[]; attributes: (string | null)[] }
+  page: { classes: string[]; classed: boolean; attributes: (string | null)[] }
 }
 const claims = new WeakMap<HTMLElement, Claim>()
 
@@ -37,6 +38,7 @@ export function claim(host: HTMLElement, name: string): AbortSignal {
   const life = new AbortController()
   const page = before?.page ?? {
     classes: [...host.classList].filter((name) => name.startsWith('tritone-')),
+    classed: host.hasAttribute('class'),
     attributes: WRITTEN.map((attribute) => host.getAttribute(attribute)),
   }
   claims.set(host, { life, name, page })
@@ -47,8 +49,8 @@ export function claim(host: HTMLElement, name: string): AbortSignal {
 /**
  * Lets `host` go, when `signal` is still the life of what holds it: everything of the player ends, as when a later
  * mount takes the element, and the element is as the page had it, with no child, the classes of the library's
- * namespace it had and no other (a reader's choice goes with the player), and its own attributes. Nothing once a
- * later mount took the element, or once it was let go.
+ * namespace it had and no other (a reader's choice goes with the player), and its own attributes, with no class
+ * attribute where it had none. Nothing once a later mount took the element, or once it was let go.
  */
 export function release(host: HTMLElement, signal: AbortSignal) {
   const held = claims.get(host)
@@ -59,6 +61,8 @@ export function release(host: HTMLElement, signal: AbortSignal) {
   host.replaceChildren()
   host.classList.remove(...[...host.classList].filter((name) => name.startsWith('tritone-')))
   host.classList.add(...held.page.classes)
+  // the classes taken away leave an empty attribute, which the page never wrote
+  if (!held.page.classed && !host.classList.length) host.removeAttribute('class')
 }
 
 /**
