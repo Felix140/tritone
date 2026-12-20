@@ -338,6 +338,29 @@ export type Cases = {
   /** The viewBox of a drawing whose canvas was waiting to write when another diagram took the element. */
   left: string | null
   /**
+   * What a page lets go of with `destroy`, in elements of its own, each with a class and a label of the page's: the
+   * element as `owned` reads it. A film that plays, past the end of its step and its rest, and a graph in space with
+   * the draw a drag of a node queued and a zoom that waits for its frame, each let go: the element, how many times
+   * anything was written after, in it or in the markup the player had, through frames, a pointer, a press, keys, every
+   * command of the old handle and a second `destroy`, and how many moves it told of; then what the old handle still
+   * says, the step of the film and whether it has a view, the angle of the graph. Two stories side by side, the first
+   * let go: the element of the first, the step of the second after `show(1)`, and how many actors it shows. A story
+   * with a graph mounted over it: how many times anything was written while the story's handle let go, showed and held,
+   * whether the keyboard stayed on the graph, what the side of the graph says once a node is selected, and the element
+   * once the graph is let go; the same for a graph with a story over it, the step it shows after `show(1)`, and the
+   * element. A story mounted and let go three times in one element, then mounted again: whether one press of the eye
+   * puts the words away, the step after one key, and the element once it is let go. A story whose next text is wrong:
+   * whether that mount was refused, the step its handle then shows, whether it is still drawn, and the element once
+   * that handle lets it go.
+   */
+  destroyed: {
+    gone: (string | number | boolean)[][]
+    apart: (string | number)[]
+    across: (string | number | boolean)[][]
+    again: (string | number | boolean)[]
+    kept: (string | number | boolean)[]
+  }
+  /**
    * The control that shows the whole drawing again, in a story and in a graph view: whether the line drawn on it
    * is the four arrows that point out, and how many pixels of it the browser draws, each way.
    */
@@ -2359,6 +2382,174 @@ step Sign in
   ])
 }
 
+// A page lets go of what it mounted, with `destroy` of the handle: a film as it plays, and a graph in space with a
+// draw a drag queued, each in an element of the page's own, with a class and a label of its own. Once let go, the
+// element is the page's again, and nothing of the player is written in it, or in the markup it had, whatever comes:
+// a frame, a pointer, a press, keys, every command of the old handle, a second `destroy`, and the time the timer of
+// the button that runs a step waits for. Before the films below, which never let a page be at rest again
+const destroyed: Cases['destroyed'] = { gone: [], apart: [], across: [], again: [], kept: [] }
+/** The element as its page sees it: its classes, its attributes but its size, and how many children it has. */
+const owned = (host: HTMLElement) =>
+  [
+    host.className,
+    ...Array.from(host.attributes, ({ name, value }) =>
+      ['class', 'style'].includes(name) ? [] : [`${name}=${value}`],
+    ),
+    host.childElementCount,
+  ]
+    .flat()
+    .join(' | ')
+/** Counts what is written in `nodes` and under them: how many times since it was last asked. */
+const touched = (...nodes: Node[]) => {
+  let since = 0
+  const watcher = new MutationObserver((records) => {
+    since += records.length
+  })
+  for (const node of nodes)
+    watcher.observe(node, { subtree: true, childList: true, attributes: true, characterData: true })
+  return () => {
+    const all = since + watcher.takeRecords().length
+    since = 0
+    return all
+  }
+}
+/** An element of the page's own, with a class and a label it gave it. */
+const ours = (name: string, style?: string) => {
+  const made = frame(name, () => {}, style)
+  made.host.classList.add('ours')
+  made.host.setAttribute('aria-label', 'Ours')
+  return made
+}
+/** What comes at an element once its diagram was let go: frames, a pointer, a press and keys. */
+const afterwards = async (host: HTMLElement) => {
+  await frames()
+  for (const type of ['pointerdown', 'pointermove', 'pointerup']) send(host, type, 1, middle(host))
+  host.click()
+  for (const key of ['ArrowRight', ' ', '+']) host.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+  await frames()
+}
+{
+  // a film, in an element that also asks for Motion with the class of the library's, which is the page's to keep
+  const { host, told: heard } = ours('story, a film its page lets go as it plays', 'width:480px;height:300px')
+  host.classList.add('tritone-motion')
+  host.scrollIntoView({ block: 'center' })
+  const reeled = await mount(host, told, { canvas: true, play: true })
+  await frames()
+  const markup = host.firstElementChild!
+  // past the end of the step and its rest: at its next frame the film would go on to the next step
+  host.querySelector<SVGSVGElement>('.tts-stage svg')!.setCurrentTime(60)
+  if (hasSteps(reeled)) {
+    reeled.destroy()
+    const tally = touched(host, markup)
+    await afterwards(host)
+    reeled.show(2)
+    reeled.hold(true)
+    reeled.hold(false)
+    reeled.destroy()
+    // the button that runs the step looks at the clock again a second later at most
+    await pause(1100)
+    await frames()
+    destroyed.gone.push([owned(host), tally(), heard.moves, reeled.step, Array.isArray(reeled.view)])
+  }
+  host.remove()
+}
+{
+  // a node of a graph taken a little way, whose drawing waits for the next frame and whose move is told at its end,
+  // and a zoom that waits for its frame too
+  const { host, told: heard } = ours('graph, let go with a draw queued')
+  const scened = mountScene(host, graph, blocks, { canvas: true })
+  const markup = host.firstElementChild!
+  const sceneStage = host.querySelector<HTMLElement>('.tritone-stage')!
+  const [x, y] = middle(sceneStage.querySelector('[data-id=api]')!)
+  send(sceneStage.querySelector('[data-id=api]')!, 'pointerdown', 1, [x, y])
+  send(sceneStage, 'pointermove', 1, [x + 40, y])
+  host.querySelector<HTMLElement>('[data-do=in]')!.click()
+  scened.destroy()
+  const tally = touched(host, markup)
+  await afterwards(host)
+  send(sceneStage, 'pointerup', 1, [x + 40, y])
+  scened.select('api')
+  scened.destroy()
+  await frames()
+  destroyed.gone.push([owned(host), tally(), heard.moves, scened.view.camera.yaw])
+  host.remove()
+}
+{
+  // two stories side by side: the second answers once the first is let go
+  const [one, two] = ['first', 'second'].map((which) => ours(`story, the ${which} of two side by side`).host)
+  const firstOfTwo = mountStory(one, story, { canvas: true })
+  const secondOfTwo = mountStory(two, story, { canvas: true })
+  firstOfTwo.destroy()
+  secondOfTwo.show(1)
+  destroyed.apart = [owned(one), secondOfTwo.step, two.querySelectorAll('.tts-stage [data-actor]').length]
+  one.remove()
+  two.remove()
+}
+{
+  // a graph mounted over a story, then a story over a graph: the handle replaced lets nothing go, moves nothing and
+  // takes no keyboard, and the one on top answers
+  const { host } = ours('a story with a graph mounted over it, then a graph with a story over it')
+  const storyBelow = mountStory(host, story, { canvas: true })
+  const graphAbove = mountScene(host, graph, blocks, { canvas: true })
+  const top = host.querySelector<HTMLElement>('.tritone-stage')!
+  top.focus()
+  const tally = touched(host)
+  storyBelow.destroy()
+  storyBelow.show(1)
+  storyBelow.hold(true)
+  await frames()
+  destroyed.across.push([tally(), document.activeElement === top])
+  graphAbove.select('api')
+  destroyed.across.push([host.querySelector('.tritone-title')?.textContent ?? ''])
+  graphAbove.destroy()
+  destroyed.across.push([owned(host)])
+  const graphUnder = mountScene(host, graph, blocks, { canvas: true })
+  const storyOver = mountStory(host, story, { canvas: true })
+  const forward = host.querySelector<HTMLElement>('[data-go="1"]')!
+  forward.focus()
+  // what the story writes at its first frame, its view and the size of its labels, is not counted
+  await frames()
+  tally()
+  graphUnder.destroy()
+  graphUnder.select('web')
+  await frames()
+  destroyed.across.push([tally(), document.activeElement === forward])
+  storyOver.show(1)
+  destroyed.across.push([storyOver.step])
+  storyOver.destroy()
+  destroyed.across.push([owned(host)])
+  host.remove()
+}
+{
+  // set up and let go three times in one element, then mounted again: a listener of a story let go would answer the
+  // press of the eye and the key as well, and put the words back or take the story a step further
+  const { host } = ours('a story mounted and let go three times in one element, then mounted again')
+  for (let time = 0; time < 3; time++) mountStory(host, story, { canvas: true }).destroy()
+  const last = mountStory(host, story, { canvas: true })
+  host.querySelector<HTMLElement>('[data-do=bare]')!.click()
+  host.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+  destroyed.again = [host.classList.contains('tritone-bare'), last.step]
+  last.destroy()
+  destroyed.again.push(owned(host))
+  host.remove()
+}
+{
+  // a text that is wrong leaves the story before it with its handle, which still shows a step and lets it go
+  const { host } = ours('a story whose next text is wrong, let go by its own handle')
+  const owner = await mount(host, told, { canvas: true })
+  const refused = await mount(host, 'story Mistake\na -> missing').then(
+    () => false,
+    () => true,
+  )
+  if (hasSteps(owner)) {
+    owner.show(1)
+    destroyed.kept = [refused, owner.step, Boolean(host.querySelector('.tts-stage svg'))]
+    owner.destroy()
+    destroyed.kept.push(owned(host))
+  }
+  host.remove()
+}
+
 // Put the clock past the first rest on a visible stage. Even a single explicit step loops, replacing the
 // drawing. A story of actors alone keeps the same drawing, and never starts the camera.
 const rests: Cases['rests'] = { errors: [], films: [] }
@@ -2796,6 +2987,7 @@ const cases: Cases = {
   limits,
   resized,
   left,
+  destroyed,
   story: onFloor,
   onActor,
   drag,

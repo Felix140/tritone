@@ -122,6 +122,8 @@ export async function controls(host: HTMLElement, text: string): Promise<Handle 
   if (hasSelection(player)) player.select(0)
   const either: StepHandle | SelectionHandle | undefined = hasSteps(player) || hasSelection(player) ? player : undefined
   const again = await mount(host, text, { view: isHandle(player) ? player.view : undefined })
+  // the handle the second mount replaced: it lets nothing go, and the one after it holds the element
+  if (isHandle(player)) player.destroy()
   return isHandle(again) ? again : either
 }
 export const silent: Diagram = { id: 'silent', detect: () => false, render: async () => '', mount: async () => {} }
@@ -142,6 +144,8 @@ export async function guessed(host: HTMLElement) {
   }
   // @ts-expect-error
   if (isHandle(player)) player.hold(true)
+  // @ts-expect-error
+  player.destroy()
 }
 // @ts-expect-error
 export const wrong: number = highlight('story x')
@@ -154,7 +158,7 @@ const page = (
   entry: string,
 ) => `<!doctype html><meta charset="utf-8"><title>Tritone from its archive</title><link rel="icon" href="data:,">
 <body><div id="a"></div><div id="b"></div><div id="c" style="height:400px"></div><div id="d"></div>
-<div id="e"></div><div id="f"></div><div id="g"></div><div id="h"></div>
+<div id="e"></div><div id="f"></div><div id="g"></div><div id="h"></div><div id="i" class="ours" aria-label="Ours"></div>
 <script type="module">
 const out = {}
 const asked = () => performance.getEntriesByType('resource').filter((entry) => entry.name.endsWith('.js')).length
@@ -206,6 +210,18 @@ try {
   })
   said('plugin', await mount(document.querySelector('#h'), 'story Taken over'))
   out.handles = handles
+
+  // A story mounted over another: the handle it replaced lets nothing go, twice, and the one after it plays a step,
+  // then lets the element go as the page had it, with its class and its label
+  const ours = document.querySelector('#i')
+  const replaced = await mount(ours, story)
+  const after = await mount(ours, story + '\\nstep Write\\n  app -> db: save')
+  replaced.destroy()
+  replaced.destroy()
+  after.show(1)
+  out.destroyed = [after.step, ours.querySelectorAll('[data-actor]').length]
+  after.destroy()
+  out.destroyed.push([...ours.attributes].map((attribute) => attribute.name + '=' + attribute.value), ours.childElementCount)
 
   // Move the element before its first draw, then move the player itself and take it out and back.
   // Four steps leave room for a second listener to take a single press too far after reconnection.
@@ -260,6 +276,7 @@ type Seen = {
   moved: [boolean, string]
   back: [boolean, boolean, string, string]
   retry: boolean[]
+  destroyed: [number, number, string[], number]
   error?: string
 }
 
@@ -508,6 +525,14 @@ test.skipIf(!installed?.seen)('a handle says what it can do: steps, selection, o
       trail: [true, true, false],
       plugin: [false, false, false],
     })
+  }
+})
+
+test.skipIf(!installed?.seen)('a page lets a diagram go, and the handle a later mount replaced lets nothing go', () => {
+  for (const seen of Object.values(installed!.seen!)) {
+    expect(seen.error).toBeUndefined()
+    // the step the diagram after it plays and its two actors, then the element as the page wrote it, and empty
+    expect(seen.destroyed).toEqual([1, 2, ['id=i', 'class=ours', 'aria-label=Ours'], 0])
   }
 })
 

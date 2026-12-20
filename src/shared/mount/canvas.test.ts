@@ -1387,6 +1387,23 @@ check(
   },
 )
 
+check('a page lets go of a diagram with destroy: nothing of it is left or moves, and the one after it answers', () => {
+  // the class and the label the page gave its element, and no child: the player's markup, classes and attributes are
+  // gone, and a class of the library's the page gave, which asks for Motion, stays
+  const ours = 'ours | aria-label=Ours | 0'
+  expect(cases!.destroyed).toEqual({
+    // nothing written after, no move told, and the old handle still says its step, its view, its angle
+    gone: [
+      ['ours tritone-motion | aria-label=Ours | 0', 0, 0, 0, true],
+      [ours, 0, 0, 30],
+    ],
+    apart: [ours, 1, 3],
+    across: [[0, true], ['API'], [ours], [0, true], [1], [ours]],
+    again: [true, 1, ours],
+    kept: [true, 1, true, ours],
+  })
+})
+
 check('a view that waits for its frame is not written on the diagram that took its element', () => {
   expect(cases!.left).toBe('0 0 1200 200')
 })

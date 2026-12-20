@@ -80,6 +80,14 @@ export interface Handle {
    * as `view`, to open there again. Its numbers are the player's own.
    */
   readonly view: unknown
+  /**
+   * Lets the element go, for a page that takes the diagram away: a route that changes, a dialog that closes, a
+   * component that goes. Every listener, frame, timer and observer of the player ends, as when a later `mount` takes
+   * the element, its markup goes, and the element is as the page had it, with its own attributes and classes. Only the
+   * handle that holds the element lets it go: a second call, or one on a handle a later `mount` replaced, does
+   * nothing. Every command of such a handle does nothing either, and its `view` still says where the reader was.
+   */
+  destroy(): void
 }
 
 /**
@@ -145,7 +153,9 @@ export interface Diagram {
   /**
    * After a wait, write to the element only if this is still the latest call to `mount` on it. Resolve to the handle of
    * what was drawn, an object of the type's own, or to nothing once a later call took the element: `mount` hands it
-   * to the page as it is, and the checks of a built-in handle, `isHandle` among them, are false for it.
+   * to the page as it is, and the checks of a built-in handle, `isHandle` among them, are false for it. A built-in
+   * player that held the element is not told of it, and goes on until its own `destroy`; a type that starts work of
+   * its own, a listener on the element or a timer, ends it with a `destroy` of its own handle.
    */
   mount(element: HTMLElement, text: string, options: Options, current?: () => boolean): Promise<unknown>
   /** The text with what the reader moved written into it. A type nothing can be moved in leaves this out. */
