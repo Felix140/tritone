@@ -113,8 +113,9 @@ const measured: Record<string, number> = {
   // 43916 before a handle said what it can do, and the checks a page asks it with: `isHandle`, `hasSteps`, `hasSelection`;
   // 44085 before a page could let a diagram go with `destroy`, which leaves the element as the page had it, and every
   // command of a handle let go or replaced did nothing
-  // 44363 before a page could follow a player, with `subscribe` and `getSnapshot` of its handle
-  'index.ts': 44752,
+  // 44363 before a page could follow a player, with `subscribe` and `getSnapshot` of its handle; 44752 before it could
+  // go a step with `previous` and `next`, play one again with `replay` and read the `titles` and the `flows`
+  'index.ts': 44887,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   // 655 before the statements of a trail, 789 before `tag`

@@ -120,6 +120,14 @@ export async function controls(host: HTMLElement, text: string): Promise<Handle 
   const player = await mount(host, text, { canvas: true, controls: false })
   if (hasSteps(player)) player.show(player.step + 1)
   if (hasSteps(player)) player.hold(true)
+  if (hasSteps(player)) {
+    player.next()
+    player.previous()
+    player.replay()
+    const first: number | undefined = player.flows[0]?.first
+    const titles: readonly string[] = player.titles
+    player.show(first ?? titles.length - 1)
+  }
   if (hasSelection(player)) player.select('api')
   if (hasSelection(player)) player.select(0)
   const either: StepHandle | SelectionHandle | undefined = hasSteps(player) || hasSelection(player) ? player : undefined
@@ -148,7 +156,13 @@ export async function guessed(host: HTMLElement) {
     // @ts-expect-error
     player.show(1)
   }
+  // @ts-expect-error
+  if (isHandle(player)) player.next()
   if (hasSteps(player)) {
+    // @ts-expect-error
+    player.titles.push('x')
+    // @ts-expect-error
+    player.flows[0].first = 2
     // @ts-expect-error
     player.select('api')
     // @ts-expect-error
@@ -216,9 +230,26 @@ try {
   registerIcons(await (await fetch('./node_modules/tritone/dist/icons/tech.json')).json())
   await mount(document.querySelector('#d'), story)
   out.icon = document.querySelector('#d').innerHTML.includes('tritone-icon-')
-  said('map', await mount(document.querySelector('#e'), 'architecture-beta', { model: 'flat' }))
-  said('sequence', await mount(document.querySelector('#f'), 'sequenceDiagram'))
-  said('trail', await mount(document.querySelector('#g'), 'trail Go\\nstart Here\\ngoal There\\nmilestone a[A]'))
+  const mapped = await mount(document.querySelector('#e'), 'architecture-beta', { model: 'flat' })
+  said('map', mapped)
+  const sequenced = await mount(document.querySelector('#f'), 'sequenceDiagram')
+  said('sequence', sequenced)
+  const trail = 'trail Go\\nstart Here\\ngoal There\\nmilestone a[A]\\n  now\\nmilestone b[B]'
+  const walked = await mount(document.querySelector('#g'), trail)
+  said('trail', walked)
+  // What a page builds its own controls from: the steps as the player has them, a message each and a station each.
+  // A trail opens on the milestone marked now, goes on one step, stays at its goal, and opens on its start when the
+  // page asks for that step; the map of a graph has no other step to go to
+  const opened = walked.step
+  walked.next()
+  walked.next()
+  walked.next()
+  out.titled = [
+    sequenced.titles,
+    walked.titles,
+    [opened, walked.step, (await mount(document.querySelector('#g'), trail, { step: 0 })).step],
+    ['next' in mapped, 'titles' in mapped],
+  ]
   // a type of the page that takes over the text of a story, and gives what the story player would
   registerDiagram({
     id: 'takeover',
@@ -310,6 +341,7 @@ type Seen = {
   retry: boolean[]
   destroyed: [number, number, string[], number]
   followed: [string, boolean, number, number[]]
+  titled: [string[], string[], number[], boolean[]]
   error?: string
 }
 
@@ -568,6 +600,23 @@ test.skipIf(!installed?.seen)('a page lets a diagram go, and the handle a later 
     expect(seen.destroyed).toEqual([1, 2, ['id=i', 'class=ours', 'aria-label=Ours'], 0])
   }
 })
+
+test.skipIf(!installed?.seen)(
+  'a page builds its own controls of steps from the titles of a sequence and a trail',
+  () => {
+    for (const seen of Object.values(installed!.seen!)) {
+      expect(seen.error).toBeUndefined()
+      expect(seen.titled).toEqual([
+        // the one message of the stand-in, and the start, each milestone and the goal of the trail
+        ['get'],
+        ['Start', 'A', 'B', 'Goal'],
+        // opened on A, marked now; on to B, to the goal, and no further; then on the start, asked for
+        [1, 3, 0],
+        [false, false],
+      ])
+    }
+  },
+)
 
 test.skipIf(!installed?.seen)('a page follows a player: one update for a step it shows, none once it ended', () => {
   for (const seen of Object.values(installed!.seen!)) {

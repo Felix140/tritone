@@ -111,8 +111,27 @@ export interface Handle {
 export interface StepHandle extends Handle {
   /** The step on screen, counted from 0. */
   readonly step: number
-  /** Shows a step, counted from 0, from its start: one before the first is the first, one past the last the last. */
+  /**
+   * Shows a step, counted from 0, from its start: one before the first is the first, one past the last the last.
+   * `NaN` and a number that is not whole, as `1.5`, change nothing.
+   */
   show(index: number): void
+  /** Goes back one step, as Back and ← do. At the first step it changes nothing. */
+  previous(): void
+  /**
+   * Goes on one step, as Next and → do. At the last step it changes nothing: the drawing, its clock and a pause stay
+   * as they are.
+   */
+  next(): void
+  /** Plays the step on screen again from its start, as R does. */
+  replay(): void
+  /** The title of each step, in their order, as plain text: `''` for a step with none. */
+  readonly titles: readonly string[]
+  /**
+   * Each flow of a story that has them, in their order: its title and its subtitle, as plain text, and its first step,
+   * counted from 0 among all the steps. None for a story with no flow, a trail and a sequence diagram.
+   */
+  readonly flows: readonly { readonly title: string; readonly subtitle?: string; readonly first: number }[]
   /**
    * Holds the story where it is, `true`, or lets it play on, `false`: the step on screen, its camera and, in a film,
    * the step after it. It is Pause, for a page with a button of its own: a film it holds stays held when it comes back

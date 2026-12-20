@@ -107,10 +107,11 @@ the sixth say `If: The password is right` beside the scene, and the seventh `Oth
 - **No model draws it.** With any [model](#models) the story plays on its floor, and with `flat` on the
   [flat view](language.md#the-flat-view) of a story: `model: 'flat'`, or `?model=flat`. A name no model has is
   still refused.
-- **`mount` gives the handle of a story**: `step`, `show(step)` and the rest of what a
-  [story gives](embedding.md#5-api). A page tells a sequence diagram from a graph in space by that `step`. The
-  map of a graph drawn [`flat`](#drawn-flat) is played by the same player, as a story of one step, and its handle
-  says `step` 0 too.
+- **`mount` gives the handle of a story**: `hasSteps` is true of it, and it has `step`, `show(step)`, `next()` and
+  the rest of [what a story gives](embedding.md#what-a-handle-can-do). Its `titles` are the words of each message,
+  and `''` for a step of notes alone. The map of a graph drawn [`flat`](#drawn-flat) is played by the same player,
+  as a story of one step: its handle says `step` 0 too, `hasSteps` is false of it, and it has no other step to go
+  to.
 - **Labels are a story's**: a label of a message and a note on the floor are cut at 36 characters, the name of an
   actor and of a zone at 24. The title of a step and what is said beside the scene are whole.
 - **The limits of a story are not checked**: a diagram of many participants and messages plays whole, however long.

@@ -2968,6 +2968,34 @@ const flowing = frame('story, two flows, under real keys, a mouse and a finger',
 )
 flowing.host.id = 'flows'
 
+// The same story with no controls under a toolbar of its page, left on the page for the test too: Back, Next, Replay
+// and a button a flow of the page's own, and a line the page writes each time the player says it changed. The test
+// presses them with real keys: they keep the keyboard, and at either end Back and Next change nothing
+frame('story, no controls, under a toolbar of its page, under real keys', (host) => {
+  host.id = 'toolbar'
+  const player = mountStory(host, shop, { canvas: true, controls: false })
+  if (!hasSteps(player)) return
+  const bar = host.insertAdjacentElement('beforebegin', document.createElement('div'))!
+  bar.id = 'tools'
+  const line = bar.appendChild(document.createElement('p'))
+  const button = (command: string, run: () => void) => {
+    const made = bar.appendChild(document.createElement('button'))
+    made.type = 'button'
+    made.dataset.command = made.textContent = command
+    made.addEventListener('click', run)
+  }
+  button('back', () => player.previous())
+  button('next', () => player.next())
+  button('replay', () => player.replay())
+  for (const { title, first } of player.flows) button(title, () => player.show(first))
+  const write = () => {
+    const { step, steps } = player.getSnapshot()
+    line.textContent = `${step + 1} of ${steps}: ${player.titles[step]}`
+  }
+  write()
+  player.subscribe(write)
+})
+
 // The map of a graph, handed to the player as the model `flat` hands it, left on the page for the test too: it picks a
 // node and lets it go with a real mouse, a finger and real keys, and drags one. Made-up keys move no keyboard. The page
 // keeps how many moves it was told of where the test reads it
