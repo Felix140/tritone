@@ -842,6 +842,9 @@ it, has none, and shows the signs of the entries with nothing that says what the
   line is drawn over an actor.
 - **Back** and **Next** go one step, and so do `←` and `→`: at the first step and at the last they do nothing, and
   **Replay**, the button that runs a step once it is over, or `R` plays a step again.
+- A page with controls of its own pauses the step, plays it on from where it was or again once it is over, and stops
+  the story on the start of its first step, which ends a film: see
+  [play, pause and stop](embedding.md#play-pause-and-stop).
 - Between **Back** and **Next** the player has a row with a mark for each step: the steps behind the reader are
   darker, the step on screen is in the ink, and a press on a mark goes to its step. In a story of more steps than
   the row has room for, it has two levels and never scrolls: the steps of the group the reader is in, and one

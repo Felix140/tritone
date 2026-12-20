@@ -155,9 +155,19 @@ export type Cases = {
    * window and in it again, and let go. And the step on screen each time the clock is set past the end of a step and
    * its rest: three times, then once more after a press on the scene. Whether the scene takes the pointer: while the
    * film plays, and once it was pressed. Then a film only to watch, with no controls, once pressed and given the
-   * keyboard: whether it is still a film, and whether its scene still takes no pointer.
+   * keyboard: whether it is still a film, and whether its scene still takes no pointer. Then the same film run by its
+   * page as a transport bar would, with Pause, Play and Stop: after each, the step, how it plays, whether it is a film,
+   * whether the clock of its drawing went on over a few frames, what its button would do, and whether the drawing is
+   * the one from before.
    */
-  plays: { motion: string | null; held: (string | null)[]; steps: number[]; scene: string[]; watch: string[] }
+  plays: {
+    motion: string | null
+    held: (string | null)[]
+    steps: number[]
+    scene: string[]
+    watch: string[]
+    commands: string[]
+  }
   /**
    * A film only to watch as the reader asks for less motion and lets things move again: whether it is a film, whether
    * its drawing moves and whether it is held. Once mounted, for less motion, for motion again; held by its page, the
@@ -2797,6 +2807,7 @@ const plays: Cases['plays'] = {
   steps: [],
   scene: [taking()],
   watch: [],
+  commands: [],
 }
 await bring(true)
 plays.held.push(stopped())
@@ -2820,9 +2831,12 @@ plays.steps.push(await ended())
 plays.scene.push(taking())
 
 // A film only to watch, with no controls: a press where its scene is and the keyboard take nothing from it
+let watcher: ReturnType<typeof mountStory> | undefined
 const watched = frame(
   'story, a film only to watch',
-  (host) => mountStory(host, tale, { canvas: true, play: true, controls: false }),
+  (host) => {
+    watcher = mountStory(host, tale, { canvas: true, play: true, controls: false })
+  },
   'width:900px;height:600px',
 ).host
 watched.scrollIntoView({ block: 'center' })
@@ -2834,6 +2848,68 @@ plays.watch = [
   String(watched.classList.contains('tritone-film')),
   getComputedStyle(watched.querySelector('.tts-stage')!).pointerEvents,
 ]
+
+// Its page runs it as a transport bar would, from the start of its second step: Pause and Play, twice each, in the
+// window, out of it and back; Pause once the step and its rest are over, which holds the film, and Play, which lets it
+// go on; Stop out of the window, which stays stopped back in it, twice, then Play, which plays the first step and no
+// more; and Play once that step has played all it has, which plays it again
+if (!hasSteps(watcher!)) throw new Error('canvas.cases.ts: a film has no handle of steps')
+const remote = watcher
+const reeled = () => watched.querySelector<SVGSVGElement>('.tts-stage svg')!
+/** Waits a few frames for the window and the clock, out of the window or in it. */
+const settles = async (into?: boolean) => {
+  if (into) watched.scrollIntoView({ block: 'center' })
+  else if (into === false) scrollTo(0, 0)
+  await frames()
+  await pause(100)
+}
+const commanded = async (what: string, command: () => unknown) => {
+  const drawing = reeled()
+  await command()
+  const from = reeled().getCurrentTime()
+  await settles()
+  const { step, playback, film: rolling } = remote.getSnapshot()
+  plays.commands.push(
+    [
+      `${what}:`,
+      step,
+      playback,
+      rolling ? 'film' : 'no film',
+      // the start of a step, and the time the page set, by their number
+      reeled().getCurrentTime() > from ? 'runs' : `held${from === 0 || from === 60 ? ` at ${from}` : ''}`,
+      watched.querySelector('[data-do=play]')!.getAttribute('aria-label'),
+      reeled() === drawing ? 'kept' : 'drawn',
+    ].join(' '),
+  )
+}
+remote.show(1)
+await commanded('pause', () => remote.pause())
+await commanded('pause', () => remote.pause())
+await commanded('out of the window and back', async () => {
+  await settles(false)
+  await settles(true)
+})
+await commanded('play', () => remote.play())
+await commanded('play', () => remote.play())
+await commanded('pause past its rest', () => {
+  reeled().setCurrentTime(60)
+  remote.pause()
+})
+await commanded('play, and the film goes on', async () => {
+  remote.play()
+  for (let i = 0; i < 180 && remote.step === 1; i++) await tick()
+})
+await commanded('out of the window', () => settles(false))
+await commanded('stop', () => remote.stop())
+await commanded('back in the window', () => settles(true))
+await commanded('stop', () => remote.stop())
+await commanded('play', () => remote.play())
+await commanded('past its end and its rest', async () => {
+  reeled().setCurrentTime(60)
+  for (let i = 0; i < 90 && remote.getSnapshot().playback !== 'ended'; i++) await tick()
+})
+await commanded('play', () => remote.play())
+remote.destroy()
 
 // The reader asks for less motion and lets things move again, as in the settings of their system, while a film only
 // to watch is in the window. With no control to start it again, it plays on by itself from the step it stopped on,
@@ -2903,6 +2979,22 @@ await pause(100)
 filming(resumed.host)
 resumed.handle.hold(true)
 resumed.host.remove()
+// stopped by its page, it is no film: less motion draws its first step still, and motion allowed again leaves it so,
+// for a command of its page
+const halted = onlyWatched(
+  'story, a film only to watch, stopped by its page, as the reader asks for less motion',
+  false,
+)
+if (!hasSteps(halted.handle)) throw new Error('canvas.cases.ts: a film has no handle of steps')
+await frames()
+halted.handle.stop()
+filming(halted.host)
+halted.setting(true)
+filming(halted.host)
+halted.setting(false)
+filming(halted.host)
+resumes.steps.push(halted.handle.step)
+halted.host.remove()
 // mounted for less motion, it was never a film: it stays still, as its page showed it, with nothing to pause it
 const stilled = onlyWatched('story, a film only to watch, mounted for a reader who asked for less motion', true)
 filming(stilled.host)
@@ -2968,9 +3060,10 @@ const flowing = frame('story, two flows, under real keys, a mouse and a finger',
 )
 flowing.host.id = 'flows'
 
-// The same story with no controls under a toolbar of its page, left on the page for the test too: Back, Next, Replay
-// and a button a flow of the page's own, and a line the page writes each time the player says it changed. The test
-// presses them with real keys: they keep the keyboard, and at either end Back and Next change nothing
+// The same story with no controls under a toolbar of its page, left on the page for the test too: Back, Next, Replay,
+// a button a flow, Play, Pause and Stop of the page's own, and a line the page writes each time the player says it
+// changed, with how its step plays. The test presses them with real keys: they keep the keyboard, and at either end
+// Back and Next change nothing
 frame('story, no controls, under a toolbar of its page, under real keys', (host) => {
   host.id = 'toolbar'
   const player = mountStory(host, shop, { canvas: true, controls: false })
@@ -2988,9 +3081,13 @@ frame('story, no controls, under a toolbar of its page, under real keys', (host)
   button('next', () => player.next())
   button('replay', () => player.replay())
   for (const { title, first } of player.flows) button(title, () => player.show(first))
+  button('play', () => player.play())
+  button('pause', () => player.pause())
+  button('stop', () => player.stop())
   const write = () => {
-    const { step, steps } = player.getSnapshot()
+    const { step, steps, playback } = player.getSnapshot()
     line.textContent = `${step + 1} of ${steps}: ${player.titles[step]}`
+    line.dataset.playback = playback
   }
   write()
   player.subscribe(write)

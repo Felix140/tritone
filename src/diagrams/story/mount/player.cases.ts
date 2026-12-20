@@ -1658,8 +1658,9 @@ const map = { from: [8, 2], to: [10, 4], alone: false, thin: false, told: [] as 
 /**
  * The story of three flows moved by the commands of its handle, with no controls (`controls: false`), beside its twin
  * moved by the player's own buttons and keys, on the floor and flat: after each move, what it was, whether the twins
- * say the same, the step, how it plays and whether the drawing is still the one from before. Then the steps and the
- * flows the handle says, and those of a story of one step and of one of actors alone, as each command leaves them.
+ * say the same, the step, how it plays and whether the drawing is still the one from before: what each twin says
+ * includes what the button that runs the step would do. Then the steps and the flows the handle says, and those of a
+ * story of one step and of one of actors alone, as each command leaves them.
  */
 export type Commanded = {
   view: 'floor' | 'flat'
@@ -1689,6 +1690,7 @@ const commanded: Commanded[] = (['floor', 'flat'] as const).map((view) => {
       of.querySelector('.tts-nav>.go')?.getAttribute('aria-label'),
       of.querySelector('.tts-side [aria-live]')?.textContent,
       Array.from(of.querySelectorAll('.tts-chips li'), (chip) => chip.textContent).join(', '),
+      of.querySelector('[data-do=play]')?.getAttribute('aria-label'),
     ].join(' | ')
   const press = (selector: string) => pressed.querySelector<HTMLButtonElement>(selector)!.click()
   const key = (name: string) => pressed.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }))
@@ -1728,16 +1730,30 @@ const commanded: Commanded[] = (['floor', 'flat'] as const).map((view) => {
     () => press('[data-step="2"]'),
   )
   move('←', told.previous, () => key('ArrowLeft'))
+  // Pause, Play and Stop of the page, twice each, beside the button that runs the step and the mark of the first step.
+  // The clock of a drawing is still before the page has loaded: the canvas cases and the package hold it
+  move('pause', told.pause, () => press('[data-do=play]'))
+  move('pause', told.pause, () => {})
+  move('play', told.play, () => press('[data-do=play]'))
+  move('play', told.play, () => {})
+  move('stop', told.stop, () => {
+    press('[data-step="0"]')
+    press('[data-do=play]')
+  })
+  move('stop', told.stop, () => {})
+  move('play', told.play, () => press('[data-do=play]'))
   // a story of one step and one of actors alone, with no controls: what their handles say, and what each command does
   const others = ['story One step\napp(service)[App]\ndb(database)[DB]\nstep Read\n  app -> db: get', STORIES.bare].map(
     (text) => {
       const [of, handle] = twin({ controls: false }, text)
       if (!hasSteps(handle)) throw new Error('player.cases.ts: a story has no handle of steps')
-      const after = [handle.previous, handle.next, handle.replay].map((command) => {
-        const before = drawing(of)
-        command()
-        return `${handle.getSnapshot().step} ${drawing(of) === before ? 'kept' : 'drawn'}`
-      })
+      const after = [handle.previous, handle.next, handle.replay, handle.pause, handle.play, handle.stop].map(
+        (command) => {
+          const before = drawing(of)
+          command()
+          return `${handle.getSnapshot().step} ${drawing(of) === before ? 'kept' : 'drawn'}`
+        },
+      )
       return [handle.titles, handle.getSnapshot().steps, after] as Commanded['others'][number]
     },
   )

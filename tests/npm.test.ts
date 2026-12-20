@@ -124,6 +124,9 @@ export async function controls(host: HTMLElement, text: string): Promise<Handle 
     player.next()
     player.previous()
     player.replay()
+    player.pause()
+    player.play()
+    player.stop()
     const first: number | undefined = player.flows[0]?.first
     const titles: readonly string[] = player.titles
     player.show(first ?? titles.length - 1)
@@ -158,6 +161,8 @@ export async function guessed(host: HTMLElement) {
   }
   // @ts-expect-error
   if (isHandle(player)) player.next()
+  // @ts-expect-error
+  if (isHandle(player)) player.stop()
   if (hasSteps(player)) {
     // @ts-expect-error
     player.titles.push('x')
@@ -249,6 +254,24 @@ try {
     walked.titles,
     [opened, walked.step, (await mount(document.querySelector('#g'), trail, { step: 0 })).step],
     ['next' in mapped, 'titles' in mapped],
+  ]
+  // Pause, Play and Stop of a page, on the clock of the drawing, set at a quarter of a second: a sequence and a trail
+  // held there, twice, played on from there, twice, then stopped at the start of their first step and played from it.
+  // The map of a graph has none of them
+  const transport = async (selector, text) => {
+    const player = await mount(document.querySelector(selector), text)
+    const svg = () => document.querySelector(selector + ' .tts-stage svg')
+    const at = () => [player.step, player.getSnapshot().playback, svg().getCurrentTime(), svg().animationsPaused()]
+    svg().setCurrentTime(0.25)
+    return [player.pause, player.pause, player.play, player.play, player.stop, player.play].map((command) => {
+      command()
+      return at()
+    })
+  }
+  out.transport = [
+    await transport('#f', 'sequenceDiagram'),
+    await transport('#g', trail),
+    ['play' in mapped, 'stop' in mapped],
   ]
   // a type of the page that takes over the text of a story, and gives what the story player would
   registerDiagram({
@@ -342,6 +365,7 @@ type Seen = {
   destroyed: [number, number, string[], number]
   followed: [string, boolean, number, number[]]
   titled: [string[], string[], number[], boolean[]]
+  transport: [[number, string, number, boolean][], [number, string, number, boolean][], boolean[]]
   error?: string
 }
 
@@ -614,6 +638,25 @@ test.skipIf(!installed?.seen)(
         [1, 3, 0],
         [false, false],
       ])
+    }
+  },
+)
+
+check(
+  'a page pauses, plays and stops a sequence and a trail on the clock of their drawing, and a map has no such command',
+  () => {
+    for (const seen of Object.values(installed!.seen!)) {
+      // the step, how it plays, the clock of the drawing and whether it is held: Pause twice, Play twice, Stop, Play
+      const commands = (step: number): [number, string, number, boolean][] => [
+        [step, 'paused', 0.25, true],
+        [step, 'paused', 0.25, true],
+        [step, 'playing', 0.25, false],
+        [step, 'playing', 0.25, false],
+        [0, 'paused', 0, true],
+        [0, 'playing', 0, false],
+      ]
+      // the one step of the sequence, and the trail from A, marked now, to its start
+      expect(seen.transport).toEqual([commands(0), commands(1), [false, false]])
     }
   },
 )

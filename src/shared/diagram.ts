@@ -133,9 +133,26 @@ export interface StepHandle extends Handle {
    */
   readonly flows: readonly { readonly title: string; readonly subtitle?: string; readonly first: number }[]
   /**
+   * Plays the step on screen, as the button that runs it does: on from where a pause held it, and from its start again
+   * once it has played all it has, but in a film, which goes on to the next step by itself. A film out of sight plays
+   * on once it is back. While the step plays it changes nothing.
+   */
+  play(): void
+  /**
+   * Pauses the step on screen, its camera and, in a film, the step after it, as `hold(true)` does: until `play()`,
+   * `hold(false)` or a step shown, and a film stays paused when it comes back into sight. Paused, it changes nothing.
+   */
+  pause(): void
+  /**
+   * Ends a film, and shows the first step paused at its start, with the camera of Motion on its first shot, until a
+   * command: `play()` plays it from there. Nothing the reader or the window does starts the film again, and a page that
+   * wants one mounts the text again with `play: true`. Where the actors stand, the text and Motion stay as they are.
+   */
+  stop(): void
+  /**
    * Holds the story where it is, `true`, or lets it play on, `false`: the step on screen, its camera and, in a film,
-   * the step after it. It is Pause, for a page with a button of its own: a film it holds stays held when it comes back
-   * into sight, and a step shown after it plays, as after Pause.
+   * the step after it. `true` is `pause()`, and `false` is `play()` but for a step that has played all it has, which it
+   * leaves as it is. A film it holds stays held when it comes back into sight, and a step shown after it plays.
    */
   hold(on: boolean): void
   /** What the player of steps says of itself: every field of `StepSnapshot`. */

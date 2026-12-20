@@ -443,7 +443,7 @@ each control on its own:
 | Check | True for | The handle has |
 | --- | --- | --- |
 | `isHandle(handle)` | Every diagram Tritone mounts: a story, a trail, and Mermaid text in any model | `view`: where the reader is looking, and in a graph in space from which angle. Hand it to the next `mount` of the element as `view`, to open there again. `destroy()`, which [lets the diagram go](#letting-a-diagram-go) when the page takes it away. `getSnapshot()` and `subscribe(listener)`, with which a page [follows the player](#following-a-player) |
-| `hasSteps(handle)` | A story, on its floor or [flat](language.md#the-flat-view), a [trail](trail.md), and a [sequence diagram](graph.md#sequencediagram) of Mermaid | `step`, the step on screen counted from 0; `show(step)`, which plays that step from its start, the first for one before it and the last for one past it, and changes nothing for `NaN` or a number that is not whole; [`previous()`, `next()` and `replay()`](#steps-and-flows-of-its-own), which do what **Back**, **Next** and `R` do; `titles` and `flows`, which a page builds a menu of its own from; `hold(on)`, which pauses and resumes the step and [a film](#a-film); a `getSnapshot()` that says [every field of a player of steps](#following-a-player) |
+| `hasSteps(handle)` | A story, on its floor or [flat](language.md#the-flat-view), a [trail](trail.md), and a [sequence diagram](graph.md#sequencediagram) of Mermaid | `step`, the step on screen counted from 0; `show(step)`, which plays that step from its start, the first for one before it and the last for one past it, and changes nothing for `NaN` or a number that is not whole; [`previous()`, `next()` and `replay()`](#steps-and-flows-of-its-own), which do what **Back**, **Next** and `R` do; `titles` and `flows`, which a page builds a menu of its own from; [`play()`, `pause()` and `stop()`](#play-pause-and-stop), which play the step, hold it and go back to the start of the first; `hold(on)`, which pauses and resumes the step and [a film](#a-film); a `getSnapshot()` that says [every field of a player of steps](#following-a-player) |
 | `hasSelection(handle)` | A graph in one of the [models](models.md) in space | `select(id)`: the node with that id, lit with its links and said beside the scene, as a press on it does, or the bar at that place among the items of a model that draws bars. `select()` selects none |
 
 ```ts
@@ -497,6 +497,48 @@ next.addEventListener('click', () => player.next())
 A story with actors alone has no step: `titles` is empty, and the player shows its one still drawing as step 0. A
 trail opens on the milestone marked `now`, or on its start, which is step 0, unless the page asks for a `step`. The
 [map](models.md#flat) of a graph has none of these: its one step plays for ever, and there is no other to go to.
+
+### Play, pause and stop
+
+A page with a transport bar of its own runs the step on screen with three commands, each of which changes what the
+player's own button that runs the step would say, and the [snapshot](#following-a-player), once, and leaves the
+keyboard on the page's button:
+
+- `pause()` holds the step where it is: its messages, its camera and, in [a film](#a-film), the step after it, in the
+  rest after a step too. It is `hold(true)`. A paused story changes nothing for a second `pause()`.
+- `play()` goes on from where the step was held, to the second. Once the step has played all it has, it plays it
+  again from its start, as the button does. A film that plays goes on to its next step by itself, and `play()`
+  changes nothing while a step plays.
+- `stop()` ends a film, which goes on to no other step by itself, and shows the first step at its start, paused,
+  until the next command: `play()` plays it from there, and **Back**, **Next** and `show()` show a step that plays.
+  The first step is drawn whole at once, with no actor coming or going, and under [Motion](#motion) the camera is on
+  its first shot. Where the actors stand, the text and Motion stay as they are. For a reader who asked for less
+  motion the first step is drawn still, as every step is.
+
+A step a page shows plays, after a pause and after `stop()` too, as one the reader picks does. The window holds a
+film while less than half of it is in sight, and gives it back once it is: a pause and a stop are the page's, and
+coming back into sight undoes neither. A film played out of sight waits there, and goes on from where it was once it
+is back. Nothing starts a film again once it is stopped or taken by the reader: a page that wants it mounts the text
+again with `play: true`, which gives a new handle. Here `run`, `stop` and `again` are buttons of the page:
+
+```js
+let player
+const written = () => {
+  const { playback } = player.getSnapshot()
+  run.textContent = playback === 'playing' ? 'Pause' : playback === 'paused' ? 'Play' : 'Replay'
+}
+const start = async () => {
+  player = await mount(element, text, { canvas: true, play: true, controls: false })
+  written()
+  player.subscribe(written)
+}
+await start()
+run.addEventListener('click', () => (player.getSnapshot().playback === 'playing' ? player.pause() : player.play()))
+stop.addEventListener('click', () => player.stop())
+again.addEventListener('click', start) // the film again, from its first step
+```
+
+A page calls these and never clicks in the scene: a click there is the reader's, and takes [a film](#a-film).
 
 ### Letting a diagram go
 
@@ -604,8 +646,8 @@ What a handle says depends on its player, as [what it can do](#what-a-handle-can
 | --- | --- | --- | --- |
 | `step`, `steps` | The step on screen, counted from 0, and how many there are: 0 for a story with actors alone, whose one still drawing is step 0 | 0 and 1: its one step | Not there |
 | `hasPrevious`, `hasNext` | Whether a step comes before the one on screen, which Back goes to, and after it, which Next goes to | `false` | Not there |
-| `playback` | `'playing'`; `'paused'`, by the reader, by the page with `hold(true)` or as a film out of sight; `'ended'`, once the step has played all it has, where Play shows it again. A step drawn still for a reader who asked for less motion has ended | `'playing'` or `'paused'`, and `'ended'` for a reader who asked for less motion, where nothing moves | Not there |
-| `film` | Whether the story goes on to the next step by itself: [a film](#a-film), until the reader takes it | `false` | Not there |
+| `playback` | `'playing'`; `'paused'`, by the reader, by the page with `pause()`, `hold(true)` or `stop()`, or as a film out of sight; `'ended'`, once the step has played all it has, where Play shows it again. A step drawn still for a reader who asked for less motion has ended | `'playing'` or `'paused'`, and `'ended'` for a reader who asked for less motion, where nothing moves | Not there |
+| `film` | Whether the story goes on to the next step by itself: [a film](#a-film), until the reader takes it or the page stops it | `false` | Not there |
 | `motion` | Whether [Motion](#motion) is on | `false` | Not there |
 | `reducedMotion` | Whether the reader asked their system for less motion: nothing moves, and Motion is not offered | The same | Not there |
 | `bare` | Whether the scene is [alone](#the-scene-alone) | The same | Not there |
@@ -675,7 +717,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-48.4 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+48.5 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 
@@ -954,7 +996,8 @@ sees where it goes before it lands.
 
 The camera never jumps: it sets off slowly and arrives slowly, and since it would be half a second behind the shots
 it follows, it is sent to the shot of half a second later. It follows the clock the messages run on, so **Pause**
-holds the shot and **Replay** plays it again.
+holds the shot and **Replay** plays it again, and so do `pause()` and `play()` of a page. Its `stop()` puts the camera
+on the first shot of the first step at once, where `play()` sets off from.
 
 Who plays stands out, on the same clock. Whoever sends or gets a message of the round that is playing is lit, for
 as long as that round plays: it looks as an actor under a pointer does, with a heavier contour and its name on the
@@ -1129,10 +1172,12 @@ be taken. Say what it shows in the text around it, since `inert` hides it from a
 
 A film moves for more than five seconds, so its reader must be able to pause it
 ([WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide)). The page gives it a button of its
-own, outside the `inert` element, where the keyboard reaches it, and the button calls `hold` of the handle `mount`
-gave: `film.hold(true)` holds the story where it is, the step on screen, its camera and the step after it, and
-`film.hold(false)` lets it play on. A film its page holds stays held when it comes back into sight. A page that
-takes the film away calls `film.destroy()`: the timer of its steps, what watches whether it is in sight and what
+own, outside the `inert` element, where the keyboard reaches it, and the button calls the handle `mount` gave:
+`film.pause()` holds the story where it is, the step on screen, its camera and the step after it, and `film.play()`
+lets it play on, as `film.hold(true)` and `film.hold(false)` do. A film its page holds stays held when it comes back
+into sight. `film.stop()` ends it on the start of its first step, and nothing starts it again but a new `mount`
+with `play: true`: see [play, pause and stop](#play-pause-and-stop). A page that takes the film away calls
+`film.destroy()`: the timer of its steps, what watches whether it is in sight and what
 listens for the reader's setting of motion end with it, and its button has nothing left to hold.
 
 A frame asks for the same with `watch` in its address, and the page around it holds the film with a message, which
@@ -1204,8 +1249,9 @@ reads `--tritone-scheme` and `--tritone-paper` like any diagram.
 Alt, Ctrl and Command combinations are left to the browser or the page.
 
 - Every control is a real button; the narration and the node panel are announced when they change. The
-  commands of a handle a page's own controls call, as `next()`, leave the keyboard on those controls: see
-  [steps and flows of its own](#steps-and-flows-of-its-own). The metrics
+  commands of a handle a page's own controls call, as `next()` and `pause()`, leave the keyboard on those controls,
+  and change what the button that runs the step says with the snapshot: see
+  [steps and flows of its own](#steps-and-flows-of-its-own) and [play, pause and stop](#play-pause-and-stop). The metrics
   and the legend of a story are lists named for a screen reader: **Metrics** and **Legend**. A sign of the legend
   is for the eye, and a screen reader reads its words; what is at rest at a step is only fainter.
 - The row of steps is a list of buttons, **Steps**, which Tab goes through. Each is named for its step, "Step 8:

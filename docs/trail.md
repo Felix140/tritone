@@ -419,6 +419,8 @@ with `say` is the first thing on it, under its title.
   step shows. From 720 pixels its title stands beside its controls, and the scene has the room.
 - [A film](embedding.md#a-film) and the keys are those of a story. [Motion](embedding.md#motion) has the control
   of a story, and makes a trail a deck of slides.
+- A page pauses a trail, plays it on and stops it as it does a story: `stop()` goes back to the start, paused, with
+  nothing walking, and `play()` plays it from there. See [play, pause and stop](embedding.md#play-pause-and-stop).
 
 ### A trail as slides
 
