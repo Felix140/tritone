@@ -1092,8 +1092,13 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     else {
       cancelAnimationFrame(directing)
       shine([])
-      // a trail under Motion leaves out the cards ahead of its walk: its step is written again, whole
-      if (story.road) show(at)
+      // a trail under Motion leaves out the cards ahead of its walk: its step is written again, whole, and held where
+      // its page holds it
+      if (story.road) {
+        const held = holding
+        show(at)
+        hold(held)
+      }
       view?.fit()
     }
   }

@@ -203,10 +203,10 @@ export type Cases = {
    * same value again tells. A film only to watch out of the window, turned off there, then less motion and motion
    * again: once as its page lets it play, once as its page holds it. A story mounted for less motion: what it offers and
    * whether Motion turns on, then once motion is allowed, and for less motion again. A trail on its floor and as a
-   * chart: whether Motion leaves cards out, and whether they are all back once it is off. The scene alone set while the
-   * keyboard is on a flow of the open list of flows, then while it is on a button of the page, a value that is not a
-   * boolean, and Escape: where the keyboard is, whether the list is open, whether the words are away, and whether the
-   * player kept its name.
+   * chart: whether Motion leaves cards out, whether they are all back once it is off, and, turned off again while its
+   * page holds it, its cards and whether it is still held. The scene alone set while the keyboard is on a flow of the
+   * open list of flows, then while it is on a button of the page, a value that is not a boolean, and Escape: where the
+   * keyboard is, whether the list is open, whether the words are away, and whether the player kept its name.
    */
   chose: { films: string[]; away: string[]; reduced: string[]; trail: number[][]; focus: string[] }
   /**
@@ -3271,7 +3271,8 @@ step She asks
   chose.reduced.push(said(reduced.handle))
   reduced.handle.destroy()
   reduced.host.remove()
-  // a trail on its floor and as a chart: Motion leaves out the cards ahead of its walk, and gives them all back once off
+  // a trail on its floor and as a chart: Motion leaves out the cards ahead of its walk, and gives them all back once
+  // off, to a trail its page holds too, which stays held
   for (const model of [undefined, 'flat']) {
     const { host } = frame(
       `trail${model ? ', as a chart' : ''}, Motion set by its page`,
@@ -3279,7 +3280,7 @@ step She asks
       'width:640px;height:420px',
     )
     const trail = await mount(host, ROAD, { canvas: true, model })
-    if (!hasChoices(trail)) throw new Error('canvas.cases.ts: a trail has no handle of choices')
+    if (!hasChoices(trail) || !hasSteps(trail)) throw new Error('canvas.cases.ts: a trail has no handle of choices')
     const cards = () => host.querySelectorAll('.tts-stage .callout').length
     const all = cards()
     trail.setMotion(true)
@@ -3287,7 +3288,15 @@ step She asks
     const slide = cards()
     trail.setMotion(false)
     await frames()
-    chose.trail.push([all, slide, cards()])
+    const whole = cards()
+    trail.setMotion(true)
+    trail.pause()
+    trail.setMotion(false)
+    await frames()
+    const held =
+      trail.getSnapshot().playback === 'paused' &&
+      host.querySelector<SVGSVGElement>('.tts-stage svg')!.animationsPaused()
+    chose.trail.push([all, slide, whole, cards(), Number(held)])
     trail.destroy()
     host.remove()
   }

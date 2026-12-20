@@ -1208,10 +1208,11 @@ check('a page sets the choices: Motion off ends a film on its step, and words pu
     'no film, Motion offered, playing at 1',
     'no film, no Motion not offered, ended at 1',
   ])
-  // a trail under Motion leaves out the cards ahead of its walk, and has them all once it is off, floor and chart
+  // a trail under Motion leaves out the cards ahead of its walk, and has them all once it is off, floor and chart; one
+  // its page holds has them all too, and stays held
   expect(trail).toEqual([
-    [5, 3, 5],
-    [5, 3, 5],
+    [5, 3, 5, 5, 1],
+    [5, 3, 5, 5, 1],
   ])
   // the words put away give the keyboard they had to the player and close the list; a button of the page keeps it, a
   // value that is no boolean changes nothing, Escape brings the words back, and the player keeps its name throughout
