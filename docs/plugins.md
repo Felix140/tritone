@@ -233,6 +233,14 @@ tritone.registerDiagram(timeline)
   (see [what a handle can do](embedding.md#what-a-handle-can-do)), read what the built-in player that drew it said of
   it, so they are false for yours, even when your type takes over the text of a story and its handle has the same
   names: a page that uses it knows its shape from you.
+- A diagram lasts until the page lets it go or mounts another in the element. A built-in handle lets go with
+  `destroy()`, and a built-in type mounted in the element ends the built-in player before it the same way: see
+  [letting a diagram go](embedding.md#letting-a-diagram-go). Nothing tells your type that a later `mount` took its
+  element. A `mount` that only writes markup needs nothing more; one that starts work that outlives the call, a
+  listener on the element, a timer, an observer, gives its handle a `destroy` that ends that work, which a page that
+  uses your type calls when it takes the diagram away or mounts another in the element. A built-in player in the
+  element before yours is not told that yours drew there either: its listeners and what it wrote on the element
+  stay until the page calls its `destroy()`.
 - Throw an `Error` with a message a writer can act on. `run()` and the custom element write it in place of the
   diagram, and a page that calls `mount` catches it. The error of a call that a later one replaced is dropped.
 - `arrange(text, moved)` is optional: write it if a reader can move things in your diagram. Fire `tritone:move`

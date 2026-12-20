@@ -110,8 +110,10 @@ const measured: Record<string, number> = {
   // 43516 before a film needed at least one step to start
   // 43535 before players followed changes in the preference for less motion
   // 43766 before an SVG on its own held the last frame for a reader who asked for less motion
-  // 43916 before a handle said what it can do, and the checks a page asks it with: `isHandle`, `hasSteps`, `hasSelection`
-  'index.ts': 44085,
+  // 43916 before a handle said what it can do, and the checks a page asks it with: `isHandle`, `hasSteps`, `hasSelection`;
+  // 44085 before a page could let a diagram go with `destroy`, which leaves the element as the page had it, and every
+  // command of a handle let go or replaced did nothing
+  'index.ts': 44363,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   // 655 before the statements of a trail, 789 before `tag`
@@ -217,8 +219,9 @@ const measured: Record<string, number> = {
   // 15389 before the layouts reserved written cells for actors
   // 15391 before players followed changes in the preference for less motion
   // 15463 before a graph on its own hid its packets under reduced motion
-  // 15532 before the handle of a graph in space said that a page selects its nodes
-  'diagrams/graph/pipeline.ts': 15561,
+  // 15532 before the handle of a graph in space said that a page selects its nodes; 15561 before a page could let it
+  // go, with the code it shares with the story player for that, and the frame a drag waits for went with it
+  'diagrams/graph/pipeline.ts': 15819,
   // 901 before the nodes of a group in a group stood on a tile of their own, in a rectangle of the grid
   'diagrams/graph/models/planes.ts': 1376,
   'diagrams/graph/models/nodes.ts': 823,

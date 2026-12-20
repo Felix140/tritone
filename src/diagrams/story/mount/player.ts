@@ -4,7 +4,7 @@ import { esc } from '../../../shared/escape'
 import type { FoundIcon } from '../../../shared/icons'
 import { marked, marking } from '../../../shared/marks'
 import { canvas, EXPAND } from '../../../shared/mount/canvas'
-import { claim } from '../../../shared/mount/host'
+import { claim, handOver } from '../../../shared/mount/host'
 import { CELL, moveActor } from '../layout'
 import { lit, shot, TAIL } from '../render/camera'
 import { clip } from '../render/labels'
@@ -1289,9 +1289,10 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
   chosen()
   show(at)
   if (control) host.querySelector<HTMLElement>(`[data-do=${control}]`)?.focus({ preventScroll: true })
-  // What a page does with the story: see `StepHandle` in shared/diagram.ts, which says each. A map that is handed in
-  // keeps these for the pages that used them, and is no player of steps: its one step plays for ever
-  const handle = {
+  // What a page does with the story: see `StepHandle` in shared/diagram.ts, which says each, and `handOver`, which adds
+  // `destroy` and stills every command once a later mount or `destroy` ends the player. A map that is handed in keeps
+  // these for the pages that used them, and is no player of steps: its one step plays for ever
+  const handle = handOver(host, on.signal, {
     show,
     get step() {
       return at
@@ -1303,7 +1304,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
       holding = on
       if (paused !== (on || (rolling && away))) togglePause()
     },
-  } satisfies StepHandle
-  abilities.set(handle, handed ? [] : ['steps'])
+  })
+  abilities.set(handle satisfies StepHandle, handed ? [] : ['steps'])
   return handle
 }

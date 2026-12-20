@@ -2,7 +2,7 @@ import { abilities, type Options, type SelectionHandle } from '../../../shared/d
 import { esc } from '../../../shared/escape'
 import type { FoundIcon } from '../../../shared/icons'
 import { canvas, EXPAND, onPointerEnd } from '../../../shared/mount/canvas'
-import { claim } from '../../../shared/mount/host'
+import { claim, handOver } from '../../../shared/mount/host'
 import { UNIT, unproject } from '../render/project'
 import { drawScene, renderSvg, tone } from '../render/svg'
 import { shift } from '../shift'
@@ -149,7 +149,9 @@ export function mountScene(
       }
     | undefined
   let moved = false // the click after a drag must not select a node
-  let queued = false
+  let queued = 0 // the frame that draws what a drag did, while one is waited for
+  // a diagram mounted over this one, or none once the page let the element go, must find nothing drawn by it
+  on.signal.addEventListener('abort', () => cancelAnimationFrame(queued))
   stage.addEventListener(
     'pointerdown',
     (e) => {
@@ -192,10 +194,8 @@ export function mountScene(
         camera.yaw = clamp(drag.yaw - dx * 0.3, scene.yawRange)
         camera.pitch = clamp(drag.pitch + dy * 0.3, scene.pitchRange)
       }
-      if (queued) return
-      queued = true
-      requestAnimationFrame(() => {
-        queued = false
+      queued ||= requestAnimationFrame(() => {
+        queued = 0
         draw()
       })
     },
@@ -282,13 +282,14 @@ export function mountScene(
   )
 
   describe()
-  // what a page does with the scene: see `SelectionHandle` in shared/diagram.ts
-  const handle = {
+  // what a page does with the scene: see `SelectionHandle` in shared/diagram.ts, and `handOver`, which adds `destroy`
+  // and stills every command once a later mount or `destroy` ends the player
+  const handle = handOver(host, on.signal, {
     select,
     get view() {
       return { box: view?.box, camera: { ...camera } }
     },
-  } satisfies SelectionHandle
-  abilities.set(handle, ['selection'])
+  })
+  abilities.set(handle satisfies SelectionHandle, ['selection'])
   return handle
 }

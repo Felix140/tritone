@@ -354,7 +354,7 @@ Everything is exported from `src/index.ts` of the package.
 | --- | --- |
 | `detect(text)` | Returns the diagram type that will draw the text: `story`, `trail`, `graph`, or a registered one |
 | `render(text, options)` | Returns `{ svg, type }`. The SVG needs no script. Stories and trails render without a DOM or Mermaid. They play every step in a loop, or show one still step with `step` (counted from 0). Use `paper: false` to leave out their paper. For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads) |
-| `mount(element, text, options)` | Replaces the diagram when the new text draws. If Tritone rejects the text or its layout, the call throws and the previous diagram still answers the reader. A superseded call can resolve to `undefined`. Otherwise it resolves to the [handle](#what-a-handle-can-do) of the player it drew. For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads) |
+| `mount(element, text, options)` | Replaces the diagram when the new text draws. If Tritone rejects the text or its layout, the call throws and the previous diagram still answers the reader. A superseded call can resolve to `undefined`. Otherwise it resolves to the [handle](#what-a-handle-can-do) of the player it drew, whose `destroy()` [lets the diagram go](#letting-a-diagram-go). For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads) |
 | `isHandle(value)`, `hasSteps(value)`, `hasSelection(value)` | Say what a handle `mount` gave can do, each apart from the others: see [what a handle can do](#what-a-handle-can-do) |
 | `arrange(text, moved)` | Returns the text with the `detail` of a `tritone:move` event written into it. In a story it edits the actors' `at` clauses and keeps every other character. For Mermaid text it throws if the model name is invalid or a coordinate is not a finite number between −1,000,000 and 1,000,000. It rewrites Mermaid [position comments](graph.md#moved-nodes) at the end, trimming whitespace from the end of the remaining text and adding a final LF |
 | `run({ querySelector })` | Mounts every matching element. Default selector: `.tritone` |
@@ -442,7 +442,7 @@ each control on its own:
 
 | Check | True for | The handle has |
 | --- | --- | --- |
-| `isHandle(handle)` | Every diagram Tritone mounts: a story, a trail, and Mermaid text in any model | `view`: where the reader is looking, and in a graph in space from which angle. Hand it to the next `mount` of the element as `view`, to open there again |
+| `isHandle(handle)` | Every diagram Tritone mounts: a story, a trail, and Mermaid text in any model | `view`: where the reader is looking, and in a graph in space from which angle. Hand it to the next `mount` of the element as `view`, to open there again. `destroy()`, which [lets the diagram go](#letting-a-diagram-go) when the page takes it away |
 | `hasSteps(handle)` | A story, on its floor or [flat](language.md#the-flat-view), a [trail](trail.md), and a [sequence diagram](graph.md#sequencediagram) of Mermaid | `step`, the step on screen counted from 0; `show(step)`, which plays that step from its start, the first for one before it and the last for one past it; `hold(on)`, which pauses and resumes the step and [a film](#a-film) |
 | `hasSelection(handle)` | A graph in one of the [models](models.md) in space | `select(id)`: the node with that id, lit with its links and said beside the scene, as a press on it does, or the bar at that place among the items of a model that draws bars. `select()` selects none |
 
@@ -464,6 +464,72 @@ The checks read what the player that drew the handle said of it, and nothing of 
 text of a story: its page knows the shape of it from that type. The commands of a handle come with their player:
 a check is never true of one that does not have them.
 
+### Letting a diagram go
+
+A page that takes a diagram away, as a route that changes, a dialog that closes or a component that goes, calls
+`destroy()` of its handle. Everything the player started ends: its listeners, the frame it waits for, the timer of
+[a film](#a-film), what watches its size and whether it is in sight, and what listens for the reader's setting of
+motion. Its markup goes, and the element is as the page had it: its own attributes and classes, a class of
+Tritone's it gave before the first mount, as `tritone-motion`, and its own `role`, `aria-label` and `tabindex`, or
+none. What the reader chose in the player, as [the scene alone](#the-scene-alone), goes with it. So does a focus
+that was in the diagram: the page puts it where the reader goes on.
+
+Only the handle that holds the element lets it go. Once a later `mount` drew in the element, the handle before it
+lets nothing go: what the diagram after it drew, its focus and its listeners are left alone. A second `destroy()`
+does nothing either. Every command of a handle let go or replaced does nothing, and its `view` still says where the
+reader was.
+
+To show another text in the element, mount it over the last one, with no `destroy()` first: the reader's choices
+stay with the element, and `view` opens the new diagram where the reader was. A text that is wrong draws nothing,
+and the diagram before it stays, with its handle, which still lets it go.
+
+A page can be done with the element before `mount` resolves: a component taken away while Mermaid, a model or icons
+are fetched. The mount still draws once they come, so the page lets go the handle it gets late. A mount a later one
+overtook resolves to `undefined`, and has nothing to let go. In React, each text is drawn over the last, and the
+diagram goes with the component:
+
+```jsx
+import { useEffect, useRef, useState } from 'react'
+import { isHandle, mount } from 'tritone'
+
+export function Diagram({ text }) {
+  const element = useRef(null)
+  const player = useRef(undefined)
+  const gone = useRef(false)
+  const [mistake, setMistake] = useState('')
+
+  useEffect(() => {
+    mount(element.current, text, { canvas: true, view: player.current?.view }).then(
+      (handle) => {
+        if (!isHandle(handle)) return // a later text took the element first
+        if (gone.current) handle.destroy() // the component went before the mount resolved
+        else player.current = handle
+        setMistake('')
+      },
+      (error) => setMistake(error.message), // the diagram before it stays, with its handle
+    )
+  }, [text])
+
+  useEffect(() => {
+    gone.current = false
+    return () => {
+      gone.current = true
+      player.current?.destroy()
+    }
+  }, [])
+
+  return (
+    <figure>
+      <div ref={element} />
+      {mistake && <figcaption>{mistake}</figcaption>}
+    </figure>
+  )
+}
+```
+
+A [diagram type](plugins.md#diagram-types) a page registered gives a handle of its own, which has a `destroy` only
+if that type wrote one.
+
 ## What a page loads
 
 The package has five entries of code, and each carries what it needs and nothing else. The weights are minified and
@@ -471,7 +537,7 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#5-api), and all a story needs | 44.1 kB |
+| `tritone` | The [API](#5-api), and all a story needs | 44.4 kB |
 | `tritone/highlight` | `highlight` | 0.8 kB |
 | `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 6.1 kB |
 | `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.6 kB |
@@ -480,7 +546,7 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 If `detect(text)` returns `graph`, load [Mermaid](graph.md) before calling `render` or `mount`. The page supplies
 Mermaid. Tritone fetches its own drawing code with `import()` as it needs it.
 
-- A graph in space needs the graph pipeline once, 15.6 kB, and the model the text is drawn in, 0.8 to 1.5 kB
+- A graph in space needs the graph pipeline once, 15.8 kB, and the model the text is drawn in, 0.8 to 1.5 kB
   for a built-in model. A model added with [`registerModel`](plugins.md#models) is there from the start.
 - A graph drawn as a map uses the graph pipeline and the [flat view](language.md#the-flat-view) of a story.
   Tritone fetches that view the first time a story or a graph is asked for flat, 5.2 kB.
@@ -501,7 +567,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 76.4 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 76.7 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash
@@ -512,7 +578,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-47.6 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+47.8 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 
@@ -968,7 +1034,9 @@ A film moves for more than five seconds, so its reader must be able to pause it
 ([WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide)). The page gives it a button of its
 own, outside the `inert` element, where the keyboard reaches it, and the button calls `hold` of the handle `mount`
 gave: `film.hold(true)` holds the story where it is, the step on screen, its camera and the step after it, and
-`film.hold(false)` lets it play on. A film its page holds stays held when it comes back into sight.
+`film.hold(false)` lets it play on. A film its page holds stays held when it comes back into sight. A page that
+takes the film away calls `film.destroy()`: the timer of its steps, what watches whether it is in sight and what
+listens for the reader's setting of motion end with it, and its button has nothing left to hold.
 
 A frame asks for the same with `watch` in its address, and the page around it holds the film with a message, which
 the embed page takes from that page alone and keeps for a story it draws again:
