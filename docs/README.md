@@ -29,7 +29,7 @@ good for. None of these pages asks you to write code, and the words they use are
 | [Trail](#trail) | Show the way to a goal, milestone by milestone, and where the team is on it | [Trails](trail.md) |
 | [Mermaid in 3D](#mermaid-in-3d) | Show what a system is made of, from Mermaid text you already have | [Graph views](graph.md) |
 | [Models](#models) | Choose the question a diagram of Mermaid text answers | [Models](models.md) |
-| [Embeds](#embeds) | Put a diagram where its reader is | [Embedding](embedding.md) |
+| [Embeds](#embeds) | Put a diagram where its reader is, with the player's controls or with the page's own | [Embedding](embedding.md), [a toolbar of its own](embedding.md#a-toolbar-of-its-own) |
 
 ## Story
 
@@ -560,6 +560,7 @@ A diagram lives in its own address, so it goes wherever a link, a frame or an im
 | [A Markdown image](embedding.md#3-markdown-image) | Only images are allowed: GitHub, npm. One SVG that plays by itself |
 | [An element](embedding.md#4-custom-element) | The diagram belongs in the flow of your page, with no frame around it |
 | [The API](embedding.md#5-api) | At build time or on a server: a story or a trail needs no browser to become an SVG |
+| [A toolbar of its own](embedding.md#a-toolbar-of-its-own) | The page draws the controls: buttons of its own around the player `mount` gives, in plain JavaScript or in React |
 
 ## Words used in these pages
 

@@ -26,7 +26,7 @@ This file is a **dispatcher**: it orients and points to the canonical docs. Deta
 | The trail language: how to write a trail a line at a time, its statements, a trail for each use, how a trail is drawn, how it plays and how it is embedded | `docs/trail.md` |
 | Mermaid input, notes, the scene contract | `docs/graph.md` |
 | The 3D models: what each is for, an example of each, how to choose one | `docs/models.md` |
-| iframe, Markdown, image, element, API, theming, keyboard | `docs/embedding.md` |
+| iframe, Markdown, image, element, API, a toolbar of the page's own in JavaScript and React, theming, keyboard | `docs/embedding.md` |
 | `registerKind`, `registerIcons`, `registerModel`, `registerDiagram` | `docs/plugins.md` |
 | The kit of icons: its packs, every name, how a page registers them, their sources and licences, the clouds | `docs/icons.md` |
 | Setting up, the playground, a first model step by step, where a test goes and what it is named, branches, pull request titles, issues and labels | `CONTRIBUTING.md` |
