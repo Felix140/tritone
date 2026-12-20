@@ -1,7 +1,7 @@
-import { abilities, type Options, type SelectionHandle } from '../../../shared/diagram'
+import { abilities, type CanvasHandle, type Options, type SelectionHandle } from '../../../shared/diagram'
 import { esc } from '../../../shared/escape'
 import type { FoundIcon } from '../../../shared/icons'
-import { canvas, EXPAND, onPointerEnd } from '../../../shared/mount/canvas'
+import { canvas, EXPAND, onPointerEnd, ZOOM } from '../../../shared/mount/canvas'
 import { claim, follow, handOver } from '../../../shared/mount/host'
 import { UNIT, unproject } from '../render/project'
 import { drawScene, renderSvg, tone } from '../render/svg'
@@ -63,10 +63,12 @@ export function mountScene(
   const said = panelOf(graph, icons)
 
   const legend = graph.groups.map((g) => `<li class="${tone(graph, g.id)}"><i></i>${esc(g.label)}</li>`).join('')
+  // the buttons that zoom and show the whole drawing, of a canvas whose page did not ask for none
+  const framed = options.canvas && options.controls !== false
   let size = 1 // how many times as large as the drawing has them the labels of a canvas are: see `sized`
   const seen = () => ({ camera, selected, motion: !reduced.matches, labels: options.canvas ? size : undefined, icons })
   let drawing = drawScene(graph, scene, seen())
-  host.innerHTML = `<div class="tritone-body"><div class="tritone-stage" tabindex="0" role="group" aria-label="3D diagram. Drag or use the arrow keys to rotate.">${renderSvg(graph, scene, seen(), drawing)}</div><div class="tritone-side"><div class="tritone-panel" aria-live="polite"></div><ul class="tritone-legend">${legend}</ul>${options.canvas ? `<div class="tritone-ctl"><button type="button" data-do="fit" aria-label="Show the whole diagram" title="Show the whole diagram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${EXPAND}"/></svg></button></div>` : ''}</div>${options.canvas ? '<div class="tritone-zoom"><button type="button" data-do="out" aria-label="Zoom out">−</button><button type="button" data-do="in" aria-label="Zoom in">+</button></div>' : ''}</div>`
+  host.innerHTML = `<div class="tritone-body"><div class="tritone-stage" tabindex="0" role="group" aria-label="3D diagram. Drag or use the arrow keys to rotate.">${renderSvg(graph, scene, seen(), drawing)}</div><div class="tritone-side"><div class="tritone-panel" aria-live="polite"></div><ul class="tritone-legend">${legend}</ul>${framed ? `<div class="tritone-ctl"><button type="button" data-do="fit" aria-label="Show the whole diagram" title="Show the whole diagram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${EXPAND}"/></svg></button></div>` : ''}</div>${framed ? '<div class="tritone-zoom"><button type="button" data-do="out" aria-label="Zoom out">−</button><button type="button" data-do="in" aria-label="Zoom in">+</button></div>' : ''}</div>`
   const stage = host.querySelector<HTMLElement>('.tritone-stage')!
   const svg = stage.querySelector('svg')!
   const side = host.querySelector<HTMLElement>('.tritone-side')!
@@ -276,7 +278,7 @@ export function mountScene(
     'click',
     (e) => {
       const act = (e.target as Element).closest<HTMLElement>('[data-do]')?.dataset.do
-      if (act) view?.zoom(act === 'in' ? 1.25 : 0.8)
+      if (act) view?.zoom(act === 'in' ? ZOOM : 1 / ZOOM)
     },
     on,
   )
@@ -288,14 +290,21 @@ export function mountScene(
   const handle = handOver(
     host,
     on.signal,
-    {
-      select,
-      get view() {
-        return { box: view?.box, camera: { ...camera } }
+    Object.assign(
+      {
+        select,
+        get view() {
+          return { box: view?.box, camera: { ...camera } }
+        },
       },
-    },
+      // a canvas: what its buttons and keys do to the view
+      view && { zoomIn: () => view.zoom(ZOOM), zoomOut: () => view.zoom(1 / ZOOM), fit: () => view.fit() },
+    ),
     follow(on.signal, () => ({})).followed,
   )
-  abilities.set(handle satisfies SelectionHandle, ['selection'])
+  abilities.set(
+    handle satisfies SelectionHandle & Partial<CanvasHandle>,
+    view ? ['selection', 'canvas'] : ['selection'],
+  )
   return handle
 }

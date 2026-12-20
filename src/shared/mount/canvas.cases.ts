@@ -32,7 +32,7 @@ import { mountStory } from '../../diagrams/story/mount/player'
 import { TAIL } from '../../diagrams/story/render/camera'
 import { drawStory } from '../../diagrams/story/render/renderer'
 import { tools } from '../../diagrams/story/render/tools'
-import { arrange, hasSteps, initialize, iso, mount, render } from '../../index'
+import { arrange, hasCanvas, hasSelection, hasSteps, initialize, iso, mount, render } from '../../index'
 import { handleSvg } from '../../server'
 import { encode } from '../address'
 import type { Moved, Snapshot } from '../diagram'
@@ -160,6 +160,26 @@ export type Cases = {
    * whether the clock of its drawing went on over a few frames, what its button would do, and whether the drawing is
    * the one from before.
    */
+  /**
+   * Zoom in twice, Zoom out and Show the whole diagram, on three twins side by side of each player drawn as a canvas: a
+   * story, on its floor and flat, the map of a graph and a graph in space, one twin moved by the buttons of the player,
+   * one by the keys on its stage and one by the commands of its handle, called from a button of the page that has the
+   * keyboard. After each, whether the three show the same view once all are at rest, and whether the keyboard is still
+   * on the button of the page; then, of the twin of the commands, whether its drawing and its step, or the angle and
+   * the node selected of the graph, were kept. What `hasCanvas` says of each player as a canvas, then in a page. A
+   * graph in space with no controls: how many buttons that zoom or fit it has, whether its stage takes the keyboard,
+   * whether a command and then a key moved its view, and whether its panel and its legend are there. A story under
+   * Motion: whether a command leaves its view where it put it, frames later, with the drawing and the step as before.
+   * And how many moves every one of them told.
+   */
+  framed: {
+    moves: string[]
+    kept: string[]
+    canvas: boolean[]
+    bare: (number | boolean)[]
+    motion: boolean[]
+    told: number
+  }
   plays: {
     motion: string | null
     held: (string | null)[]
@@ -2764,6 +2784,133 @@ for (const model of ['floor', 'flat']) {
 }
 window.removeEventListener('error', report)
 
+// Zoom in, Zoom out and Show the whole diagram of a page, beside the buttons and the keys of each player drawn as a
+// canvas: three twins of each, side by side, which end in the same view, and none of which moves an actor or a node
+const framed: Cases['framed'] = { moves: [], kept: [], canvas: [], bare: [], motion: [], told: 0 }
+{
+  const page = document.body.appendChild(document.createElement('button'))
+  page.textContent = 'A button of the page'
+  const viewOf = (host: HTMLElement) =>
+    host.querySelector('.tts-stage svg, .tritone-stage svg')!.getAttribute('viewBox')
+  const stageOf = (host: HTMLElement) => host.querySelector<HTMLElement>('.tts-stage, .tritone-stage')!
+  const counted = () => framed.told++
+  const players: [string, (host: HTMLElement) => unknown][] = [
+    ['story', (host) => mountStory(host, story, { canvas: true })],
+    ['story, flat', (host) => mountStory(host, story, { canvas: true, model: 'flat' }, new Map(), flat(tools))],
+    [
+      'map of a graph',
+      (host) =>
+        mountStory(
+          host,
+          mapOf(graph, new Map()),
+          { canvas: true, model: 'flat' },
+          new Map(),
+          flat(tools),
+          sideOf(graph, new Map()),
+        ),
+    ],
+    ['graph', (host) => mountScene(host, graph, blocks, { canvas: true })],
+  ]
+  for (const [name, put] of players) {
+    const twins = ['buttons', 'keys', 'commands'].map((by) => {
+      const { host } = ours(`${name}, framed by ${by}`, 'width:560px;height:480px')
+      host.addEventListener('tritone:move', counted)
+      return { host, handle: put(host) }
+    })
+    const [pressed, keyed, told] = twins
+    if (!hasCanvas(told.handle)) throw new Error('canvas.cases.ts: a canvas has no handle of its view')
+    const handle = told.handle
+    if (hasSelection(handle)) for (const { handle: twin } of twins) (twin as typeof handle).select('api')
+    await still()
+    // what framing leaves as it was: the drawing and the step of a player of steps or of a map, the angle and the
+    // node selected of a graph in space
+    const kept = () =>
+      hasSelection(handle)
+        ? [
+            JSON.stringify((handle.view as { camera: unknown }).camera),
+            told.host.querySelector('.tritone-title')?.textContent,
+          ]
+        : [told.host.querySelector('.tts-stage svg'), handle.getSnapshot().step]
+    const before = kept()
+    page.focus()
+    for (const [what, button, key, command] of [
+      ['zoom in', 'in', '+', handle.zoomIn],
+      ['zoom in', 'in', '+', handle.zoomIn],
+      ['zoom out', 'out', '-', handle.zoomOut],
+      ['show the whole diagram', 'fit', '0', handle.fit],
+    ] as const) {
+      pressed.host.querySelector<HTMLElement>(`[data-do=${button}]`)!.click()
+      stageOf(keyed.host).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+      command()
+      await still()
+      const views = twins.map(({ host }) => viewOf(host))
+      framed.moves.push(
+        `${name}, ${what}: ${views.every((view) => view === views[0]) ? 'same' : views.join(' | ')}, ${document.activeElement === page ? 'page' : 'moved'}`,
+      )
+    }
+    framed.kept.push(
+      `${name}: ${kept()
+        .map((value, i) => (value === before[i] ? 'kept' : 'changed'))
+        .join(', ')}`,
+    )
+    for (const { host, handle: twin } of twins) {
+      ;(twin as typeof handle).destroy()
+      host.remove()
+    }
+  }
+  // as a canvas, then in a page
+  for (const canvas of [true, false]) {
+    const [one, two] = ['story', 'graph'].map((name) => ours(`${name}${canvas ? '' : ', in a page'}, asked`).host)
+    framed.canvas.push(
+      hasCanvas(mountStory(one, story, { canvas })),
+      hasCanvas(mountScene(two, graph, blocks, { canvas })),
+    )
+    one.remove()
+    two.remove()
+  }
+  // a graph in space whose page asked for no controls: no button that frames it, and its stage still takes the keys
+  {
+    const { host } = ours('graph, framed by its page alone', 'width:560px;height:480px')
+    const scene = mountScene(host, graph, blocks, { canvas: true, controls: false })
+    host.addEventListener('tritone:move', counted)
+    await still()
+    const before = viewOf(host)
+    if (hasCanvas(scene)) scene.zoomIn()
+    await still()
+    const commanded = viewOf(host)
+    stageOf(host).dispatchEvent(new KeyboardEvent('keydown', { key: '+', bubbles: true }))
+    await still()
+    framed.bare = [
+      host.querySelectorAll('[data-do=in], [data-do=out], [data-do=fit]').length,
+      stageOf(host).tabIndex === 0,
+      commanded !== before,
+      viewOf(host) !== commanded,
+      Boolean(
+        host.querySelector('.tritone-side .tritone-panel') && host.querySelector('.tritone-side .tritone-legend'),
+      ),
+    ]
+    scene.destroy()
+    host.remove()
+  }
+  // a story under Motion: the camera lets the view go to the reader's command, and the step plays on
+  {
+    const { host } = ours('story, Motion, framed by its page', 'width:560px;height:480px')
+    const moving = mountStory(host, story, { canvas: true })
+    host.addEventListener('tritone:move', counted)
+    host.querySelector<HTMLElement>('[data-do=motion]')!.click()
+    await frames()
+    const [drawing, step] = [host.querySelector('.tts-stage svg'), moving.step]
+    if (hasCanvas(moving)) moving.zoomIn()
+    await still()
+    const zoomed = viewOf(host)
+    for (let i = 0; i < 20; i++) await tick()
+    framed.motion = [viewOf(host) === zoomed, host.querySelector('.tts-stage svg') === drawing, moving.step === step]
+    moving.destroy()
+    host.remove()
+  }
+  page.remove()
+}
+
 // A film: the same story, mounted as one by a page that asks for it, last of all, so that no other case waits for
 // a page at rest while it plays. A film plays in the window, and its frame is under it.
 let screening: ReturnType<typeof mountStory> | undefined
@@ -3295,6 +3442,7 @@ const cases: Cases = {
   left,
   destroyed,
   followed,
+  framed,
   story: onFloor,
   onActor,
   drag,

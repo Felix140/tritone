@@ -1,9 +1,9 @@
 import { BEST } from '../../../advise'
-import { abilities, type Options, type StepHandle, type StepSnapshot } from '../../../shared/diagram'
+import { abilities, type CanvasHandle, type Options, type StepHandle, type StepSnapshot } from '../../../shared/diagram'
 import { esc } from '../../../shared/escape'
 import type { FoundIcon } from '../../../shared/icons'
 import { marked, marking } from '../../../shared/marks'
-import { canvas, EXPAND } from '../../../shared/mount/canvas'
+import { canvas, EXPAND, ZOOM } from '../../../shared/mount/canvas'
 import { claim, follow, handOver } from '../../../shared/mount/host'
 import { CELL, moveActor } from '../layout'
 import { lit, shot, TAIL } from '../render/camera'
@@ -637,8 +637,10 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     const t = drawing.getCurrentTime()
     shine(lit(play, t))
     const end = play.hops.length ? play.wait + play.hops.length * play.hop + TAIL : 0
+    // the reader has the view: who plays is still lit, and a film still goes on once its step and its rest are over
     if (taken) {
-      if (t < end) directing = requestAnimationFrame(direct)
+      if (rolling && t >= end + REST) show((at + 1) % steps.length)
+      else if (t < end || rolling) directing = requestAnimationFrame(direct)
       return
     }
     const to = shot(play, t + AHEAD, room())
@@ -1042,6 +1044,15 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     running()
     direct()
   }
+  /**
+   * Zooms in, `in`, out, `out`, or shows the whole drawing, `fit`, for a button and a command of the page alike: the
+   * view is the reader's from here to the next step, which a camera of Motion takes it again at.
+   */
+  const framed = (how?: string) => {
+    taken = true
+    if (how === 'fit') view?.fit()
+    else view?.zoom(how === 'in' ? ZOOM : 1 / ZOOM)
+  }
   /** The page holds the story, `true`, or lets it play on: see `hold` of `StepHandle` in shared/diagram.ts. */
   const hold = (on: boolean) => {
     holding = on
@@ -1094,12 +1105,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
         for (const actor of story.actors) actor.at = start[actor.id]
         show(at)
         tell()
-      } else if (button.dataset.do !== 'flow') {
-        // the view is the reader's from here to the next step
-        taken = true
-        if (button.dataset.do === 'fit') view?.fit()
-        else view?.zoom(button.dataset.do === 'in' ? 1.25 : 0.8)
-      }
+      } else if (button.dataset.do !== 'flow') framed(button.dataset.do)
     },
     on,
   )
@@ -1342,17 +1348,20 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     },
     hold,
   }
+  // a canvas: what its buttons and keys do to the view
+  const framing = view && { zoomIn: () => framed('in'), zoomOut: () => framed('out'), fit: () => framed('fit') }
+  const can = framing ? (['canvas'] as const) : []
   // A map that is handed in keeps these for the pages that used them, and is no player of steps: its one step plays
   // for ever, with no other to go back or on to
   if (handed) {
-    const map = handOver(host, on.signal, commands, followed)
-    abilities.set(map, [])
+    const map = handOver(host, on.signal, Object.assign(commands, framing), followed)
+    abilities.set(map satisfies Partial<CanvasHandle>, [...can])
     return map
   }
   const handle = handOver(
     host,
     on.signal,
-    Object.assign(commands, {
+    Object.assign(commands, framing, {
       previous: () => go(-1),
       next: () => go(1),
       replay: () => show(at),
@@ -1383,6 +1392,6 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     }),
     followed,
   )
-  abilities.set(handle satisfies StepHandle, ['steps'])
+  abilities.set(handle satisfies StepHandle & Partial<CanvasHandle>, ['steps', ...can])
   return handle
 }

@@ -2,6 +2,8 @@ const STEP = 48 // pixels the view moves at one press of Shift and an arrow
 const FRAME = 1000 / 60 // the milliseconds the two lines under this one are counted over
 const GLIDE = 0.88 // what is left of its way, after that time, to a view that was let go: and so of its speed
 const PRESS = 0.6 // and to a view that a button or a key sent somewhere: it is there in about 150 ms
+/** How far one press of a button or a key zooms in, and `1 / ZOOM` out: the players and their handles zoom by it. */
+export const ZOOM = 1.25
 const NUDGE: Record<string, [x: number, y: number] | undefined> = {
   ArrowLeft: [-STEP, 0],
   ArrowRight: [STEP, 0],
@@ -315,8 +317,8 @@ export function canvas(
     /** The keys of the view: `+` and `-` zoom, `0` shows everything, Shift and an arrow moves. True when it took one. */
     key(event: KeyboardEvent) {
       const nudge = event.shiftKey ? NUDGE[event.key] : undefined
-      if (event.key === '+' || event.key === '=') zoom(1.25)
-      else if (event.key === '-') zoom(0.8)
+      if (event.key === '+' || event.key === '=') zoom(ZOOM)
+      else if (event.key === '-') zoom(1 / ZOOM)
       else if (event.key === '0') fit(true)
       else if (nudge) {
         ease(PRESS)

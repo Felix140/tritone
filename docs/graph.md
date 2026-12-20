@@ -274,6 +274,16 @@ their spaces and line endings.
   cells that put a participant on a box it is not in, or two boxes that touch or overlap, are refused too, without
   their line, and a box is named by its place, `box 1` for the first; on the floor they are drawn as written.
 
+## Zoom and fit
+
+In a [canvas](embedding.md#the-canvas) a graph in space has two buttons that zoom, in the bottom right corner of
+its scene, and one that shows the whole drawing, beside its legend. A page with buttons of its own beside it asks
+for none of them with `controls: false`, and calls `zoomIn()`, `zoomOut()` and `fit()` of the handle `mount` gave,
+which do what those buttons and `+`, `-` and `0` do: see [framed by the page](embedding.md#framed-by-the-page). The
+angle the reader turned the scene to and the node selected stay as they are. Its panel, its legend and its keys stay
+too, and its scene still takes the keyboard, a pinch and a drag. A graph [drawn flat](#drawn-flat) is a map played
+as a story: it has the same commands, and with `controls: false` none of the controls of a story.
+
 ## Labels
 
 A node has its label on its roof, or under it when it is a sphere, cut at 22 characters. A bar has the number of
