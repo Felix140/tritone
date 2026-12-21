@@ -299,7 +299,8 @@ mistake, named with its line.
 In the live editor you can drag an actor to another cell instead: the editor writes `at col,row` for you, on
 every actor, so the others stay where they were. A cell another actor stands on, or where the actor would break a
 zone, as above, is refused: it stays where it was. The button that puts the actors back, over the scene, takes out
-again every `at` it wrote.
+again every `at` it wrote. A page that draws controls of its own puts them back the same way, with
+[`resetPositions()`](embedding.md#actors-put-back-by-the-page) of its player.
 
 The places of the actors with no `at` are each view's own: the staircase is the floor's, and [the flat
 view](#the-flat-view) stands them in lines, as a page is read. A cell written with `at` is the same cell in both,
@@ -664,10 +665,12 @@ step The money goes back
   placed". A press opens the list of the flows, each with its letter, its title, its subtitle and how many steps it
   has, and choosing one opens its first step. The row of steps shows the steps of the flow on screen, and each other
   flow as one mark, named for it; the count says both, "Flow B · Step 2 / 2". The metrics are those of the flow on
-  screen.
+  screen. A page that draws its own controls finds the flows in the handle `mount` gives it, `flows`, each with its
+  title, its subtitle and its first step: see [steps and flows of its own](embedding.md#steps-and-flows-of-its-own).
 - **Next and Back walk the whole story**: Next on the last step of a flow goes on to the first step of the next, and
-  says so, "Next flow: An order is refunded". The last step of the last flow is the end. A [film](embedding.md#a-film)
-  goes through every flow, in order, and starts again.
+  says so, "Next flow: An order is refunded". The last step of the last flow is the end, where Next is off and `→`
+  does nothing, as Back and `←` at the first step. A [film](embedding.md#a-film) goes through every flow, in order,
+  and starts again.
 
 ### What a flow starts with
 
@@ -838,6 +841,13 @@ it, has none, and shows the signs of the entries with nothing that says what the
   message of the current step is drawn stronger over it: twice as wide, with a tip twice as large where that message
   lands, and on a map about one and a half times. They lie on the floor as every route does, under the shapes: no
   line is drawn over an actor.
+- **Back** and **Next** go one step, and so do `←` and `→`: at the first step and at the last they do nothing, and
+  **Replay**, the button that runs a step once it is over, or `R` plays a step again.
+- A page with controls of its own pauses the step, plays it on from where it was or again once it is over, and stops
+  the story on the start of its first step, which ends a film: see
+  [play, pause and stop](embedding.md#play-pause-and-stop). It turns Motion on and off, puts the words away and
+  brings them back, and shows every link at once, as the player's own controls do: see
+  [choices of its own](embedding.md#choices-of-its-own). Motion turned off ends a film on the step on screen.
 - Between **Back** and **Next** the player has a row with a mark for each step: the steps behind the reader are
   darker, the step on screen is in the ink, and a press on a mark goes to its step. In a story of more steps than
   the row has room for, it has two levels and never scrolls: the steps of the group the reader is in, and one

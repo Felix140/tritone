@@ -32,10 +32,21 @@ import { mountStory } from '../../diagrams/story/mount/player'
 import { TAIL } from '../../diagrams/story/render/camera'
 import { drawStory } from '../../diagrams/story/render/renderer'
 import { tools } from '../../diagrams/story/render/tools'
-import { arrange, initialize, iso, mount, render } from '../../index'
+import {
+  arrange,
+  hasCanvas,
+  hasChoices,
+  hasPositions,
+  hasSelection,
+  hasSteps,
+  initialize,
+  iso,
+  mount,
+  render,
+} from '../../index'
 import { handleSvg } from '../../server'
 import { encode } from '../address'
-import type { Moved } from '../diagram'
+import type { Moved, Snapshot } from '../diagram'
 import type { FoundIcon } from '../icons'
 import { canvas, EXPAND } from './canvas'
 
@@ -56,7 +67,7 @@ export type Cases = {
     rejected: boolean
     mounted: boolean[]
     steps: (string | null | undefined)[]
-    step: number
+    step?: number
     nodes: (string | undefined)[]
   }
   rests: { errors: string[]; films: [string, number, boolean, boolean][] }
@@ -155,9 +166,39 @@ export type Cases = {
    * window and in it again, and let go. And the step on screen each time the clock is set past the end of a step and
    * its rest: three times, then once more after a press on the scene. Whether the scene takes the pointer: while the
    * film plays, and once it was pressed. Then a film only to watch, with no controls, once pressed and given the
-   * keyboard: whether it is still a film, and whether its scene still takes no pointer.
+   * keyboard: whether it is still a film, and whether its scene still takes no pointer. Then the same film run by its
+   * page as a transport bar would, with Pause, Play and Stop: after each, the step, how it plays, whether it is a film,
+   * whether the clock of its drawing went on over a few frames, what its button would do, and whether the drawing is
+   * the one from before.
    */
-  plays: { motion: string | null; held: (string | null)[]; steps: number[]; scene: string[]; watch: string[] }
+  /**
+   * Zoom in twice, Zoom out and Show the whole diagram, on three twins side by side of each player drawn as a canvas: a
+   * story, on its floor and flat, the map of a graph and a graph in space, one twin moved by the buttons of the player,
+   * one by the keys on its stage and one by the commands of its handle, called from a button of the page that has the
+   * keyboard. After each, whether the three show the same view once all are at rest, and whether the keyboard is still
+   * on the button of the page; then, of the twin of the commands, whether its drawing and its step, or the angle and
+   * the node selected of the graph, were kept. What `hasCanvas` says of each player as a canvas, then in a page. A
+   * graph in space with no controls: how many buttons that zoom or fit it has, whether its stage takes the keyboard,
+   * whether a command and then a key moved its view, and whether its panel and its legend are there. A story under
+   * Motion: whether a command leaves its view where it put it, frames later, with the drawing and the step as before.
+   * And how many moves every one of them told.
+   */
+  framed: {
+    moves: string[]
+    kept: string[]
+    canvas: boolean[]
+    bare: (number | boolean)[]
+    motion: boolean[]
+    told: number
+  }
+  plays: {
+    motion: string | null
+    held: (string | null)[]
+    steps: number[]
+    scene: string[]
+    watch: string[]
+    commands: string[]
+  }
   /**
    * A film only to watch as the reader asks for less motion and lets things move again: whether it is a film, whether
    * its drawing moves and whether it is held. Once mounted, for less motion, for motion again; held by its page, the
@@ -166,6 +207,36 @@ export type Cases = {
    * step and its rest.
    */
   resumes: { states: boolean[][]; steps: number[] }
+  /**
+   * The reader's choices, set by a page. Motion turned off in a film only to watch and in one with its controls: what
+   * the snapshot says before and after, whether the scene takes the pointer again and anybody is still lit, whether the
+   * view is the whole drawing, what it says once the end of the step and its rest are past, and how many changes the
+   * same value again tells. A film only to watch out of the window, turned off there, then less motion and motion
+   * again: once as its page lets it play, once as its page holds it. A story mounted for less motion: what it offers and
+   * whether Motion turns on, then once motion is allowed, and for less motion again. A trail on its floor and as a
+   * chart: whether Motion leaves cards out, whether they are all back once it is off, and, turned off again while its
+   * page holds it, its cards and whether it is still held. The scene alone set while the keyboard is on a flow of the
+   * open list of flows, then while it is on a button of the page, a value that is not a boolean, and Escape: where the
+   * keyboard is, whether the list is open, whether the words are away, and whether the player kept its name.
+   */
+  chose: { films: string[]; away: string[]; reduced: string[]; trail: number[][]; focus: string[] }
+  /**
+   * A graph with a node named `0` and a bar first among its items, in space and as its map, which a page selects with
+   * its handle from a button of its own: at first, then `select('0')`, the same again, `select(0)`, an id no node
+   * has, `select()` and `select(null)`. Each time what the snapshot says is selected, as JSON, what says it is
+   * pressed, the title of the side, whether the button still has the keyboard, how many times a listener was called
+   * and how many moves were told of. Then whether the side and the view were left as they were by the call that
+   * changed nothing.
+   */
+  selection: { space: string[]; map: string[]; kept: boolean[] }
+  /**
+   * A story whose two actors a reader drags, written into its text with `arrange` and mounted again after each drag,
+   * then put back: by a button of the page through its handle, with no controls of its own, and by Put the actors
+   * back in its twin. At each moment whether its snapshot says an actor stands elsewhere, how many moves were told,
+   * the step on screen and where the keyboard is; each move told, as JSON; whether the text came back to the byte; and
+   * the frame of the drawing once it did.
+   */
+  putBack: Record<'page' | 'button', { said: string[]; told: string[]; same: boolean; view: string }>
   /**
    * The flat view of the story of Motion, as `mount` draws a story asked for flat. The words of a label through the
    * zooms of a canvas the width of a phone, each beside the pixels of 12 units of the drawing there; the shots of
@@ -337,6 +408,48 @@ export type Cases = {
   runs: { says: string[]; again: boolean }
   /** The viewBox of a drawing whose canvas was waiting to write when another diagram took the element. */
   left: string | null
+  /**
+   * What a page lets go of with `destroy`, in elements of its own, each with a class and a label of the page's: the
+   * element as `owned` reads it. A film that plays, past the end of its step and its rest, and a graph in space with
+   * the draw a drag of a node queued and a zoom that waits for its frame, each let go: the element, how many times
+   * anything was written after, in it or in the markup the player had, through frames, a pointer, a press, keys, every
+   * command of the old handle and a second `destroy`, and how many moves it told of; then what the old handle still
+   * says, the step of the film and whether it has a view, the angle of the graph. Two stories side by side, the first
+   * let go: the element of the first, the step of the second after `show(1)`, and how many actors it shows. A story
+   * with a graph mounted over it: how many times anything was written while the story's handle let go, showed and held,
+   * whether the keyboard stayed on the graph, what the side of the graph says once a node is selected, and the element
+   * once the graph is let go; the same for a graph with a story over it, the step it shows after `show(1)`, and the
+   * element. A story mounted and let go three times in one element, then mounted again: whether one press of the eye
+   * puts the words away, the step after one key, and the element once it is let go. A story whose next text is wrong:
+   * whether that mount was refused, the step its handle then shows, whether it is still drawn, and the element once
+   * that handle lets it go.
+   */
+  /**
+   * What a page that follows a player is told, each update written as what a page shows of a player of steps (see
+   * `noted`). A story: the first read, whether a second is the same object and whether it is frozen, then each update
+   * as the reader presses a key and the buttons of the player, the page commands it, the step ends with no input, and
+   * once the page ended its listener. A film: each update as it goes out of sight and back, the page holds it twice
+   * and lets it go, the film goes on by itself and the reader takes it. Two stories side by side, each heard by its own listener. A story mounted over
+   * and let go: who is heard, the step each handle still says, and what `subscribe` of a handle that ended gives. A
+   * graph in space: its first snapshot and the one after a node is selected, whether they are one object, whether the
+   * first is frozen, how many calls that selection and the same one again made, and what `subscribe` gives. The map of a graph: its first snapshot and each update as its scene is put alone and paused.
+   */
+  followed: {
+    same: (string | boolean)[]
+    story: string[]
+    film: string[]
+    apart: string[]
+    ended: (string[] | number | string)[]
+    scene: (string | number | boolean)[]
+    map: string[]
+  }
+  destroyed: {
+    gone: (string | number | boolean)[][]
+    apart: (string | number)[]
+    across: (string | number | boolean)[][]
+    again: (string | number | boolean)[]
+    kept: (string | number | boolean)[]
+  }
   /**
    * The control that shows the whole drawing again, in a story and in a graph view: whether the line drawn on it
    * is the four arrows that point out, and how many pixels of it the browser draws, each way.
@@ -2049,8 +2162,9 @@ for (const [button, presses] of [
   read()
 }
 names.kept = sheetOfNames.querySelector('.node') === block
-// drawn again with nothing selected, the labels are the ones the zoom left
+// drawn again with nothing selected, once a node was, the labels are the ones the zoom left
 const zoomed = sheetOfNames.lastElementChild!.outerHTML
+named!.select('Ledger')
 named!.select()
 names.same = zoomed === sheetOfNames.lastElementChild!.outerHTML && sheetOfNames.querySelector('.node') !== block
 // close up again, the name that was left out is back, with its icon
@@ -2359,6 +2473,339 @@ step Sign in
   ])
 }
 
+// A page lets go of what it mounted, with `destroy` of the handle: a film as it plays, and a graph in space with a
+// draw a drag queued, each in an element of the page's own, with a class and a label of its own. Once let go, the
+// element is the page's again, and nothing of the player is written in it, or in the markup it had, whatever comes:
+// a frame, a pointer, a press, keys, every command of the old handle, a second `destroy`, and the time the timer of
+// the button that runs a step waits for. Before the films below, which never let a page be at rest again
+const destroyed: Cases['destroyed'] = { gone: [], apart: [], across: [], again: [], kept: [] }
+/** The element as its page sees it: its classes, its attributes but its size, and how many children it has. */
+const owned = (host: HTMLElement) =>
+  [
+    host.className,
+    ...Array.from(host.attributes, ({ name, value }) =>
+      ['class', 'style'].includes(name) ? [] : [`${name}=${value}`],
+    ),
+    host.childElementCount,
+  ]
+    .flat()
+    .join(' | ')
+/** Counts what is written in `nodes` and under them: how many times since it was last asked. */
+const touched = (...nodes: Node[]) => {
+  let since = 0
+  const watcher = new MutationObserver((records) => {
+    since += records.length
+  })
+  for (const node of nodes)
+    watcher.observe(node, { subtree: true, childList: true, attributes: true, characterData: true })
+  return () => {
+    const all = since + watcher.takeRecords().length
+    since = 0
+    return all
+  }
+}
+/** An element of the page's own, with a class and a label it gave it. */
+const ours = (name: string, style?: string) => {
+  const made = frame(name, () => {}, style)
+  made.host.classList.add('ours')
+  made.host.setAttribute('aria-label', 'Ours')
+  return made
+}
+/** What comes at an element once its diagram was let go: frames, a pointer, a press and keys. */
+const afterwards = async (host: HTMLElement) => {
+  await frames()
+  for (const type of ['pointerdown', 'pointermove', 'pointerup']) send(host, type, 1, middle(host))
+  host.click()
+  for (const key of ['ArrowRight', ' ', '+']) host.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+  await frames()
+}
+{
+  // a film, in an element that also asks for Motion with the class of the library's, which is the page's to keep
+  const { host, told: heard } = ours('story, a film its page lets go as it plays', 'width:480px;height:300px')
+  host.classList.add('tritone-motion')
+  host.scrollIntoView({ block: 'center' })
+  const reeled = await mount(host, told, { canvas: true, play: true })
+  await frames()
+  const markup = host.firstElementChild!
+  // past the end of the step and its rest: at its next frame the film would go on to the next step
+  host.querySelector<SVGSVGElement>('.tts-stage svg')!.setCurrentTime(60)
+  if (hasSteps(reeled)) {
+    reeled.destroy()
+    const tally = touched(host, markup)
+    await afterwards(host)
+    reeled.show(2)
+    reeled.hold(true)
+    reeled.hold(false)
+    reeled.destroy()
+    // the button that runs the step looks at the clock again a second later at most
+    await pause(1100)
+    await frames()
+    destroyed.gone.push([owned(host), tally(), heard.moves, reeled.step, Array.isArray(reeled.view)])
+  }
+  host.remove()
+}
+{
+  // a node of a graph taken a little way, whose drawing waits for the next frame and whose move is told at its end,
+  // and a zoom that waits for its frame too
+  const { host, told: heard } = ours('graph, let go with a draw queued')
+  const scened = mountScene(host, graph, blocks, { canvas: true })
+  const markup = host.firstElementChild!
+  const sceneStage = host.querySelector<HTMLElement>('.tritone-stage')!
+  const [x, y] = middle(sceneStage.querySelector('[data-id=api]')!)
+  send(sceneStage.querySelector('[data-id=api]')!, 'pointerdown', 1, [x, y])
+  send(sceneStage, 'pointermove', 1, [x + 40, y])
+  host.querySelector<HTMLElement>('[data-do=in]')!.click()
+  scened.destroy()
+  const tally = touched(host, markup)
+  await afterwards(host)
+  send(sceneStage, 'pointerup', 1, [x + 40, y])
+  scened.select('api')
+  scened.destroy()
+  await frames()
+  destroyed.gone.push([owned(host), tally(), heard.moves, scened.view.camera.yaw])
+  host.remove()
+}
+{
+  // two stories side by side: the second answers once the first is let go
+  const [one, two] = ['first', 'second'].map((which) => ours(`story, the ${which} of two side by side`).host)
+  const firstOfTwo = mountStory(one, story, { canvas: true })
+  const secondOfTwo = mountStory(two, story, { canvas: true })
+  firstOfTwo.destroy()
+  secondOfTwo.show(1)
+  destroyed.apart = [owned(one), secondOfTwo.step, two.querySelectorAll('.tts-stage [data-actor]').length]
+  one.remove()
+  two.remove()
+}
+{
+  // a graph mounted over a story, then a story over a graph: the handle replaced lets nothing go, moves nothing and
+  // takes no keyboard, and the one on top answers
+  const { host } = ours('a story with a graph mounted over it, then a graph with a story over it')
+  const storyBelow = mountStory(host, story, { canvas: true })
+  const graphAbove = mountScene(host, graph, blocks, { canvas: true })
+  const top = host.querySelector<HTMLElement>('.tritone-stage')!
+  top.focus()
+  const tally = touched(host)
+  storyBelow.destroy()
+  storyBelow.show(1)
+  storyBelow.hold(true)
+  await frames()
+  destroyed.across.push([tally(), document.activeElement === top])
+  graphAbove.select('api')
+  destroyed.across.push([host.querySelector('.tritone-title')?.textContent ?? ''])
+  graphAbove.destroy()
+  destroyed.across.push([owned(host)])
+  const graphUnder = mountScene(host, graph, blocks, { canvas: true })
+  const storyOver = mountStory(host, story, { canvas: true })
+  const forward = host.querySelector<HTMLElement>('[data-go="1"]')!
+  forward.focus()
+  // what the story writes at its first frame, its view and the size of its labels, is not counted
+  await frames()
+  tally()
+  graphUnder.destroy()
+  graphUnder.select('web')
+  await frames()
+  destroyed.across.push([tally(), document.activeElement === forward])
+  storyOver.show(1)
+  destroyed.across.push([storyOver.step])
+  storyOver.destroy()
+  destroyed.across.push([owned(host)])
+  host.remove()
+}
+{
+  // set up and let go three times in one element, then mounted again: a listener of a story let go would answer the
+  // press of the eye and the key as well, and put the words back or take the story a step further
+  const { host } = ours('a story mounted and let go three times in one element, then mounted again')
+  for (let time = 0; time < 3; time++) mountStory(host, story, { canvas: true }).destroy()
+  const last = mountStory(host, story, { canvas: true })
+  host.querySelector<HTMLElement>('[data-do=bare]')!.click()
+  host.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+  destroyed.again = [host.classList.contains('tritone-bare'), last.step]
+  last.destroy()
+  destroyed.again.push(owned(host))
+  host.remove()
+}
+{
+  // a text that is wrong leaves the story before it with its handle, which still shows a step and lets it go
+  const { host } = ours('a story whose next text is wrong, let go by its own handle')
+  const owner = await mount(host, told, { canvas: true })
+  const refused = await mount(host, 'story Mistake\na -> missing').then(
+    () => false,
+    () => true,
+  )
+  if (hasSteps(owner)) {
+    owner.show(1)
+    destroyed.kept = [refused, owner.step, Boolean(host.querySelector('.tts-stage svg'))]
+    owner.destroy()
+    destroyed.kept.push(owned(host))
+  }
+  host.remove()
+}
+
+// A page follows its players with `subscribe` and `getSnapshot` of their handles, as a toolbar of its own does: a story
+// under keys, its own buttons and commands, and the end of a step that comes with no input; a film held, let go, gone
+// on by itself and taken by the reader; two stories side by side; a story mounted over and let go; a graph in space;
+// and the map of a graph. Each update is read once the turn of its change is over. Before the films below
+const followed: Cases['followed'] = { same: [], story: [], film: [], apart: [], ended: [], scene: [], map: [] }
+/** What a page shows of a player of steps, as a line: the step of how many, Back and Next, what it does, what is on. */
+const noted = (seen: Snapshot) =>
+  [
+    `${seen.step}/${seen.steps}`,
+    `${seen.hasPrevious ? '<' : '-'}${seen.hasNext ? '>' : '-'}`,
+    seen.playback,
+    ...(['film', 'motion', 'reducedMotion', 'bare', 'links'] as const).filter((field) => seen[field]),
+  ].join(' ')
+const press = (host: HTMLElement, key: string) =>
+  host.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+{
+  const { host } = ours('story, followed by a page as a reader steps through it')
+  // the two functions passed on alone, as `useSyncExternalStore` of React takes them
+  const { subscribe, getSnapshot, show, destroy } = mountStory(host, story, { canvas: true })
+  await frames()
+  const first = getSnapshot()
+  followed.same = [noted(first), first === getSnapshot(), Object.isFrozen(first)]
+  const stop = subscribe(() => followed.story.push(noted(getSnapshot())))
+  press(host, 'ArrowRight')
+  await frames()
+  host.querySelector<HTMLElement>('[data-go="-1"]')!.click()
+  await frames()
+  // the button that runs the step pauses it, and Space plays it on
+  host.querySelector<HTMLElement>('[data-do=play]')!.click()
+  await frames()
+  press(host, ' ')
+  await frames()
+  show(1)
+  await frames()
+  host.querySelector<HTMLElement>('[data-do=bare]')!.click()
+  await frames()
+  host.querySelector<HTMLElement>('[data-do=links]')!.click()
+  await frames()
+  // past the end of the step: the button that runs it looks at the clock again a second later at most
+  host.querySelector<SVGSVGElement>('.tts-stage svg')!.setCurrentTime(60)
+  await pause(1100)
+  await frames()
+  stop()
+  stop()
+  press(host, 'ArrowLeft')
+  await frames()
+  destroy()
+  host.remove()
+}
+{
+  const { host } = ours(
+    'a film followed by a page: out of sight and back, held, let go, gone on by itself, then taken',
+    'width:480px;height:300px',
+  )
+  host.scrollIntoView({ block: 'center' })
+  const reel = await mount(host, told, { canvas: true, play: true })
+  await frames()
+  if (hasSteps(reel)) {
+    reel.subscribe(() => followed.film.push(noted(reel.getSnapshot())))
+    // out of the window, where it holds by itself, and back
+    for (const into of [false, true]) {
+      if (into) host.scrollIntoView({ block: 'center' })
+      else scrollTo(0, 0)
+      await frames()
+      await pause(100)
+    }
+    reel.hold(true)
+    await frames()
+    reel.hold(true)
+    await frames()
+    // held past the end of the step and its rest, then let go: the step has played all it has, at once, and once the
+    // camera gets there the film goes on to the next step
+    host.querySelector<SVGSVGElement>('.tts-stage svg')!.setCurrentTime(60)
+    reel.hold(false)
+    for (let i = 0; i < 180 && reel.step === 0; i++) await frames()
+    await frames()
+    // a press anywhere on the player: the reader takes the film
+    host.click()
+    await frames()
+    reel.destroy()
+  }
+  host.remove()
+}
+{
+  const [one, two] = ['first', 'second'].map((which) => ours(`story, the ${which} of two side by side, followed`).host)
+  const left = mountStory(one, story, { canvas: true })
+  const right = mountStory(two, story, { canvas: true })
+  left.subscribe(() => followed.apart.push(`left ${left.getSnapshot().step}`))
+  right.subscribe(() => followed.apart.push(`right ${right.getSnapshot().step}`))
+  right.show(1)
+  await frames()
+  press(two, 'ArrowLeft')
+  await frames()
+  left.show(1)
+  await frames()
+  left.destroy()
+  right.destroy()
+  one.remove()
+  two.remove()
+}
+{
+  // the listener of a handle a later mount replaced is not called again, and neither is one of a handle let go
+  const { host } = ours('story, followed, then mounted over and let go')
+  const heard: string[] = []
+  const before = mountStory(host, story, { canvas: true })
+  before.subscribe(() => heard.push('before'))
+  before.show(1)
+  await frames()
+  const after = mountStory(host, story, { canvas: true })
+  after.subscribe(() => heard.push('after'))
+  after.show(1)
+  await frames()
+  before.show(0)
+  const late = before.subscribe(() => heard.push('late'))
+  late()
+  after.destroy()
+  after.show(0)
+  await frames()
+  followed.ended = [heard, before.getSnapshot().step, after.getSnapshot().step, typeof late]
+  host.remove()
+}
+{
+  // a graph in space says which node or bar is selected: a selection tells its listeners once, and the same again none
+  const { host } = ours('a graph in space, followed')
+  const scene = mountScene(host, graph, blocks, { canvas: true })
+  const first = scene.getSnapshot()
+  let calls = 0
+  const end = scene.subscribe(() => calls++)
+  scene.select('api')
+  await frames()
+  scene.select('api')
+  await frames()
+  const now = scene.getSnapshot()
+  followed.scene = [
+    JSON.stringify(first),
+    JSON.stringify(now),
+    first === now,
+    Object.isFrozen(first),
+    calls,
+    typeof end,
+  ]
+  scene.destroy()
+  host.remove()
+}
+{
+  const { host } = ours('the map of a graph, followed', 'width:560px;height:640px')
+  const map = mountStory(
+    host,
+    mapOf(graph, new Map()),
+    { canvas: true, model: 'flat' },
+    new Map(),
+    flat(tools),
+    sideOf(graph, new Map()),
+  )
+  await frames()
+  followed.map.push(noted(map.getSnapshot()))
+  map.subscribe(() => followed.map.push(noted(map.getSnapshot())))
+  host.querySelector<HTMLElement>('[data-do=bare]')!.click()
+  await frames()
+  host.querySelector<HTMLElement>('[data-do=play]')!.click()
+  await frames()
+  map.destroy()
+  host.remove()
+}
+
 // Put the clock past the first rest on a visible stage. Even a single explicit step loops, replacing the
 // drawing. A story of actors alone keeps the same drawing, and never starts the camera.
 const rests: Cases['rests'] = { errors: [], films: [] }
@@ -2372,11 +2819,7 @@ for (const model of ['floor', 'flat']) {
       'width:480px;height:300px',
     ).host
     host.scrollIntoView({ block: 'center' })
-    const film = (await mount(host, `story Test\na(server)[API]${step}`, {
-      canvas: true,
-      play: true,
-      model,
-    })) as ReturnType<typeof mountStory>
+    const film = await mount(host, `story Test\na(server)[API]${step}`, { canvas: true, play: true, model })
     await frames()
     const drawing = host.querySelector<SVGSVGElement>('.tts-stage svg')!
     drawing.setCurrentTime(60)
@@ -2384,12 +2827,141 @@ for (const model of ['floor', 'flat']) {
       await frames()
       if (!host.classList.contains('tritone-film')) break
     }
+    // a story with no step is a player of steps all the same, on its one still drawing
+    if (!hasSteps(film)) continue
     rests.films.push([model, film.step, drawing.isConnected, host.classList.contains('tritone-film')])
     film.hold(true)
     host.remove()
   }
 }
 window.removeEventListener('error', report)
+
+// Zoom in, Zoom out and Show the whole diagram of a page, beside the buttons and the keys of each player drawn as a
+// canvas: three twins of each, side by side, which end in the same view, and none of which moves an actor or a node
+const framed: Cases['framed'] = { moves: [], kept: [], canvas: [], bare: [], motion: [], told: 0 }
+{
+  const page = document.body.appendChild(document.createElement('button'))
+  page.textContent = 'A button of the page'
+  const viewOf = (host: HTMLElement) =>
+    host.querySelector('.tts-stage svg, .tritone-stage svg')!.getAttribute('viewBox')
+  const stageOf = (host: HTMLElement) => host.querySelector<HTMLElement>('.tts-stage, .tritone-stage')!
+  const counted = () => framed.told++
+  const players: [string, (host: HTMLElement) => unknown][] = [
+    ['story', (host) => mountStory(host, story, { canvas: true })],
+    ['story, flat', (host) => mountStory(host, story, { canvas: true, model: 'flat' }, new Map(), flat(tools))],
+    [
+      'map of a graph',
+      (host) =>
+        mountStory(
+          host,
+          mapOf(graph, new Map()),
+          { canvas: true, model: 'flat' },
+          new Map(),
+          flat(tools),
+          sideOf(graph, new Map()),
+        ),
+    ],
+    ['graph', (host) => mountScene(host, graph, blocks, { canvas: true })],
+  ]
+  for (const [name, put] of players) {
+    const twins = ['buttons', 'keys', 'commands'].map((by) => {
+      const { host } = ours(`${name}, framed by ${by}`, 'width:560px;height:480px')
+      host.addEventListener('tritone:move', counted)
+      return { host, handle: put(host) }
+    })
+    const [pressed, keyed, told] = twins
+    if (!hasCanvas(told.handle)) throw new Error('canvas.cases.ts: a canvas has no handle of its view')
+    const handle = told.handle
+    if (hasSelection(handle)) for (const { handle: twin } of twins) (twin as typeof handle).select('api')
+    await still()
+    // what framing leaves as it was: the drawing and the step of a player of steps or of a map, the angle and the
+    // node selected of a graph in space, which a map selects as well
+    const kept = () =>
+      name === 'graph'
+        ? [
+            JSON.stringify((handle.view as { camera: unknown }).camera),
+            told.host.querySelector('.tritone-title')?.textContent,
+          ]
+        : [told.host.querySelector('.tts-stage svg'), handle.getSnapshot().step]
+    const before = kept()
+    page.focus()
+    for (const [what, button, key, command] of [
+      ['zoom in', 'in', '+', handle.zoomIn],
+      ['zoom in', 'in', '+', handle.zoomIn],
+      ['zoom out', 'out', '-', handle.zoomOut],
+      ['show the whole diagram', 'fit', '0', handle.fit],
+    ] as const) {
+      pressed.host.querySelector<HTMLElement>(`[data-do=${button}]`)!.click()
+      stageOf(keyed.host).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+      command()
+      await still()
+      const views = twins.map(({ host }) => viewOf(host))
+      framed.moves.push(
+        `${name}, ${what}: ${views.every((view) => view === views[0]) ? 'same' : views.join(' | ')}, ${document.activeElement === page ? 'page' : 'moved'}`,
+      )
+    }
+    framed.kept.push(
+      `${name}: ${kept()
+        .map((value, i) => (value === before[i] ? 'kept' : 'changed'))
+        .join(', ')}`,
+    )
+    for (const { host, handle: twin } of twins) {
+      ;(twin as typeof handle).destroy()
+      host.remove()
+    }
+  }
+  // as a canvas, then in a page
+  for (const canvas of [true, false]) {
+    const [one, two] = ['story', 'graph'].map((name) => ours(`${name}${canvas ? '' : ', in a page'}, asked`).host)
+    framed.canvas.push(
+      hasCanvas(mountStory(one, story, { canvas })),
+      hasCanvas(mountScene(two, graph, blocks, { canvas })),
+    )
+    one.remove()
+    two.remove()
+  }
+  // a graph in space whose page asked for no controls: no button that frames it, and its stage still takes the keys
+  {
+    const { host } = ours('graph, framed by its page alone', 'width:560px;height:480px')
+    const scene = mountScene(host, graph, blocks, { canvas: true, controls: false })
+    host.addEventListener('tritone:move', counted)
+    await still()
+    const before = viewOf(host)
+    if (hasCanvas(scene)) scene.zoomIn()
+    await still()
+    const commanded = viewOf(host)
+    stageOf(host).dispatchEvent(new KeyboardEvent('keydown', { key: '+', bubbles: true }))
+    await still()
+    framed.bare = [
+      host.querySelectorAll('[data-do=in], [data-do=out], [data-do=fit]').length,
+      stageOf(host).tabIndex === 0,
+      commanded !== before,
+      viewOf(host) !== commanded,
+      Boolean(
+        host.querySelector('.tritone-side .tritone-panel') && host.querySelector('.tritone-side .tritone-legend'),
+      ),
+    ]
+    scene.destroy()
+    host.remove()
+  }
+  // a story under Motion: the camera lets the view go to the reader's command, and the step plays on
+  {
+    const { host } = ours('story, Motion, framed by its page', 'width:560px;height:480px')
+    const moving = mountStory(host, story, { canvas: true })
+    host.addEventListener('tritone:move', counted)
+    host.querySelector<HTMLElement>('[data-do=motion]')!.click()
+    await frames()
+    const [drawing, step] = [host.querySelector('.tts-stage svg'), moving.step]
+    if (hasCanvas(moving)) moving.zoomIn()
+    await still()
+    const zoomed = viewOf(host)
+    for (let i = 0; i < 20; i++) await tick()
+    framed.motion = [viewOf(host) === zoomed, host.querySelector('.tts-stage svg') === drawing, moving.step === step]
+    moving.destroy()
+    host.remove()
+  }
+  page.remove()
+}
 
 // A film: the same story, mounted as one by a page that asks for it, last of all, so that no other case waits for
 // a page at rest while it plays. A film plays in the window, and its frame is under it.
@@ -2434,6 +3006,7 @@ const plays: Cases['plays'] = {
   steps: [],
   scene: [taking()],
   watch: [],
+  commands: [],
 }
 await bring(true)
 plays.held.push(stopped())
@@ -2457,9 +3030,12 @@ plays.steps.push(await ended())
 plays.scene.push(taking())
 
 // A film only to watch, with no controls: a press where its scene is and the keyboard take nothing from it
+let watcher: ReturnType<typeof mountStory> | undefined
 const watched = frame(
   'story, a film only to watch',
-  (host) => mountStory(host, tale, { canvas: true, play: true, controls: false }),
+  (host) => {
+    watcher = mountStory(host, tale, { canvas: true, play: true, controls: false })
+  },
   'width:900px;height:600px',
 ).host
 watched.scrollIntoView({ block: 'center' })
@@ -2471,6 +3047,68 @@ plays.watch = [
   String(watched.classList.contains('tritone-film')),
   getComputedStyle(watched.querySelector('.tts-stage')!).pointerEvents,
 ]
+
+// Its page runs it as a transport bar would, from the start of its second step: Pause and Play, twice each, in the
+// window, out of it and back; Pause once the step and its rest are over, which holds the film, and Play, which lets it
+// go on; Stop out of the window, which stays stopped back in it, twice, then Play, which plays the first step and no
+// more; and Play once that step has played all it has, which plays it again
+if (!hasSteps(watcher!)) throw new Error('canvas.cases.ts: a film has no handle of steps')
+const remote = watcher
+const reeled = () => watched.querySelector<SVGSVGElement>('.tts-stage svg')!
+/** Waits a few frames for the window and the clock, out of the window or in it. */
+const settles = async (into?: boolean) => {
+  if (into) watched.scrollIntoView({ block: 'center' })
+  else if (into === false) scrollTo(0, 0)
+  await frames()
+  await pause(100)
+}
+const commanded = async (what: string, command: () => unknown) => {
+  const drawing = reeled()
+  await command()
+  const from = reeled().getCurrentTime()
+  await settles()
+  const { step, playback, film: rolling } = remote.getSnapshot()
+  plays.commands.push(
+    [
+      `${what}:`,
+      step,
+      playback,
+      rolling ? 'film' : 'no film',
+      // the start of a step, and the time the page set, by their number
+      reeled().getCurrentTime() > from ? 'runs' : `held${from === 0 || from === 60 ? ` at ${from}` : ''}`,
+      watched.querySelector('[data-do=play]')!.getAttribute('aria-label'),
+      reeled() === drawing ? 'kept' : 'drawn',
+    ].join(' '),
+  )
+}
+remote.show(1)
+await commanded('pause', () => remote.pause())
+await commanded('pause', () => remote.pause())
+await commanded('out of the window and back', async () => {
+  await settles(false)
+  await settles(true)
+})
+await commanded('play', () => remote.play())
+await commanded('play', () => remote.play())
+await commanded('pause past its rest', () => {
+  reeled().setCurrentTime(60)
+  remote.pause()
+})
+await commanded('play, and the film goes on', async () => {
+  remote.play()
+  for (let i = 0; i < 180 && remote.step === 1; i++) await tick()
+})
+await commanded('out of the window', () => settles(false))
+await commanded('stop', () => remote.stop())
+await commanded('back in the window', () => settles(true))
+await commanded('stop', () => remote.stop())
+await commanded('play', () => remote.play())
+await commanded('past its end and its rest', async () => {
+  reeled().setCurrentTime(60)
+  for (let i = 0; i < 90 && remote.getSnapshot().playback !== 'ended'; i++) await tick()
+})
+await commanded('play', () => remote.play())
+remote.destroy()
 
 // The reader asks for less motion and lets things move again, as in the settings of their system, while a film only
 // to watch is in the window. With no control to start it again, it plays on by itself from the step it stopped on,
@@ -2540,12 +3178,374 @@ await pause(100)
 filming(resumed.host)
 resumed.handle.hold(true)
 resumed.host.remove()
+// stopped by its page, it is no film: less motion draws its first step still, and motion allowed again leaves it so,
+// for a command of its page
+const halted = onlyWatched(
+  'story, a film only to watch, stopped by its page, as the reader asks for less motion',
+  false,
+)
+if (!hasSteps(halted.handle)) throw new Error('canvas.cases.ts: a film has no handle of steps')
+await frames()
+halted.handle.stop()
+filming(halted.host)
+halted.setting(true)
+filming(halted.host)
+halted.setting(false)
+filming(halted.host)
+resumes.steps.push(halted.handle.step)
+halted.host.remove()
 // mounted for less motion, it was never a film: it stays still, as its page showed it, with nothing to pause it
 const stilled = onlyWatched('story, a film only to watch, mounted for a reader who asked for less motion', true)
 filming(stilled.host)
 stilled.setting(false)
 filming(stilled.host)
 stilled.host.remove()
+
+// The reader's choices set by a page: Motion turned off in a film ends it on the step on screen, less motion leaves a
+// page nothing to turn on, a trail gets its cards back, and the words put away give the player the keyboard they had
+const chose: Cases['chose'] = { films: [], away: [], reduced: [], trail: [], focus: [] }
+{
+  // a trail of four stations, the team at the second, and a story of two flows
+  const ROAD = `trail A launch
+start A free beta
+milestone billing[Billing]
+  - Checkout and invoices
+milestone beta[Private beta]
+  - 50 teams on the paid plan
+  now
+milestone launch[Launch]
+  - Open to everyone
+goal 1,000 paying teams
+`
+  const kept = parseStory(`story Two flows to choose from
+customer(user)[Customer]
+web(laptop)[Web shop]
+bank(bank)[Bank]
+
+flow An order is placed
+step She pays
+  customer -> web: pay
+step The bank answers
+  web -> bank: charge
+
+flow An order is refunded
+step She asks
+  customer -> web: refund
+`)
+  const said = (handle: unknown) => {
+    if (!hasChoices(handle) || !hasSteps(handle)) throw new Error('canvas.cases.ts: a story has no handle of choices')
+    const { film, motion, canSetMotion, playback, step } = handle.getSnapshot()
+    return `${film ? 'film' : 'no film'}, ${motion ? 'Motion' : 'no Motion'} ${canSetMotion ? 'offered' : 'not offered'}, ${playback} at ${step}`
+  }
+  for (const controls of [false, true]) {
+    let handle!: ReturnType<typeof mountStory>
+    const { host } = frame(
+      `story, a film${controls ? '' : ' only to watch'}, Motion turned off by its page`,
+      (element) => {
+        handle = mountStory(element, tale, { canvas: true, play: true, controls, step: 1 })
+      },
+      'width:640px;height:420px',
+    )
+    if (!hasChoices(handle)) throw new Error('canvas.cases.ts: a film has no handle of choices')
+    host.scrollIntoView({ block: 'center' })
+    await frames()
+    await pause(400)
+    const before = said(handle)
+    handle.setMotion(false)
+    await frames()
+    const stage = host.querySelector<HTMLElement>('.tts-stage')!
+    const after = said(handle)
+    const taking = getComputedStyle(stage).pointerEvents
+    const lit = host.querySelectorAll('.tts-stage .lit').length
+    // the view glides to the whole drawing: shown whole again, it is where it went
+    await pause(800)
+    const view = stage.querySelector('svg')!.getAttribute('viewBox')
+    handle.fit()
+    await pause(800)
+    const whole = stage.querySelector('svg')!.getAttribute('viewBox') === view
+    // past the end of the step and its rest, no next step comes
+    stage.querySelector<SVGSVGElement>('svg')!.setCurrentTime(60)
+    for (let i = 0; i < 30; i++) await tick()
+    const { step, film } = handle.getSnapshot()
+    // and the same value again changes nothing the page follows
+    const snapshot = handle.getSnapshot()
+    handle.setMotion(false)
+    chose.films.push(
+      `${controls ? 'controls' : 'only to watch'}: ${before} · ${after} · ${taking} · ${lit} lit · ${whole ? 'whole' : 'zoomed'} · ${film ? 'film' : 'no film'} at ${step} · ${handle.getSnapshot() === snapshot ? 'same' : 'changed'}`,
+    )
+    handle.destroy()
+    host.remove()
+  }
+  // out of the window a film only to watch holds; turned off there it plays on, but where its page holds it, and less
+  // motion then motion again bring no film back
+  for (const held of [false, true]) {
+    const away = onlyWatched(`story, a film only to watch${held ? ', held by its page' : ''}, out of the window`, false)
+    if (!hasChoices(away.handle) || !hasSteps(away.handle)) throw new Error('canvas.cases.ts: no handle of choices')
+    await frames()
+    if (held) away.handle.hold(true)
+    scrollTo(0, 0)
+    await frames()
+    await pause(100)
+    const before = said(away.handle)
+    away.handle.setMotion(false)
+    await frames()
+    const after = said(away.handle)
+    away.setting(true)
+    away.setting(false)
+    await frames()
+    chose.away.push(`${held ? 'held' : 'let play'}: ${before} · ${after} · ${said(away.handle)}`)
+    away.handle.destroy()
+    away.host.remove()
+  }
+  // mounted for less motion: a page has no Motion to turn on, until motion is allowed again
+  const reduced = onlyWatched('story, a film only to watch, mounted for less motion, Motion set by its page', true)
+  if (!hasChoices(reduced.handle)) throw new Error('canvas.cases.ts: a story has no handle of choices')
+  reduced.handle.setMotion(true)
+  chose.reduced.push(said(reduced.handle))
+  reduced.setting(false)
+  chose.reduced.push(said(reduced.handle))
+  reduced.handle.setMotion(true)
+  chose.reduced.push(said(reduced.handle))
+  reduced.setting(true)
+  chose.reduced.push(said(reduced.handle))
+  reduced.handle.destroy()
+  reduced.host.remove()
+  // a trail on its floor and as a chart: Motion leaves out the cards ahead of its walk, and gives them all back once
+  // off, to a trail its page holds too, which stays held
+  for (const model of [undefined, 'flat']) {
+    const { host } = frame(
+      `trail${model ? ', as a chart' : ''}, Motion set by its page`,
+      () => {},
+      'width:640px;height:420px',
+    )
+    const trail = await mount(host, ROAD, { canvas: true, model })
+    if (!hasChoices(trail) || !hasSteps(trail)) throw new Error('canvas.cases.ts: a trail has no handle of choices')
+    const cards = () => host.querySelectorAll('.tts-stage .callout').length
+    const all = cards()
+    trail.setMotion(true)
+    await frames()
+    const slide = cards()
+    trail.setMotion(false)
+    await frames()
+    const whole = cards()
+    trail.setMotion(true)
+    trail.pause()
+    trail.setMotion(false)
+    await frames()
+    const held =
+      trail.getSnapshot().playback === 'paused' &&
+      host.querySelector<SVGSVGElement>('.tts-stage svg')!.animationsPaused()
+    chose.trail.push([all, slide, whole, cards(), Number(held)])
+    trail.destroy()
+    host.remove()
+  }
+  // the words put away take the keyboard they had to the player, and close the list of the flows; the keyboard on a
+  // button of the page stays there, a value that is no boolean changes nothing, and Escape brings the words back
+  {
+    let handle!: ReturnType<typeof mountStory>
+    const { host } = frame(
+      'story with flows, the scene alone set by its page',
+      (element) => {
+        handle = mountStory(element, kept, { canvas: true })
+      },
+      'width:640px;height:480px',
+    )
+    if (!hasChoices(handle)) throw new Error('canvas.cases.ts: a story has no handle of choices')
+    const page = document.body.appendChild(document.createElement('button'))
+    page.textContent = 'Words'
+    const name = host.getAttribute('aria-label')
+    const list = host.querySelector<HTMLElement>('.tts-flows')!
+    const where = () => {
+      const active = document.activeElement
+      const at = active === host ? 'player' : active === page ? 'page' : (active?.textContent ?? 'none')
+      return `${at}, ${list.matches(':popover-open') ? 'open' : 'closed'}, ${handle.getSnapshot().bare ? 'bare' : 'words'}, ${host.getAttribute('aria-label') === name ? 'named' : 'renamed'}`
+    }
+    host.querySelector<HTMLElement>('.tts-flow')!.click()
+    list.querySelector<HTMLElement>('button')!.focus()
+    chose.focus.push(where())
+    handle.setBare(true)
+    chose.focus.push(where())
+    handle.setBare(false)
+    page.focus()
+    handle.setBare(true)
+    chose.focus.push(where())
+    handle.setBare('no' as unknown as boolean)
+    chose.focus.push(where())
+    host.focus()
+    host.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    chose.focus.push(where())
+    handle.destroy()
+    host.remove()
+    page.remove()
+  }
+}
+
+// A page selects the nodes of a graph with buttons of its own: a node by its id, a string, and a bar by its place, a
+// number, first among the items of the scene, as `0` is
+const zero: Graph = {
+  type: 'flowchart',
+  nodes: [
+    { id: '0', label: 'Zero' },
+    { id: 'api', label: 'API' },
+  ],
+  groups: [],
+  edges: [{ from: '0', to: 'api', label: 'calls' }],
+}
+const counted: Scene = {
+  ...blocks,
+  items: [
+    { kind: 'bar', layer: 0, at: [0, 1.5, 0.3], size: [0.5, 0.5, 0.6], group: '', edges: [0], label: 'Calls' },
+    { kind: 'slab', layer: 0, at: [0, 0, 0], size: [6, 4, 0.2], group: '' },
+    { kind: 'box', layer: 0, at: [-1.5, 0, 0.6], size: [1, 1, 1], node: '0' },
+    { kind: 'box', layer: 0, at: [1.5, 0, 0.6], size: [1, 1, 1], node: 'api' },
+    { kind: 'link', layer: 0, path: blocks.items.find((item) => item.kind === 'link')!.path, edge: 0 },
+  ] as Scene['items'],
+}
+const selection: Cases['selection'] = { space: [], map: [], kept: [] }
+for (const view of ['space', 'map'] as const) {
+  const host = frame(`a graph whose page selects its nodes, ${view}`, () => {}).host
+  const page = document.body.appendChild(document.createElement('button'))
+  page.textContent = 'Select'
+  const handle =
+    view === 'space'
+      ? mountScene(host, zero, counted, { canvas: true })
+      : mountStory(
+          host,
+          mapOf(zero, new Map()),
+          { canvas: true, model: 'flat' },
+          new Map(),
+          flat(tools),
+          sideOf(zero, new Map(), true),
+        )
+  let moves = 0
+  host.addEventListener('tritone:move', () => moves++)
+  let heard = 0
+  if (!hasSelection(handle)) throw new Error(`no selection in ${view}`)
+  handle.subscribe(() => heard++)
+  page.focus()
+  const said = () =>
+    [
+      JSON.stringify(handle.getSnapshot().selected),
+      Array.from(
+        host.querySelectorAll<SVGElement>('[aria-pressed=true]'),
+        ({ dataset }) => dataset.id ?? dataset.actor ?? `bar ${dataset.bar}`,
+      ).join() || 'none',
+      host
+        .querySelector(':is(.tritone-panel, .tts-side) :is(.tritone-title, .tritone-hint)')!
+        .textContent!.split('.')[0],
+      document.activeElement === page ? 'page' : 'moved',
+      heard,
+      moves,
+    ].join(' · ')
+  const side = () => host.querySelector(':is(.tritone-panel, .tts-side) p')
+  const box = () => JSON.stringify(handle.view)
+  const done = () => new Promise((resolve) => setTimeout(resolve))
+  selection[view].push(said())
+  for (const [i, id] of ['0', '0', 0, 'nope', undefined, null].entries()) {
+    const [before, seen] = [side(), box()]
+    handle.select(id)
+    await done()
+    selection[view].push(said())
+    // the node already selected, selected again
+    if (i === 1) selection.kept.push(side() === before, box() === seen)
+  }
+  handle.destroy()
+  host.remove()
+  page.remove()
+}
+
+// A page that draws controls of its own puts back the actors a reader dragged, as the button it hid does, beside a twin
+// put back by that button. Its holder writes each move into the text and mounts it again, on the step the reader had
+const putBack = {} as Cases['putBack']
+{
+  const original = [
+    'story Restore an order',
+    'web(laptop)[Browser] at 1,0',
+    'api(server)[Orders]',
+    'step Send',
+    '  web -> api: POST /orders',
+    'step Answer',
+    '  api --> web: 201',
+  ].join('\n')
+  const page = document.body.appendChild(document.createElement('button'))
+  page.textContent = 'Reset'
+  for (const by of ['page', 'button'] as const) {
+    const options = { canvas: true, model: 'floor', ...(by === 'page' && { controls: false }) }
+    const { host } = ours(`story, put back by its ${by}`, 'width:560px;height:480px')
+    const told: string[] = []
+    host.addEventListener('tritone:move', (event) => told.push(JSON.stringify((event as CustomEvent<Moved>).detail)))
+    let text = original
+    let handle: unknown = await mount(host, text, options)
+    if (!hasPositions(handle) || !hasSteps(handle)) throw new Error('canvas.cases.ts: a canvas puts no actor back')
+    handle.show(1)
+    page.focus()
+    const said: string[] = []
+    const say = (what: string) => {
+      const focus = document.activeElement === page ? 'page' : document.activeElement === host ? 'player' : 'elsewhere'
+      const can = hasPositions(handle) && handle.getSnapshot().canResetPositions
+      said.push(`${what}: ${can}, ${told.length} told, step ${hasSteps(handle) ? handle.step : 'none'}, ${focus}`)
+    }
+    // one actor taken a number of cells along each way, and let go, or the gesture taken from it
+    const drag = (id: string, cols: number, rows: number, end = 'pointerup') => {
+      const stage = host.querySelector('.tts-stage')!
+      const actor = stage.querySelector(`[data-actor=${id}]`)!
+      const from = middle(actor)
+      const [dx, dy] = iso(tools.CELL * cols, tools.CELL * rows)
+      const to: Point = [from[0] + dx * size(stage), from[1] + dy * size(stage)]
+      send(actor, 'pointerdown', 1, from)
+      send(stage, 'pointermove', 1, to)
+      send(stage, end, 1, to)
+    }
+    const held = async (changed = (text: string) => text) => {
+      text = changed(arrange(text, JSON.parse(told.at(-1)!)))
+      const step = hasSteps(handle) ? handle.step : 0
+      handle = (await mount(host, text, { ...options, step })) ?? handle
+    }
+    const button = () => host.querySelector<HTMLElement>('[data-do=reset]')!
+    const putThemBack = () => {
+      if (by === 'button') {
+        // a reader's press: the keyboard on the button, which goes
+        if (!button().hidden) button().focus()
+        button().click()
+      } else if (hasPositions(handle)) handle.resetPositions()
+    }
+    say('mounted')
+    drag('web', 1, 0, 'pointercancel')
+    say('a drag taken from the reader')
+    putThemBack()
+    say('put back with none moved')
+    drag('web', 1, 0)
+    await held()
+    say('dragged, written and mounted again')
+    const replaced = handle
+    drag('api', 0, 1)
+    await held()
+    say('dragged again, written and mounted again')
+    if (hasPositions(replaced)) replaced.resetPositions()
+    say('put back by the handle a mount replaced')
+    putThemBack()
+    say('put back')
+    await held()
+    say('written and mounted again')
+    const same = text === original
+    const view = host.querySelector('.tts-stage svg')!.getAttribute('viewBox')!
+    putThemBack()
+    say('put back with every actor home')
+    drag('web', 1, 0)
+    await held((text) => text.replace('Restore an order', 'Restore a refund'))
+    say('dragged, then written another way')
+    if (hasPositions(handle)) {
+      handle.resetPositions()
+      say('put back in the other text')
+      handle.destroy()
+      handle.resetPositions()
+    }
+    say('put back once let go')
+    putBack[by] = { said, told, same, view }
+    host.remove()
+  }
+  page.remove()
+}
 
 // A film of the flat view, last: the map plays on from step to step as the floor does, on the same clock
 const flatMovie = frame('story, a film, flat', () => {}, 'width:900px;height:600px').host
@@ -2605,6 +3605,39 @@ const flowing = frame('story, two flows, under real keys, a mouse and a finger',
 )
 flowing.host.id = 'flows'
 
+// The same story with no controls under a toolbar of its page, left on the page for the test too: Back, Next, Replay,
+// a button a flow, Play, Pause and Stop of the page's own, and a line the page writes each time the player says it
+// changed, with how its step plays. The test presses them with real keys: they keep the keyboard, and at either end
+// Back and Next change nothing
+frame('story, no controls, under a toolbar of its page, under real keys', (host) => {
+  host.id = 'toolbar'
+  const player = mountStory(host, shop, { canvas: true, controls: false })
+  if (!hasSteps(player)) return
+  const bar = host.insertAdjacentElement('beforebegin', document.createElement('div'))!
+  bar.id = 'tools'
+  const line = bar.appendChild(document.createElement('p'))
+  const button = (command: string, run: () => void) => {
+    const made = bar.appendChild(document.createElement('button'))
+    made.type = 'button'
+    made.dataset.command = made.textContent = command
+    made.addEventListener('click', run)
+  }
+  button('back', () => player.previous())
+  button('next', () => player.next())
+  button('replay', () => player.replay())
+  for (const { title, first } of player.flows) button(title, () => player.show(first))
+  button('play', () => player.play())
+  button('pause', () => player.pause())
+  button('stop', () => player.stop())
+  const write = () => {
+    const { step, steps, playback } = player.getSnapshot()
+    line.textContent = `${step + 1} of ${steps}: ${player.titles[step]}`
+    line.dataset.playback = playback
+  }
+  write()
+  player.subscribe(write)
+})
+
 // The map of a graph, handed to the player as the model `flat` hands it, left on the page for the test too: it picks a
 // node and lets it go with a real mouse, a finger and real keys, and drags one. Made-up keys move no keyboard. The page
 // keeps how many moves it was told of where the test reads it
@@ -2628,15 +3661,21 @@ const platform: Graph = {
 }
 const picking = frame(
   'a map of a graph, under a real mouse, a finger and real keys',
-  (host) =>
-    mountStory(
+  (host) => {
+    const map = mountStory(
       host,
       mapOf(platform, new Map()),
       { canvas: true, model: 'flat' },
       new Map(),
       flat(tools),
       sideOf(platform, new Map(), true),
-    ),
+    )
+    // what it says is selected, which a page follows, where the test reads it
+    if (hasSelection(map))
+      map.subscribe(() => {
+        host.dataset.selected = String(map.getSnapshot().selected)
+      })
+  },
   'width:560px;height:640px',
 )
 picking.host.id = 'pick'
@@ -2690,7 +3729,14 @@ keysHost.id = 'selected'
 keyedGraph.select('api')
 frame(
   'a film when the reader asks for less motion',
-  (host) => mountStory(host, tale, { canvas: true, play: true, step: 1 }),
+  (host) => {
+    const live = mountStory(host, tale, { canvas: true, play: true, step: 1 })
+    const follow = () => {
+      host.dataset.followed = JSON.stringify(live.getSnapshot())
+    }
+    follow()
+    live.subscribe(follow)
+  },
   'width:640px;height:420px',
 ).host.id = 'live'
 
@@ -2719,7 +3765,7 @@ const [newer, models, failed, other, kept] = hosts
 const next = 'story New\na[A]\nstep First\nstep Second'
 await mount(kept, next)
 const earlier = hosts.map((host) => mount(host, host === failed ? 'Bad' : 'Old', { model: 'ring' }))
-const handle = (await mount(newer, next)) as { step: number }
+const handle = await mount(newer, next)
 await mount(models, 'New', { model: 'planes' })
 await mount(failed, next)
 const rejected = await mount(kept, 'story Mistake\na -> missing').then(
@@ -2737,7 +3783,8 @@ const order = {
   rejected,
   mounted: answers.map(Boolean),
   steps: stepsShown,
-  step: handle.step,
+  // what `mount` gave is a player of steps, which a page knows with no cast
+  step: hasSteps(handle) ? handle.step : undefined,
   nodes: [models, other].map((host) => host.querySelector<SVGElement>('[data-id]:not([data-id=B])')?.dataset.id),
 }
 for (const host of hosts) host.remove()
@@ -2797,6 +3844,12 @@ const cases: Cases = {
   limits,
   resized,
   left,
+  destroyed,
+  followed,
+  framed,
+  chose,
+  selection,
+  putBack,
   story: onFloor,
   onActor,
   drag,

@@ -8,15 +8,16 @@
  * check rules (nothing sticks out, the narration is beside the scene from `BESIDE` on) and not pixels, so they say the
  * same on a Mac and on Linux, whose fonts differ. And what the legend says, which of it rests at each step, how many
  * actors a flat story holds on a phone, the row of a story of 35 steps and of one of 100, which have more steps than it
- * has room for, what the player of a story with flows says as a reader goes from one flow to another, and how far
- * every word a story writes on a patch is from the colour of that patch, in both themes, on the floor and flat.
+ * has room for, what the player of a story with flows says as a reader goes from one flow to another, and as a page
+ * moves it with the commands of its handle, beside a twin moved by its buttons and keys, and how far every word a
+ * story writes on a patch is from the colour of that patch, in both themes, on the floor and flat.
  *
  * The page they measured stays in `node_modules/.cache/tritone/player.html`: open it to look at every case.
  */
 import { expect, test } from 'bun:test'
 import { existsSync } from 'node:fs'
 import { TONES } from '../types'
-import type { Box, Case, Flowing, Mapped, Painted, Row, Watched, Zoom } from './player.cases'
+import type { Box, Case, Commanded, Flowing, Mapped, Painted, Row, Watched, Zoom } from './player.cases'
 import { BESIDE, LEVEL, NAMED, REACH } from './styles'
 
 // the height of the frame a canvas is given in `player.cases.ts`, which runs in the browser and cannot be imported here
@@ -38,6 +39,7 @@ type Measured = {
   cases: Case[]
   rows: Row[]
   flows: Flowing[]
+  commanded: Commanded[]
   phone: [actors: number, words: number, size: number][]
   long: [actors: number, words: number, size: number][]
   map: { from: number[]; to: number[]; alone: boolean; thin: boolean; told: number[] }
@@ -75,10 +77,11 @@ async function measure(browser: string): Promise<Measured> {
     { stdout: 'pipe', stderr: 'ignore' },
   )
   const page = await new Response(run.stdout).text()
-  const [cases, rows, flows, phone, long, map, mapped, watched, painted] = [
+  const [cases, rows, flows, commanded, phone, long, map, mapped, watched, painted] = [
     'cases',
     'rows',
     'flows',
+    'commanded',
     'phone',
     'long',
     'map',
@@ -86,12 +89,13 @@ async function measure(browser: string): Promise<Measured> {
     'watched',
     'painted',
   ].map((id) => new RegExp(` id="${id}">(.*?)<\\/script>`, 's').exec(page)?.[1])
-  if (!cases || !rows || !flows || !phone || !long || !map || !mapped || !watched || !painted)
+  if (!cases || !rows || !flows || !commanded || !phone || !long || !map || !mapped || !watched || !painted)
     throw new Error(`player.test.ts: ${browser} did not give the page back`)
   return {
     cases: JSON.parse(cases),
     rows: JSON.parse(rows),
     flows: JSON.parse(flows),
+    commanded: JSON.parse(commanded),
     phone: JSON.parse(phone),
     long: JSON.parse(long),
     map: JSON.parse(map),
@@ -101,12 +105,13 @@ async function measure(browser: string): Promise<Measured> {
   }
 }
 
-const { cases, rows, flows, phone, long, map, mapped, watched, painted } = chrome
+const { cases, rows, flows, commanded, phone, long, map, mapped, watched, painted } = chrome
   ? await measure(chrome)
   : {
       cases: [],
       rows: [],
       flows: [],
+      commanded: [],
       phone: [],
       long: [],
       map: { from: [], to: [], alone: false, thin: false, told: [] },
@@ -235,6 +240,8 @@ check('one press shows every link at once, on the same step, and the next shows 
     expect([label, whole.ink, whole.step]).toEqual([label, '0.6', before.step])
     // and the second press gives back the scene as it was
     expect([label, after]).toEqual([label, before])
+    // a page that sets it does what the presses do, and the value it has already draws nothing
+    expect([label, wired!.set]).toEqual([label, [true, true, true]])
     if (whole.actors > before.actors && whole.routes > before.routes) grew++
   }
   // a story whose first step has not reached everyone shows more of it
@@ -294,11 +301,21 @@ check('the control of Motion is painted as no other, and says its name where the
     // only a canvas has a view to move
     if (mode === 'page') expect([label, motion]).toEqual([label, undefined])
     else {
-      const { w, h, named, paint } = motion!
+      const { w, h, named, paint, set } = motion!
       // a picture of several colours that turns, and the others are one flat colour
       expect([label, paint]).toEqual([label, ['linear-gradient', 'tts-flow']])
       expect([label, h, named, named ? w > 60 : w === 32]).toEqual([label, 32, width >= NAMED, true])
+      // a page that sets it turns it on and off as the control says, and the value it has already draws nothing
+      expect([label, set]).toEqual([label, [true, true, true]])
     }
+  }
+})
+
+check('a handle sets the choices a player offers, and its snapshot says which those are', () => {
+  for (const [label, { offers, mode, wired }] of each()) {
+    // a canvas offers Motion and the scene alone, and a story every link at once where a message travels
+    const canvas = mode !== 'page'
+    expect([label, offers]).toEqual([label, [canvas || Boolean(wired), canvas, canvas, Boolean(wired)]])
   }
 })
 
@@ -322,6 +339,9 @@ check('one press shows the scene alone, with Back and Next under it, and the nex
       expect([label, stage[1].w >= stage[0].w - 1]).toEqual([label, true])
       if (story !== 'long') expect([label, stage[1].h >= stage[0].h - 1]).toEqual([label, true])
       expect([label, same]).toEqual([label, true])
+      // a page that sets it puts the words away as the press did, the value it has already changes nothing, and
+      // Escape brings every part back
+      expect([label, alone!.set]).toEqual([label, [true, true, true]])
     }
   }
 })
@@ -332,6 +352,9 @@ check('a player drawn with no controls shows no button, and its title or its sce
   expect(watched.map(({ width, bare, shown, top }) => [width, bare, shown, Math.round(top)])).toEqual(
     [360, 900, 1300].flatMap((width) => [
       [width, false, 0, 0],
+      // put away by its page, and back with Escape: none of its controls comes with the words
+      [width, 'set', 0, 0],
+      [width, 'escaped', 0, 0],
       [width, true, 0, 0],
     ]),
   )
@@ -648,6 +671,8 @@ check(
       lines,
       actors,
       said,
+      selected,
+      commanded,
       moves,
     } of mapped) {
       const label = `a map at ${width}px, ${mode}`
@@ -696,6 +721,14 @@ check(
           { side: first, pressed: [], focus: 'cache' },
         ],
       ])
+      // its handle selects, and its snapshot says the node pressed at each of those moments
+      expect([label, selected]).toEqual([label, [true, null, 'cart', 'cache', 'web', null, 'cart', null, 'cart', null]])
+      // a button of the page selects a node as a press does, the same one again changes nothing, and none lets it go;
+      // the button keeps the keyboard
+      expect([label, commanded]).toEqual([
+        label,
+        ['orders · orders · Orders · page', 'orders · orders · Orders · page', `null · none · ${first} · page`],
+      ])
       // and none of it moved a node
       expect([label, moves]).toEqual([label, 0])
     }
@@ -712,7 +745,7 @@ check('in a frame that grows with it, the scene fits the taller of the drawing a
 })
 
 check(
-  'a canvas has a button that puts the actors back: off until one is dragged, and the text gets its places back',
+  'a canvas has a button that puts the actors back, and its page a command: off until one is dragged, and the text gets its places back',
   () => {
     for (const [label, { mode, back }] of each()) {
       // in a page nothing is dragged, and there is no such button
@@ -730,6 +763,11 @@ check(
             home: true,
             text: [true, true],
             focus: [true, true],
+            // The same from a button of the page, through the handle: its snapshot says an actor stands elsewhere
+            // once the two drags are let go, and none once its command put them back, which tells of it once and
+            // gives the text back to the byte, with the keyboard still on the button. The handle the second mount
+            // replaced tells nothing, and neither does the command with every actor home.
+            page: { has: true, can: [false, true, false, false], told: [0, 1, 0], same: true, kept: true },
           },
         ])
     }
@@ -914,6 +952,67 @@ const light = (colour: string) => {
   const [r, g, b] = colour.match(/[\d.]+/g)!.map((part) => Number(part) / 255)
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
+
+check(
+  'a page moves a story with no controls as its buttons and keys do: one step a command, none past an end, and the same words',
+  () => {
+    expect(commanded.map(({ view }) => view)).toEqual(['floor', 'flat'])
+    for (const { moves, titles, flows, others } of commanded) {
+      // each move made on the twin with buttons and keys, which says the same at every one; `NaN` and a number that is
+      // not whole, which no press makes, change nothing, and one before the first is the first
+      expect(moves).toEqual([
+        'previous: same · 0 · playing · kept',
+        'next: same · 1 · playing · drawn',
+        'next: same · 2 · playing · drawn',
+        'next: same · 3 · playing · drawn',
+        'next: same · 4 · playing · drawn',
+        'next: same · 4 · playing · kept',
+        '→: same · 4 · playing · kept',
+        'pause: same · 4 · paused · kept',
+        'replay: same · 4 · playing · drawn',
+        'show 1.5: same · 4 · playing · kept',
+        'show NaN: same · 4 · playing · kept',
+        'show -Infinity: same · 0 · playing · drawn',
+        'show 2: same · 2 · playing · drawn',
+        '←: same · 1 · playing · drawn',
+        // Pause of the page holds the step where it is, as the button does, and again changes nothing; Play goes on
+        // from there, and again changes nothing; Stop draws the first step at its start, paused, and Play plays it
+        'pause: same · 1 · paused · kept',
+        'pause: same · 1 · paused · kept',
+        'play: same · 1 · playing · kept',
+        'play: same · 1 · playing · kept',
+        'stop: same · 0 · paused · drawn',
+        'stop: same · 0 · paused · drawn',
+        'play: same · 0 · playing · kept',
+        'links: same · 0 · playing · drawn',
+        'links: same · 0 · playing · kept',
+        'links off: same · 0 · playing · drawn',
+      ])
+      expect(titles).toEqual([
+        'She pays',
+        'The bank answers',
+        'He asks for his money',
+        'The money goes back',
+        'The orders are counted',
+      ])
+      expect(flows).toEqual([
+        { title: 'An order is placed', subtitle: 'From the basket to the receipt.', first: 0 },
+        {
+          title: 'A parcel never arrives, and its order is refunded weeks later',
+          subtitle: 'The same parts, the other way.',
+          first: 2,
+        },
+        { title: 'Every night', first: 4 },
+      ])
+      // a story of one step, and one of actors alone, which has none: Back and Next change nothing, Replay draws again,
+      // Pause holds the step and Play lets it go on, and Stop draws the first step again
+      expect(others).toEqual([
+        [['Read'], 1, ['0 kept', '0 kept', '0 drawn', '0 kept', '0 kept', '0 drawn']],
+        [[], 0, ['0 kept', '0 kept', '0 drawn', '0 kept', '0 kept', '0 drawn']],
+      ])
+    }
+  },
+)
 
 check('a mark is on a light plate in both themes, and an icon drawn in lines is the ink on the paper', () => {
   for (const [label, { icons }] of each((one) => one.story === 'icons')) {

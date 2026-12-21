@@ -8,7 +8,9 @@
  * start above the scene, after a pan and on the node; then a node dragged in the last diagram that worked under a
  * mistake, which writes nothing, and in the text put right. Then the buttons beside the menu of samples, and a story:
  * its icons, its two views, a step kept through an edit and in the address, a mistake marked on its line, two scenes on
- * one step, the dark theme, and the same case opened again from its address, an emptied text too. Then every model on
+ * one step, the dark theme, and the same case opened again from its address, an emptied text too. Then the controls of
+ * the page, asked for with the keyboard, which keep both scenes on one step, as a key and a command do, and a zoom in
+ * its scene, through an edit and a reload, beside a Mermaid sequence, a graph and less motion. Then every model on
  * the five Mermaid texts of `samples/`, the sequence diagram among them, which every model plays as a story, and one
  * diagram through a change of model, an edit, a mistake put right, a turn, a zoom and a press on a node, a second scene
  * with the model the page registers, and the layout in a wide window and a narrow one.
@@ -60,6 +62,7 @@ const CONTROLS = [
   'button Next sample',
   'checkbox Dark theme',
   'checkbox Two scenes',
+  'checkbox Page controls',
   'region Source',
   'textbox Diagram text',
   'region Scene',
@@ -73,6 +76,10 @@ const CONTROLS = [
   'button Next second model',
   'combobox Second view',
 ]
+/** The buttons of the controls of the page under a scene, drawn where its handle has them. */
+const OWN = ['Back', 'Next', 'Replay', 'Play', 'Pause', 'Stop', 'Zoom out', 'Zoom in', 'Fit', 'Put the actors back']
+/** Those of both scenes, by the names a script finds them by: those of the second scene say it. */
+const BOTH = [...OWN, ...OWN.map((name) => `${name}, second scene`)]
 
 // What the page is asked through `Runtime.evaluate`, defined there each time it is opened: a scene, what it shows and
 // what it says of itself, the mistake under the text, what an address keeps, a node a press at its middle lands on,
@@ -248,9 +255,9 @@ async function play(browser: string) {
       return answer.result?.value as T
     }
     /** Which of the controls a script names are in the page now, each once. */
-    const reached = async () => {
+    const reached = async (controls = CONTROLS) => {
       const there: string[] = []
-      for (const control of CONTROLS) if ((await named(control)).length === 1) there.push(control)
+      for (const control of controls) if ((await named(control)).length === 1) there.push(control)
       return there
     }
     const chosen = (menu: string) => ask<string>(`combobox ${menu}`, 'function () { return this.value }')
@@ -278,8 +285,13 @@ async function play(browser: string) {
       await settled()
     }
     const key = async (key: string, code: number) => {
-      // A native button needs the character too for Enter to activate it.
-      const down = key === 'Enter' ? { type: 'keyDown', text: '\r' } : { type: 'rawKeyDown' }
+      // A native button needs the character too for Enter to activate it, and a checkbox for Space.
+      const down =
+        key === 'Enter'
+          ? { type: 'keyDown', text: '\r' }
+          : key === ' '
+            ? { type: 'keyDown', text: ' ' }
+            : { type: 'rawKeyDown' }
       await send('Input.dispatchKeyEvent', { ...down, key, code: key, windowsVirtualKeyCode: code })
       await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key, windowsVirtualKeyCode: code })
     }
@@ -389,7 +401,9 @@ async function play(browser: string) {
     )
     await settled()
 
-    // Tab from a selected node or bar to its links. Escape removes the link that has the keyboard.
+    // Tab from a selected node or bar to its links. Escape removes the link that has the keyboard. The section of the
+    // scene says what its graph says is selected: the id of the node, or the place of the bar
+    const told = "scene().closest('section').dataset.selected"
     for (const [model, item] of [
       ['planes', '[data-id=A]'],
       ['matrix', '[data-bar]'],
@@ -399,6 +413,7 @@ async function play(browser: string) {
       await read(`${shape}.focus()`)
       await key('Enter', 13)
       expect(await read<string>(`${shape}.ariaPressed`)).toBe('true')
+      expect(await read<string>(told)).toBe(await read<string>(`${shape}.dataset.id ?? ${shape}.dataset.bar`))
       for (let i = 0; i < 4 && (await focused()) !== 'to B'; i++) await key('Tab', 9)
       expect(await focused()).toBe('to B')
       await key('Escape', 27)
@@ -406,6 +421,7 @@ async function play(browser: string) {
         await read<[boolean, string, boolean]>(`[document.activeElement === ${shape}, ${shape}.ariaPressed,
         !!scene().querySelector('.tritone-panel .tritone-hint')]`),
       ).toEqual([true, 'false', true])
+      expect(await read<string>(told)).toBeUndefined()
       await key('Enter', 13)
       await read("scene().querySelector('.tritone-panel [data-id=B]').focus()")
       if (model === 'planes') await key('Enter', 13)
@@ -414,6 +430,8 @@ async function play(browser: string) {
         'B',
         'true',
       ])
+      // a link of the panel selects the node at its other end, which the section says too
+      expect(await read<string>(told)).toBe('B')
       // These controls stay in the page when the panel closes, so they keep the keyboard. The two that zoom are not
       // drawn where no pointer hovers, as on the runner of a pull request.
       const hovers = await read<boolean>("matchMedia('(hover: hover)').matches")
@@ -447,13 +465,16 @@ async function play(browser: string) {
       await replace(text)
       const map = await read<Shown>('shown()')
       expect(map.error).toContain(message)
-      expect([map.nodes, await read<string>(selected)]).toEqual([3, 'A'])
+      expect([map.nodes, await read<string>(selected), await read<string>(told)]).toEqual([3, 'A', 'A'])
       await read("scene().querySelector('.tts-side [data-id=B]').click()")
-      expect(await read<string>(selected)).toBe('B')
+      expect([await read<string>(selected), await read<string>(told)]).toEqual(['B', 'B'])
     }
     await replace(`${saved}\n%% @C at 3,0,0 in flat`)
     expect(await read<Shown>('shown()')).toEqual({ error: '', nodes: 3, drawn: true })
-    expect(await read<string>(selected)).toBeUndefined()
+    expect([await read<string | undefined>(selected), await read<string | undefined>(told)]).toEqual([
+      undefined,
+      undefined,
+    ])
     await choose('Model', 'planes')
 
     // the two buttons beside the menu of samples: before the first one is the last, and the button keeps the keyboard
@@ -573,6 +594,123 @@ async function play(browser: string) {
     expect(await read<string[]>('[told().current, told(1).current]')).toEqual(['0', '0'])
     expect(await read<string>('location.search')).not.toContain('step=')
 
+    // Controls of the page, asked for with the keyboard: each scene has its own under it, and the player draws none. A
+    // step taken with one of them, with a key on a player or with a command that is no step, is the step of both scenes
+    // and of the address; a zoom stays in the scene it was asked of. The page hears each from the handle of its scene
+    const owned = await (async () => {
+      const own = async () => ({
+        search: await read<string>('location.search'),
+        steps: [await read<Told>('told(0)'), await read<Told>('told(1)')].map((told) => told.step),
+        counts: await read<string[]>(`Array.from(document.querySelectorAll('.own > span'),
+          (count) => count.offsetParent ? count.textContent : '')`),
+        // the buttons in sight that say they have nothing to do now, by their names
+        off: await read<string[]>(`Array.from(document.querySelectorAll('.own [aria-disabled=true]'))
+          .filter((off) => off.offsetParent).map((off) => off.ariaLabel ?? off.textContent)`),
+        // the row of steps of a player in sight, in either scene: a player with no control of its own draws none
+        native: await read<number>(`Array.from(document.querySelectorAll('[data-testid$=scene] .tts-nav'))
+          .filter((nav) => nav.getClientRects().length).length`),
+        // the button of the page that has the keyboard, by its name
+        focused: await read<string>(`document.activeElement.closest('.own')
+          ? document.activeElement.ariaLabel ?? document.activeElement.textContent : ''`),
+      })
+      // what a check of a moment may hold: Play, Pause and Stop say what the step does, which goes on by the clock
+      const settledOff = (off: string[]) => off.filter((name) => !/^(Play|Pause|Stop)\b/.test(name))
+      await send('Page.navigate', { url: `${address}?sample=release&scenes=2` })
+      await fresh()
+      await ask('checkbox Page controls', 'function () { this.focus() }')
+      await key(' ', 32)
+      await settled()
+      const opted = {
+        checked: await ask<boolean>('checkbox Page controls', 'function () { return this.checked }'),
+        keyboard: await ask<boolean>(
+          'checkbox Page controls',
+          'function () { return document.activeElement === this }',
+        ),
+        reached: await reached(BOTH.map((name) => `button ${name}`)),
+        ...(await own()),
+      }
+      await click('button Next')
+      const nexted = await own()
+      await read('scene(1).focus()')
+      await key('ArrowRight', 39)
+      const keyed = await own()
+      await click('button Stop, second scene')
+      const stopped = await own()
+      await click('button Play')
+      const playing = await own()
+      await click('button Pause')
+      const paused = await own()
+      const widths = "[scene(0), scene(1)].map((scene) => scene.querySelector('.tts-stage svg').viewBox.baseVal.width)"
+      const whole = await read<number[]>(widths)
+      await click('button Zoom in')
+      await rest()
+      const zoomed = await read<number[]>(widths)
+      await click('button Fit')
+      await rest()
+      const fitted = await read<number[]>(widths)
+      // drawn again from an edit, each scene has a new player, heard as the one before was
+      await type('\n%% with the controls of the page')
+      await click('button Next, second scene')
+      const edited = await own()
+      await send('Page.reload')
+      await fresh()
+      const reopened = {
+        checked: await ask<boolean>('checkbox Page controls', 'function () { return this.checked }'),
+        ...(await own()),
+      }
+      await ask('checkbox Page controls', 'function () { this.focus() }')
+      await key(' ', 32)
+      await settled()
+      const restored = await own()
+      // a Mermaid sequence plays as a story in both scenes, and its steps are heard so too
+      await send('Page.navigate', { url: `${address}?sample=sequence&scenes=2&model2=flat&step=1&controls=page` })
+      await fresh()
+      const sequenced = [await own()]
+      await click('button Back')
+      sequenced.push(await own())
+      // a graph has no step: a graph in space has the controls that frame it, and its map those and the one that puts
+      // its nodes back
+      await send('Page.navigate', { url: `${address}?sample=cycle&scenes=2&model2=flat&controls=page` })
+      await fresh()
+      const graphed = { reached: await reached(BOTH.map((name) => `button ${name}`)), ...(await own()) }
+      // in the window of a phone, every control of the page is whole in it, and tall enough for a finger
+      await send('Page.navigate', { url: `${address}?sample=release&scenes=2&controls=page` })
+      await fresh()
+      await sized(390, 844, true)
+      const phone = await read<{ width: number; boxes: Box[] }>(
+        `({ width: innerWidth, boxes: Array.from(document.querySelectorAll('.own button'))
+          .filter((button) => button.offsetParent).map(box) })`,
+      )
+      await sized(1280, 900, false)
+      // for a reader who asked for less motion nothing moves: nothing to play, to pause or to play again
+      await send('Emulation.setEmulatedMedia', {
+        features: [
+          { name: 'prefers-color-scheme', value: 'dark' },
+          { name: 'prefers-reduced-motion', value: 'reduce' },
+        ],
+      })
+      await send('Page.reload')
+      await fresh()
+      const still = await own()
+      await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] })
+      return {
+        opted: { ...opted, off: settledOff(opted.off) },
+        nexted: { ...nexted, off: settledOff(nexted.off) },
+        keyed: { ...keyed, off: settledOff(keyed.off) },
+        stopped: { ...stopped, off: settledOff(stopped.off) },
+        playing: playing.off.filter((name) => /^(Play|Pause)$/.test(name)),
+        paused: paused.off.filter((name) => /^(Play|Pause)$/.test(name)),
+        framed: [whole, zoomed, fitted],
+        edited: { ...edited, off: settledOff(edited.off) },
+        reopened: { ...reopened, off: settledOff(reopened.off) },
+        restored,
+        sequenced: sequenced.map(({ search, steps, counts }) => ({ search, steps, counts })),
+        graphed,
+        phone,
+        still,
+      }
+    })()
+
     // An empty text is a case too. Loaded again with no edit the page is its sample; a text emptied is a `#` with
     // nothing after it, and loads again empty; a space is packed as any other text
     const reload = async () => {
@@ -667,6 +805,7 @@ async function play(browser: string) {
       id: node.id,
       pressed: await read<string>(`document.querySelector('[data-testid$="scene"] [aria-pressed="true"]')?.dataset.id`),
       panel: await read<string>("scene().querySelector('.tritone-panel').textContent"),
+      told: await read<string>(told),
     }
     // a drag on the paper turns the scene, and so do the arrow keys on its stage
     const stage = await read<Box>("box(scene().querySelector('.tritone-stage'))")
@@ -933,6 +1072,7 @@ milestone alone[A milestone of no phase]
       opened,
       samples: { names, before, after },
       story: { floor, flat, stepped, slipped, righted, both, paired, dark, tabbed, again, bare },
+      owned,
       models,
       mounts,
       framing,
@@ -972,6 +1112,102 @@ const LABELS: Record<string, string> = {
   extra: 'Extra node',
 }
 const WHITE = 'rgb(255, 255, 255)'
+
+check('controls of the page, asked for with the keyboard, keep both scenes and the address on one step', () => {
+  const { opted, nexted, keyed, stopped, playing, paused, framed, edited, reopened, restored } = played!.owned
+  const release = '?sample=release&scenes=2'
+  const both = (count: string) => [count, count]
+  const home = ['Put the actors back', 'Put the actors back, second scene']
+  // the player draws none of its own, and the page draws each of its controls once, those of the second scene by name
+  expect(opted).toEqual({
+    checked: true,
+    keyboard: true,
+    reached: BOTH.map((name) => `button ${name}`),
+    search: `${release}&controls=page`,
+    steps: ['0', '0'],
+    counts: both('Step 1 of 6'),
+    off: ['Back', 'Put the actors back', 'Back, second scene', 'Put the actors back, second scene'],
+    native: 0,
+    focused: '',
+  })
+  // a button of the page, a key on the player of the other scene, a command that is no step: one step for both
+  const on = (step: number, focused = '') => ({
+    search: `${release}${step ? `&step=${step}` : ''}&controls=page`,
+    steps: both(String(step)),
+    counts: both(`Step ${step + 1} of 6`),
+    off: step ? home : ['Back', home[0], 'Back, second scene', home[1]],
+    native: 0,
+    focused,
+  })
+  expect(nexted).toEqual(on(1, 'Next'))
+  expect(keyed).toEqual(on(2))
+  expect(stopped).toEqual(on(0, 'Stop, second scene'))
+  // what the step does: a step that plays has nothing to play, and one paused nothing to pause
+  expect([playing, paused]).toEqual([['Play'], ['Pause']])
+  // a zoom, and the whole drawing again, in the scene the controls are under
+  const [whole, zoomed, fitted] = framed
+  expect(zoomed[0]).toBeLessThan(whole[0])
+  expect([zoomed[1], fitted]).toEqual([whole[1], whole])
+  // drawn again from an edit and from the address, the new players are heard as the first were
+  expect(edited).toEqual(on(1, 'Next, second scene'))
+  expect(reopened).toEqual({ checked: true, ...on(1) })
+  // and the player's own controls are back once the box is unticked, on the same step
+  expect(restored).toEqual({
+    search: `${release}&step=1`,
+    steps: both('1'),
+    counts: both(''),
+    off: [],
+    native: 2,
+    focused: '',
+  })
+})
+
+check(
+  'the controls of the page are those of the handle: a sequence has steps, a graph a framing, less motion no play',
+  () => {
+    const { sequenced, graphed, phone, still } = played!.owned
+    const sequence = '?sample=sequence&scenes=2&model2=flat'
+    expect(sequenced).toEqual([
+      { search: `${sequence}&step=1&controls=page`, steps: ['1', '1'], counts: ['Step 2 of 8', 'Step 2 of 8'] },
+      { search: `${sequence}&controls=page`, steps: ['0', '0'], counts: ['Step 1 of 8', 'Step 1 of 8'] },
+    ])
+    // a graph in space, then its map, which puts its nodes back
+    expect(graphed).toEqual({
+      reached: [
+        'button Zoom out',
+        'button Zoom in',
+        'button Fit',
+        'button Zoom out, second scene',
+        'button Zoom in, second scene',
+        'button Fit, second scene',
+        'button Put the actors back, second scene',
+      ],
+      search: '?scenes=2&model2=flat&controls=page',
+      steps: [undefined, undefined],
+      counts: ['', ''],
+      off: ['Put the actors back, second scene'],
+      native: 0,
+      focused: '',
+    })
+    // in the window of a phone every control is whole in it, and tall enough for a finger
+    expect(phone.boxes).toHaveLength(2 * OWN.length)
+    for (const [left, top, right, bottom] of phone.boxes) {
+      expect(left).toBeGreaterThanOrEqual(0)
+      expect(right).toBeLessThanOrEqual(phone.width)
+      expect(bottom - top).toBeGreaterThanOrEqual(32)
+    }
+    // nothing moves for a reader who asked for less motion: Replay, Play and Pause have nothing to do
+    const off = ['Back', 'Replay', 'Play', 'Pause', 'Stop', 'Put the actors back']
+    expect(still).toEqual({
+      search: '?sample=release&scenes=2&controls=page',
+      steps: ['0', '0'],
+      counts: ['Step 1 of 6', 'Step 1 of 6'],
+      off: [...off, ...off.map((name) => `${name}, second scene`)],
+      native: 0,
+      focused: '',
+    })
+  },
+)
 
 check('the page opens light for a reader whose system is dark, with nothing in its address', () => {
   expect(played!.opened.kept).toEqual({ search: '', hash: '', theme: 'light', paper: WHITE, dark: false, two: false })
@@ -1108,9 +1344,11 @@ check(
 )
 
 check('a press on a node picks it, and the side says its name', () => {
-  const { id, pressed, panel } = played!.picked
+  const { id, pressed, panel, told } = played!.picked
   expect(pressed).toBe(id)
   expect(panel).toContain(LABELS[id])
+  // and the section of the scene says it, as the handle of the graph tells the page
+  expect(told).toBe(id)
 })
 
 check('a drag on the paper and the arrow keys each turn the scene, and Ctrl with the wheel zooms in', () => {
@@ -1137,7 +1375,7 @@ check('a second scene draws the same text in the model the page registers, besid
   expect(layout.page).toEqual(layout.window)
   // the text and the scenes start on one line, under a row of controls each, and the header is one row
   expect(Math.abs(layout.source[1] - first[1])).toBeLessThanOrEqual(1)
-  expect(new Set(layout.controls.slice(0, 5).map(([, top]) => top)).size).toBe(1)
+  expect(new Set(layout.controls.slice(0, 6).map(([, top]) => top)).size).toBe(1)
   expect(layout.editor.copy).toEqual(layout.editor.text)
 })
 
@@ -1145,7 +1383,7 @@ check('in the window of a phone the page is one column, each scene has a height,
   const { window, page, source, scenes, controls, editor } = played!.narrow.layout
   expect(page[0]).toBe(window[0])
   // every control is whole in the window, and tall enough for a finger
-  expect(controls).toHaveLength(11)
+  expect(controls).toHaveLength(12)
   for (const [left, top, right, bottom] of controls) {
     expect(left).toBeGreaterThanOrEqual(0)
     expect(right).toBeLessThanOrEqual(window[0])

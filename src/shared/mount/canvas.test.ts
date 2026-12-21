@@ -144,6 +144,71 @@ async function keys({ send, read, key }: Driver): Promise<Keys> {
   return { tab, enter, press, leave }
 }
 
+/**
+ * Real keys on the toolbar a page wrote over a story with no controls, then on the player itself, then on Pause, Play
+ * and Stop of the page: after each, the button of the page that has the keyboard (`player` when the player has it), the
+ * line the page writes, the count and the current mark of the player, what its Next says it leads to, and whether the
+ * drawing on the stage is still the one from before the key; after the last three, how the page was told the step
+ * plays, and what the button of the player that runs it would do.
+ */
+async function toolbars({ read, key }: Driver): Promise<string[]> {
+  const state = (playing = false) =>
+    read<string>(`(() => {
+      const host = document.getElementById('toolbar')
+      const svg = host.querySelector('.tts-stage svg')
+      const kept = svg.dataset.kept === 'yes'
+      svg.dataset.kept = 'yes'
+      return [
+        document.activeElement.dataset.command ?? (host.contains(document.activeElement) ? 'player' : 'page'),
+        document.querySelector('#tools p').textContent,
+        host.querySelector('.tts-count').textContent,
+        host.querySelector('[aria-current=step]').getAttribute('aria-label'),
+        host.querySelector('.tts-nav>.go').getAttribute('aria-label'),
+        kept ? 'kept' : 'drawn',
+        ...(${playing} ? [
+          document.querySelector('#tools p').dataset.playback,
+          host.querySelector('[data-do=play]').getAttribute('aria-label'),
+        ] : []),
+      ].join(' | ')
+    })()`)
+  const presses = async (times: number, name = 'Enter', code = 13, playing = false) => {
+    const seen = []
+    for (let press = 0; press < times; press++) {
+      await key(name, code)
+      seen.push(await state(playing))
+    }
+    return seen
+  }
+  await read("document.getElementById('toolbar').scrollIntoView({ block: 'center' })")
+  await read("document.querySelector('#tools [data-command=next]').focus()")
+  const seen = [await state(), ...(await presses(4))]
+  // to Replay, then back to Back
+  await key('Tab', 9)
+  seen.push(...(await presses(1)))
+  for (let press = 0; press < 2; press++) await key('Tab', 9, 8)
+  seen.push(...(await presses(4)))
+  // on to the button of the second flow
+  for (let press = 0; press < 4; press++) await key('Tab', 9)
+  seen.push(...(await presses(1)))
+  // the keys of the player, on the player
+  await read("document.getElementById('toolbar').focus()")
+  seen.push(
+    ...(await presses(2, 'ArrowRight', 39)),
+    ...(await presses(1, 'r', 82)),
+    ...(await presses(1, 'ArrowLeft', 37)),
+  )
+  // Pause, Play and Stop of the page, twice each, then Play once more
+  await read("document.querySelector('#tools [data-command=pause]').focus()")
+  seen.push(...(await presses(2, 'Enter', 13, true)))
+  await key('Tab', 9, 8)
+  seen.push(...(await presses(2, 'Enter', 13, true)))
+  for (let press = 0; press < 2; press++) await key('Tab', 9)
+  seen.push(...(await presses(2, 'Enter', 13, true)))
+  for (let press = 0; press < 2; press++) await key('Tab', 9, 8)
+  seen.push(...(await presses(1, 'Enter', 13, true)))
+  return seen
+}
+
 /** Real keys, a real mouse and a finger on the list of the flows, the last on a phone. */
 async function lists({ send, read, key }: Driver): Promise<Lists> {
   const state = () =>
@@ -235,6 +300,7 @@ async function picks({ send, read, key }: Driver): Promise<Picks> {
         host.querySelector('.tts-side :is(.tritone-title, .tritone-hint)').textContent.split('.')[0],
         host.dataset.moves ?? '0',
         document.activeElement?.dataset?.actor ? getComputedStyle(document.activeElement).outlineStyle : '-',
+        host.dataset.selected ?? 'null',
       ].join(', ')
     })()`)
   const middle = (selector: string) =>
@@ -361,6 +427,8 @@ async function hovers({ send, read }: Driver): Promise<number[][]> {
 
 type Motion = {
   step: string
+  /** What a page that follows the film last heard of it: whether it is a film, Motion and less motion. */
+  followed: boolean[]
   film: boolean
   control: string | null
   drawing: boolean
@@ -378,8 +446,10 @@ async function quiet({ send, read }: Driver) {
     read<Motion>(`(() => {
     const film = document.querySelector('#live')
     const graph = document.querySelector('#selected')
+    const { film: rolling, motion, reducedMotion } = JSON.parse(film.dataset.followed)
     return {
       step: film.querySelector('[aria-current=step]').dataset.step,
+      followed: [rolling, motion, reducedMotion],
       film: film.classList.contains('tritone-film'),
       control: film.querySelector('[data-do=motion]')?.getAttribute('aria-pressed') ?? null,
       drawing: !!film.querySelector('animateMotion'),
@@ -449,10 +519,15 @@ async function quiet({ send, read }: Driver) {
   return { dashes, pictures, states, turned, zoom, back, replay: await players() }
 }
 
-async function play(
-  browser: string,
-): Promise<
-  Cases & { keys: Keys; lists: Lists; picks: Picks; hovers: number[][]; quiet: Awaited<ReturnType<typeof quiet>> }
+async function play(browser: string): Promise<
+  Cases & {
+    keys: Keys
+    lists: Lists
+    picks: Picks
+    hovers: number[][]
+    quiet: Awaited<ReturnType<typeof quiet>>
+    toolbars: string[]
+  }
 > {
   // A module: the page waits for a frame after its fingers moved, and only a module may wait where it stands. Built
   // by `bun build` in a process of its own: inside `bun test`, Bun 1.3.9 loses files of the package as it bundles
@@ -521,8 +596,16 @@ async function play(
         const drive = driver(socket)
         // the maps before the list of the flows, which leaves the window a phone's
         const [row, map, still] = [await keys(drive), await picks(drive), await quiet(drive)]
-        const lit = await hovers(drive)
-        return { ...JSON.parse(cases), keys: row, picks: map, quiet: still, hovers: lit, lists: await lists(drive) }
+        const [lit, bar] = [await hovers(drive), await toolbars(drive)]
+        return {
+          ...JSON.parse(cases),
+          keys: row,
+          picks: map,
+          quiet: still,
+          hovers: lit,
+          toolbars: bar,
+          lists: await lists(drive),
+        }
       }
       await Bun.sleep(100)
     }
@@ -795,6 +878,92 @@ check('a drag returning to its origin leaves the map selection alone', () => {
   expect(cases!.picks.roundTrip.split(', ')[0]).toBe('none')
 })
 
+check(
+  'on a map the snapshot says the node a mouse, a finger, a key or a link picked, and a pointer or drag none',
+  () => {
+    const { mouse, keys, finger, drag, roundTrip, activated } = cases!.picks
+    // what is pressed and what the page was told is selected, at every moment: a pointer that hovers over another node
+    // on its way, and a drag, change neither
+    for (const state of [...mouse, ...keys, ...finger, drag, roundTrip, activated]) {
+      const parts = state.split(', ')
+      expect([state, parts[6]]).toEqual([state, parts[0] === 'none' ? 'null' : parts[0]])
+    }
+  },
+)
+
+check(
+  'a page selects a node of a graph by its id and a bar by its place, in space and on a map, and follows it',
+  () => {
+    const { space, map, kept } = cases!.selection
+    const hint = 'Select a node to read its notes and links'
+    expect(space).toEqual([
+      `null · none · ${hint}, or a bar to read the links it counts · page · 0 · 0`,
+      // a string is the id of a node, `'0'` among them: it is pressed, the side says it, and the page keeps the keyboard
+      '"0" · 0 · Zero · page · 1 · 0',
+      // the one selected again changes nothing, and nobody is told
+      '"0" · 0 · Zero · page · 1 · 0',
+      // a number is the place of a bar among the items: the first is one
+      '0 · bar 0 · Calls · page · 2 · 0',
+      // an id no node has changes nothing
+      '0 · bar 0 · Calls · page · 2 · 0',
+      // none lets it go, and none again changes nothing
+      `null · none · ${hint}, or a bar to read the links it counts · page · 3 · 0`,
+      `null · none · ${hint}, or a bar to read the links it counts · page · 3 · 0`,
+    ])
+    expect(map).toEqual([
+      `null · none · ${hint} · page · 0 · 0`,
+      '"0" · 0 · Zero · page · 1 · 0',
+      '"0" · 0 · Zero · page · 1 · 0',
+      // a map draws no bar, and a number changes nothing
+      '"0" · 0 · Zero · page · 1 · 0',
+      '"0" · 0 · Zero · page · 1 · 0',
+      `null · none · ${hint} · page · 2 · 0`,
+      `null · none · ${hint} · page · 2 · 0`,
+    ])
+    // the node selected again leaves the side and the view as they were, in both
+    expect(kept).toEqual([true, true, true, true])
+  },
+)
+check('a page puts back the actors a reader dragged, as Put the actors back does, and follows when it may', () => {
+  const { page, button } = cases!.putBack
+  const moments = [
+    'mounted: false, 0 told, step 1',
+    // a gesture taken from the reader moves nothing and tells nothing, and with nothing moved nothing is put back
+    'a drag taken from the reader: false, 0 told, step 1',
+    'put back with none moved: false, 0 told, step 1',
+    // once a drag is let go, an actor stands elsewhere, in the mount of the text the holder wrote too
+    'dragged, written and mounted again: true, 1 told, step 1',
+    'dragged again, written and mounted again: true, 2 told, step 1',
+    // the handle a later mount replaced puts back nothing of the story after it
+    'put back by the handle a mount replaced: true, 2 told, step 1',
+    // one move, and the step stays
+    'put back: false, 3 told, step 1',
+    'written and mounted again: false, 3 told, step 1',
+    'put back with every actor home: false, 3 told, step 1',
+    // a text written another way starts from the places it says, and so does what puts them back
+    'dragged, then written another way: false, 4 told, step 1',
+    'put back in the other text: false, 4 told, step 1',
+    'put back once let go: false, 4 told, step 1',
+  ]
+  // The button of the page keeps the keyboard throughout. A press on Put the actors back, which then goes, leaves it in
+  // the player, and once the player lets the element go it is nowhere, as the element is the page's again
+  expect(page.said).toEqual(moments.map((moment) => `${moment}, page`))
+  expect(button.said).toEqual(
+    moments.map((moment, i) => `${moment}, ${i < 6 ? 'page' : i < moments.length - 1 ? 'player' : 'elsewhere'}`),
+  )
+  // The moves the holder was told of: each drag names its actor, and gives every actor a cell. Putting them back names
+  // none, gives the browser the cell the text gave it and the service, which the layout placed, none; with the model
+  expect(page.told).toEqual([
+    '{"id":"web","at":{"web":[2,0],"api":[0,0]},"model":"floor"}',
+    '{"id":"api","at":{"web":[2,0],"api":[0,1]},"model":"floor"}',
+    '{"at":{"web":[1,0],"api":[]},"model":"floor"}',
+    '{"id":"web","at":{"web":[2,0],"api":[0,0]},"model":"floor"}',
+  ])
+  // the page and the button do the same: the same moves, the text back to the byte, the same drawing in the frame
+  expect([button.told, button.same, button.view]).toEqual([page.told, true, page.view])
+  expect(page.same).toBe(true)
+})
+
 check('a map node accepts an assistive click and Escape from a panel link returns focus to its node', () => {
   expect(cases!.picks.activated.split(', ')[0]).toBe('web')
   expect(cases!.picks.escapeFocus).toBe('web')
@@ -858,6 +1027,7 @@ check('a live change to less motion ends a film, keeps the selected node and sto
   } = cases!.quiet
   expect(playing).toEqual({
     step: '1',
+    followed: [true, true, false],
     film: true,
     control: 'true',
     drawing: true,
@@ -865,10 +1035,19 @@ check('a live change to less motion ends a film, keeps the selected node and sto
     selected: 'API',
     hidden: false,
   })
-  expect(reduced).toEqual({ ...playing, film: false, control: null, drawing: false, graph: false, hidden: true })
+  // a page that follows the film hears of each change of the preference, the one that leaves the film off too
+  expect(reduced).toEqual({
+    ...playing,
+    followed: [false, false, true],
+    film: false,
+    control: null,
+    drawing: false,
+    graph: false,
+    hidden: true,
+  })
   expect(turned).toEqual(reduced)
   expect(zoom).toBe('1.25')
-  expect(back).toEqual({ ...playing, film: false, control: 'false', drawing: false })
+  expect(back).toEqual({ ...playing, followed: [false, false, false], film: false, control: 'false', drawing: false })
   expect(replay).toEqual({ ...back, drawing: true })
 })
 
@@ -878,22 +1057,22 @@ check(
     const hint = 'Select a node to read its notes and links'
     expect(cases!.picks.keys).toEqual([
       // from the button that runs the map
-      `none, page, none, ${hint}, 0, -`,
-      // Tab: the first node has the keyboard, and is lit as under a pointer, with a ring in the ink
-      `none, customer, customer, ${hint}, 0, solid`,
-      // Enter picks it
-      'customer, customer, customer, Customer, 0, solid',
+      `none, page, none, ${hint}, 0, -, null`,
+      // Tab: the first node has the keyboard, and is lit as under a pointer, with a ring in the ink: it is not selected
+      `none, customer, customer, ${hint}, 0, solid, null`,
+      // Enter picks it, and the snapshot says it is selected
+      'customer, customer, customer, Customer, 0, solid, customer',
       // Tab: the next one is lit, and the one picked stays picked
-      'customer, web, web, Customer, 0, solid',
+      'customer, web, web, Customer, 0, solid, customer',
       // Space picks that one
-      'web, web, web, Web shop, 0, solid',
+      'web, web, web, Web shop, 0, solid, web',
       // Escape lets it go
-      `none, web, web, ${hint}, 0, solid`,
+      `none, web, web, ${hint}, 0, solid, null`,
       // Tab goes on through every node, in the order of the map, and out of it
-      `none, cart, cart, ${hint}, 0, solid`,
-      `none, cache, cache, ${hint}, 0, solid`,
-      `none, bank, bank, ${hint}, 0, solid`,
-      `none, page, none, ${hint}, 0, -`,
+      `none, cart, cart, ${hint}, 0, solid, null`,
+      `none, cache, cache, ${hint}, 0, solid, null`,
+      `none, bank, bank, ${hint}, 0, solid, null`,
+      `none, page, none, ${hint}, 0, -, null`,
     ])
   },
 )
@@ -929,6 +1108,51 @@ check('the row of a long story, under real keys: Tab goes through its marks, Ent
   // puts the mark of that step away with its group, and the mark of the step on screen takes the keyboard
   expect(leave).toEqual(['Steps 29 to 35', 'Step 28: Call 28 (current)', 'Step 29: Call 29 (current)'])
 })
+
+check(
+  'a toolbar of the page over a story with no controls, under real keys: one step a press, none past an end, Pause, Play and Stop, and the keyboard stays',
+  () => {
+    const said = (step: number) =>
+      [
+        '1 of 4: She pays | Flow A · Step 1 / 2 | Step 1: She pays | Next step: The bank answers',
+        '2 of 4: The bank answers | Flow A · Step 2 / 2 | Step 2: The bank answers | Next flow: An order is refunded',
+        '3 of 4: He asks for his money | Flow B · Step 1 / 2 | Step 1: He asks for his money | Next step: The money goes back',
+        '4 of 4: The money goes back | Flow B · Step 2 / 2 | Step 2: The money goes back | The end',
+      ][step]
+    expect(cases!.toolbars).toEqual([
+      `next | ${said(0)} | drawn`,
+      // Next of the page, three times to the end, and once more, which changes nothing
+      `next | ${said(1)} | drawn`,
+      `next | ${said(2)} | drawn`,
+      `next | ${said(3)} | drawn`,
+      `next | ${said(3)} | kept`,
+      // Replay plays the step again
+      `replay | ${said(3)} | drawn`,
+      // Back, three times to the start, and once more
+      `back | ${said(2)} | drawn`,
+      `back | ${said(1)} | drawn`,
+      `back | ${said(0)} | drawn`,
+      `back | ${said(0)} | kept`,
+      // the button of the second flow opens its first step
+      `An order is refunded | ${said(2)} | drawn`,
+      // → twice on the player, the second at the end; R; ←
+      `player | ${said(3)} | drawn`,
+      `player | ${said(3)} | kept`,
+      `player | ${said(3)} | drawn`,
+      `player | ${said(2)} | drawn`,
+      // Pause of the page holds the step, and again changes nothing; Play goes on, and again changes nothing; Stop
+      // draws the first step at its start, paused, twice; Play plays it. Each keeps the keyboard on its button, and
+      // the page is told what the button of the player would say
+      `pause | ${said(2)} | kept | paused | Play`,
+      `pause | ${said(2)} | kept | paused | Play`,
+      `play | ${said(2)} | kept | playing | Pause`,
+      `play | ${said(2)} | kept | playing | Pause`,
+      `stop | ${said(0)} | drawn | paused | Play`,
+      `stop | ${said(0)} | drawn | paused | Play`,
+      `play | ${said(0)} | kept | playing | Pause`,
+    ])
+  },
+)
 
 check(
   'the list of the flows of a story, under real keys, a real mouse and a finger: it opens, is walked and closes',
@@ -984,7 +1208,7 @@ check('a film of actors alone stays at zero through the first rest, and a single
 })
 
 check('a film has Motion on, holds out of the window, goes from step to step and round again, until a press', () => {
-  const { motion, held, steps, scene, watch } = cases!.plays
+  const { motion, held, steps, scene, watch, commands } = cases!.plays
   expect(motion).toBe('true')
   // while it plays its scene takes no pointer, so the wheel and a finger scroll the page past it; pressed, it does
   expect(scene).toEqual(['none', 'auto'])
@@ -995,6 +1219,97 @@ check('a film has Motion on, holds out of the window, goes from step to step and
   expect(steps).toEqual([1, 2, 0, 0])
   // a film only to watch is no reader's: a press and the keyboard leave it a film, whose scene takes no pointer
   expect(watch).toEqual(['true', 'none'])
+  // Its page pauses it and plays it on, from where it was, and a second press changes nothing; the window does not
+  // undo a pause. Paused once its step and its rest are over, it waits, and goes on once played. Stopped, it is the
+  // first step at its start, in the window too; played, that step plays and the film goes no further; over, it plays
+  // again. What the page is told and what the button would do agree at every command
+  expect(commands).toEqual([
+    'pause: 1 paused film held at 0 Play kept',
+    'pause: 1 paused film held at 0 Play kept',
+    'out of the window and back: 1 paused film held at 0 Play kept',
+    'play: 1 playing film runs Pause kept',
+    'play: 1 playing film runs Pause kept',
+    'pause past its rest: 1 paused film held at 60 Play kept',
+    'play, and the film goes on: 2 playing film runs Pause drawn',
+    'out of the window: 2 paused film held Play kept',
+    'stop: 0 paused no film held at 0 Play drawn',
+    'back in the window: 0 paused no film held at 0 Play kept',
+    'stop: 0 paused no film held at 0 Play drawn',
+    'play: 0 playing no film runs Pause kept',
+    'past its end and its rest: 0 ended no film runs Replay this step kept',
+    'play: 0 playing no film runs Pause drawn',
+  ])
+})
+
+check(
+  'a page zooms and fits each canvas as its buttons and keys do, and keeps the keyboard, the step and the angle',
+  () => {
+    const { moves, kept, canvas, bare, motion, told } = cases!.framed
+    const players = ['story', 'story, flat', 'map of a graph', 'graph']
+    // twice in, once out, then the whole drawing: the three twins end in the same view, and the button keeps the
+    // keyboard
+    expect(moves).toEqual(
+      players.flatMap((name) =>
+        ['zoom in', 'zoom in', 'zoom out', 'show the whole diagram'].map((what) => `${name}, ${what}: same, page`),
+      ),
+    )
+    // the drawing and the step of a player of steps and of a map, the angle and the node selected of a graph
+    expect(kept).toEqual(players.map((name) => `${name}: kept, kept`))
+    // a story and a graph as a canvas can be framed, and in a page they cannot
+    expect(canvas).toEqual([true, true, false, false])
+    // with no controls a graph has no button that frames it, its stage takes the keyboard, a command and a key both
+    // zoom, and its panel and its legend are there
+    expect(bare).toEqual([0, true, true, true, true])
+    // under Motion the view stays where the command left it, and the step plays on in the same drawing
+    expect(motion).toEqual([true, true, true])
+    // and no move is told: framing moves nobody
+    expect(told).toBe(0)
+  },
+)
+
+check('a page sets the choices: Motion off ends a film on its step, and words put away keep the keyboard', () => {
+  const { films, away, reduced, trail, focus } = cases!.chose
+  // Motion off ends a film for good on the step on screen, which plays on: the scene takes the pointer, nobody is lit,
+  // the whole drawing is back, no next step comes past the end and the rest, and the same value again changes nothing
+  expect(films).toEqual(
+    ['only to watch', 'controls'].map(
+      (film) =>
+        `${film}: film, Motion offered, playing at 1 · no film, no Motion offered, playing at 1 · auto · 0 lit · whole · no film at 1 · same`,
+    ),
+  )
+  // a film held out of the window plays on once Motion is off, but where its page holds it, and less motion then
+  // motion again bring back no film: the step is drawn still
+  expect(away).toEqual(
+    [
+      ['let play', 'playing'],
+      ['held', 'paused'],
+    ].map(
+      ([film, then]) =>
+        `${film}: film, Motion offered, paused at 1 · no film, no Motion offered, ${then} at 1 · no film, no Motion offered, ended at 1`,
+    ),
+  )
+  // for less motion no Motion is offered, and a page turns none on; once motion is allowed it does
+  expect(reduced).toEqual([
+    'no film, no Motion not offered, ended at 1',
+    'no film, no Motion offered, ended at 1',
+    'no film, Motion offered, playing at 1',
+    'no film, no Motion not offered, ended at 1',
+  ])
+  // a trail under Motion leaves out the cards ahead of its walk, and has them all once it is off, floor and chart; one
+  // its page holds has them all too, and stays held
+  expect(trail).toEqual([
+    [5, 3, 5, 5, 1],
+    [5, 3, 5, 5, 1],
+  ])
+  // the words put away give the keyboard they had to the player and close the list; a button of the page keeps it, a
+  // value that is no boolean changes nothing, Escape brings the words back, and the player keeps its name throughout
+  expect(focus).toEqual([
+    'AAn order is placed2 steps, open, words, named',
+    'player, closed, bare, named',
+    'page, closed, bare, named',
+    'page, closed, bare, named',
+    'player, closed, words, named',
+  ])
 })
 
 check('a film only to watch plays on once motion is allowed again, held by its page or out of the window', () => {
@@ -1005,10 +1320,28 @@ check('a film only to watch plays on once motion is allowed again, held by its p
     [true, true, true],
   ]
   expect(cases!.resumes).toEqual({
-    // played on; held by its page; out of the window; and, mounted for less motion, still
-    states: [on, still, on, held, still, held, on, held, still, held, on, still, still],
-    // from the step it stopped on, then the next after its rest
-    steps: [1, 2],
+    // played on; held by its page; out of the window; stopped by its page, then still for less motion, and still once
+    // motion is allowed again; and, mounted for less motion, still
+    states: [
+      on,
+      still,
+      on,
+      held,
+      still,
+      held,
+      on,
+      held,
+      still,
+      held,
+      on,
+      [false, true, true],
+      still,
+      still,
+      still,
+      still,
+    ],
+    // from the step it stopped on, then the next after its rest; the first step, once stopped
+    steps: [1, 2, 0],
   })
 })
 
@@ -1384,6 +1717,62 @@ check(
       expect(wide).toBeGreaterThan(11)
       expect(tall).toBeGreaterThan(11)
     }
+  },
+)
+
+check('a page lets go of a diagram with destroy: nothing of it is left or moves, and the one after it answers', () => {
+  // the class and the label the page gave its element, and no child: the player's markup, classes and attributes are
+  // gone, and a class of the library's the page gave, which asks for Motion, stays
+  const ours = 'ours | aria-label=Ours | 0'
+  expect(cases!.destroyed).toEqual({
+    // nothing written after, no move told, and the old handle still says its step, its view, its angle
+    gone: [
+      ['ours tritone-motion | aria-label=Ours | 0', 0, 0, 0, true],
+      [ours, 0, 0, 30],
+    ],
+    apart: [ours, 1, 3],
+    across: [[0, true], ['API'], [ours], [0, true], [1], [ours]],
+    again: [true, 1, ours],
+    kept: [true, 1, true, ours],
+  })
+})
+
+check(
+  'a page follows a player: one update a change, once its turn is over, and none from another or once it ended',
+  () => {
+    expect(cases!.followed).toEqual({
+      // the first read, the same object read again, frozen
+      same: ['0/2 -> playing', true, true],
+      // a key, Back, the button that runs the step and Space, a command, the scene alone, every link, which plays the
+      // step again, then its end, which comes with no input; nothing once the page ended its listener
+      story: [
+        '1/2 <- playing',
+        '0/2 -> playing',
+        '0/2 -> paused',
+        '0/2 -> playing',
+        '1/2 <- playing',
+        '1/2 <- playing bare',
+        '1/2 <- playing bare links',
+        '1/2 <- ended bare links',
+      ],
+      // out of sight, where it holds by itself, and back; held, and held again, which changes nothing; let go past its
+      // end, where it rests; gone on by itself; taken by a press of the reader
+      film: [
+        '0/3 -> paused film motion',
+        '0/3 -> playing film motion',
+        '0/3 -> paused film motion',
+        '0/3 -> ended film motion',
+        '1/3 <> playing film motion',
+        '1/3 <> playing motion',
+      ],
+      apart: ['right 1', 'right 0', 'left 1'],
+      // the listener of the handle replaced and of the one let go are not called again; each still says its step
+      ended: [['before', 'after'], 1, 1, 'function'],
+      // a graph in space says which node is selected: one update for a selection, none for the same one again
+      scene: ['{"selected":null}', '{"selected":"api"}', false, true, 1, 'function'],
+      // the map's one step, which plays for ever with every link: its scene alone, then paused
+      map: ['0/1 -- playing links', '0/1 -- playing bare links', '0/1 -- paused bare links'],
+    })
   },
 )
 

@@ -78,9 +78,16 @@ test('how much one story holds is said with the numbers the library advises with
 test('every story a page shows is drawn, floor or flat as the page asks, and reads within what one story holds', async () => {
   const stories: [string, string, string][] = []
   for (const path of [...names, 'README.md']) {
+    const page = await read(path)
     // a block is drawn in the model named after `tritone`; Mermaid text is read by Mermaid, which the library has not
-    for (const [, model, block] of (await read(path)).matchAll(/^```tritone(?: (\w+))?\n([\s\S]*?)^```/gm)) {
+    for (const [, model, block] of page.matchAll(/^```tritone(?: (\w+))?\n([\s\S]*?)^```/gm)) {
       if (detect(block) !== 'graph') stories.push([path, model ?? '', block])
+    }
+    // and a story or a trail an example of code writes out whole, as the string it mounts or renders
+    for (const [, code] of page.matchAll(/^```(?:js|jsx|ts|tsx)\n([\s\S]*?)^```/gm)) {
+      for (const [, text] of code.matchAll(/`((?:story|trail) [^`]*)`/g)) {
+        if (!text.includes('${')) stories.push([path, '', text])
+      }
     }
   }
   // the stories the pages at the root show as pictures, the engine and the way of a release: a text beside its picture

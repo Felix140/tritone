@@ -395,7 +395,7 @@ A trail is made to be shown: the whole way first, then a milestone at a time. In
 | Show the whole way | Nothing: with Motion off the whole road is on the stage. On a small stage it is [a map](#from-far-a-map), the stations by their numbers and their titles |
 | Say where the team is | Nothing: the player opens on the milestone marked `now`. To open on another station, ask for [a step](#put-it-somewhere) |
 | Start the talk | Press **Motion**: from then on each step is [a slide](#a-trail-as-slides), one station with its card as large as the stage shows it whole |
-| Go to the next milestone | **Next**, or `→`: the road is walked to the next station, and its card comes |
+| Go to the next milestone | **Next**, or `→`: the road is walked to the next station, and its card comes. At the last station they do nothing |
 | Go back | **Back**, or `←`: the slide before plays again |
 | Go to any milestone | Press its bar in the row of steps, between **Back** and **Next** |
 | Hold a slide, or play it again | `Space` pauses it and plays it on, and `R` plays it again |
@@ -419,6 +419,8 @@ with `say` is the first thing on it, under its title.
   step shows. From 720 pixels its title stands beside its controls, and the scene has the room.
 - [A film](embedding.md#a-film) and the keys are those of a story. [Motion](embedding.md#motion) has the control
   of a story, and makes a trail a deck of slides.
+- A page pauses a trail, plays it on and stops it as it does a story: `stop()` goes back to the start, paused, with
+  nothing walking, and `play()` plays it from there. See [play, pause and stop](embedding.md#play-pause-and-stop).
 
 ### A trail as slides
 
@@ -435,7 +437,10 @@ A slide, from one press to the next:
    builds row by row.
 
 **Back** plays the slide before again, and its station comes again. **Pause** holds a slide as it is, half come,
-and **Replay** plays it again. Turning Motion off brings back the whole way.
+and **Replay** plays it again. Turning Motion off brings back the whole way, every card written, and the step on
+screen stays the one it was. A page with controls of its own does the same with `setMotion(on)` of the handle, which a
+trail offers as a canvas, and puts its words away with `setBare(on)`: see
+[choices of its own](embedding.md#choices-of-its-own). A trail has no button of every link: its road is its one link.
 
 The last step ends the talk. Sparks in every colour fly from where the way ends, and the camera stays on that
 station, as on any slide: the card of the goal is on screen for as long as the speaker leaves it there, and
@@ -522,11 +527,15 @@ milestone launch[Launch]
 counted from 0, so 0 is the start and 2 the second milestone.
 
 ```js
-import { mount, render } from 'tritone'
+import { hasSteps, mount, render } from 'tritone'
 
 // the player as a canvas, in an element that has a height: it opens on the milestone marked `now`
 const trail = await mount(element, text, { canvas: true })
-trail.show(2) // the second milestone
+if (hasSteps(trail)) {
+  trail.show(2) // the second milestone
+  trail.next() // the third, as Next: at the last station it does nothing
+  trail.titles // ['Start', the title of each milestone, then 'Goal' where the trail has a goal]
+}
 
 // the same trail flat, from its start: mounting again replaces what was there
 await mount(element, text, { canvas: true, model: 'flat', step: 0 })
@@ -537,7 +546,9 @@ const still = await render(text, { step: 2, model: 'flat' })
 ```
 
 To open the player as slides, give the element the class of [Motion](embedding.md#motion), `tritone-motion`,
-before the trail is mounted in it.
+before the trail is mounted in it. A page with controls of its own draws them from the handle, as for a story:
+[what each diagram offers](embedding.md#what-each-diagram-offers) says what a trail has, and
+[a toolbar of its own](embedding.md#a-toolbar-of-its-own) builds one in JavaScript and in React.
 
 ## A trail for each use
 

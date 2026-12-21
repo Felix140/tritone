@@ -73,9 +73,33 @@ console.log(JSON.stringify({
 }))
 `
 
-// What a project of TypeScript writes against the declarations. The last line is a mistake TypeScript has to see: with
-// declarations it could not follow, everything would be \`any\`, and a mistake would pass
-const TYPED = `import tritone, { type Diagram, type Model, type Options, mount, registerModel, render } from 'tritone'
+// What a project of TypeScript writes against the declarations. The lines after \`@ts-expect-error\` are mistakes
+// TypeScript has to see: with declarations it could not follow, everything would be \`any\`, and a mistake would pass.
+// What \`mount\` gives is told apart by the checks the package exports, with no cast, and a type of the page's own may
+// give nothing or anything
+const TYPED = `import tritone, {
+  type CanvasHandle,
+  type ChoiceHandle,
+  type Diagram,
+  type Handle,
+  hasCanvas,
+  hasChoices,
+  hasPositions,
+  hasSelection,
+  hasSteps,
+  isHandle,
+  type Model,
+  type Options,
+  mount,
+  type PositionHandle,
+  registerModel,
+  render,
+  type SelectionHandle,
+  type SelectionSnapshot,
+  type Snapshot,
+  type StepHandle,
+  type StepSnapshot,
+} from 'tritone'
 import { advise, MOST } from 'tritone/advise'
 import { highlight } from 'tritone/highlight'
 import markdown, { type MarkdownOptions } from 'tritone/markdown-it'
@@ -99,6 +123,117 @@ export const answer: Promise<Response> = handleSvg(new Request('https://example.
 export const prefix: string = general.prefix
 export { markdown, mount, tritone }
 export type { Diagram, MarkdownOptions, Store }
+export async function controls(host: HTMLElement, text: string): Promise<Handle | undefined> {
+  const player = await mount(host, text, { canvas: true, controls: false })
+  if (hasSteps(player)) player.show(player.step + 1)
+  if (hasSteps(player)) player.hold(true)
+  if (hasSteps(player)) {
+    player.next()
+    player.previous()
+    player.replay()
+    player.pause()
+    player.play()
+    player.stop()
+    const first: number | undefined = player.flows[0]?.first
+    const titles: readonly string[] = player.titles
+    player.show(first ?? titles.length - 1)
+  }
+  if (hasSelection(player)) player.select('api')
+  if (hasSelection(player)) player.select(0)
+  if (hasSelection(player)) {
+    // what is selected, a node by its id or a bar by its place, or none, and handed back as it is
+    const selected: string | number | null = player.getSnapshot().selected
+    player.select(selected)
+    player.select(null)
+  }
+  if (hasCanvas(player)) {
+    player.zoomIn()
+    player.zoomOut()
+    player.fit()
+  }
+  if (hasChoices(player) && player.getSnapshot().canSetMotion) player.setMotion(!player.getSnapshot().motion)
+  if (hasChoices(player)) {
+    player.setBare(true)
+    player.setLinks(false)
+  }
+  if (hasPositions(player) && player.getSnapshot().canResetPositions) player.resetPositions()
+  const either: StepHandle | SelectionHandle | undefined = hasSteps(player) || hasSelection(player) ? player : undefined
+  const again = await mount(host, text, { view: isHandle(player) ? player.view : undefined })
+  // the handle the second mount replaced: it lets nothing go, and the one after it holds the element
+  if (isHandle(player)) player.destroy()
+  return isHandle(again) ? again : either
+}
+// a button of the page that shows the whole drawing of whichever canvas it is handed
+export const fitted = (player: CanvasHandle): void => player.fit()
+// the row of a list beside a graph that says it is the one selected, from what its graph says
+export const current = (id: string, { selected }: SelectionSnapshot): boolean => selected === id
+// and one that says whether the words are put away, which it puts away or brings back
+export const pressed = (player: ChoiceHandle): boolean => {
+  const { bare, canSetBare } = player.getSnapshot()
+  if (canSetBare) player.setBare(!bare)
+  return bare
+}
+// and one that puts back the actors a reader dragged, while one stands elsewhere
+export const putBack = (player: PositionHandle): boolean => {
+  const { canResetPositions } = player.getSnapshot()
+  if (canResetPositions) player.resetPositions()
+  return canResetPositions
+}
+// what React asks of a store, as a page that follows a player with it hands them on
+declare function useSyncExternalStore<T>(subscribe: (onChange: () => void) => () => void, getSnapshot: () => T): T
+export function toolbar(player: Handle): string {
+  const shown: Snapshot = useSyncExternalStore(player.subscribe, player.getSnapshot)
+  const end: () => void = player.subscribe(() => {})
+  end()
+  if (!hasSteps(player)) return String(shown.step ?? '')
+  const steps: StepSnapshot = player.getSnapshot()
+  return \`\${steps.step + 1} of \${steps.steps}\${steps.hasNext ? ' →' : ''} \${steps.playback}\`
+}
+export const silent: Diagram = { id: 'silent', detect: () => false, render: async () => '', mount: async () => {} }
+export const own: Diagram = { id: 'own', detect: () => false, render: async () => '', mount: async () => ({ own: 1 }) }
+export async function guessed(host: HTMLElement) {
+  const player = await mount(host, 'story x')
+  // @ts-expect-error
+  player.show(1)
+  if (hasSelection(player)) {
+    // @ts-expect-error
+    player.show(1)
+  }
+  // @ts-expect-error
+  if (isHandle(player)) player.next()
+  // @ts-expect-error
+  if (isHandle(player)) player.stop()
+  // @ts-expect-error
+  if (hasSteps(player)) player.fit()
+  // @ts-expect-error
+  if (hasCanvas(player)) player.setMotion(true)
+  // @ts-expect-error
+  if (hasCanvas(player)) player.select('api')
+  // @ts-expect-error
+  if (hasCanvas(player)) player.resetPositions()
+  // @ts-expect-error
+  if (hasSelection(player)) player.resetPositions()
+  if (hasSteps(player)) {
+    // @ts-expect-error
+    player.titles.push('x')
+    // @ts-expect-error
+    player.flows[0].first = 2
+    // @ts-expect-error
+    player.select('api')
+    // @ts-expect-error
+    player.step = 2
+    // @ts-expect-error
+    player.getSnapshot().step = 2
+  }
+  if (isHandle(player)) {
+    // @ts-expect-error
+    const step: number = player.getSnapshot().step
+  }
+  // @ts-expect-error
+  if (isHandle(player)) player.hold(true)
+  // @ts-expect-error
+  player.destroy()
+}
 // @ts-expect-error
 export const wrong: number = highlight('story x')
 `
@@ -110,32 +245,156 @@ const page = (
   entry: string,
 ) => `<!doctype html><meta charset="utf-8"><title>Tritone from its archive</title><link rel="icon" href="data:,">
 <body><div id="a"></div><div id="b"></div><div id="c" style="height:400px"></div><div id="d"></div>
+<div id="e"></div><div id="f"></div><div id="g"></div><div id="h"></div><div id="i" class="ours" aria-label="Ours"></div><div id="j"></div>
+<div id="k"></div>
 <script type="module">
 const out = {}
 const asked = () => performance.getEntriesByType('resource').filter((entry) => entry.name.endsWith('.js')).length
 try {
-  const { defineElement, initialize, mount, registerIcons } = await import('./node_modules/tritone/dist/${entry}')
+  const {
+    defineElement,
+    hasCanvas,
+    hasChoices,
+    hasPositions,
+    hasSelection,
+    hasSteps,
+    initialize,
+    isHandle,
+    mount,
+    registerDiagram,
+    registerIcons,
+  } = await import('./node_modules/tritone/dist/${entry}')
+  // what a handle is, as the six checks say it: the player that drew it, and no guess from its text
+  const handles = {}
+  const said = (name, handle) =>
+    (handles[name] = [
+      isHandle(handle),
+      hasSteps(handle),
+      hasSelection(handle),
+      hasCanvas(handle),
+      hasChoices(handle),
+      hasPositions(handle),
+    ])
   const story = ${JSON.stringify(STORY)}
-  await mount(document.querySelector('#a'), story)
+  said('story', await mount(document.querySelector('#a'), story))
   out.story = [document.querySelectorAll('#a [data-actor]').length, asked()]
-  await mount(document.querySelector('#b'), story, { model: 'flat' })
+  said('flat', await mount(document.querySelector('#b'), story, { model: 'flat' }))
   out.flat = [document.querySelectorAll('#b [data-actor]').length, asked()]
   const db = {
     getGroups: () => [{ id: 'aws', title: 'AWS' }],
     getServices: () => [{ id: 'fn', title: 'Resize', in: 'aws' }, { id: 'db', title: 'Orders DB', in: 'aws' }],
     getEdges: () => [{ lhsId: 'fn', rhsId: 'db' }],
   }
+  // and of a sequence diagram, a participant each and a message between them, as Mermaid hands them over
+  const sequence = {
+    getActorKeys: () => ['app', 'api'],
+    getActors: () => new Map([['app', { description: 'App' }], ['api', { description: 'API' }]]),
+    getBoxes: () => [],
+    getMessages: () => [{ from: 'app', to: 'api', message: 'get', type: 0 }],
+    LINETYPE: { SOLID: 0, NOTE: 2 },
+  }
+  const read = (text) => (text.startsWith('sequenceDiagram') ? ['sequence', sequence] : ['architecture', db])
   initialize({
     mermaid: {
-      parse: async () => ({ diagramType: 'architecture' }),
-      mermaidAPI: { getDiagramFromText: async () => ({ db }) },
+      parse: async (text) => ({ diagramType: read(text)[0] }),
+      mermaidAPI: { getDiagramFromText: async (text) => ({ db: read(text)[1] }) },
     },
   })
-  await mount(document.querySelector('#c'), 'architecture-beta', { canvas: true, model: 'ring' })
+  said('graph', await mount(document.querySelector('#c'), 'architecture-beta', { canvas: true, model: 'ring' }))
   out.graph = [document.querySelectorAll('#c svg [data-id]').length, asked()]
   registerIcons(await (await fetch('./node_modules/tritone/dist/icons/tech.json')).json())
   await mount(document.querySelector('#d'), story)
   out.icon = document.querySelector('#d').innerHTML.includes('tritone-icon-')
+  const mapped = await mount(document.querySelector('#e'), 'architecture-beta', { model: 'flat' })
+  said('map', mapped)
+  const sequenced = await mount(document.querySelector('#f'), 'sequenceDiagram')
+  said('sequence', sequenced)
+  // the map selects a node as a graph in space does, and says which; a sequence diagram has no node to select
+  const unselected = mapped.getSnapshot().selected
+  mapped.select('db')
+  out.selected = [unselected, mapped.getSnapshot().selected, 'select' in sequenced]
+  const trail = 'trail Go\\nstart Here\\ngoal There\\nmilestone a[A]\\n  now\\nmilestone b[B]'
+  const walked = await mount(document.querySelector('#g'), trail)
+  said('trail', walked)
+  // What a page builds its own controls from: the steps as the player has them, a message each and a station each.
+  // A trail opens on the milestone marked now, goes on one step, stays at its goal, and opens on its start when the
+  // page asks for that step; the map of a graph has no other step to go to
+  const opened = walked.step
+  walked.next()
+  walked.next()
+  walked.next()
+  out.titled = [
+    sequenced.titles,
+    walked.titles,
+    [opened, walked.step, (await mount(document.querySelector('#g'), trail, { step: 0 })).step],
+    ['next' in mapped, 'titles' in mapped],
+  ]
+  // Pause, Play and Stop of a page, on the clock of the drawing, set at a quarter of a second: a sequence and a trail
+  // held there, twice, played on from there, twice, then stopped at the start of their first step and played from it.
+  // The map of a graph has none of them
+  const transport = async (selector, text) => {
+    const player = await mount(document.querySelector(selector), text)
+    const svg = () => document.querySelector(selector + ' .tts-stage svg')
+    const at = () => [player.step, player.getSnapshot().playback, svg().getCurrentTime(), svg().animationsPaused()]
+    svg().setCurrentTime(0.25)
+    return [player.pause, player.pause, player.play, player.play, player.stop, player.play].map((command) => {
+      command()
+      return at()
+    })
+  }
+  out.transport = [
+    await transport('#f', 'sequenceDiagram'),
+    await transport('#g', trail),
+    ['play' in mapped, 'stop' in mapped],
+  ]
+  // a type of the page that takes over the text of a story, and gives what the story player would
+  registerDiagram({
+    id: 'takeover',
+    detect: (text) => text.startsWith('story Taken over'),
+    render: async () => '<svg/>',
+    mount: async () => ({ show() {}, step: 0, hold() {}, view: undefined }),
+  })
+  said('plugin', await mount(document.querySelector('#h'), 'story Taken over'))
+  out.handles = handles
+
+  // A story mounted over another: the handle it replaced lets nothing go, twice, and the one after it plays a step,
+  // then lets the element go as the page had it, with its class and its label
+  const ours = document.querySelector('#i')
+  const replaced = await mount(ours, story)
+  const after = await mount(ours, story + '\\nstep Write\\n  app -> db: save')
+  replaced.destroy()
+  replaced.destroy()
+  after.show(1)
+  out.destroyed = [after.step, ours.querySelectorAll('[data-actor]').length]
+  after.destroy()
+  out.destroyed.push([...ours.attributes].map((attribute) => attribute.name + '=' + attribute.value), ours.childElementCount)
+
+  // A page follows a story: the same frozen snapshot read twice, one update for a step it shows, none once its
+  // listener ended
+  const watched = await mount(document.querySelector('#j'), story + '\\nstep Write\\n  app -> db: save')
+  const first = watched.getSnapshot()
+  const heard = []
+  const stop = watched.subscribe(() => heard.push(watched.getSnapshot().step))
+  watched.show(1)
+  await new Promise((done) => setTimeout(done))
+  stop()
+  watched.show(0)
+  await new Promise((done) => setTimeout(done))
+  out.followed = [first === watched.getSnapshot() ? 'same' : 'new', Object.isFrozen(first), first.steps, heard]
+  // the choices it offers in a page: every link at once, which the page sets, and neither Motion nor the scene alone
+  const { canSetMotion, canSetBare, canSetLinks } = watched.getSnapshot()
+  watched.setLinks(true)
+  out.chosen = [hasChoices(watched), canSetMotion, canSetBare, canSetLinks, watched.getSnapshot().links]
+  watched.destroy()
+  // a canvas with no controls of its own, whose page puts the actors back: with none moved it offers nothing, and its
+  // command sends nothing
+  const framed = await mount(document.querySelector('#k'), story, { canvas: true, controls: false })
+  let sent = 0
+  document.querySelector('#k').addEventListener('tritone:move', () => sent++)
+  const can = framed.getSnapshot().canResetPositions
+  framed.resetPositions()
+  out.positions = [hasPositions(framed), can, sent]
+  framed.destroy()
 
   // Move the element before its first draw, then move the player itself and take it out and back.
   // Four steps leave room for a second listener to take a single press too far after reconnection.
@@ -186,9 +445,20 @@ type Seen = {
   flat: number[]
   graph: number[]
   icon: boolean
+  handles: Record<
+    string,
+    [handle: boolean, steps: boolean, selection: boolean, canvas: boolean, choices: boolean, positions: boolean]
+  >
+  chosen: boolean[]
+  positions: [boolean, boolean, number]
+  selected: (string | number | null | boolean)[]
   moved: [boolean, string]
   back: [boolean, boolean, string, string]
   retry: boolean[]
+  destroyed: [number, number, string[], number]
+  followed: [string, boolean, number, number[]]
+  titled: [string[], string[], number[], boolean[]]
+  transport: [[number, string, number, boolean][], [number, string, number, boolean][], boolean[]]
   error?: string
 }
 
@@ -422,6 +692,83 @@ check('TypeScript reads the declarations, in a project of Node and in one with a
     ['nodenext', ''],
     ['bundler', ''],
   ])
+})
+
+test.skipIf(!installed?.seen)(
+  'a handle says what it can do: steps, a selection, a canvas, choices, positions or none',
+  () => {
+    for (const seen of Object.values(installed!.seen!)) {
+      expect(seen.error).toBeUndefined()
+      // one registry for the entry and the files it fetches: a graph in space is drawn by a file the page fetched later.
+      // In a page a story of one step offers no choice; one of two, every link at once, which its page sets
+      expect(seen.handles).toEqual({
+        story: [true, true, false, false, false, false],
+        flat: [true, true, false, false, false, false],
+        graph: [true, false, true, true, false, false],
+        map: [true, false, true, false, false, false],
+        sequence: [true, true, false, false, false, false],
+        trail: [true, true, false, false, false, false],
+        plugin: [false, false, false, false, false, false],
+      })
+      expect(seen.chosen).toEqual([true, false, false, true, true])
+      // a story as a canvas puts back the actors a reader dragged, which a page does too: nothing while none was
+      expect(seen.positions).toEqual([true, false, 0])
+      // the map of a graph selects as a graph in space does, and its snapshot says the node: a sequence has none
+      expect(seen.selected).toEqual([null, 'db', false])
+    }
+  },
+)
+
+test.skipIf(!installed?.seen)('a page lets a diagram go, and the handle a later mount replaced lets nothing go', () => {
+  for (const seen of Object.values(installed!.seen!)) {
+    expect(seen.error).toBeUndefined()
+    // the step the diagram after it plays and its two actors, then the element as the page wrote it, and empty
+    expect(seen.destroyed).toEqual([1, 2, ['id=i', 'class=ours', 'aria-label=Ours'], 0])
+  }
+})
+
+test.skipIf(!installed?.seen)(
+  'a page builds its own controls of steps from the titles of a sequence and a trail',
+  () => {
+    for (const seen of Object.values(installed!.seen!)) {
+      expect(seen.error).toBeUndefined()
+      expect(seen.titled).toEqual([
+        // the one message of the stand-in, and the start, each milestone and the goal of the trail
+        ['get'],
+        ['Start', 'A', 'B', 'Goal'],
+        // opened on A, marked now; on to B, to the goal, and no further; then on the start, asked for
+        [1, 3, 0],
+        [false, false],
+      ])
+    }
+  },
+)
+
+check(
+  'a page pauses, plays and stops a sequence and a trail on the clock of their drawing, and a map has no such command',
+  () => {
+    for (const seen of Object.values(installed!.seen!)) {
+      // the step, how it plays, the clock of the drawing and whether it is held: Pause twice, Play twice, Stop, Play
+      const commands = (step: number): [number, string, number, boolean][] => [
+        [step, 'paused', 0.25, true],
+        [step, 'paused', 0.25, true],
+        [step, 'playing', 0.25, false],
+        [step, 'playing', 0.25, false],
+        [0, 'paused', 0, true],
+        [0, 'playing', 0, false],
+      ]
+      // the one step of the sequence, and the trail from A, marked now, to its start
+      expect(seen.transport).toEqual([commands(0), commands(1), [false, false]])
+    }
+  },
+)
+
+test.skipIf(!installed?.seen)('a page follows a player: one update for a step it shows, none once it ended', () => {
+  for (const seen of Object.values(installed!.seen!)) {
+    expect(seen.error).toBeUndefined()
+    // the snapshot read last is a new one, since the step changed; the first was frozen, and said two steps
+    expect(seen.followed).toEqual(['new', true, 2, [1]])
+  }
 })
 
 test.skipIf(!installed?.seen)('a custom element keeps its player and step when moved or reinserted', () => {

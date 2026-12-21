@@ -4,6 +4,7 @@
  * one under the other.
  */
 
+import { hasChoices, hasPositions, hasSelection, hasSteps } from '../../../shared/diagram'
 import type { FoundIcon } from '../../../shared/icons'
 import { mapOf } from '../../graph/map'
 import { sideOf } from '../../graph/mount/panel'
@@ -117,7 +118,12 @@ export type Case = {
    * The control of Motion, where there is one: how wide and how tall it is, whether it says its name beside its
    * sign, and how it is painted: the picture behind it, and what moves that picture.
    */
-  motion?: { w: number; h: number; named: boolean; paint: string[] }
+  motion?: { w: number; h: number; named: boolean; paint: string[]; set: boolean[] }
+  /**
+   * Whether the handle of the player sets the choices of its reader, then whether its snapshot says it offers Motion,
+   * the scene alone and every link at once.
+   */
+  offers: boolean[]
   /** Where there is a control that shows the scene alone, what its two presses do: see `Alone`. */
   alone?: Alone
   /** Where there is a control that shows every link at once, what its two presses do: see `Wired`. */
@@ -273,6 +279,13 @@ export type Mapped = {
    * again, then one on the floor.
    */
   said: Picked[]
+  /** Whether its handle selects, then what its snapshot says is selected at each of those moments. */
+  selected: (string | number | null | boolean)[]
+  /**
+   * From a button of the page, after `select('orders')`, the same again and `select()`: what the snapshot says is
+   * selected, what is pressed, what the side says and whether the button still has the keyboard.
+   */
+  commanded: string[]
   /** How many moves the holder of the text was told of: a press that moves nothing picks, and moves nothing. */
   moves: number
 }
@@ -285,6 +298,11 @@ export type Wired = {
    * draws a route nothing plays on, and the step it says it is on.
    */
   shows: { actors: number; routes: number; ink: string; step: string }[]
+  /**
+   * Set by the page instead: whether `setLinks(true)` does what the first press did, whether the same value again draws
+   * nothing, and whether `setLinks(false)` does what the second press did.
+   */
+  set: boolean[]
 }
 /** The scene alone, with the words put away, and the words back again. */
 export type Alone = {
@@ -302,6 +320,11 @@ export type Alone = {
   /** Whether nothing sticks out of the player then, and whether the second press puts every part back where it was. */
   fits: boolean
   same: boolean
+  /**
+   * Set by the page instead: whether `setBare(true)` puts the words away as the press did, whether the same value again
+   * leaves the drawing and the control as they are, and whether Escape then brings every part back where it was.
+   */
+  set: boolean[]
 }
 /**
  * Actors dragged to other cells, and the button that puts them back. First with nobody holding the text, as in a
@@ -325,6 +348,14 @@ export type Back = {
    * nobody holding the text, and with a holder.
    */
   focus: boolean[]
+  /**
+   * The same from a button of the page, through the handle, with a holder: whether the handle puts the actors back;
+   * what its snapshot says before the two drags, after them, after the command and in the mount of the text it gave;
+   * how many moves were told by the command of the handle the second mount replaced, by the command, and by the
+   * command again with every actor home; whether the text came back to the byte, and whether the button kept the
+   * keyboard.
+   */
+  page: { has: boolean; can: boolean[]; told: number[]; same: boolean; kept: boolean }
 }
 
 const MODES = ['page', 'canvas', 'chat'] as const
@@ -755,8 +786,9 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
       // the page of the MCP server: its element has no height, and it lets the scene ask for this much
       if (mode === 'chat') host.style.setProperty('--tritone-scene', '440px')
       const projection = seen(story)
-      mountStory(host, parseStory(STORIES[story]), { canvas: mode !== 'page' }, ICONS, projection)
+      let handle = mountStory(host, parseStory(STORIES[story]), { canvas: mode !== 'page' }, ICONS, projection)
       const { most } = projection.draw(parseStory(STORIES[story]), { icons: ICONS })
+      const onStage = () => host.querySelector('.tts-stage svg')
 
       const frame = host.getBoundingClientRect()
       // Where a part stands in the layout. In a canvas a part with words has a patch of paper under it, which
@@ -951,7 +983,10 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
           h: film.getBoundingClientRect().height,
           named: Boolean(film.querySelector('span')!.getClientRects().length),
           paint: [paint.backgroundImage.split('(')[0], paint.animationName],
+          set: [] as boolean[],
         }
+      const { canSetMotion, canSetBare, canSetLinks } = handle.getSnapshot()
+      const offers = [hasChoices(handle), canSetMotion, canSetBare, canSetLinks]
 
       // the scene alone: one press puts the words away, the next one brings them back
       let alone: Alone | undefined
@@ -961,6 +996,7 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
         const all = () => JSON.stringify(PARTS.map((part) => box(host.querySelector(SELECTORS[part]))))
         const [first, before] = [says(), all()]
         eye.click()
+        const away = all()
         const { left, right } = host.getBoundingClientRect()
         alone = {
           says: [first, says()],
@@ -976,10 +1012,20 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
             return !at.width || (at.left >= left - 13 && at.right <= right + 13)
           }),
           same: false,
+          set: [],
         }
         eye.click()
         alone.says.push(says())
         alone.same = all() === before
+        // the same through the handle of the page, and back with Escape
+        if (!hasChoices(handle)) throw new Error('player.cases.ts: a canvas has no handle of choices')
+        handle.setBare(true)
+        alone.set.push(says() === alone.says[1] && all() === away)
+        const shown = onStage()
+        handle.setBare(true)
+        alone.set.push(says() === alone.says[1] && onStage() === shown)
+        host.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+        alone.set.push(says() === first && all() === before)
       }
 
       // every link at once: one press puts everyone on the stage and every route in the ink, the next takes them back
@@ -996,12 +1042,22 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
             step: host.querySelector('.tts-count')?.textContent ?? '',
           }
         }
-        wired = { says: [says()], shows: [shows()] }
+        wired = { says: [says()], shows: [shows()], set: [] }
         for (let press = 0; press < 2; press++) {
           all.click()
           wired.says.push(says())
           wired.shows.push(shows())
         }
+        // the same through the handle of the page
+        if (!hasChoices(handle)) throw new Error('player.cases.ts: a story has no handle of choices')
+        const said = () => JSON.stringify([says(), shows()])
+        handle.setLinks(true)
+        wired.set.push(said() === JSON.stringify([wired.says[1], wired.shows[1]]))
+        const shown = onStage()
+        handle.setLinks(true)
+        wired.set.push(onStage() === shown)
+        handle.setLinks(false)
+        wired.set.push(said() === JSON.stringify([wired.says[2], wired.shows[2]]))
       }
 
       let back: Back | undefined
@@ -1061,7 +1117,14 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
           drag(outside[0], free[0] - col, free[1] - row)
           refused = [spots() === first, told === 0, off()]
         }
-        back = { off: [off()], told: false, home: false, text: [false, false], focus: [] }
+        back = {
+          off: [off()],
+          told: false,
+          home: false,
+          text: [false, false],
+          focus: [],
+          page: { has: false, can: [], told: [], same: false, kept: false },
+        }
         // The two moves: the first actor two cells along one way, the second two along the other. Flat, where those
         // cells are taken, the directory two lines up and the balancer one along, each to a cell of no zone
         const moves: [number | string, number, number][] =
@@ -1088,7 +1151,7 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
         let text = STORIES[story]
         const held = (changed = (text: string) => text) => {
           text = changed(arrange(text, moved.at))
-          mountStory(host, parseStory(text), { canvas: true }, ICONS, projection)
+          handle = mountStory(host, parseStory(text), { canvas: true }, ICONS, projection)
         }
         drag(...moves[0])
         held()
@@ -1102,12 +1165,46 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
         back.off.push(off())
         back.focus.push(document.activeElement === host)
 
+        // the same from a button of the page, through the handle: what its snapshot says, the one move it tells, the
+        // text given back, and the keyboard left on the button. The handle a later mount replaced tells nothing, and
+        // neither does the command with every actor home
+        // the button is under the player, and brings no scroll: the page scrolled, the cases after this one would be
+        // measured as it scrolls back while their player changes height
+        const page = host.parentElement!.appendChild(document.createElement('button'))
+        page.focus({ preventScroll: true })
+        const can = () => hasPositions(handle) && handle.getSnapshot().canResetPositions
+        const command = () => {
+          const before = told
+          if (hasPositions(handle)) handle.resetPositions()
+          return told - before
+        }
+        back.page.has = hasPositions(handle)
+        back.page.can.push(can())
+        drag(...moves[0])
+        held()
+        const replaced = handle
+        drag(...moves[1])
+        held()
+        back.page.can.push(can())
+        const current = handle
+        handle = replaced
+        back.page.told.push(command())
+        handle = current
+        back.page.told.push(command())
+        back.page.can.push(can())
+        held()
+        back.page.can.push(can())
+        back.page.same = text === STORIES[story]
+        back.page.told.push(command())
+        back.page.kept = document.activeElement === page
+        page.remove()
+
         // a text the writer changed is another text: its actors are where it says, and that is where they start
         drag(...moves[0])
         held((text) => text.replace('story ', 'story Now '))
         back.off.push(off())
         // the page is left as it was measured
-        mountStory(host, parseStory(STORIES[story]), { canvas: true }, ICONS, projection)
+        handle = mountStory(host, parseStory(STORIES[story]), { canvas: true }, ICONS, projection)
       }
 
       // the theme of the stage is asked for, one and then the other: the colours of the plates follow it
@@ -1215,6 +1312,19 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
           : undefined
       host.querySelector<HTMLElement>('[data-step="0"]')?.click()
       host.style.removeProperty('--tritone-scheme')
+      // Motion set by the page, last, since its camera goes on with the step: on as its control says, the same value
+      // again draws nothing, and off as its control says
+      if (motion && hasChoices(handle)) {
+        const says = () =>
+          `${host.querySelector('.tts-motion')!.getAttribute('aria-pressed')} ${host.classList.contains('tritone-motion')}`
+        handle.setMotion(true)
+        motion.set.push(says() === 'true true' && handle.getSnapshot().motion)
+        const shown = onStage()
+        handle.setMotion(true)
+        motion.set.push(onStage() === shown)
+        handle.setMotion(false)
+        motion.set.push(says() === 'false false' && !handle.getSnapshot().motion)
+      }
 
       const heavy = (parts: string) => [
         ...new Set(
@@ -1284,6 +1394,7 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
         zooms: Array.from(host.querySelectorAll('.tts-zoom>button')).filter((button) => button.getClientRects().length)
           .length,
         motion: motion || undefined,
+        offers,
         alone,
         wired,
         icons,
@@ -1476,7 +1587,7 @@ for (const mode of ['page', 'canvas'] as const) {
     let moves = 0
     host.addEventListener('tritone:move', () => moves++)
     const canvas = mode === 'canvas'
-    mountStory(
+    const handle = mountStory(
       host,
       mapOf(PLATFORM, new Map()),
       { canvas, model: 'flat' },
@@ -1484,6 +1595,7 @@ for (const mode of ['page', 'canvas'] as const) {
       flat(tools),
       sideOf(PLATFORM, ICONS, canvas),
     )
+    if (!hasSelection(handle)) throw new Error('player.cases.ts: a map has no handle that selects')
     const corner = host.getBoundingClientRect()
     const box = (selector: string): Box => {
       const { x, y, width: w, height: h } = host.querySelector(selector)!.getBoundingClientRect()
@@ -1509,6 +1621,7 @@ for (const mode of ['page', 'canvas'] as const) {
     // the keyboard is nowhere yet: it may still be in the case before, which is put away
     ;(document.activeElement as HTMLElement | null)?.blur()
     const said = [read()]
+    const selected: Mapped['selected'] = [hasSelection(handle), handle.getSnapshot().selected]
     const sight = (selector: string) =>
       Array.from(host.querySelectorAll(`.tts-stage ${selector}`)).filter((one) =>
         one.checkVisibility({ visibilityProperty: true }),
@@ -1526,9 +1639,22 @@ for (const mode of ['page', 'canvas'] as const) {
     ].entries()) {
       step()
       said.push(read())
+      selected.push(handle.getSnapshot().selected)
       // the streams of the links of the first node picked, which stand out with them
       if (!i) over.push(sight('.pkt.stream').length)
     }
+    // a button of the page selects a node, the same one again and none, and keeps the keyboard
+    const page = part.appendChild(document.createElement('button'))
+    page.focus()
+    const commanded: string[] = []
+    for (const id of ['orders', 'orders', undefined]) {
+      handle.select(id)
+      const { side, pressed } = read()
+      commanded.push(
+        `${handle.getSnapshot().selected} · ${pressed.join() || 'none'} · ${side.split(' | ')[1] ?? side} · ${document.activeElement === page ? 'page' : 'moved'}`,
+      )
+    }
+    page.remove()
     const svg = host.querySelector('.tts-stage svg')!
     mapped.push({
       width,
@@ -1560,6 +1686,8 @@ for (const mode of ['page', 'canvas'] as const) {
           `${one.getAttribute('role')} ${one.getAttribute('aria-label')} ${one.getAttribute('aria-pressed')} ${one.tabIndex}`,
       ),
       said,
+      selected,
+      commanded,
       moves,
     })
     part.hidden = true
@@ -1655,27 +1783,162 @@ const map = { from: [8, 2], to: [10, 4], alone: false, thin: false, told: [] as 
 }
 
 /**
+ * The story of three flows moved by the commands of its handle, with no controls (`controls: false`), beside its twin
+ * moved by the player's own buttons and keys, on the floor and flat: after each move, what it was, whether the twins
+ * say the same, the step, how it plays and whether the drawing is still the one from before: what each twin says
+ * includes what the button that runs the step would do. Then the steps and the flows the handle says, and those of a
+ * story of one step and of one of actors alone, as each command leaves them.
+ */
+export type Commanded = {
+  view: 'floor' | 'flat'
+  moves: string[]
+  titles: readonly string[]
+  flows: readonly { title: string; subtitle?: string; first: number }[]
+  /** For each of the two other stories: its titles, how many steps it says, then what each command left. */
+  others: [titles: readonly string[], steps: number, after: string[]][]
+}
+const commanded: Commanded[] = (['floor', 'flat'] as const).map((view) => {
+  const part = document.body.appendChild(document.createElement('section'))
+  part.insertAdjacentHTML('beforeend', `<h2>flows, commanded, ${view}</h2>`)
+  const projection = view === 'flat' ? flat(tools) : isometric
+  const twin = (options: { controls?: boolean }, text = STORIES.flows) => {
+    const host = part.appendChild(document.createElement('div'))
+    host.style.width = '560px'
+    return [host, mountStory(host, parseStory(text), options, ICONS, projection)] as const
+  }
+  const [pressed] = twin({})
+  const [host, told] = twin({ controls: false })
+  if (!hasSteps(told) || !hasChoices(told)) throw new Error('player.cases.ts: a story has no handle of steps')
+  const drawing = (of: HTMLElement) => of.querySelector('.tts-stage svg')
+  const said = (of: HTMLElement) =>
+    [
+      of.querySelector('.tts-count')?.textContent,
+      of.querySelector('[aria-current=step]')?.getAttribute('aria-label'),
+      of.querySelector('.tts-nav>.go')?.getAttribute('aria-label'),
+      of.querySelector('.tts-side [aria-live]')?.textContent,
+      Array.from(of.querySelectorAll('.tts-chips li'), (chip) => chip.textContent).join(', '),
+      of.querySelector('[data-do=play]')?.getAttribute('aria-label'),
+      of.querySelector('[data-do=links]')?.getAttribute('aria-label'),
+    ].join(' | ')
+  const press = (selector: string) => pressed.querySelector<HTMLButtonElement>(selector)!.click()
+  const key = (name: string) => pressed.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }))
+  const moves: string[] = []
+  const move = (what: string, command: () => void, byPress: () => void) => {
+    const before = drawing(host)
+    command()
+    byPress()
+    const { step, playback } = told.getSnapshot()
+    moves.push(
+      `${what}: ${said(host) === said(pressed) ? 'same' : 'differs'} · ${step} · ${playback} · ${drawing(host) === before ? 'kept' : 'drawn'}`,
+    )
+  }
+  move('previous', told.previous, () => press('[data-go="-1"]'))
+  for (let i = 0; i < 5; i++) move('next', told.next, () => press('.tts-nav>.go'))
+  move('→', told.next, () => key('ArrowRight'))
+  move(
+    'pause',
+    () => told.hold(true),
+    () => press('[data-do=play]'),
+  )
+  move('replay', told.replay, () => key('r'))
+  for (const index of [1.5, Number.NaN])
+    move(
+      `show ${index}`,
+      () => told.show(index),
+      () => {},
+    )
+  move(
+    'show -Infinity',
+    () => told.show(Number.NEGATIVE_INFINITY),
+    () => press('[data-step="0"]'),
+  )
+  move(
+    'show 2',
+    () => told.show(2),
+    () => press('[data-step="2"]'),
+  )
+  move('←', told.previous, () => key('ArrowLeft'))
+  // Pause, Play and Stop of the page, twice each, beside the button that runs the step and the mark of the first step.
+  // The clock of a drawing is still before the page has loaded: the canvas cases and the package hold it
+  move('pause', told.pause, () => press('[data-do=play]'))
+  move('pause', told.pause, () => {})
+  move('play', told.play, () => press('[data-do=play]'))
+  move('play', told.play, () => {})
+  move('stop', told.stop, () => {
+    press('[data-step="0"]')
+    press('[data-do=play]')
+  })
+  move('stop', told.stop, () => {})
+  move('play', told.play, () => press('[data-do=play]'))
+  // Every link at once of the page, beside its button: on, the same value again, which draws nothing, and off
+  move(
+    'links',
+    () => told.setLinks(true),
+    () => press('[data-do=links]'),
+  )
+  move(
+    'links',
+    () => told.setLinks(true),
+    () => {},
+  )
+  move(
+    'links off',
+    () => told.setLinks(false),
+    () => press('[data-do=links]'),
+  )
+  // a story of one step and one of actors alone, with no controls: what their handles say, and what each command does
+  const others = ['story One step\napp(service)[App]\ndb(database)[DB]\nstep Read\n  app -> db: get', STORIES.bare].map(
+    (text) => {
+      const [of, handle] = twin({ controls: false }, text)
+      if (!hasSteps(handle)) throw new Error('player.cases.ts: a story has no handle of steps')
+      const after = [handle.previous, handle.next, handle.replay, handle.pause, handle.play, handle.stop].map(
+        (command) => {
+          const before = drawing(of)
+          command()
+          return `${handle.getSnapshot().step} ${drawing(of) === before ? 'kept' : 'drawn'}`
+        },
+      )
+      return [handle.titles, handle.getSnapshot().steps, after] as Commanded['others'][number]
+    },
+  )
+  part.hidden = true
+  return { view, moves, titles: told.titles, flows: told.flows, others }
+})
+
+/**
  * A story with flows drawn with no controls (`controls: false`), as a canvas, at a narrow width and at two wide ones,
- * with its words and as the scene alone: how many of its buttons are shown, and how far under the padding of the
+ * with its words and as the scene alone, which the element kept from before or its page set (`setBare`), then with its
+ * words again, which Escape brought back: how many of its buttons are shown, and how far under the padding of the
  * player its title is, or its scene where the words are put away. The controls stood there.
  */
-export type Watched = { width: number; bare: boolean; shown: number; top: number }
-const watched: Watched[] = [360, 900, 1300].flatMap((width) =>
-  [false, true].map((bare) => {
+export type Watched = { width: number; bare: boolean | 'set' | 'escaped'; shown: number; top: number }
+const watched: Watched[] = [360, 900, 1300].flatMap((width) => {
+  const measured = (bare: Watched['bare'], host: HTMLElement): Watched => {
+    const body = host.querySelector('.tts-body')!
+    const first = host.querySelector(bare === true || bare === 'set' ? '.tts-stage' : '.tts-title')!
+    const top = first.getBoundingClientRect().top - body.getBoundingClientRect().top
+    const shown = Array.from(host.querySelectorAll('button')).filter((button) => button.getClientRects().length)
+    return { width, bare, shown: shown.length, top: top - Number.parseFloat(getComputedStyle(body).paddingTop) }
+  }
+  return [false, true].flatMap((bare) => {
     const frame = document.body.appendChild(document.createElement('div'))
     frame.style.cssText = `width:${width}px;height:${FRAME}px`
     const host = frame.appendChild(document.createElement('div'))
     host.style.height = '100%'
     host.classList.toggle('tritone-bare', bare)
-    mountStory(host, parseStory(STORIES.flows), { canvas: true, controls: false })
-    const body = host.querySelector('.tts-body')!
-    const first = host.querySelector(bare ? '.tts-stage' : '.tts-title')!
-    const top = first.getBoundingClientRect().top - body.getBoundingClientRect().top
-    const shown = Array.from(host.querySelectorAll('button')).filter((button) => button.getClientRects().length)
+    const handle = mountStory(host, parseStory(STORIES.flows), { canvas: true, controls: false })
+    const seen = [measured(bare, host)]
+    // with its words, the page puts them away, and Escape brings them back
+    if (!bare && hasChoices(handle)) {
+      handle.setBare(true)
+      seen.push(measured('set', host))
+      host.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      seen.push(measured('escaped', host))
+    }
     frame.remove()
-    return { width, bare, shown: shown.length, top: top - Number.parseFloat(getComputedStyle(body).paddingTop) }
-  }),
-)
+    return seen
+  })
+})
 
 /**
  * Every word a story writes on a patch, on the floor and flat, in the light theme and then in the dark: the label of a
@@ -1765,6 +2028,7 @@ for (const [id, measured] of [
   ['cases', cases],
   ['rows', marked],
   ['flows', flowing],
+  ['commanded', commanded],
   ['phone', phone],
   ['long', long],
   ['map', map],

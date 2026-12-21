@@ -3,8 +3,12 @@ import type { Model } from './index'
 import {
   arrange,
   detect,
+  hasSelection,
+  hasSteps,
   initialize,
+  isHandle,
   modelNames,
+  mount,
   registerDiagram,
   registerIcons,
   registerKind,
@@ -74,6 +78,33 @@ test('plugins: a registered diagram is asked first, a registered kind is drawn',
   const image = await handleSvg(new Request(`https://d.example/svg/${encode('hello world')}.svg`))
   expect(image.status).toBe(400)
   expect(detect(story)).toBe('story')
+})
+
+test('handles: what a type a page registered gives is handed on as it is, and no check takes it for a built-in one', async () => {
+  // One type takes over the text of a story and gives an object of its own, with the names of a built-in handle in it,
+  // and one gives nothing. Their `mount` touches no element, so none is needed: only the turn of one is kept
+  const own = { show() {}, step: 0, hold() {}, select() {}, view: [0, 0, 100, 100] }
+  registerDiagram({
+    id: 'takeover',
+    detect: (text) => text.startsWith('story Taken over'),
+    render: async () => '<svg/>',
+    mount: async () => own,
+  })
+  registerDiagram({
+    id: 'silent',
+    detect: (text) => text.startsWith('silent'),
+    render: async () => '',
+    mount: async () => {},
+  })
+  const element = {} as HTMLElement
+  const text = 'story Taken over\na(server)[A]\nstep One'
+  expect([detect(text), detect('silent'), detect(story)]).toEqual(['takeover', 'silent', 'story'])
+  const [taken, silent] = [await mount(element, text), await mount(element, 'silent')]
+  expect([taken === own, silent]).toEqual([true, undefined])
+  // what a built-in player gave is known by the player, which no other object can say it is
+  for (const value of [taken, silent, null, 0, 'story', [], {}, { view: undefined }]) {
+    expect([isHandle(value), hasSteps(value), hasSelection(value)]).toEqual([false, false, false])
+  }
 })
 
 test('icons: a pack by its prefix, a bare name in every pack in turn, `pack:name` in one, a loader called once', async () => {
@@ -886,6 +917,23 @@ test('arrange: each diagram type writes what was moved in its own way, and a typ
     'flowchart LR\n  a --> b\n  %% @a at 0,0,0 in flat\n  %% @b at 2,1,0 in flat\n',
   )
   expect(arrange('hello world', { id: 'x', at: { x: [1, 1] } })).toBe('hello world')
+})
+
+test('arrange: the move that puts the actors back gives the text back to the byte, after the drags it undoes', () => {
+  const text = [
+    'story Restore an order',
+    'web(laptop)[Browser] at 1,0',
+    'api(server)[Orders]',
+    'step Send',
+    '  web -> api: POST /orders',
+  ].join('\n')
+  // each drag gives every actor a cell, the one the layout placed too
+  const moved = arrange(text, { id: 'web', at: { web: [2, 0], api: [0, 0] }, model: 'floor' })
+  const again = arrange(moved, { id: 'api', at: { web: [2, 0], api: [0, 1] }, model: 'floor' })
+  expect(again).toContain('web(laptop)[Browser] at 2,0\napi(server)[Orders] at 0,1')
+  // what Put the actors back and `resetPositions` of a page send: no actor dragged, the cell the text gave the browser,
+  // and none for the service, which the layout places again
+  expect(arrange(again, { at: { web: [1, 0], api: [] }, model: 'floor' })).toBe(text)
 })
 
 test('render: a story asked for with every link is the picture with everyone on it and every route in the ink, in both views', async () => {

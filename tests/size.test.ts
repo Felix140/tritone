@@ -110,7 +110,18 @@ const measured: Record<string, number> = {
   // 43516 before a film needed at least one step to start
   // 43535 before players followed changes in the preference for less motion
   // 43766 before an SVG on its own held the last frame for a reader who asked for less motion
-  'index.ts': 43916,
+  // 43916 before a handle said what it can do, and the checks a page asks it with: `isHandle`, `hasSteps`, `hasSelection`;
+  // 44085 before a page could let a diagram go with `destroy`, which leaves the element as the page had it, and every
+  // command of a handle let go or replaced did nothing
+  // 44363 before a page could follow a player, with `subscribe` and `getSnapshot` of its handle; 44752 before it could
+  // go a step with `previous` and `next`, play one again with `replay` and read the `titles` and the `flows`; 44887
+  // before it could run a step with `play`, `pause` and `stop`; 44949 before a page could zoom and fit a canvas with
+  // `zoomIn`, `zoomOut` and `fit`, and tell one with `hasCanvas`; 45076 before a page could set Motion, the scene alone
+  // and every link at once with `setMotion`, `setBare` and `setLinks`, and tell what a player offers with `hasChoices`;
+  // 45320 before a page could select a node of the map of a graph, and follow the node selected there; 45379 before a
+  // page could put back the actors a reader dragged with `resetPositions`, follow `canResetPositions` and tell the
+  // players that may with `hasPositions`
+  'index.ts': 45470,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   // 655 before the statements of a trail, 789 before `tag`
@@ -216,7 +227,12 @@ const measured: Record<string, number> = {
   // 15389 before the layouts reserved written cells for actors
   // 15391 before players followed changes in the preference for less motion
   // 15463 before a graph on its own hid its packets under reduced motion
-  'diagrams/graph/pipeline.ts': 15532,
+  // 15532 before the handle of a graph in space said that a page selects its nodes; 15561 before a page could let it
+  // go, with the code it shares with the story player for that, and the frame a drag waits for went with it
+  // 15819 before a page could follow it, with the code it shares with the story player for that; 16081 before a page
+  // could zoom and fit it with its handle, and ask for none of its buttons that do; 16142 before a page could follow the
+  // node or the bar selected
+  'diagrams/graph/pipeline.ts': 16202,
   // 901 before the nodes of a group in a group stood on a tile of their own, in a rectangle of the grid
   'diagrams/graph/models/planes.ts': 1376,
   'diagrams/graph/models/nodes.ts': 823,

@@ -79,21 +79,24 @@ step Read
 `mount` puts the diagram a reader steps through in an element of a page:
 
 ```js
-import { mount } from 'tritone'
+import { hasSteps, mount } from 'tritone'
 
 const text = document.querySelector('#source').textContent
 const diagram = await mount(document.querySelector('#diagram'), text)
 // with { canvas: true }, in an element that has a height, the reader zooms, moves around and drags the actors
+if (hasSteps(diagram)) diagram.show(1) // a story, a trail or a sequence diagram: its second step
 ```
 
 Stories need nothing else. Mermaid text needs Mermaid 12.3.0 loaded on the page first, and handed to
 `initialize({ mermaid })` when it is not the global one. [Embedding](docs/embedding.md) has every way in: an iframe,
-an image, a custom element, a Markdown plugin, the image endpoint, the API.
+an image, a custom element, a Markdown plugin, the image endpoint, the API, and
+[what the handle `mount` gives can do](docs/embedding.md#what-a-handle-can-do), with
+[a toolbar of its own](docs/embedding.md#a-toolbar-of-its-own) in JavaScript and in React.
 
-In a project with a bundler, `tritone` is 43.9 kB for a page of stories, and the code that draws Mermaid
+In a project with a bundler, `tritone` is 45.5 kB for a page of stories, and the code that draws Mermaid
 text, each of the ten models in space and the flat view of a story, which also draws the map of Mermaid text, are
 fetched the first time a text needs them. A page with no bundler takes the library as one file, `dist/tritone.js`
-of the package, with every part inside it: 76.2 kB compressed, one request. Or as the entry `dist/index.js` with
+of the package, with every part inside it: 78.1 kB compressed, one request. Or as the entry `dist/index.js` with
 the files beside it, which fetches as a bundler's would: see
 [what a page loads](docs/embedding.md#what-a-page-loads).
 
@@ -116,7 +119,9 @@ step Read
 ## Design choices, in one line each
 
 - **No framework.** The core is functions that return SVG strings, plus one small DOM file per player. A custom
-  element (`<tritone-diagram>`) is the bridge to React, Vue, Svelte and plain HTML alike.
+  element (`<tritone-diagram>`) is the bridge to React, Vue, Svelte and plain HTML alike. A page that draws
+  controls of its own keeps the handle `mount` gives, as
+  [a toolbar of its own](docs/embedding.md#a-toolbar-of-its-own) shows in JavaScript and in React.
 - **SVG with SMIL, not canvas or WebGL.** Crisp text, real elements for assistive technology, and the same
   renderer works on a server, which is what makes an animated diagram possible inside a README.
 - **Its own language for stories, Mermaid's for graphs.** Steps, narration and timing have no place in Mermaid's
@@ -141,7 +146,7 @@ built only to work on it.
 | | [docs/graph.md](docs/graph.md) | Mermaid input, node notes, moved nodes and how to write a model |
 | | [docs/models.md](docs/models.md) | The models, ten in 3D and a flat map: what each one is for, and how to choose one |
 | | [docs/icons.md](docs/icons.md) | The kit of icons: how a page registers its packs, and every name |
-| | [docs/embedding.md](docs/embedding.md) | iframe, Markdown, image, element, API, theming, keyboard |
+| | [docs/embedding.md](docs/embedding.md) | iframe, Markdown, image, element, API, a toolbar of its own, theming, keyboard |
 | | [docs/plugins.md](docs/plugins.md) | Adding kinds, icon packs, models and diagram types |
 | Inside | [ARCHITECTURE.md](https://github.com/Felix140/tritone/blob/main/ARCHITECTURE.md) | How the library is built, in diagrams first, then why, and what it cannot do yet |
 | | [CONTRIBUTING.md](https://github.com/Felix140/tritone/blob/main/CONTRIBUTING.md) | The setup, the playground, a first model, pull requests |

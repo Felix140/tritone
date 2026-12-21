@@ -80,8 +80,16 @@ not written into the text, and is where the text puts it once the text is drawn 
 
 **Two scenes** opens a second scene beside the first, with a model and a view of its own and the same text: a
 model you are changing next to one you are not, a story on its floor next to its flat map. In a story, trail or
-Mermaid sequence, a step chosen with a button or a key in either scene is shown in both and kept in the address.
-**Dark theme** draws the page and its diagrams dark. The page opens light, whatever the system says.
+Mermaid sequence, a step taken in either scene, with a button of the player or of the page, a key or a command, is
+shown in both and kept in the address; a zoom stays in its scene. **Dark theme** draws the page and its diagrams
+dark. The page opens light, whatever the system says.
+
+**Page controls** draws controls of the page under each scene, in place of the player's own: **Back**, **Next**,
+**Replay**, **Play**, **Pause**, **Stop**, **Zoom out**, **Zoom in**, **Fit** and **Put the actors back**, and the
+step on screen. It is how a page with controls of its own is tried: the player is mounted with `controls: false`,
+and keeps its keys, and each button is a command of the handle `mount` gave, drawn where that handle has it and
+`aria-disabled` while it has nothing to do: for a reader who asked for less motion, **Replay**, **Play** and
+**Pause** too. Untick it for the player's own controls again.
 
 What you set is in the address of the page, and nowhere else, each part only when it is not what the page opens
 with:
@@ -93,6 +101,7 @@ with:
 | `view`, `view2` | The view of a story, `floor` or `flat`, in the first scene and in the second | `floor`, and `flat` |
 | `scenes=2` | The second scene | One scene |
 | `step` | The step of a story, trail or Mermaid sequence, counted from 0 | A graph without steps and the first step of a story or Mermaid sequence. A trail records even `0` |
+| `controls=page` | The controls of the page under each scene, in place of the player's own | The player's own |
 | `theme=dark` | The dark theme | The light one |
 | What follows the `#` | The text, as `pack` writes it. An empty text is the `#` alone | A text that is still the sample's, and the `#` with it |
 
@@ -107,7 +116,9 @@ to write in an issue or a pull request for whoever looks at the same thing in th
 The page is a user of the library like any other. It imports the entry points, `src/index.ts`, `src/highlight.ts`
 and the packs of icons, hands the library the Mermaid the package installs as a development tool, the version
 [graph views](docs/graph.md) names, and registers one model of its own: `playground/row.ts`, the `row` of the
-[plugin guide](docs/plugins.md#models). None of it is part of what the package ships.
+[plugin guide](docs/plugins.md#models). It knows what a scene shows from the handle `mount` gave, through `hasSteps`,
+`hasCanvas` and `hasPositions`, its snapshot and `subscribe`, and from no press or key it guesses at. None of it is
+part of what the package ships.
 
 ### Driving it from a script
 
@@ -115,9 +126,9 @@ The page is made to be used by a test as by a person. Nothing in it has to be wa
 
 | What | How a script reaches it |
 | --- | --- |
-| A control | Its role and its accessible name, each in the page once. `combobox`: **Sample**, **Model**, **View**, **Second model**, **Second view**. `button`: **Previous sample**, **Next sample**, **Previous model**, **Next model**, **Previous second model**, **Next second model**. `checkbox`: **Dark theme**, **Two scenes**. `textbox`: **Diagram text**. `region`: **Source**, **Scene**, **Second scene**. A menu that does not apply, **Model** for a story and **View** for a Mermaid text, is hidden, and no role finds it |
+| A control | Its role and its accessible name, each in the page once. `combobox`: **Sample**, **Model**, **View**, **Second model**, **Second view**. `button`: **Previous sample**, **Next sample**, **Previous model**, **Next model**, **Previous second model**, **Next second model**. `checkbox`: **Dark theme**, **Two scenes**, **Page controls**. `textbox`: **Diagram text**. `region`: **Source**, **Scene**, **Second scene**. A menu that does not apply, **Model** for a story and **View** for a Mermaid text, is hidden, and no role finds it. With **Page controls**, a `group` under each scene, **Controls of the scene** and **Controls of the second scene**, holds the `button`s **Back**, **Next**, **Replay**, **Play**, **Pause**, **Stop**, **Zoom out**, **Zoom in**, **Fit** and **Put the actors back**, each where the handle of its scene has it, and `aria-disabled="true"` while it has nothing to do; those of the second scene end in `, second scene`, as **Back, second scene** |
 | A scene | `data-testid="scene"` and `data-testid="second-scene"`. Inside it are the marks the library writes: `data-id` on a node, `data-actor` on an actor |
-| What a scene shows | Its region has `data-type` (`story` for stories and trails, `graph` for Mermaid text) and `data-model` (the model, or `floor` or `flat` for a story). Stories and trails have `data-step` on the region. In a Mermaid sequence read `data-step` on the button with `aria-current="step"` |
+| What a scene shows | Its region has `data-type` (`story` for stories and trails, `graph` for Mermaid text) and `data-model` (the model, or `floor` or `flat` for a story). A player of steps, a story, a trail or a Mermaid sequence, has `data-step` on the region, which the step of its row marked `aria-current="step"` says too while the player draws its own controls. A graph, in space or flat, has `data-selected` on the region while a node or a bar is selected: the id of the node, or the place of the bar, as the snapshot of its handle says it |
 | The end of a drawing | `aria-busy` of `main`: `true` from a change until the drawing that answers it is done, with the address written first |
 | A mistake of a story | `aria-invalid="true"` on the text, what is said in the element its `aria-errormessage` names, and the class `bad` on the line of `data-testid="paint"`, which has an element for each line |
 | A mistake Mermaid or a model says | The `alert` in the region of the scene |
@@ -130,7 +141,10 @@ text put right, which writes its place; it presses `Esc` on a link of its panel 
 map saved cells that clash, which keeps the last map live until the text is put right. It takes a story through its
 icons, its two views, a step, a mistake and its correction, two scenes, the dark theme and its address opened again;
 it pastes a trail over a Mermaid text and over a story, where it opens on its `now`, steps a sequence diagram in two
-scenes, and opens the address of a text emptied; then it draws every model on the five Mermaid samples, the sequence
+scenes, ticks **Page controls** with the keyboard and takes both scenes to a step with a button of the page, a key
+and **Stop**, plays and pauses, zooms one scene alone, edits the text, loads the page again and unticks it, tries
+the controls of the page on a sequence diagram, a graph, the window of a phone and less motion, and opens the
+address of a text emptied; then it draws every model on the five Mermaid samples, the sequence
 diagram among them, which every model plays as a story, and takes one diagram through a change of model, a node
 typed into the text, a mistake and its correction, a press on a node, a drag, the arrow keys and a zoom, opens the
 second scene, and measures the page in a wide window and in the window of a phone. A model you add is in it with no

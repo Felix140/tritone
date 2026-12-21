@@ -107,10 +107,12 @@ the sixth say `If: The password is right` beside the scene, and the seventh `Oth
 - **No model draws it.** With any [model](#models) the story plays on its floor, and with `flat` on the
   [flat view](language.md#the-flat-view) of a story: `model: 'flat'`, or `?model=flat`. A name no model has is
   still refused.
-- **`mount` gives the handle of a story**: `step`, `show(step)` and the rest of what a
-  [story gives](embedding.md#5-api). A page tells a sequence diagram from a graph in space by that `step`. The
-  map of a graph drawn [`flat`](#drawn-flat) is played by the same player, as a story of one step, and its handle
-  says `step` 0 too.
+- **`mount` gives the handle of a story**: `hasSteps` is true of it, and it has `step`, `show(step)`, `next()` and
+  the rest of [what a story gives](embedding.md#what-a-handle-can-do). Its `titles` are the words of each message,
+  and `''` for a step of notes alone. The map of a graph drawn [`flat`](#drawn-flat) is played by the same player,
+  as a story of one step: its handle says `step` 0 too, `hasSteps` is false of it, and it has no other step to go
+  to. A page with controls of its own offers what each player has:
+  [what each diagram offers](embedding.md#what-each-diagram-offers).
 - **Labels are a story's**: a label of a message and a note on the floor are cut at 36 characters, the name of an
   actor and of a zone at 24. The title of a step and what is said beside the scene are whole.
 - **The limits of a story are not checked**: a diagram of many participants and messages plays whole, however long.
@@ -219,7 +221,7 @@ a selected node in place. The live editor records a move in a comment like this 
 %% @worker at 3.75,-1.5,0 in planes
 ```
 
-When a page [saves a move](embedding.md#the-canvas), `arrange` replaces the position comments for the nodes
+When a page [saves a move](embedding.md#a-move-kept-in-the-text), `arrange` replaces the position comments for the nodes
 and model in the move. It trims whitespace at the end of the remaining text and appends the new comments.
 The last line it kept and each new comment end in LF (`\n`), even in a file with CRLF. Earlier lines keep
 their spaces and line endings.
@@ -254,7 +256,8 @@ their spaces and line endings.
   is the cell in column 3 and row 2 of the map, counted from 0, as `at col,row` of a story, and a 0 for the third
   number. That is a place, not a distance: it is the same cell whatever the rest of the map does. A drag never puts
   a node on a cell another node stands on, or where it would break a group, as a saved cell would: the node stays on
-  the last cell it could take. The button that puts the nodes back takes their lines out. When you add nodes after
+  the last cell it could take. The button that puts the nodes back takes their lines out, and so does
+  [`resetPositions()`](embedding.md#actors-put-back-by-the-page) of a page. When you add nodes after
   dragging one, the map places them in free cells and keeps the saved positions.
   Two nodes explicitly assigned the same cell produce an error naming both. The map also refuses a saved
   cell on the plate of a group the node is outside, or two unrelated plates that touch or overlap, and a node with
@@ -268,10 +271,36 @@ their spaces and line endings.
   the floor and flat, so both views read that line, and both say a mistake in its numbers, with its line. In a
   sequence diagram a cell whose first two numbers are not whole, as `1.5,2,0`, is not read, and its third number is
   not looked at; the map of a graph refuses a cell that is not two whole numbers and a 0, without its line. The
-  button that puts the actors back takes the lines out. Each participant without a saved cell takes a free
-  one in the chosen view. Two participants given the same cell are refused by name in both views. Drawn flat, saved
-  cells that put a participant on a box it is not in, or two boxes that touch or overlap, are refused too, without
-  their line, and a box is named by its place, `box 1` for the first; on the floor they are drawn as written.
+  button that puts the actors back, or `resetPositions()` of a page, takes the lines out. Each participant without a
+  saved cell takes a free one in the chosen view. Two participants given the same cell are refused by name in both
+  views. Drawn flat, saved cells that put a participant on a box it is not in, or two boxes that touch or overlap,
+  are refused too, without their line, and a box is named by its place, `box 1` for the first; on the floor they are
+  drawn as written.
+
+## Zoom and fit
+
+In a [canvas](embedding.md#the-canvas) a graph in space has two buttons that zoom, in the bottom right corner of
+its scene, and one that shows the whole drawing, beside its legend. A page with buttons of its own beside it asks
+for none of them with `controls: false`, and calls `zoomIn()`, `zoomOut()` and `fit()` of the handle `mount` gave,
+which do what those buttons and `+`, `-` and `0` do: see [framed by the page](embedding.md#framed-by-the-page). The
+angle the reader turned the scene to and the node selected stay as they are. Its panel, its legend and its keys stay
+too, and its scene still takes the keyboard, a pinch and a drag. A graph [drawn flat](#drawn-flat) is a map played
+as a story: it has the same commands, and with `controls: false` none of the controls of a story.
+
+## Selection
+
+A press on a node of a graph in space, or `Enter` or `Space` once Tab has reached it, selects it: the node is lit
+with its links, it says it is pressed, the labels of its links are written, and the panel beside the scene says its
+[note](#notes) and its links, each a button that selects the node at its other end. A bar of a model that draws
+bars, as `matrix` does, is selected the same way, and the panel says the links it counts. A second press, a press on
+the floor or `Esc` lets it go, and `Esc` from a link of the panel gives the keyboard back to the node. A drag turns
+the scene, or moves a node, and selects nothing. A graph [drawn flat](#drawn-flat) selects its nodes the same way.
+
+A page selects a node with `select(id)` of the handle, by its id, in space and on the map alike, and follows the
+node selected, `selected` of its snapshot, to keep a list of its own beside the graph on the same node: see
+[a selection of its own](embedding.md#a-selection-of-its-own). A string is the id of a node, `'0'` among them, and a
+number the place of a bar among the items of the scene. What names neither changes nothing, and nothing a page
+selects moves a node, the view or the keyboard: the text stays as it is.
 
 ## Labels
 
@@ -324,7 +353,9 @@ handed the graph. Nothing of it turns: it is seen from straight above, and a rea
   stands back, and a stream of dots runs along each of its links. The side says the way to its group, its note and
   its links, each a button that leads to the node at its other end. A second press, a press on the floor or `Esc`
   lets it go. Every node is a button, which Tab reaches. A drag ending where it began still counts as a drag. When
-  Escape closes the panel from one of its links, focus returns to the selected node.
+  Escape closes the panel from one of its links, focus returns to the selected node. A page selects a node with
+  `select(id)` of the handle and follows `selected` of its snapshot, as on a graph in space: see
+  [selection](#selection). A map draws no bar, and a number selects nothing.
 - In a [canvas](embedding.md#the-canvas) a drag moves a node to another cell: see [moved nodes](#moved-nodes).
 - In a Sankey map a source node and its group share a name. The ring marks the node and its links reach its tile.
 - A map holds what a story drawn flat [holds](language.md#what-one-story-holds): with the whole of it in sight, up
