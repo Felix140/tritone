@@ -92,7 +92,8 @@ export interface Handle {
    * component that goes. Every listener, frame, timer and observer of the player ends, as when a later `mount` takes
    * the element, its markup goes, and the element is as the page had it, with its own attributes and classes. Only the
    * handle that holds the element lets it go: a second call, or one on a handle a later `mount` replaced, does
-   * nothing. Every command of such a handle does nothing either, and its `view` still says where the reader was.
+   * nothing. Every command of such a handle does nothing either, and its `view`, with the `step` of a player of steps,
+   * still says where the reader was.
    */
   destroy(): void
   /**
