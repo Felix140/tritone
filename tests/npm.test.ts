@@ -503,6 +503,8 @@ async function install() {
           target: 'es2022',
           lib: ['es2022', 'dom', 'dom.iterable'],
           strict: true,
+          // not part of `strict`, and in the settings `tsc --init` writes
+          exactOptionalPropertyTypes: true,
           noEmit: true,
           // the declarations themselves are checked, not only what uses them
           skipLibCheck: false,
