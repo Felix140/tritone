@@ -323,7 +323,7 @@ that ends in `?model=flat`.
 
 ```html
 <script type="module">
-  import { defineElement } from 'https://cdn.jsdelivr.net/npm/tritone@0.8.0/dist/tritone.js'
+  import { defineElement } from 'https://cdn.jsdelivr.net/npm/tritone@0.8.1/dist/tritone.js'
   defineElement() // <tritone-diagram>
 </script>
 
