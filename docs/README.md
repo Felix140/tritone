@@ -29,7 +29,7 @@ good for. None of these pages asks you to write code, and the words they use are
 | [Trail](#trail) | Show the way to a goal, milestone by milestone, and where the team is on it | [Trails](trail.md) |
 | [Mermaid in 3D](#mermaid-in-3d) | Show what a system is made of, from Mermaid text you already have | [Graph views](graph.md) |
 | [Models](#models) | Choose the question a diagram of Mermaid text answers | [Models](models.md) |
-| [Embeds](#embeds) | Put a diagram where its reader is, with the player's controls or with the page's own | [Embedding](embedding.md), [a toolbar of its own](embedding.md#a-toolbar-of-its-own) |
+| [Embeds](#embeds) | Put a diagram where its reader is, with the player's controls or with the page's own | [Embedding](embedding.md), [your own controls](controls.md), [frameworks](frameworks.md), [the API](api.md) |
 
 ## Story
 
@@ -559,8 +559,8 @@ A diagram lives in its own address, so it goes wherever a link, a frame or an im
 | [The extension for VS Code and Cursor](embedding.md#in-vs-code-and-cursor) | The Markdown is a file in your editor, and the diagram should play in its preview |
 | [A Markdown image](embedding.md#3-markdown-image) | Only images are allowed: GitHub, npm. One SVG that plays by itself |
 | [An element](embedding.md#4-custom-element) | The diagram belongs in the flow of your page, with no frame around it |
-| [The API](embedding.md#5-api) | At build time or on a server: a story or a trail needs no browser to become an SVG |
-| [A toolbar of its own](embedding.md#a-toolbar-of-its-own) | The page draws the controls: buttons of its own around the player `mount` gives, in plain JavaScript or in React |
+| [The API](quick-start.md#a-picture-render) | At build time or on a server: a story or a trail needs no browser to become an SVG |
+| [Your own controls](controls.md) | The page draws the controls: buttons of its own around the player `mount` gives, in plain JavaScript or in [a framework](frameworks.md) |
 
 ## Words used in these pages
 
@@ -596,6 +596,10 @@ A diagram lives in its own address, so it goes wherever a link, a frame or an im
 | Find the name of an icon, and register the kit of icons | [Icons](icons.md) |
 | Choose how a diagram of Mermaid text is laid out | [Models](models.md) |
 | Put a diagram in a site, a README or an app | [Embedding](embedding.md) |
+| Install the package and draw a first diagram in code | [Quick start](quick-start.md) |
+| Draw the controls of a player yourself | [Your own controls](controls.md) |
+| Use Tritone in React, Next.js, Vue, Nuxt, Svelte, SvelteKit, Angular, Astro, a Markdown tool or a server | [Frameworks](frameworks.md) |
+| Look up a function, an option or a type | [API reference](api.md) |
 | Add shapes, icons, layouts or diagram types | [Plugins](plugins.md) |
 | Know what the site, the live editor and the MCP server answer, and run the image endpoint yourself | [Hosting](https://tritonejs.com/docs/hosting.html) |
 | See what a story costs an agent in tokens, beside the same picture written as a page | [What a diagram costs an agent](https://tritonejs.com/docs/cost.html) |

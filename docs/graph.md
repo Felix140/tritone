@@ -108,11 +108,11 @@ the sixth say `If: The password is right` beside the scene, and the seventh `Oth
   [flat view](language.md#the-flat-view) of a story: `model: 'flat'`, or `?model=flat`. A name no model has is
   still refused.
 - **`mount` gives the handle of a story**: `hasSteps` is true of it, and it has `step`, `show(step)`, `next()` and
-  the rest of [what a story gives](embedding.md#what-a-handle-can-do). Its `titles` are the words of each message,
+  the rest of [what a story gives](api.md#stephandle). Its `titles` are the words of each message,
   and `''` for a step of notes alone. The map of a graph drawn [`flat`](#drawn-flat) is played by the same player,
   as a story of one step: its handle says `step` 0 too, `hasSteps` is false of it, and it has no other step to go
   to. A page with controls of its own offers what each player has:
-  [what each diagram offers](embedding.md#what-each-diagram-offers).
+  [what each diagram offers](controls.md#what-each-diagram-offers).
 - **Labels are a story's**: a label of a message and a note on the floor are cut at 36 characters, the name of an
   actor and of a zone at 24. The title of a step and what is said beside the scene are whole.
 - **The limits of a story are not checked**: a diagram of many participants and messages plays whole, however long.
@@ -257,7 +257,7 @@ their spaces and line endings.
   number. That is a place, not a distance: it is the same cell whatever the rest of the map does. A drag never puts
   a node on a cell another node stands on, or where it would break a group, as a saved cell would: the node stays on
   the last cell it could take. The button that puts the nodes back takes their lines out, and so does
-  [`resetPositions()`](embedding.md#actors-put-back-by-the-page) of a page. When you add nodes after
+  [`resetPositions()`](controls.md#put-the-actors-back) of a page. When you add nodes after
   dragging one, the map places them in free cells and keeps the saved positions.
   Two nodes explicitly assigned the same cell produce an error naming both. The map also refuses a saved
   cell on the plate of a group the node is outside, or two unrelated plates that touch or overlap, and a node with
@@ -282,7 +282,7 @@ their spaces and line endings.
 In a [canvas](embedding.md#the-canvas) a graph in space has two buttons that zoom, in the bottom right corner of
 its scene, and one that shows the whole drawing, beside its legend. A page with buttons of its own beside it asks
 for none of them with `controls: false`, and calls `zoomIn()`, `zoomOut()` and `fit()` of the handle `mount` gave,
-which do what those buttons and `+`, `-` and `0` do: see [framed by the page](embedding.md#framed-by-the-page). The
+which do what those buttons and `+`, `-` and `0` do: see [zoom and fit](controls.md#zoom-and-fit). The
 angle the reader turned the scene to and the node selected stay as they are. Its panel, its legend and its keys stay
 too, and its scene still takes the keyboard, a pinch and a drag. A graph [drawn flat](#drawn-flat) is a map played
 as a story: it has the same commands, and with `controls: false` none of the controls of a story.
@@ -298,7 +298,7 @@ the scene, or moves a node, and selects nothing. A graph [drawn flat](#drawn-fla
 
 A page selects a node with `select(id)` of the handle, by its id, in space and on the map alike, and follows the
 node selected, `selected` of its snapshot, to keep a list of its own beside the graph on the same node: see
-[a selection of its own](embedding.md#a-selection-of-its-own). A string is the id of a node, `'0'` among them, and a
+[select a node](controls.md#select-a-node). A string is the id of a node, `'0'` among them, and a
 number the place of a bar among the items of the scene. What names neither changes nothing, and nothing a page
 selects moves a node, the view or the keyboard: the text stays as it is.
 

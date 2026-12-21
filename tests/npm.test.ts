@@ -238,6 +238,53 @@ export async function guessed(host: HTMLElement) {
 export const wrong: number = highlight('story x')
 `
 
+// The examples of the pages for developers: each block of JavaScript or of TypeScript, with or without the name of its
+// tab after the language, that imports the package, Node, Mermaid or markdown-it and nothing else. A block that
+// imports a framework is read in a project of that framework, by hand, as `frameworks.md` says
+const EXAMPLES = ['quick-start', 'controls', 'api', 'frameworks'].flatMap((name) =>
+  [...readFileSync(join(ROOT, `docs/${name}.md`), 'utf8').matchAll(/^```(js|ts)(?: [^\n]*)?\n([\s\S]*?)^```/gm)]
+    .map(([, language, code], index) => ({ file: `examples/${name}-${index + 1}.${language}`, language, code }))
+    // an example of the package, and of nothing a framework or a tool of its own would have to bring
+    .filter(({ code }) => {
+      const from = [...code.matchAll(/(?:\bfrom|^import) '([^']+)'/gm)].map(([, from]) => from)
+      return (
+        from.some((name) => /^tritone(\/|$)/.test(name)) &&
+        from.every((name) => /^(tritone(\/|$)|node:|mermaid$|markdown-it$)/.test(name))
+      )
+    }),
+)
+
+// What the examples are handed that the archive does not hold: Mermaid and markdown-it, which a page loads, and what
+// `wrangler types` writes for a worker of Cloudflare with a namespace of KV bound as DIAGRAMS
+const SHIMS = `declare module 'mermaid' {
+  const mermaid: any
+  export default mermaid
+}
+declare module 'markdown-it' {
+  export default class MarkdownIt {
+    use<T>(plugin: (md: any, options: T) => void, options: T): this
+    render(text: string): string
+  }
+}
+interface KVNamespace {
+  get(key: string, type: 'arrayBuffer'): Promise<ArrayBuffer | null>
+  put(key: string, value: ArrayBuffer | ArrayBufferView | string): Promise<void>
+}
+interface Env {
+  DIAGRAMS: KVNamespace
+}
+interface ExportedHandler<E> {
+  fetch?(request: Request, env: E): Response | Promise<Response>
+}
+`
+
+// What a script of a page knows that the DOM of TypeScript does not, for the examples in JavaScript: the event a
+// player sends its element, by its name. An example in TypeScript says it with a cast, as a project of its own would
+const EVENTS = `interface HTMLElementEventMap {
+  'tritone:move': CustomEvent<import('tritone').Moved>
+}
+`
+
 // What a page does with the files of the package as they are: a story, the same flat, Mermaid text read by a stand-in
 // for Mermaid, and a story with an icon of a pack fetched as JSON. After each, how many files of code the page has
 // asked for so far
@@ -510,6 +557,36 @@ async function install() {
       return [moduleResolution, checked.stdout.toString() + checked.stderr.toString()]
     })
 
+    // the examples of the pages, with a bundler: JavaScript as an editor checks it, with no type written, and
+    // TypeScript as strict as the project above. Bun's types bring Node's, for an example that runs on a server
+    for (const { file, code } of EXAMPLES) await Bun.write(join(project, file), code)
+    await Bun.write(join(project, 'examples/shims.d.ts'), SHIMS)
+    await Bun.write(join(project, 'examples/events.d.ts'), EVENTS)
+    const examples = (['js', 'ts'] as const).map((language) => {
+      const files = EXAMPLES.filter((example) => example.language === language).map((example) => example.file)
+      const options = {
+        compilerOptions: {
+          module: 'esnext',
+          moduleResolution: 'bundler',
+          target: 'es2022',
+          lib: ['es2022', 'dom', 'dom.iterable'],
+          allowJs: true,
+          checkJs: true,
+          strict: language === 'ts',
+          noEmit: true,
+          skipLibCheck: true,
+          resolveJsonModule: true,
+          typeRoots: [join(ROOT, 'node_modules/@types')],
+          types: ['bun'],
+        },
+        files: [...files, 'examples/shims.d.ts', ...(language === 'js' ? ['examples/events.d.ts'] : [])],
+      }
+      const config = `tsconfig.examples.${language}.json`
+      writeFileSync(join(project, config), JSON.stringify(options))
+      const checked = Bun.spawnSync([process.execPath, tsc, '-p', config], { cwd: project })
+      return [language, files.length, checked.stdout.toString() + checked.stderr.toString()]
+    })
+
     // a browser, on the files as they are installed, served from the project
     let seen: Record<string, Seen> | undefined
     if (chrome) {
@@ -549,7 +626,14 @@ async function install() {
         server.stop(true)
       }
     }
-    return { files: (files as { path: string }[]).map((file) => file.path).sort(), used, typed, seen, project }
+    return {
+      files: (files as { path: string }[]).map((file) => file.path).sort(),
+      used,
+      typed,
+      examples,
+      seen,
+      project,
+    }
   } finally {
     await rm(project, { recursive: true, force: true })
   }
@@ -615,10 +699,10 @@ test('what `import()` fetched in the source is still fetched when a text needs i
       1,
     )
   const readme = readFileSync(join(ROOT, 'README.md'), 'utf8').replace(/\s+/g, ' ')
-  const embedding = readFileSync(join(ROOT, 'docs/embedding.md'), 'utf8').replace(/\s+/g, ' ')
+  const api = readFileSync(join(ROOT, 'docs/api.md'), 'utf8').replace(/\s+/g, ' ')
   expect(readme).toContain(`with every part inside it: ${kB(['dist/tritone.js'])} kB compressed, one request`)
-  expect(embedding).toContain(`with every part inside it: ${kB(['dist/tritone.js'])} kB, one request`)
-  expect(embedding).toContain(`A page of stories then fetches ${index.now.length} of them, ${kB(index.now)} kB in all`)
+  expect(api).toContain(`with every part inside it: ${kB(['dist/tritone.js'])} kB, one request`)
+  expect(api).toContain(`A page of stories then fetches ${index.now.length} of them, ${kB(index.now)} kB in all`)
 })
 
 check(
@@ -693,6 +777,19 @@ check('TypeScript reads the declarations, in a project of Node and in one with a
     ['bundler', ''],
   ])
 })
+
+check(
+  'every example of the pages for developers reads against the declarations, in JavaScript and in TypeScript',
+  () => {
+    // no line at all, for a number of blocks that says none was lost on the way
+    const [[, js], [, ts]] = installed!.examples
+    expect([js, ts].every((count) => (count as number) >= 3)).toBe(true)
+    expect(installed!.examples.map(([language, , said]) => [language, said])).toEqual([
+      ['js', ''],
+      ['ts', ''],
+    ])
+  },
+)
 
 test.skipIf(!installed?.seen)(
   'a handle says what it can do: steps, a selection, a canvas, choices, positions or none',

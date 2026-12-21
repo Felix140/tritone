@@ -36,7 +36,7 @@ is seen from straight above, and does not turn.
 | A link or an [iframe](embedding.md#1-iframe) | `?model=city` before the `#` of the address |
 | A block of [Markdown](embedding.md#2-markdown-plugin) | The word after `tritone`, as in the examples of this page |
 | An [element](embedding.md#4-custom-element) | `<tritone-diagram model="city">`, or `data-model="city"` on an element `run()` reads |
-| The [API](embedding.md#5-api) | `mount(element, text, { model: 'city' })`, or `initialize({ model: 'city' })` for a whole page |
+| The [API](api.md#options) | `mount(element, text, { model: 'city' })`, or `initialize({ model: 'city' })` for a whole page |
 
 ## planes
 

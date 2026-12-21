@@ -3,7 +3,7 @@
 [![The version of tritone on npm](https://img.shields.io/npm/v/tritone)](https://www.npmjs.com/package/tritone)
 [![The checks of dev](https://img.shields.io/github/actions/workflow/status/Felix140/tritone/ci.yml?branch=dev&event=push&label=checks)](https://github.com/Felix140/tritone/actions/workflows/ci.yml?query=branch%3Adev)
 [![Downloads from npm in a month](https://img.shields.io/npm/dm/tritone)](https://www.npmjs.com/package/tritone)
-[![Types for TypeScript in the package](https://img.shields.io/npm/types/tritone)](docs/embedding.md#what-a-page-loads)
+[![Types for TypeScript in the package](https://img.shields.io/npm/types/tritone)](docs/api.md#types)
 [![No runtime dependency](https://img.shields.io/badge/dependencies-0-brightgreen)](https://www.npmjs.com/package/tritone?activeTab=dependencies)
 [![The licence, MIT](https://img.shields.io/npm/l/tritone?label=licence)](LICENSE)
 [![The documentation](https://img.shields.io/badge/docs-tritonejs.com-ee1d52)](https://tritonejs.com/docs/)
@@ -88,17 +88,19 @@ if (hasSteps(diagram)) diagram.show(1) // a story, a trail or a sequence diagram
 ```
 
 Stories need nothing else. Mermaid text needs Mermaid 12.3.0 loaded on the page first, and handed to
-`initialize({ mermaid })` when it is not the global one. [Embedding](docs/embedding.md) has every way in: an iframe,
-an image, a custom element, a Markdown plugin, the image endpoint, the API, and
-[what the handle `mount` gives can do](docs/embedding.md#what-a-handle-can-do), with
-[a toolbar of its own](docs/embedding.md#a-toolbar-of-its-own) in JavaScript and in React.
+`initialize({ mermaid })` when it is not the global one. [The quick start](docs/quick-start.md) installs the
+package with npm, pnpm, Yarn, Bun or a CDN and draws a first diagram of each kind. [Embedding](docs/embedding.md) has
+every way in: an iframe, an image, a custom element, a Markdown plugin, the image endpoint and the API.
+[Your own controls](docs/controls.md) draws Back, Next and Play of a page's own from
+[the handle `mount` gives](docs/api.md#the-handle), and [frameworks](docs/frameworks.md) does it in React, Vue,
+Svelte, Angular and Astro.
 
 In a project with a bundler, `tritone` is 45.5 kB for a page of stories, and the code that draws Mermaid
 text, each of the ten models in space and the flat view of a story, which also draws the map of Mermaid text, are
 fetched the first time a text needs them. A page with no bundler takes the library as one file, `dist/tritone.js`
 of the package, with every part inside it: 78.1 kB compressed, one request. Or as the entry `dist/index.js` with
 the files beside it, which fetches as a bundler's would: see
-[what a page loads](docs/embedding.md#what-a-page-loads).
+[what a page loads](docs/api.md#what-a-page-loads).
 
 ```html
 <script type="module">
@@ -120,8 +122,8 @@ step Read
 
 - **No framework.** The core is functions that return SVG strings, plus one small DOM file per player. A custom
   element (`<tritone-diagram>`) is the bridge to React, Vue, Svelte and plain HTML alike. A page that draws
-  controls of its own keeps the handle `mount` gives, as
-  [a toolbar of its own](docs/embedding.md#a-toolbar-of-its-own) shows in JavaScript and in React.
+  controls of its own keeps the handle `mount` gives, as [your own controls](docs/controls.md) shows in
+  JavaScript and [frameworks](docs/frameworks.md) in each of them.
 - **SVG with SMIL, not canvas or WebGL.** Crisp text, real elements for assistive technology, and the same
   renderer works on a server, which is what makes an animated diagram possible inside a README.
 - **Its own language for stories, Mermaid's for graphs.** Steps, narration and timing have no place in Mermaid's
@@ -139,6 +141,7 @@ built only to work on it.
 | --- | --- | --- |
 | Start | [docs/use-cases.md](docs/use-cases.md) | What Tritone is for, one situation at a time, with no code needed |
 | | [docs/choosing.md](docs/choosing.md) | Which diagram answers which question, and how much one holds: the page to give an agent first |
+| | [docs/quick-start.md](docs/quick-start.md) | Install the package and draw a first diagram: a picture, a player, the element, Mermaid text, TypeScript |
 | | [docs/README.md](docs/README.md) | Every component of Tritone, each with what it is for and a drawn example |
 | Reference | [docs/language.md](docs/language.md) | The story language, statement by statement |
 | | [docs/stories.md](docs/stories.md) | The kinds of story, each with an example and what it is good for |
@@ -146,7 +149,10 @@ built only to work on it.
 | | [docs/graph.md](docs/graph.md) | Mermaid input, node notes, moved nodes and how to write a model |
 | | [docs/models.md](docs/models.md) | The models, ten in 3D and a flat map: what each one is for, and how to choose one |
 | | [docs/icons.md](docs/icons.md) | The kit of icons: how a page registers its packs, and every name |
-| | [docs/embedding.md](docs/embedding.md) | iframe, Markdown, image, element, API, a toolbar of its own, theming, keyboard |
+| | [docs/embedding.md](docs/embedding.md) | iframe, Markdown, image, element, the canvas, Motion, a film, theming, keyboard |
+| | [docs/controls.md](docs/controls.md) | Back, Next, Play and the rest of a page's own, from the handle `mount` gives |
+| | [docs/frameworks.md](docs/frameworks.md) | The player in React, Next.js, Vue, Nuxt, Svelte, SvelteKit, Angular, Astro and Markdown tools, and on a server |
+| | [docs/api.md](docs/api.md) | Every function, option, type and entry of the package, and what a page loads of it |
 | | [docs/plugins.md](docs/plugins.md) | Adding kinds, icon packs, models and diagram types |
 | Inside | [ARCHITECTURE.md](https://github.com/Felix140/tritone/blob/main/ARCHITECTURE.md) | How the library is built, in diagrams first, then why, and what it cannot do yet |
 | | [CONTRIBUTING.md](https://github.com/Felix140/tritone/blob/main/CONTRIBUTING.md) | The setup, the playground, a first model, pull requests |
