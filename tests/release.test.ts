@@ -103,14 +103,22 @@ test('the release tools write the notes of a release, from the titles of what wa
     ['a1b2c3d4', 'feat(story): add a zone statement (#42)'],
     ['e5f6a7b8', 'fix: keep focus after a rotation (#43)'],
     ['c9d0e1f2', 'docs: explain image embeds (#44)'],
+    ['f3a4b5c6', 'chore: move a file (#45)'],
   ])
   expect(notes).toContain('0.2.0')
   expect(notes).toContain('### Features')
   expect(notes).toContain('**story:** add a zone statement')
   expect(notes).toContain('### Bug Fixes')
   expect(notes).toContain('keep focus after a rotation')
+  // a page of the documentation is part of the package, and its readers are told of it
+  expect(notes).toContain('### Documentation')
+  expect(notes).toContain('explain image embeds')
   // what asks for no version is not in the notes of one
-  expect(notes).not.toContain('explain image embeds')
+  expect(notes).not.toContain('move a file')
+  // unless it breaks something: it asks for one then, and has the preset's title over it as the rest does
+  const broken = await notesOf([['b5c6d7e8', 'refactor(api)!: drop a name (#46)']])
+  expect(broken).toContain('### Code Refactoring')
+  expect(broken).toContain('drop a name')
 })
 
 test('the notes link an issue from its number, and not from a colour or an id a commit names', async () => {
@@ -136,17 +144,19 @@ dry(
     expect(said).toContain('The next release version is 0.1.0')
     expect(said).toContain('**story:** add a zone statement')
     expect(said).toContain('keep focus')
+    expect(said).toContain('explain image embeds')
   },
   60_000,
 )
 
 dry(
-  'before 1.0 a change that breaks is a minor version, a fix a patch, and upkeep no version at all',
+  'before 1.0 a change that breaks is a minor version, a fix or a page a patch, and upkeep no version at all',
   async () => {
     expect(await rehearse(['feat(story)!: rename area to zone'])).toContain('The next release version is 0.1.0')
     expect(await rehearse(['fix(graph)!: refuse a name'])).toContain('The next release version is 0.1.0')
     expect(await rehearse(['fix(graph): keep focus after a rotation'])).toContain('The next release version is 0.0.2')
-    const none = await rehearse(['docs: explain image embeds', 'chore: move a file', 'test: hold a rule'])
+    expect(await rehearse(['docs: explain image embeds'])).toContain('The next release version is 0.0.2')
+    const none = await rehearse(['chore: move a file', 'test: hold a rule', 'ci: pin an action'])
     expect(none).toContain('There are no relevant changes, so no new version is released')
   },
   120_000,
