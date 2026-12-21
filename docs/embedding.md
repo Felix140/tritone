@@ -333,20 +333,41 @@ a(laptop)[You]
 </tritone-diagram>
 ```
 
-On first connection the element reads its own text and an optional `model` attribute. This selects the model for Mermaid text.
-For a story, `flat` draws a [map](language.md#the-flat-view), and for a trail, a [chart](trail.md#two-views).
-The element renders into itself, with no shadow root, so the page's
+The element draws its own text, and reads an optional `model` attribute with each text it draws. This selects the
+model for Mermaid text. For a story, `flat` draws a [map](language.md#the-flat-view), and for a trail, a
+[chart](trail.md#two-views). The element renders into itself, with no shadow root, so the page's
 [theme properties](#theming) reach it. This is the bridge to React, Vue, Svelte and the rest for a diagram
 with the player's own controls: they all render custom elements. The element hands its page no handle: a page
 that draws controls of its own calls `mount`, as [a toolbar of its own](#a-toolbar-of-its-own) shows.
 
-Moving the same element to another parent or removing and reinserting it keeps its player and current step.
-If the diagram is still loading, the first request continues. Reconnecting the element never reads its text
-or `model` again, even if the first draw failed. To retry or change the diagram, call
-[`mount(element, text, options)`](#5-api) with the new input.
+The element follows what a framework does with it:
+
+- **A text that comes later.** An element in the page with no text yet, as Angular makes one under an `@if` and
+  writes its text after, shows nothing and draws the text when it comes. In a page that streams in, it draws once
+  the whole text is there.
+- **A text written again.** A text written into the element over its diagram, as React and Vue write one, or into
+  the text the element read, as Svelte and Angular do, is drawn as
+  [another text in the element](#another-text-in-the-element) is drawn by `mount`: on the step and the view of the
+  diagram before it, so an edit keeps the reader where they were. The same text written back, as a page hydrated
+  after the element drew writes it, is drawn again on the same step. Another diagram, to open on its first step,
+  goes in an element of its own, as one a new `key` makes in React.
+- **A mistake.** A text with a mistake writes its message in place of the diagram, and the diagram before it goes,
+  as on a first draw. The message stays, moved or put back, until a new text is written.
+- **A move.** Taken out and put back in one go, as React moves an element among its siblings or Astro keeps one
+  across pages with `transition:persist`, the element keeps its player and the step it is on. A diagram still
+  loading goes on.
+- **Taken away.** Still out of the page once the script that took it out has run, the element lets its player go,
+  as [`destroy()`](#letting-a-diagram-go) of a handle does, and holds again what the page put in it. It keeps the
+  step and the view, and draws on them if it is put back. A diagram the page drew in the element with
+  [`mount`](#5-api) stays as it is.
+
+`model` changed alone draws nothing: it is read with the next text.
 
 `tritone.run()` does the same for existing markup, the way Mermaid does: every `<pre class="tritone">` becomes a
-diagram, and `data-model` picks the model. The page `/inline.html` of the live editor shows both.
+diagram, and `data-model` picks the model. It draws each element once, with the text it has when it runs. Called
+again, as a router calls it once it shows another page, it draws the elements it has not drawn yet, and first lets
+go the diagrams whose element left the page: each element holds its text again, so a page shown again is drawn
+again. The page `/inline.html` of the live editor shows both.
 
 ## 5. API
 
@@ -356,11 +377,11 @@ Everything is exported from `src/index.ts` of the package.
 | --- | --- |
 | `detect(text)` | Returns the diagram type that will draw the text: `story`, `trail`, `graph`, or a registered one |
 | `render(text, options)` | Returns `{ svg, type }`. The SVG needs no script. Stories and trails render without a DOM or Mermaid. They play every step in a loop, or show one still step with `step` (counted from 0). Use `paper: false` to leave out their paper. For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads) |
-| `mount(element, text, options)` | Replaces the diagram when the new text draws. If Tritone rejects the text or its layout, the call throws and the previous diagram still answers the reader. A superseded call can resolve to `undefined`. Otherwise it resolves to the [handle](#what-a-handle-can-do) of the player it drew, whose `destroy()` [lets the diagram go](#letting-a-diagram-go) and whose `subscribe` lets the page [follow it](#following-a-player). For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads) |
+| `mount(element, text, options)` | Replaces the diagram when the new text draws. If Tritone rejects the text or its layout, the call throws and the previous diagram still answers the reader. A superseded call can resolve to `undefined`. Otherwise it resolves to the [handle](#what-a-handle-can-do) of the player it drew, whose `destroy()` [lets the diagram go](#letting-a-diagram-go) and whose `subscribe` lets the page [follow it](#following-a-player). For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads). Handed no element, as a ref a framework has not filled yet or a selector, it throws a `TypeError` that says so, and draws nothing |
 | `isHandle(value)`, `hasSteps(value)`, `hasSelection(value)`, `hasCanvas(value)`, `hasChoices(value)`, `hasPositions(value)` | Say what a handle `mount` gave can do, each apart from the others: see [what a handle can do](#what-a-handle-can-do) |
 | `arrange(text, moved)` | Returns the text with the `detail` of a `tritone:move` event written into it. In a story it edits the actors' `at` clauses and keeps every other character. For Mermaid text it throws if the model name is invalid or a coordinate is not a finite number between −1,000,000 and 1,000,000. It rewrites Mermaid [position comments](graph.md#moved-nodes) at the end, trimming whitespace from the end of the remaining text and adding a final LF |
-| `run({ querySelector })` | Mounts every matching element. Default selector: `.tritone` |
-| `defineElement(name)` | Defines the custom element. Default name: `tritone-diagram` |
+| `run({ querySelector })` | Mounts every matching element it has not mounted yet. First it lets go the diagrams it drew whose element left the page, and gives each element back its text. Default selector: `.tritone` |
+| `defineElement(name)` | Defines the [custom element](#4-custom-element). Default name: `tritone-diagram` |
 | `initialize({ mermaid, model })` | Passes the Mermaid object, if it is not a global, and the default model |
 | `pack(text)`, `unpack(source)` | Turn a diagram text into the `<source>` of an address, and back. `pack` gives a promise of the shortest: `~` and the text deflated, or base64 when that is no shorter, as for a text of a few words. `unpack` gives a promise of the text of a source in any of its three forms, and gives up past 256,000 bytes of it, with the mistake of an address that holds no diagram: a few bytes after `~` can unpack to megabytes |
 | `encode(text)`, `decode(source)` | The same at once, for a caller that cannot wait: `encode` writes base64, `decode` reads base64 and percent-encoded text alike, and its mistake for a packed source says that `unpack` reads it |
@@ -705,6 +726,10 @@ motion. Its markup goes, and the element is as the page had it: its own attribut
 Tritone's it gave before the first mount, as `tritone-motion`, and its own `role`, `aria-label` and `tabindex`, or
 none. What the reader chose in the player, as [the scene alone](#the-scene-alone), goes with it. So does a focus
 that was in the diagram: the page puts it where the reader goes on.
+
+`<tritone-diagram>` lets its diagram go by itself once it is out of the page, and `run()` lets go the diagrams
+whose element left the page the next time it runs: see [the custom element](#4-custom-element). A diagram a page
+drew with `mount` is the page's to let go, in an element of theirs too.
 
 Only the handle that holds the element lets it go. Once a later `mount` drew in the element, the handle before it
 lets nothing go: what the diagram after it drew, its focus and its listeners are left alone. A second `destroy()`
@@ -1125,7 +1150,7 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#5-api), and all a story needs | 45.5 kB |
+| `tritone` | The [API](#5-api), and all a story needs | 46.3 kB |
 | `tritone/highlight` | `highlight` | 0.8 kB |
 | `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 6.1 kB |
 | `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.6 kB |
@@ -1155,7 +1180,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 78.2 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 78.9 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash
@@ -1166,7 +1191,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-49.0 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+49.8 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 

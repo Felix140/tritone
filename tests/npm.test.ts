@@ -267,6 +267,7 @@ try {
     mount,
     registerDiagram,
     registerIcons,
+    run,
   } = await import('./node_modules/tritone/dist/${entry}')
   // what a handle is, as the six checks say it: the player that drew it, and no guess from its text
   const handles = {}
@@ -424,7 +425,8 @@ try {
   next()
   out.back.push(step())
 
-  // A failed draw leaves its message on the element. Reconnecting does not read it as a new diagram.
+  // A failed draw leaves its message on the element. Reconnecting does not read it as a new diagram. A page that calls
+  // \`mount\` on the element takes it: its diagram stays there, out of the page and back.
   const failed = document.createElement('tritone-diagram')
   failed.textContent = 'story Broken\\na[A]\\na -> missing'
   document.body.append(failed)
@@ -435,6 +437,58 @@ try {
   out.retry = [message.includes('is not declared'), failed.textContent === message]
   await mount(failed, story)
   out.retry.push(!!failed.querySelector('[data-actor=app]'))
+  failed.remove()
+  await turn()
+  target.append(failed)
+  await turn()
+  out.retry.push(!!failed.querySelector('[data-actor=app]'))
+
+  // An element in the page before its text, as Angular makes one: drawn once its text is written. Then taken away:
+  // its player let go, and its text back. And a block run() drew, let go by the next run() once its page went
+  const late = document.createElement('tritone-diagram')
+  document.body.append(late)
+  const written = late.appendChild(new Text(''))
+  await turn()
+  out.late = [late.childElementCount]
+  written.data = story
+  await turn()
+  out.late.push(!!late.querySelector('[data-actor=app]'))
+  late.remove()
+  await turn()
+  out.late.push(late.className, late.textContent === story)
+  const block = Object.assign(document.createElement('pre'), { className: 'tritone', textContent: story })
+  document.body.append(block)
+  await run()
+  out.swept = [!!block.querySelector('[data-actor=app]')]
+  block.remove()
+  await run()
+  out.swept.push(block.dataset.processed ?? 'none', block.textContent === story)
+  // a block run() drew that the page has called \`mount\` on since is the page's: run() leaves it
+  document.body.append(block)
+  await run()
+  await mount(block, story)
+  block.remove()
+  await run()
+  out.swept.push(!!block.querySelector('[data-actor=app]'))
+
+  // A page that streams in, its element defined before the parser is there and its text in two pieces, a task apart:
+  // nothing is drawn of the first, then the whole text
+  const streamed = document.body.appendChild(document.createElement('iframe')).contentDocument
+  streamed.open()
+  await new Promise((ready) => {
+    window.ready = ready
+    streamed.write(
+      '<script type="module" async>import { defineElement } from "/node_modules/tritone/dist/${entry}"; defineElement(); parent.ready()<\\/script>',
+    )
+  })
+  const half = story.indexOf('step')
+  streamed.write('<tritone-diagram>' + story.slice(0, half))
+  await turn()
+  out.streamed = [streamed.querySelector('tritone-diagram').childElementCount]
+  streamed.write(story.slice(half) + '</tritone-diagram><p>')
+  await turn()
+  out.streamed.push(streamed.querySelectorAll('[data-actor]').length)
+  streamed.close()
 } catch (error) {
   out.error = String(error)
 }
@@ -459,6 +513,9 @@ type Seen = {
   moved: [boolean, string]
   back: [boolean, boolean, string, string]
   retry: boolean[]
+  late: [number, boolean, string, boolean]
+  swept: [boolean, string, boolean, boolean]
+  streamed: [number, number]
   destroyed: [number, number, string[], number]
   followed: [string, boolean, number, number[]]
   titled: [string[], string[], number[], boolean[]]
@@ -791,7 +848,19 @@ test.skipIf(!installed?.seen)('a custom element keeps its player and step when m
 test.skipIf(!installed?.seen)('a custom element keeps an error on reconnection and accepts a new mount', () => {
   for (const seen of Object.values(installed!.seen!)) {
     expect(seen.error).toBeUndefined()
-    expect(seen.retry).toEqual([true, true, true])
+    expect(seen.retry).toEqual([true, true, true, true])
+  }
+})
+
+test.skipIf(!installed?.seen)('a custom element draws a text written after it, and lets its player go with it', () => {
+  for (const seen of Object.values(installed!.seen!)) {
+    expect(seen.error).toBeUndefined()
+    // nothing while it has no text, a story once it has, and once taken away no class of a player and its text back
+    expect(seen.late).toEqual([0, true, '', true])
+    // a block run() drew, and once its page went, no mark of run() and its text back; one the page drew in since stays
+    expect(seen.swept).toEqual([true, 'none', true, true])
+    // half a text waits for the rest, then both actors
+    expect(seen.streamed).toEqual([0, 2])
   }
 })
 
