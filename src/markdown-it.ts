@@ -16,10 +16,9 @@ export type MarkdownOptions =
 /** The slice of a markdown-it instance this plugin touches: Tritone does not depend on markdown-it. */
 interface MarkdownIt {
   renderer: {
-    rules: Record<
-      string,
-      ((tokens: { info: string; content: string }[], index: number, ...rest: never[]) => string) | undefined
-    >
+    // a method, not a property: under `strict` the parameters of a method may fit either way, so the rule of a real
+    // markdown-it, whose tokens hold more than these two fields, still fits
+    rules: { fence?(tokens: { info: string; content: string }[], index: number, ...rest: never[]): string }
   }
 }
 
