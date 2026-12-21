@@ -1155,7 +1155,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 78.1 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 78.2 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash
@@ -1721,6 +1721,12 @@ reader's setting or, in the browsers that pass it on, the `color-scheme` of the 
 passes it on, Safari does not. To hold it to one, write `style="--tritone-scheme:dark"` (or `light`) on the `<svg>`
 of the file. Where the page has a theme of its own, put the SVG itself in the page, as this site does: it then
 reads `--tritone-scheme` and `--tritone-paper` like any diagram.
+
+The rules a page writes for the lists and paragraphs of its text do not reach a diagram in it: the lists, items and
+paragraphs of a player and of a graph view keep their own margins, indents, markers and leading. A theme of
+documentation, as VitePress's (`.vp-doc ol`, `.vp-doc p`) and Docusaurus's (`.markdown li + li`), writes those rules
+with one class, and the diagram's are under the class of its element, two classes, which win wherever the page loads
+its stylesheet: such a site needs no CSS of its own for it.
 
 ## Keyboard and accessibility
 
