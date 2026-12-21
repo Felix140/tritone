@@ -343,7 +343,8 @@ that draws controls of its own calls `mount`, as [a toolbar of its own](#a-toolb
 The element follows what a framework does with it:
 
 - **A text that comes later.** An element in the page with no text yet, as Angular makes one under an `@if` and
-  writes its text after, shows nothing and draws the text when it comes.
+  writes its text after, shows nothing and draws the text when it comes. In a page that streams in, it draws once
+  the whole text is there.
 - **A text written again.** A text written into the element over its diagram, as React and Vue write one, or into
   the text the element read, as Svelte and Angular do, is drawn as
   [another text in the element](#another-text-in-the-element) is drawn by `mount`: on the step and the view of the
@@ -1149,7 +1150,7 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#5-api), and all a story needs | 46.2 kB |
+| `tritone` | The [API](#5-api), and all a story needs | 46.3 kB |
 | `tritone/highlight` | `highlight` | 0.8 kB |
 | `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 6.1 kB |
 | `tritone/markdown-it` | The [Markdown plugin](#2-markdown-plugin) | 0.6 kB |
@@ -1179,7 +1180,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 78.8 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 78.9 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash
@@ -1190,7 +1191,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-49.7 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+49.8 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 

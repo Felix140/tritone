@@ -123,8 +123,8 @@ const measured: Record<string, number> = {
   // players that may with `hasPositions`; 45470 before `<tritone-diagram>` drew a text a framework writes in it late
   // or again, on the step and the view it was, and let its player go once it left the page, `run()` let go the
   // diagrams whose element left the page, and `mount` said it was handed no element; 46157 before the two left
-  // a diagram the page mounted there to the page
-  'index.ts': 46178,
+  // a diagram the page mounted there to the page, 46178 before the element waited for the whole of a text that streams in
+  'index.ts': 46271,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   // 655 before the statements of a trail, 789 before `tag`

@@ -466,6 +466,25 @@ try {
   block.remove()
   await run()
   out.swept.push(!!block.querySelector('[data-actor=app]'))
+
+  // A page that streams in, its element defined before the parser is there and its text in two pieces, a task apart:
+  // nothing is drawn of the first, then the whole text
+  const streamed = document.body.appendChild(document.createElement('iframe')).contentDocument
+  streamed.open()
+  await new Promise((ready) => {
+    window.ready = ready
+    streamed.write(
+      '<script type="module" async>import { defineElement } from "/node_modules/tritone/dist/${entry}"; defineElement(); parent.ready()<\\/script>',
+    )
+  })
+  const half = story.indexOf('step')
+  streamed.write('<tritone-diagram>' + story.slice(0, half))
+  await turn()
+  out.streamed = [streamed.querySelector('tritone-diagram').childElementCount]
+  streamed.write(story.slice(half) + '</tritone-diagram><p>')
+  await turn()
+  out.streamed.push(streamed.querySelectorAll('[data-actor]').length)
+  streamed.close()
 } catch (error) {
   out.error = String(error)
 }
@@ -492,6 +511,7 @@ type Seen = {
   retry: boolean[]
   late: [number, boolean, string, boolean]
   swept: [boolean, string, boolean, boolean]
+  streamed: [number, number]
   destroyed: [number, number, string[], number]
   followed: [string, boolean, number, number[]]
   titled: [string[], string[], number[], boolean[]]
@@ -830,6 +850,8 @@ test.skipIf(!installed?.seen)('a custom element draws a text written after it, a
     expect(seen.late).toEqual([0, true, '', true])
     // a block run() drew, and once its page went, no mark of run() and its text back; one the page drew in since stays
     expect(seen.swept).toEqual([true, 'none', true, true])
+    // half a text waits for the rest, then both actors
+    expect(seen.streamed).toEqual([0, 2])
   }
 })
 

@@ -154,10 +154,13 @@ export async function run({ querySelector = '.tritone' } = {}) {
   }
 }
 
+/** Whether the page goes on after `node`: the parser has closed it then. */
+const followed = (node: Node | null): boolean => !!node && (!!node.nextSibling || followed(node.parentNode))
+
 /**
  * Defines `<tritone-diagram>`: the diagram as an element, for any framework or none. It draws its text once it has
- * one, and the text a framework writes into it later, on the step and the view of the player before. Out of the page
- * past a move, it lets its player go, and draws again where the reader was if it is put back.
+ * one, whole, and the text a framework writes into it later, on the step and the view of the player before. Out of the
+ * page past a move, it lets its player go, and draws again where the reader was if it is put back.
  */
 export function defineElement(name = 'tritone-diagram') {
   if (customElements.get(name)) return
@@ -223,6 +226,15 @@ export function defineElement(name = 'tritone-diagram') {
         if (written) this.#taken = this.#text ? own : [...this.childNodes]
         for (const node of written ? this.#taken : own)
           this.#watch.observe(node, { characterData: true, childList: true, subtree: true })
+        // The first text of a page that streams in may be half here: it is whole once the page goes on after the
+        // element, or ends
+        if (!this.#text && document.readyState === 'loading' && !followed(this)) {
+          const ended = () => {
+            if (!this.#text && this.isConnected) this.#read()
+          }
+          document.addEventListener('DOMContentLoaded', ended, { once: true })
+          return
+        }
         const text = joined(this.#taken)
         // a text written over the player is drawn even when it is the same, as hydration writes it back
         if (text.trim() && (written || text !== this.#text)) this.#draw(text)
