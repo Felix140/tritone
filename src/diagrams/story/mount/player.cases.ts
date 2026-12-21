@@ -7,7 +7,9 @@
 import { hasChoices, hasPositions, hasSelection, hasSteps } from '../../../shared/diagram'
 import type { FoundIcon } from '../../../shared/icons'
 import { mapOf } from '../../graph/map'
+import { nodes } from '../../graph/models/nodes'
 import { sideOf } from '../../graph/mount/panel'
+import { mountScene } from '../../graph/mount/widget'
 import type { Graph } from '../../graph/types'
 import { flat } from '../flat/render'
 import { arrange, parseStory } from '../language/parser'
@@ -2023,6 +2025,87 @@ const painted: Painted[] = []
   }
 }
 
+/**
+ * A page of documentation styles the lists and the paragraphs of its text with rules of a class and elements, which
+ * may come after the player's in the page: the rules of VitePress 1.6.4 and of Docusaurus 3.10.2 (Infima), as their
+ * themes write them. A story in a page and as a canvas, one with flows, the map of a graph with a node picked and a graph
+ * in space with a node selected, each mounted in a part of no theme and in a part of each theme: for every list, item
+ * and paragraph of the player, where it stands, its margin, its padding, its marker and its leading.
+ */
+export type Themed = { what: string; theme: string; parts: string[] }
+const THEMES = {
+  'vp-doc':
+    '.vp-doc p,.vp-doc summary{margin:16px 0}.vp-doc p{line-height:28px}.vp-doc ul,.vp-doc ol{padding-left:1.25rem;margin:16px 0}.vp-doc ul{list-style:disc}.vp-doc ol{list-style:decimal}.vp-doc li+li{margin-top:8px}.vp-doc li>ol,.vp-doc li>ul{margin:8px 0 0}',
+  markdown: '.markdown li{word-wrap:break-word}.markdown li>p{margin-top:1rem}.markdown li+li{margin-top:.25rem}',
+}
+const themed: Themed[] = []
+{
+  const part = document.body.appendChild(document.createElement('section'))
+  part.insertAdjacentHTML('beforeend', '<h2>in a page of no theme, of VitePress, of Docusaurus</h2>')
+  const subjects: [what: string, frame: string, mount: (host: HTMLElement) => void][] = [
+    ['a story in a page', 'width:900px', (host) => mountStory(host, parseStory(STORIES.plain), {})],
+    [
+      'a story as a canvas',
+      `width:560px;height:${FRAME}px`,
+      (host) => mountStory(host, parseStory(STORIES.plain), { canvas: true }),
+    ],
+    ['flows', 'width:560px', (host) => mountStory(host, parseStory(STORIES.flows), {})],
+    [
+      'a map, a node picked',
+      'width:900px',
+      (host) => {
+        const handle = mountStory(
+          host,
+          mapOf(PLATFORM, new Map()),
+          { model: 'flat' },
+          ICONS,
+          flat(tools),
+          sideOf(PLATFORM, ICONS),
+        )
+        if (hasSelection(handle)) handle.select('cart')
+      },
+    ],
+    [
+      'a graph in space, a node selected',
+      'width:900px',
+      (host) => mountScene(host, PLATFORM, nodes(PLATFORM)).select('cart'),
+    ],
+  ]
+  const mounted = subjects.flatMap(([what, frame, mount]) =>
+    ['none', ...Object.keys(THEMES)].map((theme) => {
+      const page = part.appendChild(document.createElement('div'))
+      page.className = theme
+      const host = page.appendChild(document.createElement('div'))
+      host.style.cssText = frame
+      mount(host)
+      return { what, theme, host }
+    }),
+  )
+  // after the player's rules, as a theme the page loads later
+  document.head.insertAdjacentHTML('beforeend', `<style>${Object.values(THEMES).join('')}</style>`)
+  const round = (n: number) => Math.round(n * 100) / 100
+  for (const { what, theme, host } of mounted) {
+    // the list of flows, open, as its control opens it: the room it has under the control depends on where the case
+    // stands in the window, so it is given the same room in every part
+    const list = host.querySelector<HTMLElement>('.tts-flows')
+    list?.showPopover()
+    list?.style.setProperty('--room', '440px')
+    const corner = host.getBoundingClientRect()
+    const parts = Array.from(host.querySelectorAll<HTMLElement>('ul, ol, li, p'), (one) => {
+      const { x, y, width, height } = one.getBoundingClientRect()
+      const { margin, padding, listStyleType, lineHeight } = getComputedStyle(one)
+      const name = `${one.parentElement!.className.split(' ')[0]} > ${one.localName}${one.className ? `.${one.className.split(' ')[0]}` : ''}`
+      // a part that is not shown, as the metrics of a map, has no place of its own
+      const at = one.getClientRects().length
+        ? `at ${round(x - corner.x)},${round(y - corner.y)} ${round(width)}x${round(height)}`
+        : 'not shown'
+      return `${name} ${at} · margin ${margin} · padding ${padding} · ${listStyleType} · ${lineHeight}`
+    })
+    list?.hidePopover()
+    themed.push({ what, theme, parts })
+  }
+}
+
 // the test reads the measures from the page as a browser prints it
 for (const [id, measured] of [
   ['cases', cases],
@@ -2035,6 +2118,7 @@ for (const [id, measured] of [
   ['mapped', mapped],
   ['watched', watched],
   ['painted', painted],
+  ['themed', themed],
 ] as const) {
   const out = document.createElement('script')
   out.type = 'application/json'
