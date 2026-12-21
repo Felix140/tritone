@@ -421,7 +421,8 @@ try {
   next()
   out.back.push(step())
 
-  // A failed draw leaves its message on the element. Reconnecting does not read it as a new diagram.
+  // A failed draw leaves its message on the element. Reconnecting does not read it as a new diagram. A page that calls
+  // \`mount\` on the element takes it: its diagram stays there, out of the page and back.
   const failed = document.createElement('tritone-diagram')
   failed.textContent = 'story Broken\\na[A]\\na -> missing'
   document.body.append(failed)
@@ -431,6 +432,11 @@ try {
   await turn()
   out.retry = [message.includes('is not declared'), failed.textContent === message]
   await mount(failed, story)
+  out.retry.push(!!failed.querySelector('[data-actor=app]'))
+  failed.remove()
+  await turn()
+  target.append(failed)
+  await turn()
   out.retry.push(!!failed.querySelector('[data-actor=app]'))
 
   // An element in the page before its text, as Angular makes one: drawn once its text is written. Then taken away:
@@ -453,6 +459,13 @@ try {
   block.remove()
   await run()
   out.swept.push(block.dataset.processed ?? 'none', block.textContent === story)
+  // a block run() drew that the page has called \`mount\` on since is the page's: run() leaves it
+  document.body.append(block)
+  await run()
+  await mount(block, story)
+  block.remove()
+  await run()
+  out.swept.push(!!block.querySelector('[data-actor=app]'))
 } catch (error) {
   out.error = String(error)
 }
@@ -478,7 +491,7 @@ type Seen = {
   back: [boolean, boolean, string, string]
   retry: boolean[]
   late: [number, boolean, string, boolean]
-  swept: [boolean, string, boolean]
+  swept: [boolean, string, boolean, boolean]
   destroyed: [number, number, string[], number]
   followed: [string, boolean, number, number[]]
   titled: [string[], string[], number[], boolean[]]
@@ -806,7 +819,7 @@ test.skipIf(!installed?.seen)('a custom element keeps its player and step when m
 test.skipIf(!installed?.seen)('a custom element keeps an error on reconnection and accepts a new mount', () => {
   for (const seen of Object.values(installed!.seen!)) {
     expect(seen.error).toBeUndefined()
-    expect(seen.retry).toEqual([true, true, true])
+    expect(seen.retry).toEqual([true, true, true, true])
   }
 })
 
@@ -815,8 +828,8 @@ test.skipIf(!installed?.seen)('a custom element draws a text written after it, a
     expect(seen.error).toBeUndefined()
     // nothing while it has no text, a story once it has, and once taken away no class of a player and its text back
     expect(seen.late).toEqual([0, true, '', true])
-    // a block run() drew, and once its page went, no mark of run() and its text back
-    expect(seen.swept).toEqual([true, 'none', true])
+    // a block run() drew, and once its page went, no mark of run() and its text back; one the page drew in since stays
+    expect(seen.swept).toEqual([true, 'none', true, true])
   }
 })
 

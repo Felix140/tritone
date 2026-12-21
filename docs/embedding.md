@@ -357,7 +357,8 @@ The element follows what a framework does with it:
   loading goes on.
 - **Taken away.** Still out of the page once the script that took it out has run, the element lets its player go,
   as [`destroy()`](#letting-a-diagram-go) of a handle does, and holds again what the page put in it. It keeps the
-  step and the view, and draws on them if it is put back.
+  step and the view, and draws on them if it is put back. A diagram the page drew in the element with
+  [`mount`](#5-api) stays as it is.
 
 `model` changed alone draws nothing: it is read with the next text.
 
@@ -727,7 +728,7 @@ that was in the diagram: the page puts it where the reader goes on.
 
 `<tritone-diagram>` lets its diagram go by itself once it is out of the page, and `run()` lets go the diagrams
 whose element left the page the next time it runs: see [the custom element](#4-custom-element). A diagram a page
-drew with `mount` is the page's to let go.
+drew with `mount` is the page's to let go, in an element of theirs too.
 
 Only the handle that holds the element lets it go. Once a later `mount` drew in the element, the handle before it
 lets nothing go: what the diagram after it drew, its focus and its listeners are left alone. A second `destroy()`
@@ -1178,7 +1179,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 78.7 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
+it: 78.8 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start. In a
 checkout of the source, `pnpm run build` writes the same file, with the Bun the checkout installs:
 
 ```bash

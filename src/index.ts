@@ -80,6 +80,8 @@ const requests = new WeakMap<HTMLElement, () => boolean>()
 // The handle of the player each element holds, as `mount` gave it: what `run()` and the element let go, and the step
 // and the view the element opens its next text on
 const players = new WeakMap<HTMLElement, unknown>()
+// The elements `run()` and `<tritone-diagram>` drew in: one a page called `mount` on since is the page's to let go
+const ours = new WeakSet<HTMLElement>()
 
 /**
  * Text → the interactive diagram inside `element`, or nothing if a later call took its place while it waited. It
@@ -95,6 +97,7 @@ export async function mount(element: HTMLElement, text: string, options: Options
     )
   const current = () => requests.get(element) === current
   requests.set(element, current)
+  ours.delete(element)
   try {
     const player = await diagrams.find((candidate) => candidate.detect(text))!.mount(element, text, options, current)
     if (current() && player !== undefined) players.set(element, player)
@@ -108,6 +111,7 @@ export async function mount(element: HTMLElement, text: string, options: Options
 /** Lets the player in `element` go, a mount still on its way too: `run()` and the element then give it back its text. */
 function letGo(element: HTMLElement) {
   requests.delete(element)
+  ours.delete(element)
   ;(players.get(element) as Partial<Handle> | undefined)?.destroy?.()
   players.delete(element)
 }
@@ -133,6 +137,7 @@ export async function run({ querySelector = '.tritone' } = {}) {
   for (const [element, held] of ran) {
     if (element.isConnected) continue
     ran.delete(element)
+    if (!ours.has(element)) continue
     letGo(element)
     element.replaceChildren(...held)
     delete element.dataset.processed
@@ -141,7 +146,9 @@ export async function run({ querySelector = '.tritone' } = {}) {
     if (element.dataset.processed) continue
     element.dataset.processed = 'true'
     ran.set(element, [...element.childNodes])
-    await mount(element, element.textContent ?? '', { model: element.dataset.model }).catch((error) => {
+    const drawing = mount(element, element.textContent ?? '', { model: element.dataset.model })
+    ours.add(element)
+    await drawing.catch((error) => {
       element.textContent = error instanceof Error ? error.message : String(error)
     })
   }
@@ -188,7 +195,7 @@ export function defineElement(name = 'tritone-diagram') {
         queueMicrotask(() => {
           if (this.isConnected) return
           this.#watch.disconnect()
-          if (!requests.has(this) && !players.has(this)) return
+          if (!ours.has(this)) return
           this.#keep()
           this.#text = ''
           letGo(this)
@@ -226,6 +233,7 @@ export function defineElement(name = 'tritone-diagram') {
         this.#keep()
         const drawing = mount(this, text, { ...this.#kept, model: this.getAttribute('model') ?? undefined })
         const asked = requests.get(this)
+        ours.add(this)
         drawing.then(
           (player) => {
             // drawn as the element left the page and let go: the player goes too, and the element has its text again
