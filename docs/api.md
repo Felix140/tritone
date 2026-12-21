@@ -35,9 +35,9 @@ import { mount, render } from 'tritone'
 | --- | --- |
 | `detect(text: string): string` | The diagram type that will draw the text: `'story'`, `'trail'`, `'graph'`, or the `id` of a type a page [registered](plugins.md#diagram-types). It answers at once and fetches nothing |
 | `render(text: string, options?: Options): Promise<{ svg: string; type: string }>` | The SVG of the diagram, which needs no script, and its type. A story and a trail play every step in a loop, or show one step still with `step`. For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads). See [a picture](quick-start.md#a-picture-render) |
-| `mount(element: HTMLElement, text: string, options?: Options): Promise<unknown>` | The diagram, with its player, in `element`, over the one that was there. It resolves to the [handle](#the-handle) of the player, or to `undefined` once a later call took the element. A text with a mistake throws, and the diagram before it stays. See [a player](quick-start.md#a-player-mount) |
-| `run(options?: { querySelector?: string }): Promise<void>` | Mounts every element that matches, `.tritone` by default, as Mermaid's `run` does: its text is the diagram, and `data-model` the model. An element mounted once is left alone. A mistake is written in place of its diagram |
-| `defineElement(name?: string): void` | Defines the [custom element](embedding.md#4-custom-element), `tritone-diagram` by default, which mounts its text and its `model` attribute once it is in the page. A name already defined is left alone |
+| `mount(element: HTMLElement, text: string, options?: Options): Promise<unknown>` | The diagram, with its player, in `element`, over the one that was there. It resolves to the [handle](#the-handle) of the player, or to `undefined` once a later call took the element. A text with a mistake throws, and the diagram before it stays. Handed no element, as a ref a framework has not filled yet, it throws a `TypeError` that says so. See [a player](quick-start.md#a-player-mount) |
+| `run(options?: { querySelector?: string }): Promise<void>` | Mounts every element that matches, `.tritone` by default, as Mermaid's `run` does: its text is the diagram, and `data-model` the model. An element mounted once is left alone. First it lets go the diagrams it drew whose element left the page, and gives each element back its text. A mistake is written in place of its diagram |
+| `defineElement(name?: string): void` | Defines the [custom element](embedding.md#4-custom-element), `tritone-diagram` by default, which draws its text in the model of its `model` attribute, draws a text written in it later or again, and lets its player go once it leaves the page. A name already defined is left alone |
 | `initialize(options: { mermaid?, model? }): void` | Settings for the whole page: `mermaid`, the Mermaid object, for a page that imports it rather than load it as a global, and `model`, the model a Mermaid text is drawn in when it asks for none. See [Mermaid text](quick-start.md#mermaid-text) |
 | `arrange(text: string, moved: Moved): string` | The text with the `detail` of a [`tritone:move`](#events) written into it: the cells of the actors of a story, the places of the moved nodes of a Mermaid text. Every other character stays. For Mermaid text it throws on a model name that is no name, or a coordinate that is not a finite number between −1,000,000 and 1,000,000. See [a move kept in the text](embedding.md#a-move-kept-in-the-text) |
 | `modelNames(): string[]` | The names a Mermaid text may be drawn in, for a page that offers the choice: the ten [models](models.md) in space, `planes` first, then `flat`, then the ones the page registered, in the order they were. It fetches no model |
@@ -416,7 +416,7 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#tritone), and all a story needs | 45.5 kB |
+| `tritone` | The [API](#tritone), and all a story needs | 46.3 kB |
 | `tritone/highlight` | `highlight` | 0.8 kB |
 | `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 6.1 kB |
 | `tritone/markdown-it` | The [Markdown plugin](embedding.md#2-markdown-plugin) | 0.6 kB |
@@ -446,7 +446,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 78.1 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start, and a CDN
+it: 78.9 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start, and a CDN
 serves it as it is: see [install](quick-start.md#install). In a checkout of the source, `pnpm run build` writes the
 same file, with the Bun the checkout installs:
 
@@ -458,7 +458,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-49.0 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+49.8 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 

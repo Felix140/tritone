@@ -527,6 +527,8 @@ async function play(browser: string): Promise<
     hovers: number[][]
     quiet: Awaited<ReturnType<typeof quiet>>
     toolbars: string[]
+    /** How many of the pages a router took away are still in memory once the garbage is collected. */
+    collected: number
   }
 > {
   // A module: the page waits for a frame after its fingers moved, and only a module may wait where it stands. Built
@@ -597,6 +599,9 @@ async function play(browser: string): Promise<
         // the maps before the list of the flows, which leaves the window a phone's
         const [row, map, still] = [await keys(drive), await picks(drive), await quiet(drive)]
         const [lit, bar] = [await hovers(drive), await toolbars(drive)]
+        // the pages a router took away, once the garbage is collected: see `element` of the cases
+        await drive.send('HeapProfiler.collectGarbage')
+        const collected = await drive.read<number>('visited()')
         return {
           ...JSON.parse(cases),
           keys: row,
@@ -605,6 +610,7 @@ async function play(browser: string): Promise<
           hovers: lit,
           toolbars: bar,
           lists: await lists(drive),
+          collected,
         }
       }
       await Bun.sleep(100)
@@ -1735,6 +1741,43 @@ check('a page lets go of a diagram with destroy: nothing of it is left or moves,
     again: [true, 1, ours],
     kept: [true, 1, true, ours],
   })
+})
+
+check(
+  '<tritone-diagram> draws the text a framework writes when it writes it, and lets its player go with its page',
+  () => {
+    // the step on screen, the title, and how many texts the page wrote are still in sight beside the player
+    expect(cases!.element).toEqual({
+      // in the page before its text: nothing in it, and no message
+      waits: [0, ''],
+      // its text in a later task, as Angular writes it: drawn
+      late: ['0', 'Sign in', 0],
+      // a text written over the player on its second step, as React and Vue write it: drawn there, and the next key takes
+      // it one step on, since the player before it was let go
+      over: ['1', 'Sign up', 0, '2'],
+      // a text written in the node the player took away, as Svelte and Angular write it
+      taken: ['false', '1', 'Sign up', 0],
+      // the same text written back before the player, as SvelteKit hydrates a page the element drew first
+      hydrated: ['1', 'Sign up', 0],
+      filled: ['1', 'Sign in', 0],
+      // a mistake in place of the diagram, the player before it let go, then the text put right, on the same step
+      wrong: [' | 0', 'Tritone: line 3: "missing" is not declared. Declare it first, like missing(server)[Label]'],
+      mended: ['1', 'Sign up', 0],
+      // moved in one task, then swapped with its page and put back in the new one: the same player, on its step
+      moved: ['true', '1', 'Sign up', 0],
+      // taken away: its player let go, its text back, and a key changes nothing in it
+      removed: [' | 0', 'its text', 0],
+      // put back: drawn again on its step
+      back: ['1', 'Sign up', 0],
+      // run() draws a block, two actors on its first step; taken away, the next run() lets it go and gives it back its
+      // text; put back, drawn again
+      ran: ['true', 2, 'none', 'tritone', 'its text', 2],
+    })
+  },
+)
+
+check('a page a router took away is not kept in memory, with the element and with run()', () => {
+  expect(cases!.collected).toBe(0)
 })
 
 check(

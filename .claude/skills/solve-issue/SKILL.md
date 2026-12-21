@@ -61,8 +61,8 @@ Do not run `git commit`, `git push` or `gh pr create` unless the user asks. Hand
 - **The title of the pull request**, a Conventional Commit in English that says what changes for
   a user, not what was done to the code: `fix(story): keep the title of a zone clear of a note`.
   It becomes the one commit on `dev` and the line in the release notes, and decides the version:
-  `fix` and `perf` a patch, `feat` a minor version, a `!` before the colon a change that breaks,
-  `docs`, `chore`, `refactor`, `test`, `ci`, `build` and `style` none.
+  `fix`, `perf` and `docs` a patch, `feat` a minor version, a `!` before the colon a change that
+  breaks, `chore`, `refactor`, `test`, `ci`, `build` and `style` none.
 - **Its body**, as `.github/PULL_REQUEST_TEMPLATE.md` lays it out, with `Closes #<n>` under
   "What changes". A colour in digits alone, as `#333333`, reads as an issue there: write it in
   backticks.

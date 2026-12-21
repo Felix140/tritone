@@ -333,22 +333,42 @@ a(laptop)[You]
 </tritone-diagram>
 ```
 
-On first connection the element reads its own text and an optional `model` attribute. This selects the model for Mermaid text.
-For a story, `flat` draws a [map](language.md#the-flat-view), and for a trail, a [chart](trail.md#two-views).
-The element renders into itself, with no shadow root, so the page's
-[theme properties](#theming) reach it. Every framework renders it, for a diagram with the player's own controls
-and a text that does not change: the element reads its text once, the first time it is both defined and in the page,
-so a framework has to have written the text by then, and must not write it again. [Frameworks](frameworks.md) says
-what each one needs. The element hands its page no handle: a page that draws controls of its own, or shows a text
-that changes, calls `mount`, as [your own controls](controls.md) shows.
+The element draws its own text, and reads an optional `model` attribute with each text it draws. This selects the
+model for Mermaid text. For a story, `flat` draws a [map](language.md#the-flat-view), and for a trail, a
+[chart](trail.md#two-views). The element renders into itself, with no shadow root, so the page's
+[theme properties](#theming) reach it. This is the bridge to React, Vue, Svelte and the rest for a diagram
+with the player's own controls: they all render custom elements, and [frameworks](frameworks.md) says how each
+defines one. The element hands its page no handle: a page that draws controls of its own calls `mount`, as
+[your own controls](controls.md) shows.
 
-Moving the same element to another parent or removing and reinserting it keeps its player and current step.
-If the diagram is still loading, the first request continues. Reconnecting the element never reads its text
-or `model` again, even if the first draw failed. To retry or change the diagram, call
-[`mount(element, text, options)`](api.md#drawing) with the new input.
+The element follows what a framework does with it:
+
+- **A text that comes later.** An element in the page with no text yet, as Angular makes one under an `@if` and
+  writes its text after, shows nothing and draws the text when it comes. In a page that streams in, it draws once
+  the whole text is there.
+- **A text written again.** A text written into the element over its diagram, as React and Vue write one, or into
+  the text the element read, as Svelte and Angular do, is drawn as
+  [another text in the element](controls.md#another-text-in-the-element) is drawn by `mount`: on the step and the
+  view of the diagram before it, so an edit keeps the reader where they were. The same text written back, as a page
+  hydrated after the element drew writes it, is drawn again on the same step. Another diagram, to open on its first
+  step, goes in an element of its own, as one a new `key` makes in React.
+- **A mistake.** A text with a mistake writes its message in place of the diagram, and the diagram before it goes,
+  as on a first draw. The message stays, moved or put back, until a new text is written.
+- **A move.** Taken out and put back in one go, as React moves an element among its siblings or Astro keeps one
+  across pages with `transition:persist`, the element keeps its player and the step it is on. A diagram still
+  loading goes on.
+- **Taken away.** Still out of the page once the script that took it out has run, the element lets its player go,
+  as [`destroy()`](controls.md#let-a-diagram-go) of a handle does, and holds again what the page put in it. It keeps
+  the step and the view, and draws on them if it is put back. A diagram the page drew in the element with
+  [`mount`](api.md#drawing) stays as it is.
+
+`model` changed alone draws nothing: it is read with the next text.
 
 `tritone.run()` does the same for existing markup, the way Mermaid does: every `<pre class="tritone">` becomes a
-diagram, and `data-model` picks the model. The page `/inline.html` of the live editor shows both.
+diagram, and `data-model` picks the model. It draws each element once, with the text it has when it runs. Called
+again, as a router calls it once it shows another page, it draws the elements it has not drawn yet, and first lets
+go the diagrams whose element left the page: each element holds its text again, so a page shown again is drawn
+again. The page `/inline.html` of the live editor shows both.
 
 ## 5. API
 
@@ -916,6 +936,12 @@ reader's setting or, in the browsers that pass it on, the `color-scheme` of the 
 passes it on, Safari does not. To hold it to one, write `style="--tritone-scheme:dark"` (or `light`) on the `<svg>`
 of the file. Where the page has a theme of its own, put the SVG itself in the page, as this site does: it then
 reads `--tritone-scheme` and `--tritone-paper` like any diagram.
+
+The rules a page writes for the lists and paragraphs of its text do not reach a diagram in it: the lists, items and
+paragraphs of a player and of a graph view keep their own margins, indents, markers and leading. A theme of
+documentation, as VitePress's (`.vp-doc ol`, `.vp-doc p`) and Docusaurus's (`.markdown li + li`), writes those rules
+with one class, and the diagram's are under the class of its element, two classes, which win wherever the page loads
+its stylesheet: such a site needs no CSS of its own for it.
 
 ## Keyboard and accessibility
 

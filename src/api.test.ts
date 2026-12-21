@@ -82,7 +82,7 @@ test('plugins: a registered diagram is asked first, a registered kind is drawn',
 
 test('handles: what a type a page registered gives is handed on as it is, and no check takes it for a built-in one', async () => {
   // One type takes over the text of a story and gives an object of its own, with the names of a built-in handle in it,
-  // and one gives nothing. Their `mount` touches no element, so none is needed: only the turn of one is kept
+  // and one gives nothing. Their `mount` touches no element, so a stand-in will do: only the turn of one is kept
   const own = { show() {}, step: 0, hold() {}, select() {}, view: [0, 0, 100, 100] }
   registerDiagram({
     id: 'takeover',
@@ -96,7 +96,7 @@ test('handles: what a type a page registered gives is handed on as it is, and no
     render: async () => '',
     mount: async () => {},
   })
-  const element = {} as HTMLElement
+  const element = { nodeType: 1 } as HTMLElement
   const text = 'story Taken over\na(server)[A]\nstep One'
   expect([detect(text), detect('silent'), detect(story)]).toEqual(['takeover', 'silent', 'story'])
   const [taken, silent] = [await mount(element, text), await mount(element, 'silent')]
@@ -105,6 +105,20 @@ test('handles: what a type a page registered gives is handed on as it is, and no
   for (const value of [taken, silent, null, 0, 'story', [], {}, { view: undefined }]) {
     expect([isHandle(value), hasSteps(value), hasSelection(value)]).toEqual([false, false, false])
   }
+})
+
+test('mount: what is no element, as a ref a framework has not filled yet, is said, and nothing is drawn', async () => {
+  const said = (element: unknown) =>
+    mount(element as HTMLElement, story).then(
+      () => 'drawn',
+      (error: Error) => `${error.name}: ${error.message}`,
+    )
+  expect(await Promise.all([null, undefined, '#diagram', { current: null }].map(said))).toEqual([
+    'TypeError: Tritone: mount draws in an element of the page, and was given null',
+    'TypeError: Tritone: mount draws in an element of the page, and was given undefined',
+    'TypeError: Tritone: mount draws in an element of the page, and was given #diagram',
+    'TypeError: Tritone: mount draws in an element of the page, and was given an object',
+  ])
 })
 
 test('icons: a pack by its prefix, a bare name in every pack in turn, `pack:name` in one, a loader called once', async () => {

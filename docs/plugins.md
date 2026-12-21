@@ -241,9 +241,13 @@ tritone.registerDiagram(timeline)
   [let a diagram go](controls.md#let-a-diagram-go). Nothing tells your type that a later `mount` took its
   element. A `mount` that only writes markup needs nothing more; one that starts work that outlives the call, a
   listener on the element, a timer, an observer, gives its handle a `destroy` that ends that work, which a page that
-  uses your type calls when it takes the diagram away or mounts another in the element. A built-in player in the
-  element before yours is not told that yours drew there either: its listeners and what it wrote on the element
-  stay until the page calls its `destroy()`.
+  uses your type calls when it takes the diagram away or mounts another in the element, and which `run()` and
+  `<tritone-diagram>` call once the element has left the page. A built-in player in the element before yours is
+  not told that yours drew there either: its listeners and what it wrote on the element stay until the page calls
+  its `destroy()`.
+- Your drawing may hold words of its own, so `<tritone-diagram>` reads no text written over it, as React and Vue
+  write one: it draws a text written in the text it read, as Svelte and Angular write one, and the text of an
+  element put back in the page.
 - Throw an `Error` with a message a writer can act on. `run()` and the custom element write it in place of the
   diagram, and a page that calls `mount` catches it. The error of a call that a later one replaced is dropped.
 - `arrange(text, moved)` is optional: write it if a reader can move things in your diagram. Fire `tritone:move`

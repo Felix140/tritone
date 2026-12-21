@@ -147,10 +147,17 @@ const FULL = 'box-shadow:inset 0 0 0 99px #0000;color:#fff'
  * never more than the player is wide; beside the narration 180px, so a canvas still fits an element of a fixed
  * height. A page whose element has no height of its own, and grows with the player, raises it with
  * `--tritone-scene`.
+ *
+ * A page of documentation styles the lists and the paragraphs of its text with rules of a class and elements, as
+ * `.vp-doc ol` or `.markdown li + li`, which may come after the player's in the page. The player's rules for its own
+ * lists, items and paragraphs are under the class of its element, two classes, which win over a rule of one class
+ * wherever it comes, and a paragraph of the player says its leading, which it would otherwise take from the page.
  */
 export const playerCss = `${storyCss}
 .tritone-story{--t-red:var(--tritone-red,#f797ff);--t-cyan:var(--tritone-cyan,#2fa8e5);container-type:inline-size;display:block;box-sizing:border-box;border-radius:16px;background:var(--t-paper);color:var(--t-ink);font:15px/1.6 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;white-space:normal;text-align:left;overflow-wrap:anywhere}
 .tritone-story *{box-sizing:border-box}
+.tritone-story :is(.tts-flows,.tts-chips,.tts-legend,.tts-steps){margin:0;padding:0;list-style:none}
+.tritone-story .tts-body li{margin:0}
 .tts-body{--pad:clamp(16px,4cqi,40px);--most:min(var(--tritone-scene,440px),100cqi);display:flex;flex-direction:column;gap:16px;padding:var(--pad)}
 .tts-body>*{min-width:0}
 .tts-body>[hidden]{display:none}
@@ -178,7 +185,7 @@ export const playerCss = `${storyCss}
 .tts-body>:is(.tts-nav,.tts-keys),.tts-body:has(>.tts-side[hidden])>:is(.tts-stage,.tts-legend){grid-column:1/-1}
 }
 .tts-title{margin:0;font-size:clamp(20px,3.4cqi,32px);font-weight:600;line-height:1.15;letter-spacing:-.03em;text-wrap:balance}
-.tts-sub{margin:6px 0 0;color:var(--t-soft)}
+.tritone-story .tts-sub{margin:6px 0 0;line-height:inherit;color:var(--t-soft)}
 .tts-flow{display:flex;align-items:center;gap:8px;max-width:100%;margin:12px 0 0;padding:4px 10px 4px 4px;border:0;border-radius:16px;background:var(--t-card);font-size:14px;font-weight:600;line-height:1.3;text-align:left}
 .tts-flow:hover{background:color-mix(in srgb,var(--t-ink) 16%,var(--t-card))}
 .tts-flow>span{display:grid;min-width:0}
@@ -186,7 +193,6 @@ export const playerCss = `${storyCss}
 .tts-flow>span>[aria-hidden]{visibility:hidden}
 .tts-flow svg{flex:none;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 :is(.tts-flow,.tts-flows) b{display:grid;place-items:center;flex:none;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--t-ink);color:var(--t-paper);font:600 12px/1 ${MONO}}
-.tts-flows{margin:0;padding:0;list-style:none}
 .tts-flows:popover-open{position:absolute;inset:var(--y) auto auto clamp(8px,var(--x),100% - 8px - min(360px,100% - 16px));width:min(360px,100% - 16px);max-height:min(440px,var(--room));padding:6px;border:0;border-radius:12px;background:var(--t-paper);color:var(--t-ink);box-shadow:0 12px 32px rgb(0 0 0/.25),0 0 0 1px color-mix(in srgb,var(--t-ink) 14%,transparent);overflow:auto;overscroll-behavior:contain}
 .tts-flows button{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:2px 10px;width:100%;padding:8px;border:0;border-radius:8px;background:none;line-height:1.35;text-align:left}
 .tts-flows button:hover,.tts-flows [aria-current=true]{background:var(--t-card)}
@@ -195,14 +201,14 @@ export const playerCss = `${storyCss}
 .tts-flows small{font-size:13.5px}
 .tts-flows i{font:500 10.5px/1.5 ${MONO};letter-spacing:.08em;text-transform:uppercase}
 @supports not selector(:popover-open){.tts-flow{display:none}}
-.tts-chips{display:flex;flex-wrap:wrap;gap:8px 32px;margin:0;padding:0;list-style:none;font-family:${MONO}}
+.tts-chips{display:flex;flex-wrap:wrap;gap:8px 32px;font-family:${MONO}}
 .tts-chips li{display:grid;align-content:start;min-width:0}
 .tts-chips span{visibility:hidden}
 .tts-chips small{display:block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--t-soft)}
 .tts-chips :is(b,span){grid-area:2/1;font-size:17px;font-weight:600;color:var(--t-soft)}
 .tts-chips li.is-new b{color:var(--t-ink)}
 .tts-stage{align-content:center}
-.tts-legend{columns:2 110px;column-gap:12px;margin:0;padding:0;list-style:none;font:11.5px/1.5 ${MONO};color:var(--t-soft)}
+.tts-legend{columns:2 110px;column-gap:12px;font:11.5px/1.5 ${MONO};color:var(--t-soft)}
 .tts-legend:empty{display:none}
 .tts-legend li{display:flex;align-items:center;gap:5px;break-inside:avoid;padding:2px 0}
 .tts-legend i{flex:none;width:8px;height:8px;border-radius:50%;border:1.5px solid var(--t-ink)}
@@ -252,7 +258,7 @@ ${TONES.map((tone) => `.tts-legend .k-${tone}{--k:var(--t-${tone})}`).join('')}
 .tritone-motion .tts-nav>.go:not(:disabled){animation:tts-flow 5s linear infinite,tts-beat 1.6s ease-in-out infinite}
 .tts-ctl>.tts-motion[aria-pressed=true]{${FULL}}
 @media (hover:hover){.tts-ctl>.tts-motion:hover,.tritone-motion .tts-nav>.tts-btn:not(:disabled,[data-do]):hover{${FULL}}}
-.tts-steps{display:flex;gap:4px;margin:0;padding:0;list-style:none}
+.tts-steps{display:flex;gap:4px}
 .tts-steps li{flex:1 1 12px}
 .tts-steps .group{flex:2 1 24px}
 .tts-steps>[hidden]{display:none}
@@ -264,13 +270,13 @@ ${TONES.map((tone) => `.tts-legend .k-${tone}{--k:var(--t-${tone})}`).join('')}
 .tts-side{display:grid;max-width:62ch}
 .tts-side>*{grid-area:1/1;min-width:0}
 .tts-side>[aria-hidden]{visibility:hidden}
-.tts-side p{margin:0 0 12px}
+.tritone-story .tts-side :where(p){margin:0 0 12px;line-height:inherit}
 .tts-side>*>:last-child{margin-bottom:0}
 .tts-side .tts-count{margin:0;font:500 11px/1.4 ${MONO};letter-spacing:.1em;text-transform:uppercase;color:var(--t-soft)}
 .tts-step{margin:4px 0 10px;font-size:clamp(17px,2.3cqi,22px);font-weight:600;line-height:1.2;letter-spacing:-.02em;text-wrap:balance}
 .tts-idea{margin:16px 0 0;padding:2px 0 2px 14px;border-left:2px solid var(--t-ink)}
 .tts-idea small{display:block;margin-bottom:2px;font:500 10.5px/1.4 ${MONO};letter-spacing:.1em;text-transform:uppercase;color:var(--t-soft)}
-.tts-keys{margin:0;font:11px/1.4 ${MONO};color:var(--t-soft)}
+.tritone-story .tts-keys{margin:0;font:11px/1.4 ${MONO};color:var(--t-soft)}
 .tts-chips .came{animation:tts-fade .3s ease-out}
 .tts-side mark{padding:.05em .2em;margin:0 -.2em;border-radius:.3em;color:inherit;background:linear-gradient(var(--tritone-mark,light-dark(#ffe14d,#806600)) 0 0) 0/100% 100% no-repeat;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .tts-side>.turned>*{animation:tts-said .3s ease-out}

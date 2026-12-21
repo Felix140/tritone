@@ -654,6 +654,9 @@ document.getElementById('close').addEventListener('click', () => dialog.close())
   and classes, a class of Tritone's it had before the first mount, as `tritone-motion`, and its own `role`,
   `aria-label` and `tabindex`, or none. What the reader chose in the player, as the scene alone, goes with it. So
   does a focus that was in the diagram: your page puts it where the reader goes on.
+- **An element Tritone draws in by itself needs no call**: `<tritone-diagram>` lets its diagram go once it is out of
+  the page, and `run()` those whose element left the page the next time it runs. A diagram you drew with `mount` is
+  yours to let go, in an element of theirs too.
 - **Only the handle that holds the element lets it go.** Once a later `mount` drew in the element, the handle before
   it lets nothing go: what the diagram after it drew, its focus and its listeners are left alone. A second
   `destroy()` does nothing either. Every command of a handle let go or replaced does nothing, and its `step` and

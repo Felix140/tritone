@@ -383,10 +383,10 @@ from the titles merged since the last release.
 
 | Title | Next version |
 | --- | --- |
-| `fix: …`, `perf: …` | Patch: 0.4.1 to 0.4.2 |
+| `fix: …`, `perf: …`, `docs: …` | Patch: 0.4.1 to 0.4.2 |
 | `feat: …` | Minor: 0.4.1 to 0.5.0 |
 | With a `!`, a breaking change | Minor before 1.0, major after it |
-| `docs`, `chore`, `refactor`, `test`, `ci`, `build`, `style` | None |
+| `chore`, `refactor`, `test`, `ci`, `build`, `style` | None |
 
 Before 1.0, a minor version may change the language or the API; the release notes say so when it does.
 

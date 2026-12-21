@@ -9,15 +9,16 @@
  * same on a Mac and on Linux, whose fonts differ. And what the legend says, which of it rests at each step, how many
  * actors a flat story holds on a phone, the row of a story of 35 steps and of one of 100, which have more steps than it
  * has room for, what the player of a story with flows says as a reader goes from one flow to another, and as a page
- * moves it with the commands of its handle, beside a twin moved by its buttons and keys, and how far every word a
- * story writes on a patch is from the colour of that patch, in both themes, on the floor and flat.
+ * moves it with the commands of its handle, beside a twin moved by its buttons and keys, how far every word a
+ * story writes on a patch is from the colour of that patch, in both themes, on the floor and flat, and that a story, a
+ * map and a graph in space keep the spacing of their lists and paragraphs in a page whose theme styles its text.
  *
  * The page they measured stays in `node_modules/.cache/tritone/player.html`: open it to look at every case.
  */
 import { expect, test } from 'bun:test'
 import { existsSync } from 'node:fs'
 import { TONES } from '../types'
-import type { Box, Case, Commanded, Flowing, Mapped, Painted, Row, Watched, Zoom } from './player.cases'
+import type { Box, Case, Commanded, Flowing, Mapped, Painted, Row, Themed, Watched, Zoom } from './player.cases'
 import { BESIDE, LEVEL, NAMED, REACH } from './styles'
 
 // the height of the frame a canvas is given in `player.cases.ts`, which runs in the browser and cannot be imported here
@@ -46,6 +47,7 @@ type Measured = {
   mapped: Mapped[]
   watched: Watched[]
   painted: Painted[]
+  themed: Themed[]
 }
 async function measure(browser: string): Promise<Measured> {
   const built = await Bun.build({ entrypoints: [here('./player.cases.ts')], target: 'browser', format: 'iife' })
@@ -77,7 +79,7 @@ async function measure(browser: string): Promise<Measured> {
     { stdout: 'pipe', stderr: 'ignore' },
   )
   const page = await new Response(run.stdout).text()
-  const [cases, rows, flows, commanded, phone, long, map, mapped, watched, painted] = [
+  const [cases, rows, flows, commanded, phone, long, map, mapped, watched, painted, themed] = [
     'cases',
     'rows',
     'flows',
@@ -88,8 +90,9 @@ async function measure(browser: string): Promise<Measured> {
     'mapped',
     'watched',
     'painted',
+    'themed',
   ].map((id) => new RegExp(` id="${id}">(.*?)<\\/script>`, 's').exec(page)?.[1])
-  if (!cases || !rows || !flows || !commanded || !phone || !long || !map || !mapped || !watched || !painted)
+  if (!cases || !rows || !flows || !commanded || !phone || !long || !map || !mapped || !watched || !painted || !themed)
     throw new Error(`player.test.ts: ${browser} did not give the page back`)
   return {
     cases: JSON.parse(cases),
@@ -102,10 +105,11 @@ async function measure(browser: string): Promise<Measured> {
     mapped: JSON.parse(mapped),
     watched: JSON.parse(watched),
     painted: JSON.parse(painted),
+    themed: JSON.parse(themed),
   }
 }
 
-const { cases, rows, flows, commanded, phone, long, map, mapped, watched, painted } = chrome
+const { cases, rows, flows, commanded, phone, long, map, mapped, watched, painted, themed } = chrome
   ? await measure(chrome)
   : {
       cases: [],
@@ -118,6 +122,7 @@ const { cases, rows, flows, commanded, phone, long, map, mapped, watched, painte
       mapped: [],
       watched: [],
       painted: [],
+      themed: [],
     }
 const check = test.skipIf(!chrome)
 const name = (each: Case) => `${each.story} at ${each.width}px, ${each.mode}`
@@ -1013,6 +1018,36 @@ check(
     }
   },
 )
+
+check('the lists and paragraphs of a player keep their own spacing in a page whose theme styles its text', () => {
+  // five players, each in a page of no theme, of VitePress and of Docusaurus
+  expect(themed).toHaveLength(15)
+  const own = new Map(themed.filter(({ theme }) => theme === 'none').map(({ what, parts }) => [what, parts]))
+  // what is measured is there: the bars of the steps, the legend and the line of keys; the paragraphs and the links of
+  // a node; the list of flows
+  const story = own.get('a story in a page')!.join('\n')
+  for (const part of ['tts-steps > li', 'tts-body > ul.tts-legend', 'tts-legend > li', 'tts-body > p.tts-keys'])
+    expect([part, story.includes(part)]).toEqual([part, true])
+  expect(own.get('flows')!.some((part) => part.startsWith('tts-head > ul.tts-flows'))).toBe(true)
+  for (const what of ['a map, a node picked', 'a graph in space, a node selected']) {
+    const parts = own.get(what)!.join('\n')
+    for (const part of ['p.tritone-kicker', 'p.tritone-title', 'ul.tritone-links', 'tritone-links > li'])
+      expect([what, part, parts.includes(part)]).toEqual([what, part, true])
+  }
+  expect(own.get('a graph in space, a node selected')!.some((part) => part.includes('ul.tritone-legend'))).toBe(true)
+  // a theme moves a part by 4 pixels or more. The list of flows is placed in the page, where a player in another place
+  // lays it out a 64th of a pixel apart: a part within a tenth of a pixel of its place in no theme is where it was
+  const number = /-?\d+(?:\.\d+)?/g
+  const kept = (part: string, was = '') => {
+    const [now, then] = [part.match(number) ?? [], was.match(number) ?? []]
+    const near = now.every((value, i) => Math.abs(Number(value) - Number(then[i])) <= 0.1)
+    return part.replace(number, '#') === was.replace(number, '#') && near ? was : part
+  }
+  for (const { what, theme, parts } of themed) {
+    const was = own.get(what)!
+    expect([what, theme, parts.map((part, i) => kept(part, was[i]))]).toEqual([what, theme, was])
+  }
+})
 
 check('a mark is on a light plate in both themes, and an icon drawn in lines is the ink on the paper', () => {
   for (const [label, { icons }] of each((one) => one.story === 'icons')) {

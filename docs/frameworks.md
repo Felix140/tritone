@@ -51,11 +51,10 @@ The toolbar keeps the [rules for a toolbar](controls.md#rules-for-a-toolbar): `a
 a **Play** that does nothing for a reader who asked for less motion, and no live region, since the player says each
 step itself.
 
-`<tritone-diagram>` is the other way: the player with its own controls, and no code of the page's. It reads its text
-once, the first time it is both defined and in the page, and draws over it. So in a framework it suits a text that
-never changes, which the framework has written by then: each recipe says how. A text that changes is the
-component's: written into the element again, it is not drawn, and the element hands the page no handle to let its
-player go.
+`<tritone-diagram>` is the other way: the player with its own controls, and no code of the page's. It draws the text
+the framework writes in it, when it comes and again when it changes, on the step and the view the reader was on, and
+lets its player go once it leaves the page: see [the custom element](embedding.md#4-custom-element). Each recipe says
+where to define it. It hands the page no handle, so a toolbar of the page's own is the component's.
 
 ## Plain JavaScript
 
@@ -298,8 +297,8 @@ import { defineElement } from 'tritone'
 
 defineElement() // <tritone-diagram>, once: this app runs in the browser only
 
-// The element reads its text once, when it connects, and draws the player over it: another text is another
-// element, so React never writes into one that drew.
+// Another text is another element, which opens on its first step. With no key it is drawn as an edit: on the step
+// and the view the reader was on.
 export const Player = ({ text }: { text: string }) => <tritone-diagram key={text}>{text}</tritone-diagram>
 ```
 
@@ -320,9 +319,9 @@ declare module 'react' {
 - **The type is needed**: without it, the build fails, as `'tritone-diagram'` is no property of
   `JSX.IntrinsicElements`. The file is a module, `import 'react'`, so it adds to the types of React and replaces
   none of them.
-- **The key is the text**: another text is another element, which draws it. Without the key, React writes the new
-  text over the player, which nothing draws again. An element React drops keeps its player: for a text that changes
-  often, use `Diagram`.
+- **The key is the text**: another text is another element, which opens on its first step, and the one React drops
+  lets its player go. Without the key, React writes the new text over the player, and the element draws it on the
+  step and the view the reader was on, as an edit asks.
 
 ## Next.js
 
@@ -374,8 +373,8 @@ export default function Page() {
 import { useEffect } from 'react'
 import { defineElement } from 'tritone'
 
-// The element reads its text once, when it connects, and draws the player over it: another text is another
-// element, so React never writes into one that drew.
+// Another text is another element, which opens on its first step. With no key it is drawn as an edit: on the step
+// and the view the reader was on.
 export function Player({ text }: { text: string }) {
   useEffect(() => defineElement(), []) // in the browser, once the page has hydrated
   return <tritone-diagram key={text}>{text}</tritone-diagram>
@@ -555,7 +554,7 @@ And a template holds it, with its text as an interpolation:
 
 - **The text goes in with `{{ }}`**, which keeps its lines. A story written in the template itself loses them, since
   Vue joins the lines of a text, and the element draws a story with no actors, with no word of a mistake.
-- **A text that changes** is written over the player, which nothing draws again: use `Diagram`.
+- **A text that changes** is written over the player, and drawn on the step and the view the reader was on.
 - **Without `isCustomElement`**, the element still draws, and Vue warns in development that it found no component of
   that name.
 
@@ -636,8 +635,8 @@ And `<ClientOnly>` holds it:
 ```
 
 Rendered on the server, the element would be defined and draw before the page hydrates, and hydration would write
-its text back over the player. A page that wants the text in what its server sends renders the element there and
-calls `defineElement()` in `onNuxtReady` instead.
+its text back over the player, which draws it a second time. A page that wants the text in what its server sends
+renders the element there and calls `defineElement()` in `onNuxtReady` instead.
 
 ## Svelte
 
@@ -763,15 +762,15 @@ step Check
 step Keep
   app --> you: a session cookie`
 
-  // in the browser, once the page is hydrated: the element reads its text when it is defined
+  // in the browser, once the page is hydrated: the element draws its text when it is defined
   onMount(() => defineElement())
 </script>
 
 <tritone-diagram>{text}</tritone-diagram>
 ```
 
-`defineElement()` runs in `onMount`, and does nothing once the element is defined. A text that changes goes to a text
-node the element has already taken away, and nothing draws it: use `Diagram`.
+`defineElement()` runs in `onMount`, and does nothing once the element is defined. A text that changes goes to the text
+node the element read, and is drawn on the step and the view the reader was on.
 
 ## SvelteKit
 
@@ -809,7 +808,7 @@ step Keep
   imports `tritone`: with `adapter-node`, install the production dependencies where it runs.
 - **The element is [the one of Svelte](#the-element-in-svelte)**, with `defineElement()` in `onMount`, after the page
   has hydrated. In `hooks.client.ts`, which runs before, the element draws, and hydration writes its text back over
-  the player.
+  the player, which draws it a second time.
 
 ## Angular
 
@@ -957,17 +956,17 @@ step Keep
   app --> you: a session cookie`;
 
   constructor() {
-    // in the browser only, once Angular has written the element's text: the element reads it as it is defined
+    // in the browser only: a server has no custom elements
     afterNextRender(() => defineElement());
   }
 }
 ```
 
 - **`CUSTOM_ELEMENTS_SCHEMA`** lets the template hold a tag Angular does not know, and `afterNextRender` defines the
-  element in the browser, once Angular has written its text.
-- **Only an element of the first render draws.** One Angular creates later, under an `@if`, on another route or a
-  second time, joins the page before Angular writes its text, and the element says there is nothing to draw. For
-  those, and for a text that changes, use `Diagram`.
+  element in the browser alone.
+- **An element Angular creates later**, under an `@if` or on another route, joins the page before Angular writes its
+  text: it shows nothing until the text comes, then draws it. A text that changes is drawn on the step and the view
+  the reader was on.
 
 ## Astro
 
@@ -1312,10 +1311,6 @@ export default {
 And at the end of `docs/.vitepress/theme/style.css`:
 
 ```css
-/* .vp-doc styles the lists of a page's text: not the lists of a diagram */
-.vp-doc .tritone :is(ul, ol) { margin: 0; padding: 0; list-style: none; }
-.vp-doc .tritone li + li { margin-top: 0; }
-
 /* the diagrams take the theme the reader chose on the site, which may not be the one of their system */
 :root { --tritone-scheme: light; }
 :root.dark { --tritone-scheme: dark; }
@@ -1325,11 +1320,11 @@ And at the end of `docs/.vitepress/theme/style.css`:
   page has hydrated, and after each page its router shows. `vitepress` exports it, and its own theme uses it. Code in
   `enhanceApp` or in a hook of the router runs before the first page hydrates, and Vue would then find a drawing in
   the HTML it hydrates.
-- **The players of the page the reader left are let go.** `run()` draws the blocks too, but a player nobody lets go
-  keeps the page it was on in memory: one more at each page the reader goes to.
+- **The players of the page the reader left are let go**: a player kept would keep the page it was on in memory, one
+  more at each page the reader goes to.
 - **Tritone is fetched by the first page with a diagram**: a page with none fetches nothing of it.
-- **`.vp-doc` styles the lists of a page**, and the first rules keep them out of a diagram. The last two give the
-  diagrams the theme the reader chose with the switch of the site.
+- **The two rules of `style.css`** give the diagrams the theme the reader chose with the switch of the site. What
+  `.vp-doc` says of the lists and paragraphs of a page [does not reach a diagram](embedding.md#theming).
 - **Vue reads `{{` in a page, in a block tagged `tritone` too**: a text with `{{` in it goes in a container
   `::: v-pre`.
 - With `{ host: … }` in place of `{ as: 'element' }`, the plugin writes each block as the iframe of a hosted Tritone,
@@ -1496,11 +1491,6 @@ export default function CodeBlockWrapper(props: Props): ReactNode {
 And at the end of `src/css/custom.css`:
 
 ```css
-/* .markdown spaces the items of a page's lists: not those of a diagram */
-.markdown .tritone-story li + li {
-  margin-top: 0;
-}
-
 /* the diagrams take the theme the reader chose on the site, which may not be the one of their system */
 :root[data-theme='light'] { --tritone-scheme: light; }
 :root[data-theme='dark'] { --tritone-scheme: dark; }
@@ -1533,8 +1523,8 @@ step Keep
 - **MDX reads the text inside a tag as Markdown and JSX**, which would break a story: give it as a template literal,
   `{`…`}`. A `` ` `` or a `${` in the text needs a `\` before it. MDX takes the spaces off the start of each line,
   which a story and a trail do without.
-- **Infima spaces the items of the lists of a page**, and the first rule keeps them out of a diagram. The last two
-  give the diagrams the theme the reader chose with the switch of the site.
+- **The two rules of `custom.css`** give the diagrams the theme the reader chose with the switch of the site. What
+  Infima says of the lists of a page [does not reach a diagram](embedding.md#theming).
 
 `<tritone-diagram>` in an `.mdx` page draws too, with its text as a template literal, once a client module defines
 it. In `docusaurus.config.ts`, `clientModules: ['./src/clientModules/tritone.ts'],` and that module:
@@ -1548,8 +1538,7 @@ export function onRouteDidUpdate() {
 ```
 
 Defined at the top of the module instead, the element would draw into the HTML React then hydrates, which React
-refuses. And an element the router takes away keeps its player, and the page it was on, in memory: `Diagram` lets
-its player go.
+refuses. An element the router takes away lets its player go by itself.
 
 ## A server
 
@@ -1816,3 +1805,5 @@ export default app
 | [A server](#a-server) | Node 24.22.1, Bun 1.3.9, Deno 2.9.9, Wrangler 4.176.2, srvx 1.0.11, Next.js 16.5.3, Hono 5.0.4 with @hono/node-server 2.1.13 |
 
 Each with Tritone 0.8.0, Node 24.22.1 and npm 11.19.1: the pages in a headless Chrome 159, the servers with `curl`.
+What the element does with a text that comes late, or changes, was checked in React, Vue, Svelte and Angular with the
+version these pages come with.
