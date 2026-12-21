@@ -20,8 +20,9 @@ squash: `main` has to receive every commit of `dev` under its own title. When `m
 Nothing is published from a laptop, and nothing from the folder of the package itself: its `package.json` is
 `private`, and exports the source. The version in it is not the one of a release, which is the tag's.
 
-The rules are in [`.releaserc.js`](.releaserc.js). The one line of `releaseRules` there keeps a change that breaks
-at a minor version: it goes when it is time for 1.0.
+The rules are in [`.releaserc.js`](.releaserc.js). The first rule of `releaseRules` there keeps a change that
+breaks at a minor version: it goes when it is time for 1.0. The second makes a change to the documentation a patch:
+its pages are part of the package, and the site reads them from the version on npm.
 
 An urgent fix is a pull request from `main` to `main`, squashed. It is released at once, then comes back with a
 pull request from `main` to `dev`, merged with a merge commit as well: the same commit, not a copy of it.

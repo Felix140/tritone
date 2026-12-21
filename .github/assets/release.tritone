@@ -29,7 +29,7 @@ step A release
 step The version
   main -> ci: main moved
   note ci: feat → minor
-  say The job release reads the titles merged since the last tag. A fix is a patch, a feat a minor version, and docs or chore none at all.
+  say The job release reads the titles merged since the last tag. A fix or a docs is a patch, a feat a minor version, and a chore none at all.
 
 step Out
   ci -> npm: tritone@0.2.0
