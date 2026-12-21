@@ -34,6 +34,7 @@ import { drawStory } from '../../diagrams/story/render/renderer'
 import { tools } from '../../diagrams/story/render/tools'
 import {
   arrange,
+  defineElement,
   hasCanvas,
   hasChoices,
   hasPositions,
@@ -43,6 +44,7 @@ import {
   iso,
   mount,
   render,
+  run as runAll,
 } from '../../index'
 import { handleSvg } from '../../server'
 import { encode } from '../address'
@@ -450,6 +452,22 @@ export type Cases = {
     again: (string | number | boolean)[]
     kept: (string | number | boolean)[]
   }
+  /** `<tritone-diagram>` as each framework writes it, and `run()` under a router: see the case. */
+  element: Record<
+    | 'waits'
+    | 'late'
+    | 'over'
+    | 'taken'
+    | 'hydrated'
+    | 'filled'
+    | 'wrong'
+    | 'mended'
+    | 'moved'
+    | 'removed'
+    | 'back'
+    | 'ran',
+    (string | number)[]
+  >
   /**
    * The control that shows the whole drawing again, in a story and in a graph view: whether the line drawn on it
    * is the four arrows that point out, and how many pixels of it the browser draws, each way.
@@ -2641,6 +2659,142 @@ const afterwards = async (host: HTMLElement) => {
   host.remove()
 }
 
+// `<tritone-diagram>` as each framework writes it. An element in the page before its text, as Angular makes one under
+// an `@if`, then its text in a later task; a text written over its player, as React and Vue write one; a text written
+// in the text node the player took away, as Svelte and Angular do; the same text written back before the player, as
+// SvelteKit hydrates a page the element drew first; a blank text written over its player, then filled; a mistake, then
+// the text put right. A move in one task, as React
+// reorders, and a page swapped with the element kept in it, as Astro's `transition:persist`; the element taken away,
+// where it lets its player go and holds its text again, and put back, where it draws on the step it was. Then `run()`,
+// which lets go the blocks of a page a router took away the next time it runs. Last, five pages a router showed and
+// took away, with the element and a block each: what is left of them once the test collects the garbage
+const element: Cases['element'] = {
+  waits: [],
+  late: [],
+  over: [],
+  taken: [],
+  hydrated: [],
+  filled: [],
+  wrong: [],
+  mended: [],
+  moved: [],
+  removed: [],
+  back: [],
+  ran: [],
+}
+{
+  defineElement()
+  const signIn = `story Sign in
+you(laptop)[You]
+app(server)[App]
+users(database)[Users]
+step Ask
+  you -> app: email and password
+step Check
+  app -> users: find the user
+step Keep
+  app --> you: a session cookie`
+  const signUp = signIn.replace('Sign in', 'Sign up')
+  const { host } = ours('<tritone-diagram>, as frameworks write it', 'width:480px')
+  const at = (of: Element) => [
+    of.querySelector<HTMLElement>('[aria-current=step]')?.dataset.step ?? 'none',
+    of.querySelector('.tts-title')?.textContent ?? 'none',
+    // a text the page wrote that is still in sight beside the player
+    [...of.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).length,
+  ]
+  const next = (of: Element) => of.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+  const late = document.createElement('tritone-diagram')
+  host.append(late)
+  const node = late.appendChild(new Text(''))
+  await frames()
+  element.waits = [late.childElementCount, late.textContent ?? '']
+  node.data = signIn
+  await frames()
+  element.late = at(late)
+  next(late)
+  late.textContent = signUp
+  await frames()
+  element.over = at(late)
+  // one key is one step: the player before was let go
+  next(late)
+  element.over.push(at(late)[0])
+  const svelte = document.createElement('tritone-diagram')
+  const own = svelte.appendChild(new Text(signIn))
+  host.append(svelte)
+  await frames()
+  next(svelte)
+  own.data = signUp
+  await frames()
+  element.taken = [String(own.isConnected), ...at(svelte)]
+  svelte.prepend(new Text(signUp))
+  await frames()
+  element.hydrated = at(svelte)
+  const blank = svelte.appendChild(new Text(''))
+  await frames()
+  blank.data = signIn
+  await frames()
+  element.filled = at(svelte)
+  svelte.textContent = 'story Broken\na[A]\na -> missing'
+  await frames()
+  element.wrong = [owned(svelte), svelte.textContent ?? '']
+  svelte.textContent = signUp
+  await frames()
+  element.mended = at(svelte)
+  const player = svelte.firstElementChild
+  const aside = host.appendChild(document.createElement('div'))
+  aside.append(svelte)
+  host.append(svelte)
+  const swapped = host.appendChild(document.createElement('section'))
+  swapped.append(svelte)
+  const page = document.createElement('section')
+  const spot = page.appendChild(document.createElement('i'))
+  swapped.replaceWith(page)
+  spot.replaceWith(svelte)
+  await frames()
+  element.moved = [String(player === svelte.firstElementChild), ...at(svelte)]
+  svelte.remove()
+  await frames()
+  const tally = touched(svelte)
+  next(svelte)
+  await frames()
+  element.removed = [owned(svelte), svelte.textContent === signUp ? 'its text' : 'other', tally()]
+  host.append(svelte)
+  await frames()
+  element.back = at(svelte)
+  const block = host.appendChild(Object.assign(document.createElement('pre'), { className: 'tritone' }))
+  block.textContent = signIn
+  await runAll()
+  element.ran.push(block.dataset.processed ?? 'none', block.querySelectorAll('[data-actor]').length)
+  block.remove()
+  await runAll()
+  element.ran.push(
+    block.dataset.processed ?? 'none',
+    block.className,
+    block.textContent === signIn ? 'its text' : 'other',
+  )
+  host.append(block)
+  await runAll()
+  element.ran.push(block.querySelectorAll('[data-actor]').length)
+  block.remove()
+  late.remove()
+  svelte.remove()
+  await runAll()
+  host.remove()
+  // what the test asks of, once it collected the garbage: the pages a router took away that are still in memory
+  const visited: WeakRef<Element>[] = []
+  for (let visit = 0; visit < 5; visit++) {
+    const shown = document.body.appendChild(document.createElement('main'))
+    shown.appendChild(document.createElement('tritone-diagram')).textContent = signIn
+    shown.appendChild(Object.assign(document.createElement('pre'), { className: 'tritone' })).textContent = signIn
+    await runAll()
+    await frames()
+    visited.push(new WeakRef(shown))
+    shown.remove()
+  }
+  await runAll()
+  Object.assign(window, { visited: () => visited.filter((ref) => ref.deref()).length })
+}
+
 // A page follows its players with `subscribe` and `getSnapshot` of their handles, as a toolbar of its own does: a story
 // under keys, its own buttons and commands, and the end of a step that comes with no input; a film held, let go, gone
 // on by itself and taken by the reader; two stories side by side; a story mounted over and let go; a graph in space;
@@ -3845,6 +3999,7 @@ const cases: Cases = {
   resized,
   left,
   destroyed,
+  element,
   followed,
   framed,
   chose,

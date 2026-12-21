@@ -5,6 +5,7 @@ import { registerKind } from './diagrams/story/kinds'
 import { trail } from './diagrams/trail'
 import {
   type Diagram,
+  type Handle,
   hasCanvas,
   hasChoices,
   hasPositions,
@@ -76,6 +77,9 @@ export async function render(text: string, options: Options = {}) {
 
 // A request takes precedence at once, but only a player ready to draw takes the element from the last one.
 const requests = new WeakMap<HTMLElement, () => boolean>()
+// The handle of the player each element holds, as `mount` gave it: what `run()` and the element let go, and the step
+// and the view the element opens its next text on
+const players = new WeakMap<HTMLElement, unknown>()
 
 /**
  * Text → the interactive diagram inside `element`, or nothing if a later call took its place while it waited. It
@@ -84,14 +88,28 @@ const requests = new WeakMap<HTMLElement, () => boolean>()
  * with `registerDiagram` gives what its own `mount` gives, which none of the six takes for a built-in handle.
  */
 export async function mount(element: HTMLElement, text: string, options: Options = {}) {
+  // a ref a framework has not filled yet, a ref handed whole, or a selector in place of the element
+  if (element?.nodeType !== 1)
+    throw new TypeError(
+      `Tritone: mount draws in an element of the page, and was given ${element && typeof element === 'object' ? 'an object' : element}`,
+    )
   const current = () => requests.get(element) === current
   requests.set(element, current)
   try {
-    return await diagrams.find((candidate) => candidate.detect(text))!.mount(element, text, options, current)
+    const player = await diagrams.find((candidate) => candidate.detect(text))!.mount(element, text, options, current)
+    if (current() && player !== undefined) players.set(element, player)
+    return player
   } catch (error) {
     // An old mistake must not replace the new drawing in run() or in a custom element either.
     if (current()) throw error
   }
+}
+
+/** Lets the player in `element` go, a mount still on its way too: `run()` and the element then give it back its text. */
+function letGo(element: HTMLElement) {
+  requests.delete(element)
+  ;(players.get(element) as Partial<Handle> | undefined)?.destroy?.()
+  players.delete(element)
 }
 
 /**
@@ -103,29 +121,127 @@ export function arrange(text: string, moved: Moved): string {
   return diagrams.find((candidate) => candidate.detect(text))!.arrange?.(text, moved) ?? text
 }
 
-/** Turns every element matching `querySelector` into a diagram, reading its text and its `data-model`. */
+// What each element `run()` drew in held before, given back once the element leaves the page
+const ran = new Map<HTMLElement, Node[]>()
+
+/**
+ * Turns every element matching `querySelector` into a diagram, reading its text and its `data-model`. First it lets go
+ * the diagrams it drew whose element left the page, as the page a router showed before, and gives each element back
+ * what it held, for a later `run()` to draw it again.
+ */
 export async function run({ querySelector = '.tritone' } = {}) {
+  for (const [element, held] of ran) {
+    if (element.isConnected) continue
+    ran.delete(element)
+    letGo(element)
+    element.replaceChildren(...held)
+    delete element.dataset.processed
+  }
   for (const element of document.querySelectorAll<HTMLElement>(querySelector)) {
     if (element.dataset.processed) continue
     element.dataset.processed = 'true'
+    ran.set(element, [...element.childNodes])
     await mount(element, element.textContent ?? '', { model: element.dataset.model }).catch((error) => {
       element.textContent = error instanceof Error ? error.message : String(error)
     })
   }
 }
 
-/** Defines `<tritone-diagram>`: the diagram as an element, for any framework or none. */
+/**
+ * Defines `<tritone-diagram>`: the diagram as an element, for any framework or none. It draws its text once it has
+ * one, and the text a framework writes into it later, on the step and the view of the player before. Out of the page
+ * past a move, it lets its player go, and draws again where the reader was if it is put back.
+ */
 export function defineElement(name = 'tritone-diagram') {
   if (customElements.get(name)) return
   customElements.define(
     name,
     class extends HTMLElement {
+      /**
+       * What its text is read from: what the page put in it, then the text nodes a framework writes in it over the
+       * player. A framework writes again in these while the player is in their place.
+       */
+      #taken: Node[] = []
+      /** The text drawn, or on its way: none before the first, nor once it let its player go. */
+      #text = ''
+      /** The step and the view of the player before, which the next text opens on. */
+      #kept: Options = {}
+      /** A mistake written in place of the diagram. */
+      #said?: Text
+      // a text written in it, or in what it was read from; what a player writes in it is markup, never a text
+      #watch = new MutationObserver((records) => {
+        const texts = (record: MutationRecord) =>
+          [...record.addedNodes].some((node) => node.nodeType === Node.TEXT_NODE)
+        if (records.some((record) => record.type === 'characterData' || texts(record))) this.#read()
+      })
+
       connectedCallback() {
-        // A move reconnects the same element. Its first mount may still be loading or have replaced the text.
-        if (requests.has(this)) return
-        mount(this, this.textContent ?? '', { model: this.getAttribute('model') ?? undefined }).catch((error) => {
-          this.textContent = error instanceof Error ? error.message : String(error)
+        this.#watch.observe(this, { childList: true })
+        for (const node of this.#taken)
+          this.#watch.observe(node, { characterData: true, childList: true, subtree: true })
+        // a move: the player, or the draw on its way, stays
+        if (!requests.has(this)) this.#read()
+      }
+
+      disconnectedCallback() {
+        // a move takes it out and puts it back in one go: only an element still out of the page lets its player go
+        queueMicrotask(() => {
+          if (this.isConnected) return
+          this.#watch.disconnect()
+          if (!requests.has(this) && !players.has(this)) return
+          this.#keep()
+          this.#text = ''
+          letGo(this)
+          this.replaceChildren(...this.#taken)
         })
+      }
+
+      #keep() {
+        const before = players.get(this)
+        if (isHandle(before)) this.#kept = { step: hasSteps(before) ? before.step : undefined, view: before.view }
+      }
+
+      /** Draws the text the page wrote in it, or in what it was read from, once it is not blank. */
+      #read() {
+        const own = [...this.childNodes].filter(
+          (node): node is Text => node.nodeType === Node.TEXT_NODE && node !== this.#said,
+        )
+        const joined = (nodes: Node[]) =>
+          nodes.map((node) => (node.nodeType === Node.COMMENT_NODE ? '' : node.textContent)).join('')
+        // A type the page registered may draw words in the element, which read again would draw for ever
+        const builtIn = [story, trail, graph].includes(diagrams.find((diagram) => diagram.detect(this.#text))!)
+        // Before its first text, its text is all the page put in it. Then it is a text the page writes in the element: a
+        // blank one, as a node a framework fills later, is only watched
+        const written = !this.#text || (builtIn && Boolean(joined(own).trim()))
+        if (written) this.#taken = this.#text ? own : [...this.childNodes]
+        for (const node of written ? this.#taken : own)
+          this.#watch.observe(node, { characterData: true, childList: true, subtree: true })
+        const text = joined(this.#taken)
+        // a text written over the player is drawn even when it is the same, as hydration writes it back
+        if (text.trim() && (written || text !== this.#text)) this.#draw(text)
+      }
+
+      #draw(text: string) {
+        this.#text = text
+        this.#keep()
+        const drawing = mount(this, text, { ...this.#kept, model: this.getAttribute('model') ?? undefined })
+        const asked = requests.get(this)
+        drawing.then(
+          (player) => {
+            // drawn as the element left the page and let go: the player goes too, and the element has its text again
+            if (player === undefined || this.isConnected || requests.get(this) === asked) return
+            ;(player as Partial<Handle> | null)?.destroy?.()
+            this.replaceChildren(...this.#taken)
+          },
+          (error) => {
+            if (requests.get(this) !== asked) return
+            // the mistake in place of the diagram, as on a first draw: the player before it goes
+            this.#said = new Text(error instanceof Error ? error.message : String(error))
+            letGo(this)
+            this.replaceChildren(this.#said)
+            this.#watch.takeRecords()
+          },
+        )
       }
     },
   )
