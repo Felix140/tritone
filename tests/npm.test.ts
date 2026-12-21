@@ -1,17 +1,17 @@
 /**
  * The package as somebody who installs it gets it. `npm.ts` writes what is published, `npm pack` makes the archive of
  * it, and the archive is installed in an empty project in the folder of temporary files, where nothing of this
- * checkout is within reach: no `src`, no workspace, no `node_modules` but its own. There Node draws a story and
- * answers a request for an image, TypeScript reads the declarations as a project of Node and as one with a bundler,
- * and a browser mounts a story from the files as they are, with nothing built: once from the entry that fetches its
- * parts when a text needs them, once from the one file that holds them all.
+ * checkout is within reach: no `src`, no workspace, no `node_modules` but its own and the types of markdown-it. There
+ * Node draws a story and answers a request for an image, TypeScript reads the declarations as a project of Node and as
+ * one with a bundler, and a browser mounts a story from the files as they are, with nothing built: once from the entry
+ * that fetches its parts when a text needs them, once from the one file that holds them all.
  *
  * It needs `node` and `npm`, and a Chrome for the last part: with none it is skipped, and the checks of a pull
  * request, which have them, fail without.
  */
 import { expect, test } from 'bun:test'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
@@ -105,6 +105,7 @@ import { highlight } from 'tritone/highlight'
 import markdown, { type MarkdownOptions } from 'tritone/markdown-it'
 import { handleSvg, type Store } from 'tritone/server'
 import general from 'tritone/icons/general' with { type: 'json' }
+import MarkdownIt from 'markdown-it'
 
 const options: Options = { model: 'flat', step: 1 }
 const row: Model = (graph) => ({
@@ -121,6 +122,9 @@ export const most: number = MOST.actors
 export const painted: string = highlight('story x')
 export const answer: Promise<Response> = handleSvg(new Request('https://example.org/svg/x.svg'))
 export const prefix: string = general.prefix
+// the plugin on a real markdown-it, whose rules read more of a token than the plugin declares
+export const md: MarkdownIt = new MarkdownIt().use(markdown, { host: 'https://d.example' })
+md.use(markdown, { as: 'element' })
 export { markdown, mount, tritone }
 export type { Diagram, MarkdownOptions, Store }
 export async function controls(host: HTMLElement, text: string): Promise<Handle | undefined> {
@@ -479,6 +483,9 @@ async function install() {
     await Bun.write(join(project, 'package.json'), '{ "name": "consumer", "private": true, "type": "module" }\n')
     // from the archive alone: the package depends on nothing, so nothing is asked of a registry
     run([npm, 'install', '--offline', '--no-audit', '--no-fund', '--ignore-scripts', `./${filename}`], project)
+    // the types a project that uses the plugin installs: this checkout's, a dev dependency, asked of no registry either
+    await mkdir(join(project, 'node_modules/@types'))
+    await symlink(join(ROOT, 'node_modules/@types/markdown-it'), join(project, 'node_modules/@types/markdown-it'))
     await Bun.write(join(project, 'use.mjs'), USE)
     const used = JSON.parse(run([node, 'use.mjs'], project))
 
@@ -496,6 +503,8 @@ async function install() {
           target: 'es2022',
           lib: ['es2022', 'dom', 'dom.iterable'],
           strict: true,
+          // not part of `strict`, and in the settings `tsc --init` writes
+          exactOptionalPropertyTypes: true,
           noEmit: true,
           // the declarations themselves are checked, not only what uses them
           skipLibCheck: false,
