@@ -115,6 +115,10 @@ test('the release tools write the notes of a release, from the titles of what wa
   expect(notes).toContain('explain image embeds')
   // what asks for no version is not in the notes of one
   expect(notes).not.toContain('move a file')
+  // unless it breaks something: it asks for one then, and has the preset's title over it as the rest does
+  const broken = await notesOf([['b5c6d7e8', 'refactor(api)!: drop a name (#46)']])
+  expect(broken).toContain('### Code Refactoring')
+  expect(broken).toContain('drop a name')
 })
 
 test('the notes link an issue from its number, and not from a colour or an id a commit names', async () => {
