@@ -521,9 +521,14 @@ export function groundFlat(
 export function flat(tools: Tools): Projection {
   const place = (story: Story) => placeFlat(story, tools)
   // The way of the drawing of a story is that of its floor as its routes sized it, which only a drawing knows: the
-  // last one of each story is kept, by where its actors stood and the cells it kept whole
+  // last one of each story is kept, by where its actors stood and the cells it kept whole beside theirs. A cell kept
+  // where somebody stands opens nothing, as the one under an actor that is pressed: such a press finds no route again
   const ways = new WeakMap<Story, { drawn: string; way: ReturnType<typeof above> }>()
-  const mark = (placed: Map<string, Floor>, kept: number[][] = []) => `${[...placed.values()]} ${kept}`
+  const mark = (placed: Map<string, Floor>, kept: number[][] = []) => {
+    const spots = [...placed.values()]
+    const stood = new Set(spots.map((spot) => `${spot.map((value) => Math.round(value / tools.CELL))}`))
+    return `${spots} ${kept.filter((cell) => !stood.has(`${cell}`))}`
+  }
   const ground = (story: Story, view: StoryView = {}) => {
     const placed = place(story)
     return groundFlat(story, view, tools, placed, (way) => ways.set(story, { drawn: mark(placed, view.kept), way }))

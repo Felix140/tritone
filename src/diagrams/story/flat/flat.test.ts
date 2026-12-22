@@ -1502,6 +1502,28 @@ test('a map is worked out once: every step drawn over it is the one drawn alone,
   ground({ step: 3, labels: 1.3 }).place(1.45)
   for (const [step] of large.steps.entries()) ground({ step, labels: 1.45 })
   expect([placed.get('name'), placed.get('zone')]).toEqual([undefined, 3 * zones])
+  // A press on an actor asks for the way of the drawing with the cell it stands on kept whole, which it is already:
+  // the routes of the map are not found again, however many actors are pressed. A cell nobody stands on opens the map
+  let found = 0
+  const pressed = flat({
+    ...tools,
+    paths: (...args: Parameters<typeof tools.paths>) => {
+      found++
+      return tools.paths(...args)
+    },
+  })
+  pressed.draw(large, { step: 0 })
+  const cells = [...pressed.place(large).values()].map((spot) => spot.map((value) => Math.round(value / CELL)))
+  const drawn = found
+  for (const cell of cells.slice(0, 5)) {
+    expect(pressed.of(large, [cell]).at(cell[0] * CELL, cell[1] * CELL)).toEqual(
+      pressed.of(large).at(cell[0] * CELL, cell[1] * CELL),
+    )
+  }
+  expect(found).toBe(drawn)
+  const free = [Math.max(...cells.map(([col]) => col)) + 3, Math.max(...cells.map(([, row]) => row)) + 3]
+  pressed.of(large, [free])
+  expect(found).toBeGreaterThan(drawn)
 })
 
 test('the clock: the floor and the flat view play every message of a story at the same seconds', () => {
