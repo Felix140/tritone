@@ -85,9 +85,11 @@ const FULL = 'box-shadow:inset 0 0 0 99px #0000;color:#fff'
  * the same way from the middle of its plate, with its title, and one that leaves shrinks into it. What comes waits
  * 400 ms, the time a plate takes to be nearly there, for each plate under it that comes too. A plate that leaves
  * waits 600 ms, the time a shape takes to shrink, for what stood on it, and 600 ms more than any plate in it that
- * leaves. The player says how many of those turns each waits, as `--tts-wait`. The heavy line of a message that had
- * landed, which the player marks `out` and tells it is one long, goes into its tip from its tail, as it grew, and fades
- * as it gets there: 600 ms, as a shape that leaves. A label the next drawing shows again glides to its new place, as an
+ * leaves. The player says how many of those turns each waits, as `--tts-wait`. A plate that stays and is another
+ * size, as who stands on it comes or goes, grows or shrinks from the plate it was in 400 ms, which the player
+ * animates. The heavy line of a message that had landed, which the player marks `out` and tells it is one long, goes
+ * into its end from its tail, as it grew, and fades as it gets there: 600 ms, as a shape that leaves, and what stood
+ * on that end, `out` too, fades as the line gets there. A label the next drawing shows again glides to its new place, as an
  * offset the player puts on it that shrinks to nothing in 400 ms. A label of a message or a note the next drawing
  * shows from its first frame, and the last one did not, comes from nothing in 300 ms, which the player marks `in`, as
  * it does a name and a title; one the next drawing does not show, which the player marks `out`, goes to nothing in
@@ -120,7 +122,7 @@ const FULL = 'box-shadow:inset 0 0 0 99px #0000;color:#fff'
  *
  * Under Motion whoever plays in the round on the clock, which the player marks `lit`, looks as an actor under a
  * pointer does, a heavier contour and its name on the ink, and the floor under it glows in its colour: its shadow,
- * larger, or on a map the tile of its picture. From far, where the names are left out, the shadow is larger still, a
+ * larger, or on a map its card. From far, where the names are left out, the shadow is larger still, a
  * point of light among the shapes that stand back. A zone that plays has the edge of its plate and the patch of its
  * title in the ink, as one that answers a message. Lit comes and goes in a fifth of a second, and a pointer that
  * hovers wins: on a drawing marked `hover` nobody looks lit.
@@ -296,7 +298,10 @@ ${TONES.map((tone) => `.tts-legend .k-${tone}{--k:var(--t-${tone})}`).join('')}
 .tts-stage .token.out{animation:tts-out .6s ease-in-out forwards;pointer-events:none}
 .tts-stage .plate.out{animation:tts-out .6s calc(var(--tts-wait) * .6s) ease-in-out forwards}
 .tts-stage .route.out{stroke-dasharray:1 2;animation:tts-undraw .6s ease-in-out forwards}
+.tts-stage .pkt.out{animation:tts-gone .25s .35s forwards}
 .tts-stage :is(.pill,.lead).out{animation:tts-gone .3s calc(var(--tts-wait,0) * .6s) forwards;pointer-events:none}
+.tts-stage .route.gone{animation:tts-gone .25s forwards}
+.tts-stage svg.moved :where(.route,.pkt):not(.gone,.out){animation:tts-fade .25s}
 .tts-stage.paused :is(.in,.out){animation-play-state:paused}
 @keyframes tts-in{0%{transform:scale(0);opacity:0}25%{opacity:1}42%{transform:scale(1.14)}64%{transform:scale(.95)}82%{transform:scale(1.03)}}
 @keyframes tts-fade{from{opacity:0}}
@@ -310,10 +315,11 @@ ${TONES.map((tone) => `.tts-legend .k-${tone}{--k:var(--t-${tone})}`).join('')}
 .tts-stage .token .shadow{transform-box:fill-box;transform-origin:center}
 .tts-stage svg:not(.hover) .token.lit .shadow{fill:var(--k);stroke-opacity:0;opacity:.8;scale:1.2}
 .tts-stage.far svg:not(.hover) .token.lit .shadow{scale:2.2}
-.tts-stage .token>rect:first-child{fill:var(--k,var(--t-soft));fill-opacity:0}
-.tts-stage svg:not(.hover) .token.lit>rect:first-child{fill-opacity:.35}
+.tts-stage svg:not(.hover) .token.lit>.tile{fill:var(--k,var(--t-soft));fill-opacity:.35}
 .tts-stage svg:not(.hover) .plate.lit{stroke:var(--t-ink);stroke-width:2}
 .tts-stage svg:not(.hover) .pill.zone.lit rect{fill:var(--t-ink)}
+.tts-stage svg:not(.hover) .pill.zone.lit text{fill:var(--t-paper)}
+.tts-stage svg:not(.hover) .pill.zone.lit .icon{color:var(--t-paper)}
 .tts-stage svg.hover .route.over{opacity:1;stroke-width:2.5}
 .tts-stage svg.hover .route:not(.over,.now){opacity:.12}
 .tritone-map .tts-stage svg.hover :is(.route.now,.pkt):not(.over){opacity:.12}
@@ -322,11 +328,11 @@ ${TONES.map((tone) => `.tts-legend .k-${tone}{--k:var(--t-${tone})}`).join('')}
 .tritone-map .tts-stage [data-actor]:focus{outline:none}
 .tritone-map .tts-stage [data-actor]:focus-visible{outline:2px solid var(--t-ink);outline-offset:2px}
 .tts-stage :is(.token,.pill.name).aside{opacity:.35}
-.tts-stage.far .pill.name:not(.over),.tts-stage.far .token :is(.mark,.display,.led,.bezel:not(g)){visibility:hidden}
+.tts-stage.far .pill:is(.name:not(.over),.zone.inner),.tts-stage.far .token :is(.mark,.display,.led,.bezel:not(g)){visibility:hidden}
 .tts-stage.far .tritone-story-scene.road .ribbon .station .callout{opacity:0}
 .tts-stage.far .tritone-story-scene.road .ribbon .sign{opacity:1}
 .tts-stage.far .road .token :is(.mark,.bezel,.display,.led){visibility:visible}
-@media (prefers-reduced-motion:no-preference){.tts-stage :is(.token,.pill.name).aside,.tritone-map .tts-stage .ring{transition:opacity .2s .1s}.tts-stage .road .ribbon :is(.callout,.sign){transition:opacity .3s}.tts-stage .token .rim *{transition:stroke-width .2s}.tts-stage .token .shadow{transition:.2s;transition-property:fill,stroke-opacity,opacity,scale}.tts-stage :is(.token>rect:first-child,.pill:is(.name,.zone) :is(rect,text),.plate){transition:.2s;transition-property:fill,fill-opacity,stroke,stroke-width}}
+@media (prefers-reduced-motion:no-preference){.tts-stage :is(.token,.pill.name).aside,.tritone-map .tts-stage .ring{transition:opacity .2s .1s}.tts-stage .road .ribbon :is(.callout,.sign){transition:opacity .3s}.tts-stage .token .rim *{transition:stroke-width .2s}.tts-stage .token .shadow{transition:.2s;transition-property:fill,stroke-opacity,opacity,scale}.tts-stage :is(.tile,.pill:is(.name,.zone) :is(rect,text),.plate){transition:.2s;transition-property:fill,fill-opacity,stroke,stroke-width}}
 .tritone-canvas>.tts-body{position:relative;min-height:100%;overflow:clip;border-radius:inherit}
 .tritone-canvas .tts-body>:not(.tts-stage){position:relative;z-index:1}
 .tritone-canvas :is(.tts-head,.tts-chips,.tts-legend,.tts-nav,.tts-side){margin:-6px -12px;padding:6px 12px;border-radius:12px;background:color-mix(in srgb,var(--t-paper) 72%,transparent);-webkit-backdrop-filter:blur(10px) saturate(1.5);backdrop-filter:blur(10px) saturate(1.5)}

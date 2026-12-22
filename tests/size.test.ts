@@ -28,7 +28,9 @@ import { expect, test } from 'bun:test'
 // once a shape was a solid thing, with round edges, a line of light and a soft shadow, and the kinds were 40, and
 // `index.ts`, `server.ts` and the pipeline on 2026-12-07, once the line of a message grew from its tail, and
 // `index.ts` and `server.ts` that day, once a message set off slowly and slowed down to land, and those two on
-// 2026-12-08, once a label came on the clock and the player glided what is said again.
+// 2026-12-08, once a label came on the clock and the player glided what is said again, and those two on 2026-12-22,
+// once a route turned in a curve and shared its line into an actor, and a label stood beside its line, with the flat
+// view and the trail that day.
 // A model is weighed with the helpers it shares with other models, and the pipeline with the 2.4 kB it shares with the
 // story player, the canvas for the most part and the drawing of an icon, so a page fetches a little less than the sum.
 const measured: Record<string, number> = {
@@ -123,8 +125,16 @@ const measured: Record<string, number> = {
   // players that may with `hasPositions`; 45470 before `<tritone-diagram>` drew a text a framework writes in it late
   // or again, on the step and the view it was, and let its player go once it left the page, `run()` let go the
   // diagrams whose element left the page, and `mount` said it was handed no element; 46157 before the two left
-  // a diagram the page mounted there to the page, 46178 before the element waited for the whole of a text that streams in
-  'index.ts': 46271,
+  // a diagram the page mounted there to the page, 46178 before the element waited for the whole of a text that streams in;
+  // 46271 before a turn of a route was a curve of its path and every tip one size, a route went around a zone neither
+  // of its ends is in and shared its line into an actor, the label of a message stood beside the lines of its step and
+  // said once what several messages bring one actor, and an actor that is dragged followed the pointer and eased in;
+  // 48238 before the tip of a route gave its place to what lands on it, and a plate was as large as who is on the
+  // stage and grew between two steps; 49744 before a line said the room it has for the routes along it and a drawing
+  // how wide they ask a row to be, a canvas told a map the size its screen asks for, and a drawing said it is a map;
+  // 50102 before the frame of the floor held the titles of every flow, a pause held a plate that grows, the name of a
+  // dragged actor stayed with its shape and no tip showed under the message that leaves the end of its line
+  'index.ts': 50295,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   // 655 before the statements of a trail, 789 before `tag`
@@ -177,7 +187,13 @@ const measured: Record<string, number> = {
   // 24833 before a message took the colour of its sender and a return an open sign, which an image draws too
   // 25266 before the layouts reserved written cells for actors
   // 25405 before a picture carried the rules for the last frame under reduced motion
-  'server.ts': 25488,
+  // 25488 before a turn of a route was a curve of its path and every tip one size, a route went around a zone neither
+  // of its ends is in and shared its line into an actor, and the label of a message stood beside the lines of its step
+  // and said once what several messages bring one actor, which an image draws too; 26727 before the tip of a route
+  // gave its place to what lands on it and a plate was as large as who is on the stage; 27709 before a line said the
+  // room it has for the routes along it and a drawing how wide they ask a row to be, and a drawing said it is a map;
+  // 28009 before the frame of the floor held the titles of every flow
+  'server.ts': 28034,
   // what `index.ts` fetches the first time a story is asked flat: the layout and the drawing of the flat view. What it
   // shares with the floor, the clock, the routes, the labels and the kinds, it is handed by the page that fetched it,
   // and imports none of: this is all a page fetches for it, and a page of stories on the floor the files it did.
@@ -199,7 +215,14 @@ const measured: Record<string, number> = {
   // and a note their marked words
   // 5216 before a message on a map took the colour of its sender and the sign the floor gives it
   // 5193 before the layouts reserved written cells for actors
-  'diagrams/story/flat/render.ts': 5190,
+  // 5190 before the title of a zone moved along its edge off the lines that cross it, a map said how round its routes
+  // turn and that a map for a wide screen has one line a side, and a label was handed the lines of its step
+  // 5353 before an actor of a map stood on a tile with no outline, its picture larger and in the middle of it
+  // 5453 before an actor of a map was a card, its name beside its picture, on dotted paper, a row nobody stands on
+  // was as wide as the routes along it ask, and the title of an outer zone was written larger from far
+  // 5830 before the rules of a map named its drawing by its class, the title of a zone read from far kept off the end
+  // of a route, a name its two lines hold was written whole, and a press found no route again
+  'diagrams/story/flat/render.ts': 5961,
   // what `index.ts` and the image endpoint fetch the first time a text is a trail: its parser and its layout, handed
   // the mistake of a text and the colours of a story by who fetched them
   // 5417 before the floor of a trail was a road on the floor of a story, a slab with the shape of each station by it
@@ -208,8 +231,9 @@ const measured: Record<string, number> = {
   // 8566 before a card had badges, tags, a ring around its number and the stroke of a marker under its words, all
   // measured with the widths of Arial, which it carries, and the road of a slide came out of a mist; 9843 before
   // the arrows on the road and the sign of a station, which a stage shows from far; 10255 before a line that is not
-  // read was told what a line of a trail starts with
-  'diagrams/trail/pipeline.ts': 10447,
+  // read was told what a line of a trail starts with; 10447 before the labels it places as a story does kept off
+  // the lines of their step
+  'diagrams/trail/pipeline.ts': 10604,
   // what `index.ts` fetches later, when a text is Mermaid: the pipeline once, and the model the text is drawn in
   // 10123 before that canvas, which it is weighed with; 10606 before the labels of a canvas held their size on
   // the screen and made room for each other; 10934 before its control that shows everything was a compass; 11082

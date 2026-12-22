@@ -33,6 +33,7 @@
 .tritone-story-scene .token .rod{fill:none;stroke-width:4;vector-effect:none}
 .tritone-story-scene .token .rim *{stroke-width:5;vector-effect:none}
 .tritone-story-scene .route{fill:none;stroke:var(--t-ink);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;opacity:.22}
+.tritone-story-scene .tip{fill:var(--t-ink);opacity:.22}
 .tritone-story-scene .route.now{opacity:1;stroke-width:3}
 .tritone-story-scene .route.no{stroke-dasharray:1 7}
 .tritone-story-scene marker path{fill:var(--t-ink);fill:context-stroke}

@@ -405,7 +405,7 @@ step In the cache
 
 The same story, drawn as a map: the floor seen from straight above, every actor and every zone on it from the first
 frame, and the flow lighting its way through it. Use it when the reader should see where every part of a flow runs
-while the flow plays: whoever takes part has a ring, and whoever has not taken part yet waits, dimmed. A control
+while the flow plays: whoever takes part has a card that stands out, and whoever has not taken part yet waits, dimmed. A control
 of the player shows every link of the map at once. The text does not change: a block tagged `tritone flat`, or a page that asks for the model `flat`.
 
 ```tritone flat

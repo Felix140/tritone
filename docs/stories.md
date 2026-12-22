@@ -180,7 +180,7 @@ step Check
 
 The same kind of story, drawn [flat](language.md#the-flat-view): the floor seen from straight above, as a map. Every
 part and every environment is on it from the first frame, and the flow lights its way through it: at each step
-whoever takes part has a ring, and whoever has not taken part yet waits, dimmed. The control after **Next**
+whoever takes part has a card that stands out, and whoever has not taken part yet waits, dimmed. The control after **Next**
 shows every link of the map at once. The text is a story like any other; the block is tagged `tritone flat`, and a page asks for it with the
 model `flat`.
 

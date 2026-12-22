@@ -340,7 +340,7 @@ handed the graph. Nothing of it turns: it is seen from straight above, and a rea
 
 | In the graph | On the map |
 | --- | --- |
-| A node | A picture over its name: its [icon](#icons), or the shape of a service. It stands with the nodes of the innermost group it is in |
+| A node | A card: its picture, its [icon](#icons) or the shape of a service, and its name beside it. It stands with the nodes of the innermost group it is in |
 | A group, and a [group in a group](#a-group-in-a-group) | A plate with its title, a group in a group a plate inside it. Each is in a colour: an outer group the one it has in the other models, a group in a group the next in turn, and never the colour of the group around it |
 | An edge | A route along the lines of the map, which passes over no other node, drawn in dashes that go down it the way the edge goes for as long as the map is on screen. The node that is selected, or under a pointer, has a stream along each of its links as well: small dots, one after the other, that run the way the link goes. The route, its tip and its dots are in the colour of the group the edge leaves, the one its first node stands in directly, and coral from a node in no group: a node reached from three groups is reached in three colours. Every edge moves at once: nothing moves under `prefers-reduced-motion`, in the player and in an image of the map |
 | An edge that goes both ways, `a <--> b` | Two routes side by side, one each way, each with its tip, its dashes and its stream, and never in one colour: between two nodes of one group the way back is mint, or coral beside mint |
@@ -357,11 +357,13 @@ handed the graph. Nothing of it turns: it is seen from straight above, and a rea
   `select(id)` of the handle and follows `selected` of its snapshot, as on a graph in space: see
   [selection](#selection). A map draws no bar, and a number selects nothing.
 - In a [canvas](embedding.md#the-canvas) a drag moves a node to another cell: see [moved nodes](#moved-nodes).
-- In a Sankey map a source node and its group share a name. The ring marks the node and its links reach its tile.
+- In a Sankey map a source node and its group share a name. The card that stands out marks the node, and its links
+  reach that card.
 - A map holds what a story drawn flat [holds](language.md#what-one-story-holds): with the whole of it in sight, up
   to 40 nodes on a wide screen. A larger one is drawn whole, its names too small to read until a zoom brings them
   to a size to read. `advise` says nothing of Mermaid text.
-- Its labels are those of a story drawn flat: a name under each picture, kept to its cell.
+- Its labels are those of a story drawn flat: a name on each card, beside its picture, and the title of an outer
+  group read from far.
 
 ## Models
 

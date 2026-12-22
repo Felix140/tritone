@@ -22,7 +22,7 @@ one example you can turn with the pointer.
 | `dominators` | Bottlenecks: the nodes no path can get around | A cone tree: each node hangs under the nearest node that every way to it goes through |
 | `sankey` | Amounts: where a quantity goes, and how it splits | Columns in the order of the flow on one floor, each node a block as long as its amount, each link a band as wide as its own |
 | `matrix` | Direction: how many links go from each group to each other one, and which way | A lane and a column per group on one floor, and where they meet a bar as tall as the number of links from one to the other |
-| `flat` | Composition: what a system is made of, as a map | The flat map of stories: a plate per group, a group in a group a plate inside it, a picture over its name per node, and every link in dashes that go the way it goes, on routes that follow a grid |
+| `flat` | Composition: what a system is made of, as a map | The flat map of stories: a plate per group, a group in a group a plate inside it, a card per node, its picture and its name, and every link in dashes that go the way it goes, on routes that follow a grid |
 
 A diagram that names no model gets `planes`. Every model is deterministic: the same text always gives the same
 picture. Each example on this page is live: drag it to turn it, select a node to read its links. The map of `flat`
@@ -418,7 +418,7 @@ flowchart LR
 ## flat
 
 Use it to show **what a system is made of**, as one map: every group a plate with its title, a group in a group a
-plate inside it, every node a picture over its name, and every link a route along the lines of a grid, in dashes
+plate inside it, every node a card, its picture and its name beside it, and every link a route between the cards, in dashes
 that go down it the way it goes. It is the [flat view](language.md#the-flat-view) of a story, handed the graph: the models in space
 put a large system in depth, where its links cross each other from any angle, and the map lays it out flat.
 

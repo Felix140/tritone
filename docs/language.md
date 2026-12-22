@@ -80,11 +80,11 @@ Past the first three limits a story is still drawn, and Tritone says what to cha
 editor, in the answer of the [MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server), and from [`advise`](api.md#tritoneadvise).
 
 Drawn [flat](#the-flat-view), a story is the same text, and up to 12 actors it is advised the same way. On a
-map a name keeps to its cell, at any size of the screen, so how large its names are read depends on how long they
+map a name keeps to its card, at any size of the screen, so how large its names are read depends on how long they
 are. On a phone, in a canvas 380 pixels wide, the names of a flat story of up to 15 actors in no zone are read at
 11 pixels when they are short, 7 characters or fewer. Longer names are smaller there, and zones take room: [a
 system, seen whole](stories.md#a-system-seen-whole), six actors in four zones with names of up to 18 characters, is
-read at about 5 pixels with the whole of it in sight. A flat story of more than 15 actors is [a map for a wide
+read at about 6 pixels with the whole of it in sight. A flat story of more than 15 actors is [a map for a wide
 screen](#the-flat-view), which holds up to 40. Such names are read with a zoom, or with
 [Motion](embedding.md#motion), whose camera holds who plays at each message. `advise` says so of a story it is told
 is drawn flat.
@@ -270,18 +270,25 @@ twelve are six and six. A story with many actors then reads as the lines of a pa
 shape of a screen. Past twelve, its shapes are too small to read on a phone all the same: see
 [what one story holds](#what-one-story-holds).
 
-A message between two actors that are not neighbours runs along the grid, and each of its turns is a curve. **A
+A message between two actors that are not neighbours runs along the grid, and each of its turns is a curve, the
+same one at every turn of a drawing: a curve of the line itself, round at any zoom. **A
 route never passes over a third actor**: a line under a shape would read as a line to it. So the route goes around
 whoever stands in its way, on open floor, with as many turns as that takes, and the drawing grows by the room the
 way around needs. Of the ways that are left it takes the shortest, then the one with the fewest turns. Only an
 actor with a neighbour on each of its four sides has no open floor to leave by: its route leaves halfway between
 two of them. A route to a [zone](#a-message-to-a-zone) ends on the edge of its plate, and never runs under it.
+**A route goes around a zone neither of its ends is in**, as long as the way around is not far longer: a line
+across a plate would read as a link of that zone.
 
 Each route is searched for alone, so two of them may come out along the same line of the floor for a while. They
-are then drawn **side by side**, a little apart, around the line they share, and a route that would run along the
-edge of a plate is drawn beside the edge: a line over another says nothing of where either goes. A route that turns
-to one side where two part is put on that side, so they do not cross there. A route that shares its line with
-nothing stays on it.
+are then drawn **side by side**, 12 units apart on the drawing, around the line they share, and a route that would
+run along the edge of a plate is drawn beside the edge: a line over another says nothing of where either goes. A
+route that turns to one side where two part is put on that side, so they do not cross there. A route that shares
+its line with nothing stays on it. **Two routes come to one side of an actor each on a line of its own**, each
+with its arrow, so each is followed from one end to the other. A side has room for no more: **three or more that
+reach one actor the same way, on one side of it, share their line into it**. Twenty services that each send to
+one arrive along one line, with one arrow, and part where their ways part. So do the routes that leave one actor.
+A route somebody answers along is no part of such a line: it stands beside it.
 
 The actors of a [zone](#zones) are declared together, so they stand together on the staircase, and the plate of
 the zone is the rectangle of the floor around them. Where a zone opens or closes a step of the staircase is left
@@ -357,6 +364,12 @@ step Cognito runs its hook
   see [a message to a zone](#a-message-to-a-zone).
 - A zone has no place of its own: it is where its actors are. Its plate reaches half a cell past them, and half a
   cell past every plate in it.
+- On the floor a plate is **as large as who is on the stage**: the rectangle of the actors of its zone that have
+  come, which grows as the others come, step after step, and is whole once they all have. A zone a message goes to
+  is whole from then on, and so is every zone where everyone is on the stage from the start: with
+  [every link at once](embedding.md#every-link-at-once), in a story with [flows](#flows) that plays on its whole
+  map, and in [the flat view](#the-flat-view). Nothing else moves as a plate grows: every actor stands where it
+  stands at the last step, and the routes and the frame of the drawing are those of the whole plates.
 - A zone comes with the first of its actors, its own or those of a zone in it, and stays: before that nothing would
   stand on it. In the example, the private subnet comes at the second step, with its Lambda. A zone whose actors
   take part in no step is there from the start, as they are. A message to a zone brings it sooner: see below.
@@ -422,8 +435,8 @@ message goes to that actor, as any message does.
   there. A plate with an actor right outside every point of its edges, one actor between four neighbours on a map,
   is met at a corner.
 - The plate answers: from the second the message lands on it or leaves it to the end of the step, its edge and the
-  patch of its title are drawn in the ink of the theme, stronger than any other plate. Flat, the zone has the ring
-  of who takes part in the step, on its edge.
+  patch of its title are drawn in the ink of the theme, stronger than any other plate. Flat, the zone has a ring in
+  the ink on its edge, for the step.
 - One end is always an actor: a message from a zone to a zone is a mistake, and so is a note or a `pop` on a zone.
 
 ## The flat view
@@ -448,54 +461,76 @@ The same drawing draws Mermaid text too: [`flat`](models.md#flat) is also a mode
 this map, every group a plate, every node a picture and every link running at once, with no steps. What a system
 is made of, past what one story holds, is Mermaid text drawn `flat`, and each flow through it a story.
 
-- **An actor is a picture over its name**: its [icon](#icons), when it has one, or else the shape of its kind as
-  the floor draws it, made to fit. Every picture stands in the middle of a tile of one size, in the middle of its
-  cell, whatever its shape is on the floor: a tall shape is drawn smaller than a low one, and moves nothing around
-  it. So the rings of a map are one square, each around the middle of its picture, and the names of a row stand on
-  one line. The whole tile is the actor's under a pointer, as far as its ring: an icon drawn in lines is hollow, and
-  a press between two of its lines still takes the actor.
-- **A zone is a rectangle of the floor** around its actors, by the same rules as on the floor: every actor of a
-  zone on it, and no other, two zones one inside the other or apart. Its title is a tab on its top edge, at its
-  left, with its icon before the words.
-- **Where actors stand**: in the order they are declared, left to right, then on a new line, the lines all about as
-  long and as many as bring the map nearest to the shape of a screen. The actors of a zone stand together, as a
-  block, and a zone in it is a block inside it. `at col,row` is the same cell as on the floor. If a new actor
-  would stand on a cell you placed, it takes a free cell that keeps the plates apart.
-- **A name keeps to its cell.** In a canvas the labels of a map, of any number of actors, are written no larger
-  than its longest name still stands in its cell: twice as large as the drawing has them at most, where the names
-  are short, a fifth larger at most where a name has the plate of a zone to stay on, and on a map for a wide
-  screen, and no larger than the drawing has them when a name fills its cell, at 16 characters. So at any zoom
-  each name stands under its picture, over no other name, and the map is as tidy from far as close up: a map a
-  place makes small has small names, which a zoom or Motion brings to a size to read. A story of up to 15 actors
-  keeps the cells it always had, 148 units wide.
+- **An actor is a card**: its picture and, beside it, its name. The picture is its [icon](#icons), when it has
+  one, or else the shape of its kind as the floor draws it, made to fit: a tall shape is drawn smaller than a low
+  one, and moves nothing around it. Every card of a map is one size, 172 units by 56, whatever stands on it: a
+  little of the ink on the paper, with round corners and no outline, so an actor reads as a box and the only lines
+  of a map are its routes and the borders of its zones. A name of up to 14 characters is on one line, a longer one
+  on two, which goes on where a word ends, or where the line does when what is left would not fit on the second,
+  and one of more than 28 is cut. The whole card is the actor's under a pointer, its name too: an icon
+  drawn in lines is hollow, and a press between two of its lines still takes the actor.
+- **Cards stand in rows and columns**, with the same room between two neighbours, 72 units across and down: that
+  room is where the routes run and where the labels of the messages stand. The paper is dotted and has no line of
+  its own: a line of a grid among the routes of a map would read as one of them.
+- **A zone is a rectangle of the paper** around its actors, by the same rules as on the floor: every actor of a
+  zone on it, and no other, two zones one inside the other or apart. It keeps 36 units around its cards, half the
+  room between two of them, and a zone around another as much again around that one. Its title is on its top
+  edge, at its left, with its icon before the words: the ink of the theme on a patch the colour of the plate.
+- **Where actors stand**: in the order they are declared, left to right, then on a new line. Actors in no zone
+  stand three to a line, which a phone still shows with names to read. Where a story has zones, or more than 15
+  actors, the lines are all about as long and as many as bring the map nearest to the shape of a screen: the
+  actors of a zone stand together, as a block, and a zone in it is a block inside it. `at col,row` is the same
+  cell as on the floor. If a new actor would stand on a cell you placed, it takes a free cell that keeps the
+  plates apart.
+- **A row or a column nobody stands on is drawn thin**: 64 units, where one somebody stands on is 244 across or
+  128 down. Zones leave such rows between their plates, and they are where the routes from one zone to another
+  run. One that more routes run along than fit it side by side is as wide as they ask, so a map with many links
+  has wider lanes between its zones, and the same cards. The cells are the same, and so is the text: `at col,row`
+  is the cell it is on the floor, and an actor dragged onto a thin cell takes it, its row and its column whole
+  from then on.
+- **A name keeps to its card.** In a canvas the labels of a map, of any number of actors, are written no larger
+  than the longest line of a name still stands on its card, beside its picture: twice as large as the drawing has
+  them at most, where the names are short, 1.4 times where a name is on two lines, a fifth larger at most where a
+  zone is in a zone, whose two titles are one above the other, and on a map for a wide screen, and no larger than
+  the drawing has them when a line of a name fills its card, at 14 characters. So at any zoom each name stands on
+  its card, over no other name and no picture, and the map is as tidy from far as close up: a map a place makes
+  small has small names, which a zoom or Motion brings to a size to read.
+- **The title of a zone is read from far.** In a canvas the title of a zone that is in no other is written at the
+  size the screen asks for, 11 pixels where its plate has the room, whatever size the names have: up to five times
+  as large as the drawing has it, never wider than its plate, and no further than the end of a route to its zone
+  on the edge it stands on, which no label lies over, or than the title of another zone in its way. So a map too large for its names still says what
+  its parts are, and from far, where [the names are left out](#how-a-story-plays), with the titles of the zones in
+  those, it reads as its parts and the lines between them.
 - **A map for a wide screen.** A flat story of more than 15 actors is drawn to be read from far and zoomed into.
-  Its cells are as wide as its longest name needs: a name of up to 16 characters keeps them at the width of every
-  other story, and a longer one makes every cell of the map wider. A row or a column of cells nobody stands on,
-  which zones in zones leave between their plates, is drawn thin: a column a quarter as wide as one somebody stands
-  on, and a row a little under half as tall, which is what the titles of zones in zones need, one over the other.
-  The cells are the same, and so is the text: `at col,row` is the cell it is on the floor, and an actor dragged
-  onto a thin cell takes it, its row and its column whole from then on. With its names held to their cells, the
-  whole of a large map has small names: in a window 1440 pixels wide, with [the scene
-  alone](embedding.md#the-scene-alone), 28 actors in seven zones are named at under 10 pixels, 31 in zones three
-  deep at under 9, and 40 at under 6. A zoom, or [Motion](embedding.md#motion), brings them to a size to read.
-- **Routes** are searched for as on the floor, around whoever stands in the way, a curve at each turn, with one
-  difference: on a map the lines halfway between two rows are its channels, and a route takes one sooner than it
-  goes out to open floor and around a whole zone. Two routes along one line stand side by side, as on the floor.
-  A route ends at one distance from the middle of its actor, the same on every side and for every picture, and one
-  that comes to an actor from straight below ends under its name: no tip lies on a name, and the ring around the
-  actor shows who got the message. The line of a message that plays is finer than on the floor, about one and a
-  half times a route nothing is on. The label of a message stands clear of every route its step plays on, beside
-  one that goes straight down under its place, so what runs along them never crosses its words.
-- **What plays is the flow.** At each step, whoever takes part in it has a ring, and whoever has not taken part yet
-  is dimmed, with the routes no message has used yet. Nobody carries a count of the steps it took part in: who has
-  taken part is who is lit. A picture of the story shows the same, step after step.
+  Its cards are those of every map, and its lines are broken to the shape of a screen with or without zones. With
+  its names held to their cards, the whole of a large map has small names: in a window 1440 pixels wide, with [the
+  scene alone](embedding.md#the-scene-alone), 28 actors in seven zones are named at about 11 pixels, and 40 in
+  zones three deep at about 5. A zoom, or [Motion](embedding.md#motion), brings them to a size to read.
+- **Routes** are searched for as on the floor, around whoever stands in the way and around a zone neither end is in,
+  a curve at each turn, 8 units round, with one difference: on a map the lines halfway between two rows are its
+  channels, and a route takes one sooner than it goes out to open paper and around a whole zone. Two routes along
+  one line stand side by side, 12 units apart, so there is paper between two lines at any zoom, and three or more
+  that reach one actor the same way on one side of it share their line into it, as on the floor. On a map for a
+  wide screen two that reach one actor the same way share their line too. No route runs under a card: a line
+  beside cards has room for two routes on each side of it, and where more run there they stand closer, while a
+  row or a column nobody stands on grows as wide as its routes ask, as above. A route ends 8 units from the edge
+  of the card it comes to, on whichever side, with its tip: no tip lies on a card, and the card of the actor,
+  which stands out for the step, shows who got the message. The line of a message that plays is finer than on the
+  floor, about one and a half times a route nothing is on. The label of a message stands clear of every route its
+  step plays on, so what runs along them never crosses its words. Of two labels on one line between two cards, a
+  request and its answer, one stands over the line and one under it. The title of a zone moves along the top edge
+  of its plate to where no route runs under it.
+- **What plays is the flow.** At each step, whoever takes part in it has a card that stands out, a little
+  stronger than the others and still with no outline, and whoever has not taken part yet is dimmed, with the
+  routes no message has used yet. Nobody carries a count of the steps it took part in: who has taken part is who
+  is lit. A picture of the story shows the same, step after step.
 - **Every link at once.** The control after **Next** lights everyone and every route, at every step, and the step
   plays over them: the whole wiring of a system in sight while one flow goes through it. See
   [every link at once](embedding.md#every-link-at-once).
-- **A message to a zone** ends on the border of its rectangle, and the zone has the ring of who takes part, on its
-  border, for the step. In a story that has one, the titles of the zones are written over
-  what runs along the routes, as the names are, so a dot that lands under a title covers none of its letters. No
-  label lies over the end of the arrow: the name of an actor right above the border stands over its picture.
+- **A message to a zone** ends on the border of its rectangle, and the zone has a ring in the ink on its border,
+  for the step. In a story that has one, the titles of the zones are written over what runs along the routes, as
+  the names are, so a dot that lands under a title covers none of its letters. No label lies over the end of the
+  arrow.
 - The words of a step stand where the player has them, beside the scene or under it.
 
 ## Steps
@@ -816,12 +851,19 @@ it, has none, and shows the signs of the entries with nothing that says what the
 - The messages of a step play **one after the other**, in the order written, 1.3 seconds each. One written with
   `and` or `else` plays with the one before it, in the same 1.3 seconds.
 - The sign of a message in [the legend](#the-legend) runs along its route. It sets off slowly, is fastest
-  halfway and slows down to land.
-  The last to land stays where it landed until the step ends.
-- The line of a message grows behind what runs along it, from who sends it, at the same pace, so its head is under
-  what runs all the way, and has its tip as that lands: at the end where the message arrives, and at both for what
-  two sides do together. The way a condition does not take is a broken line, which comes into sight over those
-  seconds instead. A line keeps its colour as it grows, when the message lands and as it fades into its tip.
+  halfway and slows down to land on the end of its line, **in the place of the tip**: over the last three tenths of
+  its way the tip of the route goes into that end, and what was sent stands where it was sent to. It stays there for
+  as long as its line is heavy: to the end of the step, or until a later message of the step sets off on the same
+  route, when it leaves and the tip is back. A route two messages go opposite ways on has a tip at both ends: the
+  one at the end a message left is off for as long too, so a heavy line never shows a tip that points back.
+- The tip of a route is there before anything runs to it, as large as it ever is, and nothing grows where a message
+  lands. The line of a message grows behind what runs along it, from who sends it, at the same pace, so its head is
+  under what runs all the way, and is whole as that lands, under it; what two sides do together keeps a tip at the
+  end it left. A line is whole while its message is the last said on its route: it steps back to the faint line of
+  the route the moment a later message of the step sets off there, so an answer never grows over its question, in
+  two colours. A picture nothing moves in has every line of the step whole, each with its tip, and nothing standing
+  on it. The way a condition does not take is a broken line, which comes into sight over those seconds instead. A
+  line keeps its colour as it grows, when the message lands and as it goes at the next step.
   The shade is deeper on light paper and lighter on dark paper. A line from a zone uses its tint, or `sand`
   for a zone with a grey plate.
 - In a story with entries of its own the legend follows the steps: what the step on screen carries stands out, and
@@ -838,9 +880,9 @@ it, has none, and shows the signs of the entries with nothing that says what the
   frame, and an actor and its name, and a route, are dimmed until they take part. This is the one thing the two
   views play differently: what comes on the floor lights up on the map, at the same second.
 - A route stays on the floor in faint ink once used, with a tip at each end a message reaches. The line of a
-  message of the current step is drawn stronger over it: twice as wide, with a tip twice as large where that message
-  lands, and on a map about one and a half times. They lie on the floor as every route does, under the shapes: no
-  line is drawn over an actor.
+  message of the current step is drawn stronger over it: twice as wide, and on a map about one and a half times,
+  with the tip every line has, one size on a faint line and on a strong one. They lie on the floor as every route
+  does, under the shapes: no line is drawn over an actor.
 - **Back** and **Next** go one step, and so do `←` and `→`: at the first step and at the last they do nothing, and
   **Replay**, the button that runs a step once it is over, or `R` plays a step again.
 - A page with controls of its own pauses the step, plays it on from where it was or again once it is over, and stops
@@ -864,8 +906,11 @@ it, has none, and shows the signs of the entries with nothing that says what the
 - A zone that appears grows the same way, out of the middle of its plate, with its title, before what stands on
   it: an outer zone first, then a zone in it, then their actors, each once the plate under it has nearly grown.
   When the reader steps back, its actors shrink first, then a zone in it, then its plate.
-- The line of a message that had landed goes into its tip when the reader goes to another step, from its tail as
-  it grew, and fades as it gets there, in a little over half a second. **Pause** holds it, as it holds what grows
+- A zone that was there and holds more of its actors at the next step, or fewer, grows or shrinks to the plate it
+  then has, from the one it was, in four tenths of a second: see [zones](#zones).
+- The line of a message that had landed goes into its end when the reader goes to another step, from its tail as
+  it grew, and fades as it gets there, in a little over half a second; what stood on that end stays where it stood
+  and fades as the line reaches it. **Pause** holds it, as it holds what grows
   and shrinks, and a reader who moves on again before it is gone takes it away with the step it was in.
 - A label the next step shows again, a name, the title of a zone, or a note or the label of a message said again,
   glides to the place that step gives it in less than half a second, where it would jump. A label the next step shows
@@ -902,10 +947,13 @@ it, has none, and shows the signs of the entries with nothing that says what the
   or at the nearest place from there where it lies over no shape and no name. It is drawn over the routes, as
   every label is, and makes room as a name does. Its icon is a part of it: the room it makes is for its words and
   its icon, and in a canvas the icon is the size of the words on the screen, whatever the zoom.
-- The label of a message stands by the middle of its route, at the nearest place where it lies over no shape:
-  between two neighbours that is beside the higher one and over the lower one, so both shapes and the arrows of
-  the route stay in sight. A note stands over its actor. Labels are drawn over the routes, so a line never
-  crosses a word, and several labels in one place are stacked, the first one lowest. No label, of a step, of an
+- The label of a message stands by the middle of its route, **beside the line and never on it**: at the nearest
+  place where it lies over no shape and keeps a little paper between its box and every line its step plays on.
+  Between two neighbours that is beside the higher one and over the lower one, so both shapes and the arrows of
+  the route stay in sight, and the two labels of a question and its answer each have a row of their own. The words
+  several messages of a step bring to one actor, or take from one, are **said once**, by the end they share: twenty
+  services that each send `metrics` to one say it once, where they arrive. A note stands over its actor. Labels are
+  drawn over the routes, so a line never crosses a word. No label, of a step, of an
   actor or of a zone, lies over the end of a route on the edge of a plate, with its tip and the dot that lands
   there: an arrow that ends on a zone is in sight at any size.
 - The label of a message comes on a patch the colour of its sign as the message sets off. A note comes on amber
@@ -927,12 +975,13 @@ it, has none, and shows the signs of the entries with nothing that says what the
   two they grow with the drawing. That holds as far as the drawing has room for its labels. On the floor that is
   as large as no more names stand away from their shapes than at the drawing's own size, twice as large at most: a
   name stands by its shape while its box touches the box of the shape, and twice the size, then 1.75, 1.5 and 1.25
-  times, are tried in turn. On a [flat](#the-flat-view) map it is as large as a name keeps to its cell. And from far a
+  times, are tried in turn. On a [flat](#the-flat-view) map it is as large as a name keeps to its card. And from far a
   label shrinks with the drawing: once the reader zooms out of the whole drawing, its labels are beside it what
   they were with the whole of it in sight, and never larger. Where a label would be under 4 pixels, a name says
   nothing of whose it is: the names are left out there, and so are the slots, the screens and the lights of the
   shapes, so a map seen from far is its plates, their titles, its shapes and its routes, and the names come back as
-  the reader zooms in. The name of the actor under a pointer is always written. Each time the size of the labels
+  the reader zooms in. A [flat](#the-flat-view) map leaves out the titles of its zones in zones there too, and
+  writes those of its outer zones at a size to read. The name of the actor under a pointer is always written. Each time the size of the labels
   changes they take their places again, around the shapes as large as they then are, and the line of a label
   follows it. In a page and as an image a label is a part of the drawing, 12 units tall.
 - A metric keeps its value until a later step sets it again. Before its first `set` in a flow it shows a dash.
@@ -945,7 +994,8 @@ it, has none, and shows the signs of the entries with nothing that says what the
   its flow, on the floor and flat.
 - With reduced motion, each step is shown as it ends: every label and every line whole, no moving packet. No
   actor, zone or line grows or shrinks, no label or word comes, goes or glides, and there is no Motion. A zone that took part in the step is shown
-  answering. Flat, a step still shows its rings and who is dimmed. Asking for less motion while the story
+  answering. Flat, a step still shows whose card stands out and who is dimmed. A plate is at once the size its
+  step has it. Asking for less motion while the story
   plays settles the current step and stops a [film](embedding.md#a-film) there. A film only to watch that was
   playing plays on by itself once motion is allowed again; one mounted while the reader asked for less motion
   stays still.
@@ -1021,6 +1071,11 @@ move.
 - A route is drawn under the shapes, the one that is playing too. Where it ends behind a tall shape, a laptop
   seen from behind its lid, that shape hides its tip: what says which way the message goes there is the packet
   that runs along it.
+- What lands stands on the end of its line, where the tip was, so the line of a message that has landed ends in
+  its sign and not in an arrow: a dot for what goes out, a ring for an answer. Which way it went is said by where
+  the sign stands, and by the tip of the route once the message leaves that end. A picture nothing moves in keeps
+  the tips. The tip gives its place by animations of the drawing, looked at in Chrome and in WebKit: a viewer that
+  does not take the tip off a line shows the faint tip of the route under what stands on it.
 - On a phone, where a drawing is small, the contour of a shape is no heavier than the lines inside it: about a
   pixel each.
 - A route passes over no actor, and may still pass behind one: the floor a cell away from a tall shape is clear of
@@ -1036,7 +1091,8 @@ move.
   drawing, so in the dark theme it is light, and a slot reads as a plate more than as a hole.
 - A label lets a dot through as a whole patch, not where the dot is: a wide label is sheer from end to end while
   a dot is under one end of it. A dot counts as under a label once about half of it is: one that only touches an
-  edge is in plain sight, and the label stays solid. What springs up over an actor has no patch, and a dot under
+  edge is in plain sight, and the label stays solid. What has landed and stands on the end of its line keeps a
+  label sheer only while it stands under it: beside it, the label is solid again once the message has landed. What springs up over an actor has no patch, and a dot under
   it is behind its letters.
 - The line from a label to its route is straight, and is drawn over the shapes and under the labels. It may cross
   a shape, and where another label stands between the two it passes under that one and comes out of it: of two
@@ -1054,6 +1110,9 @@ move.
 - A zone is drawn around its actors from the step its first actor, or the first message to it, comes at to the
   last: once there it stays, as they do, even at a step none of them takes part in. No message goes from a zone to
   a zone, and no note is pinned on one.
+- A plate on the floor is as large as who is on the stage, and the routes are those of the whole plates: at an
+  early step a route may go around floor that is still bare, where the plate will be. In a picture that plays by
+  itself a plate takes its next size at once, where the player grows it.
 - A picture of a story with flows that plays by itself, an image or what `render` gives with no `step`, plays every
   flow in order as one walk: it has no control to choose a flow with, and up to 20 actors it does not clear the stage
   between two flows, as the player does. With a `step` it is that step as the player shows it, in its flow.
@@ -1089,22 +1148,35 @@ move.
   names a moment after it first drew the story with none. The extension for VS Code and Cursor registers none, and
   draws a story with icons as one with none.
 - Flat, the shape of a kind is the floor's, seen from the same angle: a small picture in three dimensions on a map
-  that has two. A zone takes half a cell more on every side for each zone inside it, so a map of zones in zones is
-  wide, and on a phone its names are under 11 pixels: read it there with Motion. A name keeps to its cell on
-  every map, so one long name makes the labels of a whole map smaller, in a canvas where shorter names would be
-  written larger than the drawing has them: keep the names of a map short. A map of more than 15 actors has names
-  under 11 pixels wherever the whole of it is in sight, on a wide screen too, and one long name makes all its
-  cells wider. Only a row or a column nobody stands on at all is drawn thin there: one actor anywhere along it
-  keeps it whole from one edge of the map to the other, so a deep map still has floor in its plates, and its
-  columns, which the lines of a map fill one after the other, are seldom empty. An actor dragged onto a thin row
-  makes it whole, and what is under it on the map moves down by that much; a row it stood on alone goes thin when it
-  is let go, and the map closes up then. Where the line above is close, the
-  title of a zone moves off its corner. A shape much taller than it is wide is small in its tile. The MCP server
-  draws stories on the floor only.
+  that has two. Every card is one size, so a name longer than its two lines is cut, at 28 characters. A zone
+  takes room on every side for each zone inside it, so a map of zones in zones is wide, and on a phone its names
+  are under 11 pixels: read it there with Motion. A name keeps to its card on every map, so one long name makes
+  the labels of a whole map smaller, in a canvas where shorter names would be written larger than the drawing has
+  them: keep the names of a map short. A map of more than 15 actors has names under 11 pixels wherever the whole
+  of it is in sight, on a wide screen too, and from far only the titles of its outer zones are read. Only a row
+  or a column nobody stands on at all is drawn thin: one actor anywhere along it keeps it whole from one edge of
+  the map to the other. An actor dragged onto a thin row makes it whole, and what is under it on the map moves
+  down by that much; a row it stood on alone goes thin when it is let go, and the map closes up then. A row
+  nobody stands on is as wide as its routes ask, so on a map of many links a drag that changes the routes along
+  one changes its width, and what is past it moves by that much. Where more than four routes run along one line
+  beside cards they stand closer than 12 units there. The title of an outer zone that is written larger from far
+  stands at the left end of its plate, wherever the routes cross its edge, and one with the end of a route near
+  that end of its plate is no larger than the names. A shape much taller than it is wide is
+  small on its card. The MCP server draws stories on the floor only.
 - Routes side by side are put in order by the side each turns to, with no search for the fewest crossings: on a
   busy map two of them may cross where another order would not, and five along one line are a band about a third
-  of a cell wide. With every link drawn at once a map of many links is dense: the links of 28 parts are a mesh,
-  and are read a step at a time.
+  of a cell wide, 60 units on a map. Routes share a line only into an actor they all reach, or out of one they all
+  leave, and only where more of them come to one side of it than the side has room for: two that run together
+  between other ends stand side by side. Where two lines cross, one is drawn over the other with no bridge: a
+  crossing is told from a turn by its corner, which a turn rounds. A route goes around a zone it has nothing to
+  say of while the way around is shorter than what the plate costs it, twelve cells of way for each half cell on the
+  plate: where zones leave it no way around that short, a route still crosses one. With
+  every link drawn at once a map of many links is dense: the links of 28 parts are a mesh, and are read a step at a
+  time.
+- A label keeps off the lines of its own step, not off the faint routes of other steps, and a note stays over its
+  actor whatever runs behind it: its patch lets a dot through instead. With no clear place near its route a label
+  stays on it. Words said once for several messages are said by the first of them: its colour and its sign are
+  that message's.
 - A badge is about a third as wide as its shape: on a phone its icon is about 10 pixels, and a detailed mark is hard to
   tell there. A note pinned over an actor may cover its badge. An icon in two packs is the one of the pack
   registered first: write `pack:name` to choose.

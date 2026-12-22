@@ -36,9 +36,11 @@ export interface StoryView {
   /**
    * How many times as large as the drawing has them its labels are written: a player whose reader zooms gives it,
    * to keep a label a size on the screen. The frame is that of labels of 1, and each label is then put by a
-   * `style` and not by an attribute: see `put`.
+   * `style` and not by an attribute: see `put`. `large` is the size its screen asks for, where the drawing has no
+   * room for labels that large: a map writes the titles of its outer zones in it. See `sized` of the player.
    */
   labels?: number
+  large?: number
   /**
    * Gives a step the time a camera needs to follow it, for a player under Motion: a moment before its first message,
    * in which whoever is new on the stage has come, and each message `SLOW` times as long on its way. It is the same
@@ -154,26 +156,68 @@ export interface Play {
   ride?: number[][]
 }
 
-/**
- * A route with its turns rounded: it leaves each leg `BEND` before the turn, or halfway along a shorter leg, and
- * joins the next one as far after it, along a curve between the two. The curve is written as nine points of it,
- * so a route is still a line through points: for its middle, for what runs along it, and for the frame.
- */
+/** How far from a turn a route on the floor leaves its leg for the curve, in units of the floor: see `turned`. */
 const BEND = 0.6
-const rounded = (path: Floor[]): Floor[] =>
-  path.flatMap((p, i): Floor[] => {
-    if (!i || !path[i + 1]) return [p]
-    // where the curve starts and where it ends, each counted from the turn
-    const [s, e] = [path[i - 1], path[i + 1]].map((q) => {
+/**
+ * A route on a drawing, from its first point to its last, with its turns rounded: it leaves
+ * each leg `bend` before the turn, in the units of the drawing, or halfway along a shorter leg, and joins the next one
+ * as far after it, along a curve between the two. Every turn of a drawing is then the same curve, wherever the drawing
+ * puts the floor. Each turn is where the curve starts, the turn itself, which the curve bends towards, and where it
+ * ends; a point that is no turn is given alone, as every point of a route with no `bend` is, a road that is drawn as
+ * it was laid.
+ */
+const turned = (r: Route, at: At) => {
+  const points = r.path.map((p) => at(p[0], p[1]))
+  return points.map((p, i) => {
+    if (!r.bend || !i || !points[i + 1]) return [p]
+    const [s, e] = [points[i - 1], points[i + 1]].map((q) => {
       const gap = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1
-      const t = Math.min(BEND, gap / 2) / gap
-      return [(q[0] - p[0]) * t, (q[1] - p[1]) * t]
+      const t = Math.min(r.bend!, gap / 2) / gap
+      return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]
     })
-    return Array.from({ length: 9 }, (_, j): Floor => {
-      const [a, b] = [(1 - j / 8) ** 2, (j / 8) ** 2]
-      return [p[0] + a * s[0] + b * e[0], p[1] + a * s[1] + b * e[1]]
-    })
+    return [s, p, e]
   })
+}
+/**
+ * The line of a route as a path writes it, or `back` from its last point: straight to each turn, and round it along a
+ * curve, a curve of the path.
+ */
+const trace = (r: Route, at: At, back = false) => {
+  const turns = turned(r, at).map((turn) => turn.map((p) => p.map(n).join(',')))
+  return `M${(back ? turns.reverse().map((turn) => turn.reverse()) : turns).map(([s, p, e]) => (p ? `${s}Q${p} ${e}` : s)).join('L')}`
+}
+/**
+ * The same line as points of it, nine to a turn, for what is worked out along it: where what runs on it is at a
+ * second, and what a camera holds of it. `back` is the same points from the last, to the last digit: an answer runs
+ * where its request ran.
+ */
+export const sampled = (r: Route, at: At, back = false) => {
+  const points = turned(r, at).flatMap(([s, p, e]) =>
+    p
+      ? Array.from({ length: 9 }, (_, j) => {
+          const t = j / 8
+          return [0, 1].map((axis) => (1 - t) ** 2 * s[axis] + 2 * t * (1 - t) * p[axis] + t ** 2 * e[axis])
+        })
+      : [s],
+  )
+  return back ? points.reverse() : points
+}
+
+/**
+ * The part of the seconds of its way after which the tip a message runs to gives its place to what runs: the tip
+ * goes into the end of its line over the rest of them, as the dot, which slows down to land, comes to stand there.
+ */
+const SWAP = 0.7
+/**
+ * The second the line of message `j` of step `i` steps back to the thin line of its route, and what ran along it
+ * leaves the end it stands on: when a later message of the step sets off on the same route, or the step ends.
+ */
+const stays = ({ steps, starts, ends, wait, hop, rounds }: Clock, i: number, j: number) => {
+  const next = steps[i].messages.findIndex(
+    (other, k) => rounds[i][k] > rounds[i][j] && pair(other) === pair(steps[i].messages[j]),
+  )
+  return next < 0 ? ends[i] : starts[i] + wait + rounds[i][next] * hop
+}
 
 /** The point `part` of the way along a line through points, by its length: 0 is its start, 1 its end. */
 export function along<P extends number[]>(path: P[], part: number): P {
@@ -203,20 +247,40 @@ type At = (u: number, v: number) => number[]
 const through = (points: Floor[], at: At) => points.map((p) => at(p[0], p[1]).map(n).join(',')).join('L')
 
 /**
- * The route between two actors, or an actor and a zone, its points on the floor, and which way a message goes on it:
- * from `from`, back to it, or both. A drawing has it from the step that first uses it on: see `walks` of `paths`.
+ * The route between two actors, or an actor and a zone, its ends and its turns on the floor, and which way a message
+ * goes on it: from `from`, back to it, or both. `bend` is how round a drawing draws its turns, in its own units: see
+ * `turned`. A drawing has it from the step that first uses it on: see `walks` of `paths`.
  */
-export type Route = { path: Floor[]; from: string; forth: boolean; back: boolean }
+export type Route = { path: Floor[]; from: string; forth: boolean; back: boolean; bend?: number }
 /**
  * Which route a message plays on: the one of its two ends, whichever sends. A link of a map, which has a `tone`, plays
  * on a route of its own, from its sender to its receiver.
  */
 export const pair = (m: Message) => (m.tone ? [m.from, m.to] : [m.from, m.to].sort()).join('\u0000')
 
-/** How far apart two routes that run along the same line of the floor are drawn, in units of the floor. */
-const APART = 0.24
-/** A line of the floor moved `far` to one side, across (0) or down (1): where a drawing shows it that far from `lane`. */
-type Move = (axis: number, lane: number, far: number) => number
+/**
+ * How far apart two routes that run along the same line of the floor are drawn, in units of the floor: 12 on the
+ * drawing across the way they run, where the two ways of the floor are 60 degrees apart. Each line can then be told
+ * from the next from one end to the other, as on a map (`GAP` in flat/render.ts).
+ */
+const APART = 0.33
+/**
+ * How many routes come to one side of an actor each on a line of its own, that far apart: two share the side of a tile
+ * of a map with as much room between them as on either side of them. More than that are one line there: see `abreast`.
+ */
+const FAN = 2
+/**
+ * A line of the floor moved to one side, across (0) or down (1): where a drawing shows it `tracks` routes side by side
+ * from `lane`. On the floor a track is `APART`; a drawing with a scale of its own says how far that is on it.
+ */
+type Move = (axis: number, lane: number, tracks: number) => number
+/**
+ * What a drawing with a scale of its own says of the room of its lines: `room`, how many routes stand a track apart on
+ * one `side` of a line, below it (-1) or past it (1), and `laid`, which is told how many do stand on each side of each
+ * line, by the axis and the place of the line as `axis:lane`, and gives the `move` of the floor it then draws.
+ */
+type Sides = Map<string, number[]>
+type Room = (axis: number, lane: number, side: number) => number
 
 /**
  * Routes side by side. Each route is searched alone, so two of them often run along the same line of the floor for a
@@ -228,9 +292,60 @@ type Move = (axis: number, lane: number, far: number) => number
  * was found: a story drawn before routes stood side by side, and in which none shares a line, is the same picture.
  * `move` says where a drawing shows a line that far to one side: a drawing that draws some of the floor thinner still
  * keeps its routes apart there.
+ *
+ * A line of its own is the rule: up to `fan` routes come to one side of an actor side by side, each with its tip, and
+ * each can be followed from one end to the other (`FAN`; none on a map for a wide screen, which holds more than a side
+ * has room for wherever it is dense). Past that no side has the room, and the routes that say the same
+ * thing of that end are one line for as long as they share it, a trunk: what many send to one actor comes to that side
+ * of it as one line with one tip, and each leaves the trunk where its own way turns off, along its curve, which is what
+ * says whose it is. Two routes are one line where they have one end in common, and one only, both go to it, or both
+ * leave it, or both do both (`links`: the two ends of each route and which way a message goes on it), each is one of
+ * more than `fan` that do so on its side of that end, and both run the same way from it along the stretch. So no trunk
+ * joins two actors nothing was sent between: at a place two routes part, both come from the end they share. Without
+ * it, what twenty actors send to one stood twenty lines wide at its side, and crossed everything on the way.
+ *
+ * A drawing may say the room a line has (`room`): more routes on one side of it than that stand closer, the last still
+ * in that room. And it may size its floor by what its lines carry (`laid`), which is told before any route is moved.
  */
-function abreast(found: Floor[][], rects: number[][], move: Move): Floor[][] {
-  type Stretch = { route: number; at: number; lo: number; hi: number; turns: number; track: number }
+function abreast(
+  found: Floor[][],
+  rects: number[][],
+  move: Move,
+  links: { from: string; to: string; forth: boolean; back: boolean }[],
+  fan: number,
+  room: Room,
+  laid?: (sides: Sides) => Move,
+): Floor[][] {
+  type Stretch = { route: number; at: number; lo: number; hi: number; turns: number; track: number; way: number }
+  // the end two routes say the same of, where they have one in common, and one only
+  const common = (i: number, j: number) => {
+    const [a, b] = [links[i], links[j]]
+    const both = [a.from, a.to].filter((id) => id === b.from || id === b.to)
+    const says = (link: typeof a) => (both[0] === link.from ? [link.back, link.forth] : [link.forth, link.back]).join()
+    return both.length === 1 && says(a) === says(b) ? both[0] : undefined
+  }
+  // the side of an end a route leaves it on, which is the way of its first stretch from there
+  const side = (i: number, end: string) => {
+    const [p, q] = end === links[i].from ? found[i] : [found[i].at(-1)!, found[i].at(-2)!]
+    return q ? `${Math.sign(q[0] - p[0])} ${Math.sign(q[1] - p[1])}` : ''
+  }
+  // whether a route is one of more than `FAN` that say the same of an end on one side of it
+  const crowds = new Map<string, boolean>()
+  const crowded = (i: number, end: string) => {
+    const key = `${i} ${end}`
+    if (!crowds.has(key))
+      crowds.set(
+        key,
+        links.filter((_, j) => (j === i || common(i, j) === end) && side(j, end) === side(i, end)).length > fan,
+      )
+    return crowds.get(key)!
+  }
+  // and whether two stretches of a line are one line there: both run the same way from that end, where it is crowded
+  const trunk = (a: Stretch, b: Stretch) => {
+    const end = common(a.route, b.route)
+    const from = (one: Stretch) => (end === links[one.route].from ? one.way : -one.way)
+    return end !== undefined && from(a) === from(b) && crowded(a.route, end) && crowded(b.route, end)
+  }
   const lanes = new Map<string, Stretch[]>()
   const lay = (axis: number, lane: number, one: Omit<Stretch, 'track'>) => {
     const key = `${axis}:${lane.toFixed(3)}`
@@ -245,16 +360,19 @@ function abreast(found: Floor[][], rects: number[][], move: Move): Floor[][] {
       // which side its neighbours are on, where it has them: the side it comes from and the side it leaves to
       const side = (from?: Floor, to?: Floor) => (from && to ? Math.sign(to[axis] - from[axis]) : 0)
       const turns = side(p, path[at - 1]) + side(q, path[at + 2])
-      lay(axis, p[axis], { route, at, lo: Math.min(p[along], q[along]), hi: Math.max(p[along], q[along]), turns })
+      const way = Math.sign(q[along] - p[along])
+      lay(axis, p[axis], { route, at, lo: Math.min(p[along], q[along]), hi: Math.max(p[along], q[along]), turns, way })
     })
   })
   for (const [c0, r0, c1, r1] of rects) {
-    for (const lane of [c0, c1]) lay(0, lane, { route: -1, at: 0, lo: r0, hi: r1, turns: 0 })
-    for (const lane of [r0, r1]) lay(1, lane, { route: -1, at: 0, lo: c0, hi: c1, turns: 0 })
+    for (const lane of [c0, c1]) lay(0, lane, { route: -1, at: 0, lo: r0, hi: r1, turns: 0, way: 0 })
+    for (const lane of [r0, r1]) lay(1, lane, { route: -1, at: 0, lo: c0, hi: c1, turns: 0, way: 0 })
   }
   // where each stretch of each route goes: how far off its line, in the units of the floor
   const off = found.map((path) => path.slice(1).map(() => 0))
   const meet = (a: Stretch, b: Stretch) => a.lo < b.hi - 1e-6 && b.lo < a.hi - 1e-6
+  const settled: { axis: number; lane: number; wires: Stretch[]; middle: number; tight: number[] }[] = []
+  const sides: Sides = new Map()
   for (const [key, all] of lanes) {
     if (all.length < 2) continue
     const [axis, lane] = key.split(':').map(Number)
@@ -277,15 +395,34 @@ function abreast(found: Floor[][], rects: number[][], move: Move): Floor[][] {
         [1, high],
       ] as const) {
         for (const wire of list) {
-          while (set.some((other) => other.track === wire.track && other.route !== wire.route && meet(wire, other)))
-            wire.track += side
+          // on the first track where every stretch it meets is one line with it
+          const taken = (other: Stretch) =>
+            other.track === wire.track &&
+            other.route !== wire.route &&
+            meet(wire, other) &&
+            !(other.route >= 0 && trunk(wire, other))
+          while (set.some(taken)) wire.track += side
           set.push(wire)
         }
       }
       // with no edge among them they share the room around the line
       const tracks = wires.map(({ track }) => track)
       const middle = edges.length ? 0 : (Math.min(...tracks) + Math.max(...tracks)) / 2
-      for (const wire of wires) off[wire.route][wire.at] = move(axis, lane, (wire.track - middle) * APART) - lane
+      // where a side of the line has room for fewer than stand on it, they stand closer, the last still in that room
+      const far = [-1, 1].map((side) => Math.max(0, ...tracks.map((track) => (track - middle) * side)))
+      const tight = far.map((most, i) => Math.min(1, room(axis, lane, i * 2 - 1) / Math.max(1, most)))
+      sides.set(
+        key,
+        far.map((most, i) => Math.max(most * tight[i], sides.get(key)?.[i] ?? 0)),
+      )
+      settled.push({ axis, lane, wires, middle, tight })
+    }
+  }
+  const put = laid?.(sides) ?? move
+  for (const { axis, lane, wires, middle, tight } of settled) {
+    for (const wire of wires) {
+      const far = wire.track - middle
+      off[wire.route][wire.at] = put(axis, lane, far * tight[far < 0 ? 0 : 1]) - lane
     }
   }
   // each point is where its two stretches meet once moved; an end has one
@@ -307,7 +444,9 @@ function abreast(found: Floor[][], rects: number[][], move: Move): Floor[][] {
  * and each zone a message goes to or leaves first takes part at. Routes that would run along the same line stand side
  * by side: see `abreast`, which `move` is for. `whole` is a drawing that shows every link at once (`links` of a view):
  * every route is kept from the first second, and everyone takes part from it. `open` is a map, whose routes take the
- * lines between two rows freely, and `clear` where a drawing ends a route at an actor: see `route`.
+ * lines between two rows freely, and `clear` where a drawing ends a route at an actor: see `route`. `bend` is how
+ * round the drawing draws a turn, in its own units: on the floor, `BEND` of it. `room` and `laid` are a drawing's own
+ * say on the room of its lines: see `abreast`.
  *
  * `walks` is the same for each flow of the story, the one of each step in `flow` (see `clock`): who takes part in it,
  * from the second it first does in that flow, and each route, by its pair of ends, from the second a message of that
@@ -321,15 +460,23 @@ export function paths(
   {
     whole = false,
     open = false,
-    move = (_, lane, far) => lane + far,
+    move = (_, lane, tracks) => lane + tracks * APART,
     clear,
     flow = [],
+    bend = BEND * UNIT,
+    fan = FAN,
+    room = () => Number.POSITIVE_INFINITY,
+    laid,
   }: {
     whole?: boolean
     open?: boolean
     move?: Move
     clear?: (end: Floor, towards: Floor) => Floor
     flow?: number[]
+    bend?: number
+    fan?: number
+    room?: Room
+    laid?: (sides: Sides) => Move
   } = {},
 ) {
   const routes = new Map<string, Route>()
@@ -350,7 +497,7 @@ export function paths(
         // the way back of a link of a map is the way there, turned round: `abreast` then puts the two side by side
         const there = m.tone ? [...routes.keys()].indexOf(`${m.to}\u0000${m.from}`) : -1
         found.push(there < 0 ? route(placed, m.from, m.to, rects, open, clear) : [...found[there]].reverse())
-        routes.set(key, { path: [], from: m.from, forth: false, back: false })
+        routes.set(key, { path: [], from: m.from, forth: false, back: false, bend })
       }
       if (!walk.used.has(key)) walk.used.set(key, second)
       const r = routes.get(key)!
@@ -359,26 +506,73 @@ export function paths(
     }
   })
   const edges = [...rects.values()].map((rect) => rect.map((side) => side * CELL))
-  const apart = abreast(found, edges, move)
+  const links = Array.from(routes, ([key, r]) => {
+    const [a, b] = key.split('\u0000')
+    return { from: r.from, to: r.from === a ? b : a, forth: r.forth, back: r.back }
+  })
+  const apart = abreast(found, edges, move, links, fan, room, laid)
   let at = 0
-  for (const r of routes.values()) r.path = rounded(apart[at++])
+  for (const r of routes.values()) r.path = apart[at++]
   return { routes, seen, walks }
 }
 
 /** The line of a route on the drawing, with its tips: `at` puts its points there, and `inner` is an animation of it. */
 export const line = (r: Route, cls: string, at: At, inner = '') =>
-  `<path class="route${cls}" d="M${through(r.path, at)}"${r.forth ? ' marker-end="url(#tritone-tip)"' : ''}${r.back ? ' marker-start="url(#tritone-tip)"' : ''}${inner ? `>${inner}</path>` : '/>'}`
+  `<path class="route${cls}" d="${trace(r, at)}"${r.forth ? ' marker-end="url(#tritone-tip)"' : ''}${r.back ? ' marker-start="url(#tritone-tip)"' : ''}${inner ? `>${inner}</path>` : '/>'}`
 
 /**
  * The routes of a drawing as a player knows them on its stage: the two ends of each, an actor or a zone, and its line
- * as `line` writes it, `d`, which the line of a message on it is too, or from its other end. A route says nothing of
- * its ends in its markup, where an id would be one more thing of the writer's to escape: a player that lights the
- * links of an actor finds them by their lines.
+ * as `line` writes it, `d`, which the line of a message on it is too, or the same line from its other end, `back`. A
+ * route says nothing of its ends in its markup, where an id would be one more thing of the writer's to escape: a
+ * player that lights the links of an actor finds them by their lines.
  */
 export const wiring = (routes: Map<string, Route>, at: At) =>
-  Array.from(routes, ([ends, r]) => ({ ends: ends.split('\u0000'), d: `M${through(r.path, at)}` }))
+  Array.from(routes, ([ends, r]) => ({ ends: ends.split('\u0000'), d: trace(r, at), back: trace(r, at, true) }))
 
-/** How far around the end of a route the tip of one that plays reaches, and the dot that lands there: see `TIP`. */
+/**
+ * The messages of a step whose label is written, each with its place among the messages: what is said once is
+ * written once. Where several messages of a step say the same words to one actor, or one actor says the same words
+ * to several, the first of them carries the label for all, and `side` is the end they share, where the label then
+ * stands: by the last stretch of the route into that end, or the first out of it, which is the line they all run on.
+ * A map of twenty services that each send `metrics` to one says `metrics` once, where they arrive.
+ */
+export const voiced = (step: Step) => {
+  const same = (side: 'from' | 'to', m: Message) =>
+    step.messages.filter((other) => other.label === m.label && other[side] === m[side]).length > 1
+  const written = new Set<string>()
+  return step.messages.flatMap((m, j) => {
+    if (!m.label) return []
+    const side = same('to', m) ? ('to' as const) : same('from', m) ? ('from' as const) : undefined
+    const key = `${side}\u0000${side && m[side]}\u0000${m.label}`
+    if (side && written.has(key)) return []
+    written.add(key)
+    return [{ m, j, side, text: m.label }]
+  })
+}
+/** How far from the end several messages share their one label wants to be, in the units of the drawing. */
+const SAID = 64
+/**
+ * Where the label of a message wants to be on its route, a point of the drawing `at` puts the floor on: the middle of
+ * the route as it is drawn, which is on the curve of a turn and not at its corner, or, for one that speaks for several
+ * (see `voiced`), a point of the stretch at the end they share, `SAID` from that end or halfway along a shorter one:
+ * by the actor they all reach, on the line they all take.
+ */
+export const wanted = (r: Route, m: Message, at: At, side?: 'from' | 'to') => {
+  if (!side) return along(sampled(r, at), 0.5)
+  const [end, before] = (m[side] === r.from ? r.path.slice(0, 2) : r.path.slice(-2).reverse()).map((p) =>
+    at(p[0], p[1]),
+  )
+  const part = Math.min(0.5, SAID / (Math.hypot(before[0] - end[0], before[1] - end[1]) || 1))
+  return [end[0] + (before[0] - end[0]) * part, end[1] + (before[1] - end[1]) * part]
+}
+/** The lines a step plays on, each stretch of each route as the drawing has it, for a label to keep off: see `settle`. */
+export const played = (step: Step, routes: Map<string, Route>, at: At, size: number) =>
+  [...new Set(step.messages.map(pair))].flatMap((key) => {
+    const points = routes.get(key)!.path.map((p) => at(p[0], p[1]))
+    return points.slice(1).map((p, k) => [...points[k], ...p].map((value) => value / size))
+  })
+
+/** How far around the end of a route its tip reaches: see `TIP`. */
 const HEAD = 10
 
 /**
@@ -449,15 +643,31 @@ const DRIFT = 12
  * What plays on the routes, on the clock: the heavy line of each message while its step is on screen, over the
  * routes and under the shapes, and what runs along it, which the eye follows. A dot, or a diamond on a way out of a
  * condition, as a decision is drawn; the way a condition does not take is a broken line. A message that carries an
- * entry of the legend, one of `entries`, runs its shape in its colour instead, at the same seconds. The last to land
- * stays where it landed until the step ends, as it did when the step ended with it.
+ * entry of the legend, one of `entries`, runs its shape in its colour instead, at the same seconds. It runs to the
+ * end of its route and stands there, in the place of the tip, for as long as its line is heavy: what was sent is
+ * where it was sent to. The tip is on the thin line of the route from the start, as large as it ever is, and gives
+ * its place as the message lands: over the last seconds of the way, from `SWAP` of them on, it goes into the end of
+ * the line, as what runs slows down and comes to stand on that end. Nothing grows where a message lands, and no dot
+ * is drawn over a tip.
  *
- * The heavy line goes from who sends the message to who gets it, with its tip at who gets it, and at both ends for
- * what goes both ways. It grows from its tail at the same seconds and on the same
- * curve, `eased`, so its head is under what runs at every moment, and has its tip once that lands: a line told it
- * is one long, `pathLength`, drawn as a dash as long as itself whose start the clock slides to the start of the line.
- * A broken line has dashes of its own, so the way a condition does not take comes into sight over those seconds
- * instead. With no motion every line is there whole, from the start of its round.
+ * The heavy line goes from who sends the message to who gets it, and ends under what ran along it; what goes both
+ * ways keeps a tip at the end it left. It grows from its tail at the same seconds and on the same curve, `eased`, so
+ * its head is under what runs at every moment, and is whole once that lands: a line told it is one long,
+ * `pathLength`, drawn as a dash as long as itself whose start the clock slides to the start of the line. A broken
+ * line has dashes of its own, so the way a condition does not take comes into sight over those seconds instead. A
+ * heavy line is the message that was said last on its route: it steps back, to the thin line of the route, at the
+ * second a later message of the step sets off on the same route (`stays`), so an answer never grows over the line of
+ * its question, and what stood at its end leaves with it, the tip of the route back in its place.
+ * With no motion every line is there whole, from the start of its round to the end of the step, a question and its
+ * answer too, each with its tip: a picture nothing moves in says all the step said.
+ *
+ * Third, what that does to the thin lines, which whoever draws them writes: `tips`, each tip as it goes into the end
+ * of its line, and `hides`, for the key of a route the animations that take the tip off an end of its line while a
+ * message stands on it, from the second the tip starts to go, and off the end a message left, from the second it
+ * sets off, for as long as its line is heavy: a route two messages go opposite ways on has a tip at both ends, and
+ * the one at the end a message left, alone on a heavy line, would say the message goes the other way. Every route
+ * that ends on that point is told, since routes that share their line into an actor have their tips one on the
+ * other.
  *
  * As a `stream`, the step is a map, and each line is that of its route, in the colour of its message, its `tone`: the
  * class of a colour of the theme, as an actor has one, `way`. It is broken in dashes that go down it the way it goes,
@@ -476,10 +686,17 @@ export function playing(
   entries: Entry[] = [],
   stream = false,
   tones?: Map<string, string>,
-): [lines: string, packets: string] {
-  const { steps, starts, ends, wait, hop, rounds, motion, from, to, timing, share, within, landed, span } = time
+): [lines: string, packets: string, swaps: { tips: string; hides: Map<string, string> }] {
+  const { steps, starts, ends, wait, hop, rounds, motion, loop, from, to, timing, share, within, span } = time
   let lines = ''
   let packets = ''
+  let tips = ''
+  // the two ends of each route on the drawing, and the seconds a message stands on a point of the drawing
+  const spot = (p: Floor) =>
+    at(...p)
+      .map((value) => value.toFixed(1))
+      .join()
+  const stood = new Map<string, number[][]>()
   steps.forEach((step, i) => {
     const streams = new Set<string>()
     step.messages.forEach((m, j) => {
@@ -499,20 +716,29 @@ export function playing(
           packets += within(
             starts[i],
             ends[i],
-            `<path class="pkt stream k-${m.tone ?? (forth ? 'coral' : 'mint')}" d="M${through(r.path, at)}"><animate attributeName="stroke-dashoffset" ${timing} values="0;${far}"/></path>`,
+            `<path class="pkt stream k-${m.tone ?? (forth ? 'coral' : 'mint')}" d="${trace(r, at)}"><animate attributeName="stroke-dashoffset" ${timing} values="0;${far}"/></path>`,
           )
         }
         return
       }
       // the way of the message, from who sends it to who gets it, which its line grows along and its dot runs along
-      const d = `M${through(m.from === r.from ? r.path : [...r.path].reverse(), at)}`
+      const d = trace(r, at, m.from !== r.from)
       const { way, shape } = signOf(m, entries, tones)
       const tip = !shape && (m.kind === 'returns' || m.kind === 'no') ? 'open' : 'tip'
-      const heavy = `<path class="route now ${way}" d="${d}"${m.kind === 'both' ? ' marker-start="url(#tritone-tip)"' : ''} marker-end="url(#tritone-${tip})"/>`
+      const tail = m.kind === 'both' ? ' marker-start="url(#tritone-tip)"' : ''
+      const until = stays(time, i, j)
       if (!motion || b <= from || a >= to) {
-        lines += within(a, ends[i], heavy)
+        const whole = `<path class="route now ${way}" d="${d}"${tail} marker-end="url(#tritone-${tip})"/>`
+        lines += within(a, motion ? until : ends[i], whole)
         return
       }
+      // With what runs along it the line has no tip where it lands: that stands on its end. The line a picture that
+      // loops ends on is written with its tip, which an animation takes off: a viewer that plays none, and a reader
+      // who asked for less motion (`stillCss`), see no dot, and a line with its tip
+      const heavy =
+        loop && until >= to
+          ? `<path class="route now ${way}" d="${d}"${tail} marker-end="url(#tritone-${tip})"><set attributeName="marker-end" to="none"/></path>`
+          : `<path class="route now ${way}" d="${d}"${tail}/>`
       const times = `keyTimes="0;${share(a).toFixed(4)};${share(b).toFixed(4)};1"`
       // the dot and the line that grows under it, on one curve, `eased`, from the second it leaves to the one it lands
       const eases = `${timing} calcMode="spline" keySplines="0 0 1 1;.3333 0 .6667 1;0 0 1 1"`
@@ -520,12 +746,31 @@ export function playing(
       // nothing that would come at its very end
       lines +=
         m.kind === 'no'
-          ? within(a, ends[i], `<g><animate attributeName="opacity" ${timing} ${times} values="0;0;1;1"/>${heavy}</g>`)
+          ? within(a, until, `<g><animate attributeName="opacity" ${timing} ${times} values="0;0;1;1"/>${heavy}</g>`)
           : within(
               a,
               b,
               `<path class="route now ${way}" d="${d}" pathLength="1" stroke-dasharray="1 2"><animate attributeName="stroke-dashoffset" ${eases} ${times} values="1;1;0;0"/></path>`,
-            ) + within(Math.min(b, ends[i] - hop / 100), ends[i], heavy)
+            ) + (until > b || until === ends[i] ? within(Math.min(b, ends[i] - hop / 100), until, heavy) : '')
+      // The tip the message runs to goes into the end of its line as the message lands, and is off the thin line
+      // from then until the message leaves that end: the tip as the thin line has it, turned the way the line
+      // arrives, made smaller around the point the line ends on
+      const [before, end] = sampled(r, at, m.from !== r.from).slice(-2)
+      const gives = a + hop * SWAP
+      const turn = (Math.atan2(end[1] - before[1], end[0] - before[0]) * 180) / Math.PI
+      tips += within(
+        gives,
+        b,
+        `<g transform="translate(${n(end[0])},${n(end[1])}) rotate(${n(turn)})"><path class="tip" d="M-6-5 4 0-6 5z"><animateTransform attributeName="transform" type="scale" ${timing} keyTimes="0;${share(gives).toFixed(4)};${share(b).toFixed(4)};1" values="1;1;0;0"/></path></g>`,
+      )
+      // and a tip of the route at the end the message left is off for as long as its line is heavy, from the second
+      // it sets off: the one tip on a heavy line would say it goes the other way. What goes both ways has its own
+      const [left, lands] =
+        m.from === r.from ? [r.path[0], r.path[r.path.length - 1]] : [r.path[r.path.length - 1], r.path[0]]
+      for (const [p, since] of [[lands, gives], ...(m.kind === 'both' ? [] : [[left, a]])] as [Floor, number][]) {
+        const on = spot(p)
+        stood.set(on, [...(stood.get(on) ?? []), [since, until]])
+      }
       const move = `<animateMotion ${eases} keyPoints="0;0;1;1" ${times} path="${d}"/>`
       const packet = shape
         ? `<path class="pkt ${way} ${shape[0]}" d="${shape[1]}">${move}</path>`
@@ -534,10 +779,36 @@ export function playing(
           : m.kind === 'both'
             ? `<path class="pkt ${way}" d="M-8 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0M0 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0">${move}</path>`
             : `<circle class="pkt ${way}" r="5.5">${move}</circle>`
-      packets += within(a, b === landed(i, step.messages.length) ? ends[i] : b, packet)
+      // on its end for as long as its line is heavy, but not to the very end of a loop: what stays that long is there
+      // before any animation (`within`), and with none a dot is not on its way
+      packets += within(a, Math.min(Math.max(b, until), loop ? to - hop / 100 : to), packet)
     })
   })
-  return [lines, packets]
+  // each route with a tip on a point a message stands on: the tip off its line for those seconds, one after the other
+  const hides = new Map<string, string>()
+  for (const [key, r] of stood.size ? routes : []) {
+    const off = [
+      [r.forth, 'marker-end', r.path[r.path.length - 1]] as const,
+      [r.back, 'marker-start', r.path[0]] as const,
+    ].flatMap(([tipped, name, p]) => {
+      const spans = tipped ? (stood.get(spot(p)) ?? []) : []
+      if (!spans.length) return []
+      // one stretch of seconds where two messages stand on it one after the other
+      const merged: number[][] = []
+      for (const [since, until] of [...spans].sort((one, other) => one[0] - other[0])) {
+        const [x, y, last] = [share(since), share(until), merged[merged.length - 1]]
+        if (last && x <= last[1]) last[1] = Math.max(last[1], y)
+        else merged.push([x, y])
+      }
+      const turns = merged.flatMap(([x, y]) => [['none', x], ...(y < 1 ? [['url(#tritone-tip)', y]] : [])])
+      if (merged[0][0] > 0) turns.unshift(['url(#tritone-tip)', 0])
+      return [
+        `<animate attributeName="${name}" ${timing} calcMode="discrete" values="${turns.map(([value]) => value).join(';')}" keyTimes="${turns.map(([, key]) => Number(key).toFixed(4)).join(';')}"/>`,
+      ]
+    })
+    if (off.length) hides.set(key, off.join(''))
+  }
+  return [lines, packets, { tips, hides }]
 }
 
 /** How far from its middle what runs along a route reaches: a dot is 5.5 units, and its line 1.5. */
@@ -588,7 +859,7 @@ const PASSED = Array.from({ length: FINE + 1 }, (_, k) => 0.5 - Math.sin(Math.as
  * under the label it landed under until its step ends.
  */
 export function crossed(labels: Label[], size: number, time: Clock, routes: Map<string, Route>, at: At) {
-  const { steps, starts, ends, wait, hop, rounds, motion, from, to, share, landed } = time
+  const { steps, starts, wait, hop, rounds, motion, from, to, share } = time
   if (!motion) return []
   // each message that plays in the drawing: where its dot is at each of those points, the second it leaves, and the
   // one it goes at
@@ -597,9 +868,9 @@ export function crossed(labels: Label[], size: number, time: Clock, routes: Map<
       const a = starts[i] + wait + rounds[i][j] * hop
       if (a + hop <= from || a >= to) return []
       const r = routes.get(pair(m))!
-      const way = r.path.map((p) => at(p[0], p[1]))
-      const dots = Array.from({ length: FINE + 1 }, (_, k) => along(way, m.from === r.from ? k / FINE : 1 - k / FINE))
-      return [{ dots, a, gone: a + hop === landed(i, step.messages.length) ? ends[i] : a + hop }]
+      const way = sampled(r, at, m.from !== r.from)
+      const dots = Array.from({ length: FINE + 1 }, (_, k) => along(way, k / FINE))
+      return [{ dots, a, gone: Math.max(a + hop, stays(time, i, j)) }]
     }),
   )
   return labels.map((label) => {
@@ -613,7 +884,10 @@ export function crossed(labels: Label[], size: number, time: Clock, routes: Map<
       dots.forEach(([x, y], k) => {
         const far = Math.max(left - x, x - right, top - y, y - bottom)
         if (far > near) return
-        const [until, over, last] = [k < FINE ? a + PASSED[k + 1] * hop : gone, Number(far <= OVER), times.at(-1)]
+        // what has landed stands on the end of its line: under a label it keeps the patch sheer until it goes, and
+        // beside one it is in plain sight, so the patch is solid again once it has landed
+        const until = k < FINE ? a + PASSED[k + 1] * hop : far <= OVER ? gone : a + hop
+        const [over, last] = [Number(far <= OVER), times.at(-1)]
         if (last?.[2] === k - 1) times[times.length - 1] = [last[0], until, k, last[3] || over]
         else times.push([a + PASSED[k] * hop, until, k, over])
       })
@@ -697,9 +971,8 @@ export function framing(
   const playing: Box[][] = [] // what each round holds
   steps[k].messages.forEach((m, j) => {
     const r = routes.get(pair(m))!
-    const path = r.path.map((p) => at(p[0], p[1]))
     const foot = (id: string) => (placed.has(id) ? [at(...placed.get(id)!)] : [])
-    const way = [...foot(m.from), ...(m.from === r.from ? path : path.reverse()), ...foot(m.to)]
+    const way = [...foot(m.from), ...sampled(r, at, m.from !== r.from), ...foot(m.to)]
     const round = rounds[k][j]
     hops[round] = [...(hops[round] ?? []), way]
     who[round] = [...(who[round] ?? []), m.from, m.to]
@@ -736,14 +1009,19 @@ export function framing(
 // lines pass under the middle of every cell. Every story on a page draws the same tile. The <defs> are left open for
 // the icons of a drawing, which closes them.
 const [W, H] = [iso(CELL / 4, -CELL / 4)[0], iso(CELL / 4, CELL / 4)[1]]
-/** An open tip tells a return from what goes even on a still line with no label. Both tips use the line's stroke. */
+/**
+ * The tip of a route, which says which end a message goes to. An open tip tells a return from what goes even on a
+ * still line with no label. Both use the line's stroke, and both are one size on a drawing, whatever the width of
+ * their line: the thin line of a route has the tip the heavy line of a message will have, so nothing grows where a
+ * message lands. The line ends inside its tip, 6 of 10 along it, which is what hides the square end of a line.
+ */
 export const TIP = [
   ['tip', 'M0,0L10,5L0,10z'],
   ['open', 'M0,0L10,5L0,10V7.5L5,5L0,2.5z'],
 ]
   .map(
     ([name, d]) =>
-      `<marker id="tritone-${name}" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="${d}"/></marker>`,
+      `<marker id="tritone-${name}" viewBox="0 0 10 10" refX="6" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="${d}"/></marker>`,
   )
   .join('')
 /** The fade of a floor towards the edges of a picture, in bounding-box units: the same for every drawing of a page. */
@@ -774,11 +1052,13 @@ export const DEFS = `<defs><pattern id="tritone-grid" x="${(-W / 2).toFixed(3)}"
 export interface Drawing {
   viewBox: string
   body: string
-  place: (size: number) => string[][]
+  place: (size: number, large?: number) => string[][]
   play: Play
   ways: ReturnType<typeof wiring>
   most: number
   feet: Map<string, number[]>
+  /** Whether it is a flat map, which the root of its drawing says with a class, `flat`, for the rules only a map has. */
+  flat?: boolean
 }
 
 /**
@@ -801,17 +1081,18 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
   // each zone that has a plate, an outer one before the ones in it, with the four corners of its plate on the floor:
   // the far one, the right one, the one nearest the eye, the left one
   const rects = plates(story, placed)
-  const zones = story.zones.flatMap((zone) => {
-    const [c0, r0, c1, r1] = rects.get(zone.id)?.map((value) => value * CELL) ?? []
-    if (c0 === undefined) return []
-    const corners: Floor[] = [
+  const cornered = (rect: number[]): Floor[] => {
+    const [c0, r0, c1, r1] = rect.map((value) => value * CELL)
+    return [
       [c0, r0],
       [c1, r0],
       [c1, r1],
       [c0, r1],
     ]
-    return [{ zone, corners }]
-  })
+  }
+  const zones = story.zones.flatMap((zone) =>
+    rects.has(zone.id) ? [{ zone, corners: cornered(rects.get(zone.id)!) }] : [],
+  )
 
   const { routes, seen, walks } = paths(steps, starts, placed, rects, { whole: asked.links, flow })
   // A story with flows plays each as a story of its own, a walk (see `walks`): an actor comes on the stage with the
@@ -862,6 +1143,20 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
     })
   })
 
+  // The plate of a zone is as large as who stands on it asks, at each step of each walk: the rectangle around those of
+  // its actors that have come, and around the plates of the zones in it. A zone that opens with one of its five actors
+  // is then no empty floor, and its plate grows as the others come. A zone a message went to or left is whole from
+  // that step on, with every zone in it: the route of that message ends on the edge of the whole plate. The routes
+  // themselves go around the whole plates at every step, so no line moves when a plate grows
+  const zoned = new Map(story.actors.map((actor) => [actor.id, actor.zone]))
+  const whole = (zone: string | undefined, f: number, i: number): boolean =>
+    zone !== undefined && ((walks[f].seen.get(zone) ?? Infinity) <= starts[i] || whole(outer.get(zone), f, i))
+  const fitted = walks.map((_, f) =>
+    steps.map((_, i) =>
+      plates(story, new Map([...placed].filter(([id]) => comes(id, f) <= starts[i] || whole(zoned.get(id), f, i)))),
+    ),
+  )
+
   // back to front: the actor nearest the eye is drawn last
   const actors = [...story.actors].sort((a, b) => {
     const [pa, pb] = [placed.get(a.id)!, placed.get(b.id)!]
@@ -877,9 +1172,10 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
   const boxes = drawn.map((markup) => bounds(markup).map((value) => value * SMALL))
   const feet = story.actors.map((actor) => iso(...placed.get(actor.id)!))
 
-  // The names and the titles at a size, which are on the stage at every step and are placed once for it: those of the
-  // last size asked are kept
-  let lasting: { size: number; shapes: Box[]; names: Label[]; titles: Label[] } | undefined
+  // The names and the titles at a size: the names are on the stage at every step and are placed once for it, and the
+  // titles once for each size the plates take (see `fitted`). Those of the last size asked are kept
+  type Fit = Map<string, number[]>
+  let lasting: { size: number; shapes: Box[]; names: Label[]; titles: (fit: Fit) => Label[] } | undefined
   const stand = (size: number) => {
     if (lasting?.size !== size) lasting = { size, ...standing(size) }
     return lasting
@@ -911,29 +1207,40 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
         shapes.map((box, j): Box => (j === i ? [left, right, top, bottom - 4] : box)),
       )
     })
-    // The title of a zone stands under the corner of its plate nearest the eye, and makes room as a name does. It
-    // comes with its zone, and stays. A zone with no name, as a box of Mermaid may be, has its plate and no title
-    const titled = zones.filter(({ zone }) => zone.label)
-    const titles = titled.map(({ zone, corners }): Label => {
-      const [x, y] = iso(...corners[2])
-      return {
-        x: x / size,
-        y: y / size + 15,
-        text: clip(zone.label, 24),
-        cls: 'zone',
-        // it comes with its zone, which `lay` says
-        a: 0,
-        b: Infinity,
-        tone: zone.tone,
-        icon: icons.get(zone.icon ?? ''),
-        zone: zone.id,
-        answers: answers.get(zone.id),
+    // The title of a zone stands under the corner of its plate nearest the eye, where the plate is as large as `fit`
+    // has it, and makes room as a name does. It comes with its zone, and stays. A zone with no name, as a box of
+    // Mermaid may be, has its plate and no title. The titles of the plates of a step are placed once
+    const headed = new Map<Fit, Label[]>()
+    const titles = (fit: Fit) => {
+      if (!headed.has(fit)) {
+        const titles = story.zones
+          .filter((zone) => zone.label && fit.has(zone.id))
+          .map((zone): Label => {
+            const [x, y] = iso(...cornered(fit.get(zone.id)!)[2])
+            return {
+              x: x / size,
+              y: y / size + 15,
+              text: clip(zone.label, 24),
+              cls: 'zone',
+              // it comes with its zone, which `lay` says
+              a: 0,
+              b: Infinity,
+              tone: zone.tone,
+              icon: icons.get(zone.icon ?? ''),
+              zone: zone.id,
+              answers: answers.get(zone.id),
+            }
+          })
+        // They are placed from the deepest zone out, and written in the order of the zones: where the title of a zone
+        // meets the title of the zone it is in, at a corner the two plates share, the inner one keeps its place by its
+        // own plate, and the outer one, whose plate goes on past that corner, makes room
+        // and each time around what the names took, which `settle` adds a label to as it places it
+        const taken = [...under]
+        for (const title of [...titles].sort((a, b) => depth(b.zone) - depth(a.zone))) settle(taken, title, shapes)
+        headed.set(fit, titles)
       }
-    })
-    // They are placed from the deepest zone out, and written in the order of the zones: where the title of a zone
-    // meets the title of the zone it is in, at a corner the two plates share, the inner one keeps its place by its own
-    // plate, and the outer one, whose plate goes on past that corner, makes room
-    for (const title of [...titles].sort((a, b) => depth(b.zone) - depth(a.zone))) settle(under, title, shapes)
+      return headed.get(fit)!
+    }
     return { shapes, names, titles }
   }
   /**
@@ -980,27 +1287,27 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
       const taken = [
         ...[
           ...names.filter((_, actor) => here[actor]),
-          ...titles.filter(({ zone }) => came[flow[i]].get(zone!)! <= starts[i]),
+          ...titles(fitted[flow[i]][i]).filter(({ zone }) => came[flow[i]].get(zone!)! <= starts[i]),
         ].map(boxOf),
         ...edges(step, routes, rects, iso, size),
       ]
       const around = shapes.filter((_, actor) => here[actor])
+      const ways = played(step, routes, iso, size)
       return [
-        ...step.messages.flatMap((m, j) => {
-          if (!m.label) return []
-          const [x, y] = iso(...along(routes.get(pair(m))!.path, 0.5))
+        ...voiced(step).map(({ m, j, side, text }) => {
+          const [x, y] = wanted(routes.get(pair(m))!, m, iso, side)
           const [a, b] = [starts[i] + wait + rounds[i][j] * hop, ends[i]]
           const label = {
             x: x / size,
             y: y / size - 22,
-            text: clip(m.label),
+            text: clip(text),
             cls: 'message',
             a,
             b,
             way: signOf(m, story.entries, tones).way,
             marks: m.marks,
           }
-          return [settle(taken, label, around)]
+          return settle(taken, label, around, ways)
         }),
         ...step.notes.map((note) => {
           const [u, v] = placed.get(note.actor)!
@@ -1021,18 +1328,41 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
         }),
       ]
     })
-    // a name comes with its actor and the title of a zone with its plate, in the walk of the step asked for
+    // A name comes with its actor and the title of a zone with its plate, in the walk of the step asked for, by the
+    // plate as that step has it. A picture that loops has each place a title stands at in turn, from the step its
+    // plate takes that size to the step it takes another
     const f = flow[only ?? 0]
+    const heads: Label[] = []
+    const last = new Map<string, Label>()
+    steps.forEach((_, i) => {
+      if (only === undefined ? flow[i] !== f : i !== only) return
+      for (const title of titles(fitted[f][i])) {
+        const run = last.get(title.zone!)
+        if (run?.x === title.x && run.y === title.y) continue
+        const next = { ...title, a: run ? starts[i] : came[f].get(title.zone!)! }
+        if (run) run.b = starts[i]
+        last.set(title.zone!, next)
+        heads.push(next)
+      }
+    })
     return [
       ...actors.map((actor) => ({ ...names[story.actors.indexOf(actor)], a: comes(actor.id, f) })),
-      ...titles.map((title) => ({ ...title, a: came[f].get(title.zone!)! })),
+      ...heads,
       ...said,
     ]
   }
   // The frame is that of labels as large as the drawing has them, whatever their size: it is what fits the drawing
   // in its place, so the size of a label on the screen cannot be what decides it. The labels of every step are in it,
-  // so it is the same at every step.
+  // so it is the same at every step. `lay` gives the titles of the zones as one walk has them, the first: the frame
+  // holds those of every walk, since a zone may come in a later flow alone, and its title stands at the foot
   const labels = lay(1)
+  // each once a place: a plate that stands still through 800 steps has one title, and every step handed its own to
+  // the `Math.max` below, more arguments than Node takes in one call
+  const heads = new Map<string, Label>()
+  steps.forEach((_, i) => {
+    for (const title of stand(1).titles(fitted[flow[i]][i])) heads.set(`${title.zone} ${title.x} ${title.y}`, title)
+  })
+  const framed = [...labels, ...heads.values()]
 
   // the frame, from where the actors stand
   const spots = [...placed.values()]
@@ -1053,7 +1383,7 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
   const xs = [
     ...corners.map((c) => c[0]),
     ...lying.map(([x]) => x),
-    ...labels.flatMap(({ x, text, icon }) => [x - width(text, icon) / 2, x + width(text, icon) / 2]),
+    ...framed.flatMap(({ x, text, icon }) => [x - width(text, icon) / 2, x + width(text, icon) / 2]),
   ]
   // as an image a step is named under the scene: the frame is at least as wide as the longest of those names
   const titled = captions(time)
@@ -1062,10 +1392,10 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
   const [x0, x1] = [Math.min(0, ...xs) - 20 - spare, Math.max(0, ...xs) + 20 + spare]
   const [y0, y1] = [
     // and as tall as its highest label asks: one that moved up for another keeps 12 units over its box
-    Math.min(0, ...ys, ...lying.map(([, y]) => y), ...labels.map(({ y }) => y + 17)) - 40,
+    Math.min(0, ...ys, ...lying.map(([, y]) => y), ...framed.map(({ y }) => y + 17)) - 40,
     // and a label that found its place under a route keeps as much under its box. The title of a zone stands at the
     // foot of the drawing: it keeps the room to be twice as large there, as a canvas on a phone writes it
-    Math.max(0, ...ys, ...lying.map(([, y]) => y - 60), ...labels.map(({ y, cls }) => y - (cls === 'zone' ? 21 : 47))) +
+    Math.max(0, ...ys, ...lying.map(([, y]) => y - 60), ...framed.map(({ y, cls }) => y - (cls === 'zone' ? 21 : 47))) +
       70 +
       (time.loop ? 44 : 0),
   ]
@@ -1115,8 +1445,8 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
     }),
     ...zones.map(({ zone, corners }): [string, Box] => {
       const [xs, ys] = [0, 1].map((axis) => corners.map((corner) => iso(...corner)[axis]))
-      // the box of its title, or one that holds nothing: the plate alone
-      const title = labels.find((label) => label.zone === zone.id)
+      // the box of its title, where the plate is whole, or one that holds nothing: the plate alone
+      const title = labels.filter((label) => label.zone === zone.id).at(-1)
       const [left, right, top, bottom] = title ? boxOf(title) : [Infinity, -Infinity, Infinity, -Infinity]
       return [zone.id, [Math.min(left, ...xs), Math.max(right, ...xs), Math.min(top, ...ys), Math.max(bottom, ...ys)]]
     }),
@@ -1166,16 +1496,34 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
     // takes part in the step stands in a ring on the floor, under the shapes
     let body = `${mapped ? `<style>${ringCss}</style>` : ''}${DEFS}${symbols(icons)}</defs>${floor}`
     for (const { zone, d } of outlines) {
-      const plate = `<path class="plate${zone.tone ? ` k-${zone.tone}` : ''}" data-zone="${esc(zone.id)}" d="${d}"/>`
-      body += within(came[flow[k]].get(zone.id)!, Infinity, plate)
+      // the plate as large as the step has it (see `fitted`), and in a picture that loops each size it takes in turn
+      let [last, since] = ['', came[flow[k]].get(zone.id)!]
+      const plate = (d: string, until: number) =>
+        d &&
+        within(
+          since,
+          until,
+          `<path class="plate${zone.tone ? ` k-${zone.tone}` : ''}" data-zone="${esc(zone.id)}" d="${d}"/>`,
+        )
+      steps.forEach((_, i) => {
+        const rect = (loop || i === k) && fitted[flow[k]][i].get(zone.id)
+        const now = rect ? `M${through(cornered(rect), iso)}Z` : last
+        if (now === last) return
+        body += plate(last, starts[i])
+        if (last) since = starts[i]
+        last = now
+      })
+      body += plate(last, Infinity)
       body += (answers.get(zone.id) ?? []).map((at, i) => within(at, ends[i], `<path class="edge" d="${d}"/>`)).join('')
     }
+    // the thin line of a route has no tip at an end a message stands on, and that tip goes into the end as it lands
+    const [lines, packets, { tips, hides }] = playing(time, routes, iso, story.entries, view.stream, tones)
     for (const { key, markup } of traced) {
       const used = walk.used.get(key) ?? Number.POSITIVE_INFINITY
-      body += mapped ? dim(used, markup) : within(used, Infinity, markup)
+      const thin = hides.has(key) ? markup.replace('/>', `>${hides.get(key)}</path>`) : markup
+      body += mapped ? dim(used, thin) : within(used, Infinity, thin)
     }
-    const [lines, packets] = playing(time, routes, iso, story.entries, view.stream, tones)
-    body += lines
+    body += tips + lines
     steps.forEach((step, i) => {
       for (const id of new Set(taking(step))) if (rings.has(id)) body += within(starts[i], ends[i], rings.get(id)!)
     })
@@ -1240,7 +1588,7 @@ export function renderStory(story: Story, view: StoryView = {}, drawing = drawSt
     (marks ? markCss : '') +
     (view.links ? linksCss : '') +
     (view.stream ? streamCss : '')
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="tritone-story-scene${view.links ? ' links' : ''}${view.stream ? ' streams' : ''}${story.road ? ' road' : ''}" viewBox="${viewBox}" width="${width}" height="${height}" role="img" aria-label="${esc(story.title)}"><style>${css}</style>${paper}${body}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="tritone-story-scene${drawing.flat ? ' flat' : ''}${view.links ? ' links' : ''}${view.stream ? ' streams' : ''}${story.road ? ' road' : ''}" viewBox="${viewBox}" width="${width}" height="${height}" role="img" aria-label="${esc(story.title)}"><style>${css}</style>${paper}${body}</svg>`
 }
 
 /**

@@ -55,6 +55,12 @@ export type Label = {
   over?: string
   /** The runs of the text that are marked, on the label of a message and on a note: see `marked`. */
   marks?: number[][]
+  /** A second line, on a name the card of a map writes on two: the two are centred on the place of the label. */
+  more?: string
+  /** On the title of a zone in another zone, on a map: a canvas leaves it out from far, where only the outer ones read. */
+  inner?: boolean
+  /** A size of its own, in place of that of the labels of its drawing, and its place in units of it: see `put`. */
+  size?: number
 }
 /** How wide a letter of a label is under the stroke of a marker: what the monospace fonts of the drawing write it. */
 const MARK = 7.2
@@ -63,8 +69,8 @@ const ROW = 26
 /** How many half rows over its own place a label looks for a free one, at most: 611 units, 23 and a half rows. */
 const RISE = 47
 
-/** The box of a label `w` wide, as the attributes of a rect, but how far up it is: rounded, and 22 tall. */
-const boxed = (w: number) => `x="${n(-w / 2)}" width="${n(w)}" height="22" rx="11"`
+/** The box of a label `w` wide, as the attributes of a rect, but how far up it is: rounded, and 22 tall, or `tall`. */
+const boxed = (w: number, tall = 22) => `x="${n(-w / 2)}" width="${n(w)}" height="${tall}" rx="11"`
 
 /**
  * A label in a rounded box, which `place` puts somewhere: an attribute of its group. What springs up over an actor
@@ -73,15 +79,30 @@ const boxed = (w: number) => `x="${n(-w / 2)}" width="${n(w)}" height="22" rx="1
  * what plays in the patch itself: the animation that lets through what runs under the label, where something does.
  * Words that are marked have the stroke of a marker under them, a box for each run. The font is monospace, so a box
  * is where its letters are by counting them, `MARK` wide each: the words of such a label are written that long, in
- * whichever monospace font a browser has, so the boxes are under them to the pixel.
+ * whichever monospace font a browser has, so the boxes are under them to the pixel. A name with a second line,
+ * `more`, is the two lines one under the other, 14 apart, in a box as wide as the longer and that much taller.
  */
 export function pill(
-  { text, cls, way, tone, icon, zone, marks }: Pick<Label, 'text' | 'cls' | 'way' | 'tone' | 'icon' | 'zone' | 'marks'>,
+  {
+    text,
+    cls,
+    way,
+    tone,
+    icon,
+    zone,
+    marks,
+    more,
+    inner,
+  }: Pick<Label, 'text' | 'cls' | 'way' | 'tone' | 'icon' | 'zone' | 'marks' | 'more' | 'inner'>,
   place: string,
   spring = '',
   dip = '',
 ): string {
   if (cls === 'pop') return `<g class="pill pop" ${place}><g>${spring}<text y="9">${esc(text)}</text></g></g>`
+  if (more !== undefined) {
+    const two = boxed(Math.max(width(text), width(more)), 36)
+    return `<g class="pill ${cls}" ${place}><rect class="drop" ${two} y="-15.5"/><rect ${two} y="-18"${dip ? `>${dip}</rect>` : '/>'}<text><tspan x="0" y="-3">${esc(text)}</tspan><tspan x="0" y="11">${esc(more)}</tspan></text></g>`
+  }
   const w = width(text, icon)
   const box = boxed(w)
   const patch = tone ? ` class="k-${tone}"` : ''
@@ -105,7 +126,7 @@ export function pill(
         .join('')
     : ''
   const long = marks ? ` textLength="${n(text.length * MARK)}"` : ''
-  return `<g class="pill ${cls}${way ? ` ${way}` : ''}"${which} ${place}><rect class="drop" ${box} y="-8.5"/><rect${patch} ${box} y="-11"${dip ? `>${dip}</rect>` : '/>'}${spring}${before}${marker}<text y="4"${over}${long}>${esc(text)}</text></g>`
+  return `<g class="pill ${cls}${way ? ` ${way}` : ''}${inner ? ' inner' : ''}"${which} ${place}><rect class="drop" ${box} y="-8.5"/><rect${patch} ${box} y="-11"${dip ? `>${dip}</rect>` : '/>'}${spring}${before}${marker}<text y="4"${over}${long}>${esc(text)}</text></g>`
 }
 
 /**
@@ -113,8 +134,8 @@ export function pill(
  * as its reader zooms: its own place, its size from there, and how far `settle` took it from that place, which is
  * the one part a player lets glide.
  */
-const put = ({ x, y, dx = 0, dy = 0 }: Label, size: number) =>
-  `translate:${n((x - dx) * size)}px ${n((y - dy) * size)}px;scale:${size.toFixed(3)};transform:translate(${n(dx)}px,${n(dy)}px)`
+const put = ({ x, y, dx = 0, dy = 0, size: own }: Label, size: number) =>
+  `translate:${n((x - dx) * (own ?? size))}px ${n((y - dy) * (own ?? size))}px;scale:${(own ?? size).toFixed(3)};transform:translate(${n(dx)}px,${n(dy)}px)`
 
 /**
  * The line that ties the label of a message to the middle of its route, when `settle` took the label far from it:
@@ -150,6 +171,25 @@ export const boxOf = ({ x, y, text, icon }: Label): Box => [
   y + 11,
 ]
 
+/** How far the box of the label of a message keeps from a line of its step: paper between the two, and no more. */
+const AIR = 6
+/** Whether the line from one point to another, `x0, y0, x1, y1`, passes through a box. */
+const cuts = ([x0, y0, x1, y1]: number[], [left, right, top, bottom]: Box) => {
+  let [from, to] = [0, 1]
+  // the part of the line inside each of the four sides in turn: what is left of it is inside the box
+  for (const [step, room] of [
+    [x0 - x1, x0 - left],
+    [x1 - x0, right - x0],
+    [y0 - y1, y0 - top],
+    [y1 - y0, bottom - y0],
+  ]) {
+    if (!step && room < 0) return false
+    if (step < 0) from = Math.max(from, room / step)
+    if (step > 0) to = Math.min(to, room / step)
+  }
+  return from < to
+}
+
 /**
  * The label where it can be read: at the place nearest its own where it lies over none of `taken`, which it then
  * joins. A note stays over its actor and moves up, half a row at a time. The label of a message is given the
@@ -160,8 +200,18 @@ export const boxOf = ({ x, y, text, icon }: Label): Box => [
  * that ends under it: each keeps a row. A name is given the shapes as well, its own among them, and never leaves
  * that one: when a shape beside it or a name before it is in the way under its shape, it goes to one side there,
  * as far as it still stands under the middle of the shape, or else over the shape.
+ *
+ * The label of a message stands beside its line and never on it: `ways` are the lines its step plays on, each from
+ * a point to the next, and the label keeps `AIR` from every one of them. So no line is drawn through its words, and
+ * what runs along a line of its step passes beside it.
+ *
+ * `map` is a drawing with no name under a shape, the flat view, whose names are in their cards: there a place under
+ * the line of a message is nearly as near as the one as far over it, the line being a row under the place of the
+ * label. So of two labels on one line between two cards, a request and its answer, one stands over the line and one
+ * under it: between the cards where they have the room, or else over the row of cards and under it, and both inside
+ * the plate around the two cards.
  */
-export function settle(taken: Box[], label: Label, shapes?: Box[]): Label {
+export function settle(taken: Box[], label: Label, shapes?: Box[], ways: number[][] = [], map = false): Label {
   const half = width(label.text, label.icon) / 2
   const tied = label.cls === 'name'
   // Where it looks, around its own place: `side` steps of 4 to each side, and from `sink` half rows under it to `RISE`
@@ -184,7 +234,7 @@ export function settle(taken: Box[], label: Label, shapes?: Box[]): Label {
     busy.every(
       ([left, right, top, bottom]) =>
         px + half + 3.5 <= left || px - half - 3.5 >= right || py + 14.5 <= top || py - 14.5 >= bottom,
-    )
+    ) && !ways.some((way) => cuts(way, [px - half - AIR, px + half + AIR, py - 11 - AIR, py + 11 + AIR]))
   let [x, y, least] = [label.x, label.y, Number.POSITIVE_INFINITY]
   // Its own place is the nearest, and most labels have it. Another looks 192 units to each side, 91 under and 611
   // over, in steps of 4 and of half a row. With no clear place that near, it stays where it is. How far a place is
@@ -197,7 +247,8 @@ export function settle(taken: Box[], label: Label, shapes?: Box[]): Label {
       for (let col = -side; col <= side; col++) {
         const [px, py] = [label.x + col * 4, label.y + (row * ROW) / 2]
         const far = Math.max(0, Math.abs(col) * 4 - half + 16)
-        const cost = Math.hypot(far, (row * ROW) / 2) + Math.abs(col) / 4 + (row > 0 ? 24 : 0)
+        const cost =
+          Math.hypot(far, (row * ROW) / 2 - (map ? 22 : 0)) + Math.abs(col) / 4 + (row > 0 ? (map ? 8 : 24) : 0)
         if (cost < least && clear(px, py)) [x, y, least] = [px, py, cost]
       }
     }
