@@ -586,11 +586,11 @@ check('a label of a canvas is read at 11 to 14 pixels, on a phone, in a chat and
   // larger than its drawing has room for, which the drawing says. On the floor that is as large as no more names
   // leave their shapes than at the drawing's own size, twice at most: the five actors of the story in zones stand as
   // wide apart as their plates ask, and in a frame as narrow as a phone their labels are under 11 pixels. A flat map
-  // says how large its names still stand in their cells: the one of the nurse has a name of 18 letters, which is wider
-  // than a cell, so its labels are never larger than the drawing has them; the names of the release are short, and
-  // stay on the plates of their zones a fifth larger at most
+  // says how large its names still stand in their cards, beside their pictures, where a line of a name has 104 units:
+  // the one of the nurse has a zone in a zone, whose two titles are one above the other, so its labels are a fifth
+  // larger than the drawing has them at most; the longest name of the release has 9 letters
   const told = Object.fromEntries(each().map(([, { story, most }]) => [story, most]))
-  expect(told).toMatchObject({ plain: 2, zones: 2, release: 1.5, flat: 1, 'release flat': 1.2 })
+  expect(told).toMatchObject({ plain: 2, zones: 2, release: 1.5, flat: 1.2, 'release flat': 104 / (9 * 7.3) })
   for (const [label, { words, drawn, most }] of each((one) => one.mode !== 'page')) {
     if (drawn * most < 11) expect([label, Math.abs(words - drawn * most) < 0.05]).toEqual([label, true])
     else expect([label, words > 10.95 && words < 14.05]).toEqual([label, true])
@@ -602,8 +602,8 @@ check('a label of a canvas is read at 11 to 14 pixels, on a phone, in a chat and
 
 check('a canvas leaves the names out only where a label would be under 4 pixels', () => {
   // `FAR` in player.ts: there the stage of a canvas is `far` and leaves its names out, and a page never does. Of these
-  // stories, fitted, only the map of the nurse is that small, 260 pixels wide, as a canvas and in a chat: its name of
-  // 18 letters fills its cell, so its labels are as small as the drawing has them
+  // stories, fitted, only the map of the nurse is that small, 260 pixels wide, as a canvas and in a chat: its cards
+  // are three to a line, and its labels a fifth larger than the drawing has them at most
   for (const [label, { far, left, words, mode }] of each()) {
     expect([label, far, left > 0]).toEqual([label, mode !== 'page' && words < 4, far])
   }
@@ -615,8 +615,9 @@ check('a canvas leaves the names out only where a label would be under 4 pixels'
  * read at 11 pixels at least in a canvas 380 pixels wide, as "What one story holds" in docs/language.md says. A story
  * is not always narrower for an actor fewer: its lines are as near the shape of a screen as they come. One of more
  * actors is a map for a wide screen: `PHONE` in flat/layout.ts is this number. At any count a canvas writes the labels
- * no larger than the longest name has room for in its cell: for names of 7 letters that is 148 / (7 × 7.3 + 22 + 3.5)
- * times as large as the drawing has them, and for names of 14 letters, which fill their cells, 148 / 127.7.
+ * no larger than the longest name has room for in its card, beside its picture, 104 units: for names of 7 letters that
+ * is twice as large as the drawing has them, the most any canvas writes, and for names of 14 letters, which fill their
+ * line, 104 / (14 × 7.3).
  */
 const HOLDS = 15
 
@@ -626,7 +627,7 @@ check(
     // flat stories of 2 to 40 actors in a canvas 380 pixels wide: the pixels of a label, and how many times as large
     // as the drawing has it
     expect([phone.length, long.length]).toEqual([39, 39])
-    const room = (letters: number) => 148 / (letters * 7.3 + 22 + 3.5)
+    const room = (letters: number) => Math.min(2, 104 / (letters * 7.3))
     for (const [actors, words, size] of phone) {
       // names of 7 letters: read at 11 pixels up to HOLDS actors, and a map of more has them a fifth larger than the
       // drawing at most, where the lower edge of a plate would be
@@ -634,7 +635,7 @@ check(
       else expect([actors, words < 10.95, size.toFixed(3)]).toEqual([actors, true, '1.200'])
     }
     for (const [actors, words, size] of long) {
-      // names of 14 letters fill their cells: the labels are held to what a cell has room for at every count, and are
+      // names of 14 letters fill their line: the labels are held to what a card has room for at every count, and are
       // read at 11 pixels only while the drawing is large enough for that, which is a story of a few actors
       const held = size.toFixed(3) === room(14).toFixed(3)
       expect([actors, size <= room(14) + 0.001, held ? words < 11.05 : words > 10.95]).toEqual([actors, true, true])

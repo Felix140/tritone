@@ -74,7 +74,10 @@ A footprint of about 1.2 by 1.2 floor units sits well between its neighbours. `d
 arguments, the same markup, and no access to the page, because stories are also rendered on a server.
 
 The [flat view](language.md#the-flat-view) draws the same shape: it asks for it at the corner of the floor,
-`draw(0, 0)`, and puts it on the cell of its actor half as large, so a kind of your own needs nothing more there.
+`draw(0, 0)`, reads that box from its markup, and puts it on the card of its actor, in the square at its left, as
+large as the square holds it, three quarters of its size on the floor at most, with the middle of the box on the
+middle of the square. So a kind of your own needs nothing more there, and one whose markup says its whole box
+stands in the middle of that square.
 
 ## Icon packs
 

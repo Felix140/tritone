@@ -427,7 +427,7 @@ it is a narrow player.
 The controls are round buttons with a sign on them. Each says what it does to a screen reader, and to a pointer that
 waits on it: [Motion](#motion), [the scene alone](#the-scene-alone), the whole diagram and, once an actor was
 dragged, put the actors back, in a [canvas](#the-canvas); and one that runs the step: it pauses it, with what grows,
-shrinks or goes into its tip between two steps and the labels that glide, come or go, plays it on, and once the step
+shrinks or goes into its end between two steps and the labels that glide, come or go, plays it on, and once the step
 has played all it has, plays it again, and its sign and its name say which a press does. They are one row, the first
 thing in the player, in its top right corner, and they stay there whatever else is shown: a press on the one that
 puts the words away moves none of them, and the pointer is still on it. A frame narrower than a phone has the room
@@ -487,7 +487,7 @@ With `canvas: true` the scene takes the room its element has, and the reader mov
 | See the scene alone, in a story | The button with the eye: [the scene alone](#the-scene-alone) |
 | Follow a story as a film | **Motion**: [see below](#motion) |
 | See what an actor of a story is linked to | Rest a pointer on it: [an actor under the pointer](#an-actor-under-the-pointer) |
-| Move an actor of a story | Drag it to another floor cell |
+| Move an actor of a story | Drag it to another floor cell. It is under the pointer all the way, and its routes are drawn to the cell it would be let go on |
 | Put the actors of a story back | The button with the arrow that turns back, among the controls once an actor was dragged: every actor returns to where it stood before any was dragged, and the button goes, leaving the keyboard on the player. A page with controls of its own calls [`resetPositions()`](controls.md#put-the-actors-back) |
 | Move a node of a graph view | Press the node and drag it. A drag from the floor turns the scene. A drag from outside the scene leaves both the node and the view in place |
 
@@ -540,14 +540,18 @@ card, its number and its title in large letters, and the cards come back as the 
 [Motion](#motion).
 
 A story drawn [flat](language.md#the-flat-view) is a canvas the same way: the map is fitted in its scene and its
-grid goes on to the edges of the player, Motion holds who plays at each message on it, and an actor dragged to
-another cell is written as `at col,row`, `col` to the right and `row` down. Its labels hold their size as far as
-[a name keeps to its cell](language.md#the-flat-view), which is the measure a map has for them: twice as large as
-the drawing has them at most where its names are short, a fifth larger at most where a name stands on the plate of
-a zone, and on a map of more than 15 actors, and no larger at all where a name fills its cell. So a map in a small
-place has small names, each under its picture, and they grow with the map as the reader zooms in, up to 14
-pixels. The rows and columns of a map of more than 15 actors that nobody stands on are drawn thin, and an actor
-dragged onto one takes the cell under the pointer, which is whole from then on.
+dotted paper goes on to the edges of the player, Motion holds who plays at each message on it, and an actor
+dragged to another cell is written as `at col,row`, `col` to the right and `row` down. Its labels hold their size
+as far as [a name keeps to its card](language.md#the-flat-view), which is the measure a map has for them: twice as
+large as the drawing has them at most where its names are short, 1.4 times where a name is on two lines, a fifth
+larger at most where a zone is in a zone, and on a map of more than 15 actors, and no larger at all where a line
+of a name fills its card. So a map in a small place has small names, each on its card, and they grow with the map
+as the reader zooms in, up to 14 pixels. The title of a zone that is in no other is not held to that: it is
+written at 11 pixels where its plate has the room, up to five times as large as the drawing has it, so a map too
+large for its names still says what its parts are, and from far, where the names are left out with the titles of
+the zones in zones, those titles are what is read. The rows and columns of a map that nobody stands on are drawn
+thin, as wide as the routes along them ask, and an actor dragged onto one takes the cell under the pointer, which
+is whole from then on.
 
 The labels of a graph view as a canvas hold their size the same way, 11 to 14 pixels, and make room for each
 other: one with no room against its own shape is left out, until a zoom, a turn or a selection gives it room. Only
@@ -613,7 +617,10 @@ wherever it is drawn, makes it stand out, with what it is linked to:
 - **The actor.** Its name is written in the paper on the ink, as no other name is, and on the floor the contour of
   its shape is nearly twice as heavy. From far, where the names are [left out](#the-canvas), its name is the one
   that is written. The pointer over it is the one that moves things: an actor is taken with a press and dragged to
-  another cell.
+  another cell. It stays under the pointer all the way, with its name. Its routes, and every other the move
+  changes, are those of the cell it would be let go on: each time that cell changes the routes that were there fade
+  as the new ones come, a label glides to its new place, and whoever makes room glides there, in a quarter of a
+  second, so a reader sees what a move changed. Let go, the actor glides from the pointer into its cell.
 - **Its links.** Every route on the stage that ends on it is drawn in the ink, heavier than a route and lighter
   than the one a message is on, and every other route is fainter than it was.
 - **Everyone else.** Whoever is at the other end of none of those routes stands back, dimmed, with its name, a
@@ -635,7 +642,7 @@ and the side beside the map says its note and its links, each a button that sele
 second press, a press on the floor or `Esc` lets it go. From a link in the side, `Esc` returns the keyboard to the
 node. An assistive device can activate the node directly. So there a finger and the keyboard light what a mouse
 does, and a pointer that hovers over another node lights that one while it is there. On a
-[flat](language.md#the-flat-view) map the whole tile of an actor takes the pointer, as far as its ring: an icon
+[flat](language.md#the-flat-view) map the whole card of an actor takes the pointer, its name too: an icon
 drawn in lines is hollow, and a pointer between two of its lines is still on its actor.
 
 ### Motion
@@ -695,7 +702,7 @@ on the first shot of the first step at once, where `play()` sets off from.
 Who plays stands out, on the same clock. Whoever sends or gets a message of the round that is playing is lit, for
 as long as that round plays: it looks as an actor under a pointer does, with a heavier contour and its name on the
 ink, and the floor under it glows in its colour, its shadow larger, or on a [flat](language.md#the-flat-view) map
-the tile of its picture. From far, where the names are left out, the shadow is larger still: a point of light among
+its card. From far, where the names are left out, the shadow is larger still: a point of light among
 those who stand back. A [zone](language.md#a-message-to-a-zone) a message goes to is lit by the edge of its plate
 and the patch of its title, in the ink. While the camera turns from one round to the next both rounds are lit; while
 it draws back, everyone who took part in the step; then nobody, and the step rests. So a step under Motion has three
@@ -762,7 +769,9 @@ of it: the view is at once where it was sent, and a label of a story is at once 
 
 ### A move kept in the text
 
-When you release an actor or a node, it stays where you dropped it. If the browser cancels the drag, the
+When you release an actor or a node, it stays where you dropped it: an actor of a story in the cell it was let go
+over, which it glides into from the pointer, and goes on gliding into when your page draws the story again from the
+text it was told. If the browser cancels the drag, the
 diagram restores the positions it had at the start of the gesture and fires no `tritone:move` event. To move
 the actor or node after that, press it again. In a graph view, if another element takes the pointer during
 a drag, the node returns to its starting position too.
@@ -989,7 +998,8 @@ Alt, Ctrl and Command combinations are left to the browser or the page.
   its title", which a press or `Enter` opens at its first step.
 - With `prefers-reduced-motion`, nothing moves in a player: stories show each step as it ends, and the view of a
   canvas is at once where a button, a key or a drag sent it, and so is a label that a zoom sent to another place,
-  with its line.
+  with its line. An actor that is dragged is still under the pointer, which is the reader's own move, and what the
+  move changes around it is there at once, with no glide and no fade.
   An actor, a zone or a label that comes at a step is there at once, a label that stays is at once at its new place,
   so are the words beside the scene, and there is no [Motion](#motion) to turn on. A change to this preference
   takes effect with the diagram open. A graph keeps the selected node and the view. Its links stand still until

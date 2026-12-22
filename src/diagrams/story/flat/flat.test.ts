@@ -11,12 +11,12 @@ import { isStory } from '../language/detect'
 import { arrange, parseStory } from '../language/parser'
 import * as layout from '../layout'
 import { CELL, misplaced, moveActor, plates, route } from '../layout'
+import { playerCss } from '../mount/styles'
 import { shot } from '../render/camera'
-import { UNIT } from '../render/project'
 import { along, drawStory, eased, renderStory } from '../render/renderer'
 import { tools } from '../render/tools'
 import { type Story, WHOLE } from '../types'
-import { placeFlat } from './layout'
+import { placeFlat, wrap } from './layout'
 import { flat } from './render'
 
 const { draw, of } = flat(tools)
@@ -239,22 +239,29 @@ step Pod B keeps a copy
   monitor -> siem: all quiet`
 const desktops = parseStory(DESKTOPS)
 
-test('layout: actors read as a page does, in lines about as long, as near the shape of a screen as they come', () => {
-  // three in a line, then as many lines as bring the drawing nearest to 16 by 10, each as short as that many can be
+test('layout: actors read as a page does, three cards to a line, each line as short as that many lines can be', () => {
+  // a card is three times as wide as tall: three to a line, in as few lines as that makes, each as short as it can be
   const lines = (n: number) => {
     const rows = Object.values(cells(story(n))).map(([, row]) => row)
     return Array.from({ length: Math.max(...rows) + 1 }, (_, row) => rows.filter((each) => each === row).length)
   }
-  expect([1, 2, 3, 4, 5, 6, 8, 9, 12].map(lines)).toEqual([
+  expect([1, 2, 3, 4, 5, 6, 8, 9, 12, 15].map(lines)).toEqual([
     [1],
     [2],
     [3],
     [2, 2],
     [3, 2],
     [3, 3],
-    [4, 4],
+    [3, 3, 2],
     [3, 3, 3],
-    [4, 4, 4],
+    [3, 3, 3, 3],
+    [3, 3, 3, 3, 3],
+  ])
+  // one more is a map for a wide screen, whose lines are as long as bring it nearest to a shape twice as wide as tall
+  expect([16, 20, 40].map(lines)).toEqual([
+    [4, 4, 4, 4],
+    [5, 5, 5, 5],
+    [7, 7, 7, 7, 7, 5],
   ])
   // left to right, then on a new line, in the order the actors are declared
   expect(cells(story(5))).toEqual({ a0: [0, 0], a1: [1, 0], a2: [2, 0], a3: [0, 1], a4: [1, 1] })
@@ -265,13 +272,14 @@ test('layout: actors read as a page does, in lines about as long, as near the sh
 
 test('layout: a zone is a block, a zone in it a block inside it, and every plate holds its own actors only', () => {
   // the hospital, then the balancer beside it; the pod under them, its two zones side by side, and the directory
+  // under the pod: beside it the map would be five cards wide and two tall
   expect(cells(nurse)).toEqual({
     w4: [0, 0],
     w6: [1, 0],
     lb: [2, 0],
     conn: [0, 2],
     vm: [2, 2],
-    ad: [4, 2],
+    ad: [0, 4],
   })
   const placed = placeFlat(nurse, tools)
   expect(misplaced(nurse, placed)).toBeUndefined()
@@ -383,28 +391,47 @@ test('routes: on the same forty floors a route passes over no third actor', () =
 
 /**
  * Every label of a flat drawing that has a box, as `story.test.ts` reads them: its class, its text and its box, which is
- * 22 tall, or its own place, its size and how far it moved from there when the drawing was asked for another size.
- * What springs up has no box, and is not read.
+ * 22 tall, or 36 for a name on two lines, read as the two with a space between; or its own place, its size and how
+ * far it moved from there when the drawing was asked for another size. What springs up has no box, and is not read.
  */
 const pills = (body: string) =>
   body
     .split('<g class="pill ')
     .slice(1)
     .flatMap((pill) => {
-      const [, cls, x, y, ownX, ownY, size, dx, dy, w, text] =
-        /^(\w+)[^>]*?(?:transform="translate\(([-\d.]+),([-\d.]+)\)"|style="translate:([-\d.]+)px ([-\d.]+)px;scale:([\d.]+);transform:translate\(([-\d.]+)px,([-\d.]+)px\)")>.*?width="([\d.]+)".*?<text y="4"(?: x="[\d.]+")?>(.*?)<\/text>/.exec(
+      const [, cls, x, y, ownX, ownY, size, dx, dy, w, h, text, first, second] =
+        /^(\w+)[^>]*?(?:transform="translate\(([-\d.]+),([-\d.]+)\)"|style="translate:([-\d.]+)px ([-\d.]+)px;scale:([\d.]+);transform:translate\(([-\d.]+)px,([-\d.]+)px\)")>.*?width="([\d.]+)" height="(\d+)".*?<text(?: y="4"(?: x="[\d.]+")?>(.*?)|><tspan x="0" y="-3">(.*?)<\/tspan><tspan x="0" y="11">(.*?)<\/tspan>)<\/text>/.exec(
           pill,
         ) ?? []
       if (!cls) return []
       const k = Number(size || 1)
       const [cx, cy] = size ? [Number(ownX) + Number(dx) * k, Number(ownY) + Number(dy) * k] : [Number(x), Number(y)]
-      const half = (Number(w) * k) / 2
-      return [{ cls, text, left: cx - half, right: cx + half, top: cy - 11 * k, bottom: cy + 11 * k }]
+      const [half, tall] = [(Number(w) * k) / 2, (Number(h) * k) / 2]
+      return [
+        {
+          cls,
+          text: text ?? `${first} ${second}`,
+          left: cx - half,
+          right: cx + half,
+          top: cy - tall,
+          bottom: cy + tall,
+        },
+      ]
     })
+/** The card of every actor of a flat drawing, in the order of the actors: the box that takes the pointer. */
+const cards = (body: string, told: Story) =>
+  told.actors.map(({ id }) => {
+    const [x, y, w, h] = new RegExp(
+      `data-actor="${id}"><rect class="tile" pointer-events="all" x="([-\\d.]+)" y="([-\\d.]+)" width="(\\d+)" height="(\\d+)" rx="8"/>`,
+    )
+      .exec(body)!
+      .slice(1)
+      .map(Number)
+    return { id, left: x, right: x + w, top: y, bottom: y + h }
+  })
 /**
- * Every picture of a flat drawing, by its actor: the shape of its kind where the drawing put it and as large, down to
- * where a name goes under it, as the floor counts it, or its icon. Before either, in the same group, is the square
- * that takes the pointer for the whole tile.
+ * Every picture of a flat drawing, by its actor: the shape of its kind where the drawing put it and as large, from
+ * its top to its lowest point, or its icon. Before either, in the same group, is the card, which takes the pointer.
  */
 const pictures = (body: string, told: Story) =>
   told.actors.map((actor) => {
@@ -415,19 +442,21 @@ const pictures = (body: string, told: Story) =>
       return { id: actor.id, left: +x, right: +x + +w, top: +y, bottom: +y + +h }
     }
     const [x, y, k] = shape.slice(1).map(Number)
-    const [left, right, top] = bounds(kindOf(actor.kind).draw(0, 0)).map((value) => value * k)
-    return { id: actor.id, left: x + left, right: x + right, top: y + top, bottom: y + UNIT * 0.98 * k - 3 }
+    const [left, right, top, bottom] = bounds(kindOf(actor.kind).draw(0, 0)).map((value) => value * k)
+    return { id: actor.id, left: x + left, right: x + right, top: y + top, bottom: y + bottom }
   })
 type Box = { left: number; right: number; top: number; bottom: number }
 const over = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 /**
  * The lines of a drawing, each as the points it goes through: its routes, or with `playing` the heavy lines of the
  * messages its step plays. Read from the drawing itself: the routes of a map are its own, searched with the channels
- * between two rows open, put side by side where they share a line, and ended clear of every tile.
+ * between two rows open, put side by side where they share a line, and ended clear of every tile. A turn is a curve
+ * of the path, from a point of one leg to a point of the next, bent towards the corner between them: it is read as
+ * those three points, so each line is its straight stretches, and the curve is inside the corner they make.
  */
 const wires = (body: string, playing = false) =>
   Array.from(body.matchAll(new RegExp(`<path class="route${playing ? ' now[^"]*' : ''}" d="M([^"]+)"`, 'g')), ([, d]) =>
-    d.split('L').map((point) => point.split(',').map(Number)),
+    d.split(/[LQ ]/).map((point) => point.split(',').map(Number)),
   )
 
 test('the line and label share the colour of the packet, with or without motion', () => {
@@ -452,7 +481,14 @@ step Send
       tail,
       attr,
     ])
-    expect(paths.filter(([, attr]) => attr.startsWith('marker-')).map(([tail]) => tail)).toEqual(signs)
+    // A picture with no motion has every line whole, with its tip, and one at each end of the two that go both ways.
+    // One that plays has no tip where a message lands, which what ran along it stands on: the one line that is whole
+    // at the end, the last said on its route, goes both ways and keeps the tip at the end it left
+    const tipped = paths.filter(([, attr]) => attr.startsWith('marker-'))
+    expect(tipped.map(([tail]) => tail)).toEqual(motion ? ['k-lilac'] : signs)
+    expect(tipped.map(([, attr]) => attr === 'marker-start')).toEqual(
+      motion ? [true] : signs.map((_, i) => i === 2 || i === 6),
+    )
     expect(paths.filter(([, attr]) => attr === 'pathLength').map(([tail]) => tail)).toEqual(
       motion ? signs.filter((sign) => !sign.startsWith('no ')) : [],
     )
@@ -483,7 +519,8 @@ test('labels: the label of a message keeps off the routes its step plays on, so 
           return { left: Math.min(x0, x1), right: Math.max(x0, x1), top: Math.min(y0, y1), bottom: Math.max(y0, y1) }
         }),
       )
-      expect(said.length).toBe(step.messages.filter((m) => m.label).length)
+      // every label of the step, the words several messages bring to one actor said once
+      expect(said.length).toBe(tools.voiced(step).length)
       for (const label of said) {
         const crossed = stretches.some((stretch) => over(label, stretch))
         expect([told.title, k, label.text, crossed]).toEqual([told.title, k, label.text, false])
@@ -505,10 +542,14 @@ test('labels: under Motion the label of a message stays on one side of a route t
     const [, dx] = /transform:translate\((-?[\d.]+)px/.exec(place(size).filter((put) => put.length === 3)[3][0])!
     sides.add(Math.sign(+dx))
   }
-  expect([...sides]).toEqual([-1])
+  // on its left at every size, beside the line between the two cards: never on its right
+  expect([...sides].sort()).toEqual([-1])
+  expect(/transform:translate\((-?[\d.]+)px/.exec(place(0.51).filter((put) => put.length === 3)[3][0])![1]).toBe(
+    '-72.0',
+  )
 })
 
-test('labels: no name, title, label of a message or note lies over a picture, and no label over another', () => {
+test('labels: a name is in its card, beside its picture, no other label lies over a card, and no label over another', () => {
   const stories = [
     nurse,
     release,
@@ -521,15 +562,23 @@ test('labels: no name, title, label of a message or note lies over a picture, an
   for (const told of stories) {
     told.steps.forEach((_, k) => {
       const { body } = draw(told, { step: k, motion: false })
-      const [said, drawn] = [pills(body), pictures(body, told)]
-      for (const label of said) {
-        // the numbers of an actor hang over a corner of its own ring, and over no other picture
-        const under = drawn.filter((picture) =>
-          over(label, { ...picture, top: picture.top - 6, left: picture.left - 6, right: picture.right + 6 }),
-        )
-        if (label.cls === 'count')
-          expect([told.title, k, label.text, under.length]).toEqual([told.title, k, label.text, 1])
-        else expect([told.title, k, label.text, under.map(({ id }) => id)]).toEqual([told.title, k, label.text, []])
+      const [said, drawn, boxes] = [pills(body), pictures(body, told), cards(body, told)]
+      const names = said.filter(({ cls }) => cls === 'name')
+      expect([told.title, names.length]).toEqual([told.title, told.actors.length])
+      names.forEach((name, i) => {
+        // its words, which its box keeps 11 units around: in the card of its actor, past the square of its picture
+        const [card, words] = [boxes[i], { ...name, left: name.left + 11, right: name.right - 11 }]
+        const inside =
+          words.left >= card.left + 56 - 0.5 &&
+          words.right <= card.right &&
+          words.top >= card.top &&
+          words.bottom <= card.bottom
+        expect([told.title, name.text, inside, over(words, drawn[i])]).toEqual([told.title, name.text, true, false])
+      })
+      // a title, the label of a message and a note keep off every card
+      for (const label of said.filter(({ cls }) => cls !== 'name')) {
+        const under = boxes.filter((card) => over(label, card)).map(({ id }) => id)
+        expect([told.title, k, label.text, under]).toEqual([told.title, k, label.text, []])
       }
       for (const [i, a] of said.entries()) {
         for (const b of said.slice(i + 1)) {
@@ -551,7 +600,7 @@ const borders = (body: string) =>
     ),
   )
 
-test('a map for a wide screen: at every size a canvas writes it, each name is under its picture, on its plate', () => {
+test('a map for a wide screen: at every size a canvas writes it, each name is in its card, and each card on its plate', () => {
   // the two maps are what they are said to be: 28 in 7 zones with names of 16, and 40 in zones three deep
   const deep = (told: Story) => {
     const outer = new Map(told.zones.map((zone) => [zone.id, zone.in]))
@@ -571,43 +620,45 @@ test('a map for a wide screen: at every size a canvas writes it, each name is un
   for (const told of [platform, desktops]) {
     const outer = new Map(told.zones.map((zone) => [zone.id, zone.in]))
     const around = (zone?: string): string[] => (zone ? [zone, ...around(outer.get(zone))] : [])
-    // a canvas writes the labels of such a map no larger than its names have room for: hardly more than the drawing
-    // has them, with names that fill their cells, and never twice
+    // a canvas writes the labels of such a map no larger than its names have room for: a fifth more than the drawing
+    // has them at most, and hardly more with a line of a name that fills the room of its card
     const { most } = draw(told, { step: 0 })
-    expect([told.title, most! >= 1, most! < 1.05]).toEqual([told.title, true, true])
+    expect([told.title, most! >= 1, most! <= 1.2]).toEqual([told.title, true, true])
     // as a picture, then as a canvas from far, at the size of the drawing and at the largest it writes them
     for (const size of [undefined, 0.6, 1, most!]) {
       told.steps.forEach((_, k) => {
         const { body } = draw(told, { step: k, motion: false, ...(size && { labels: size, endless: true }) })
-        const [names, drawn, rects] = [
+        const [names, drawn, boxes, rects] = [
           pills(body).filter(({ cls }) => cls === 'name'),
           pictures(body, told),
+          cards(body, told),
           borders(body),
         ]
         expect(names.length).toBe(told.actors.length)
         names.forEach((name, i) => {
           const said = [told.title, size, k, name.text]
-          // under its own picture, in the middle of it, and over no picture
-          const own = drawn[i]
-          const middle = (name.left + name.right) / 2
-          expect([...said, name.top >= own.bottom, Math.abs(middle - (own.left + own.right) / 2) < 12]).toEqual([
+          // its words in its own card, past the square of its picture, half way up the card, and over no picture
+          const [card, scale] = [boxes[i], size ?? 1]
+          const words = { ...name, left: name.left + 11 * scale, right: name.right - 11 * scale }
+          expect([
             ...said,
-            true,
-            true,
-          ])
-          expect([...said, drawn.filter((picture) => over(name, picture)).map(({ id }) => id)]).toEqual([...said, []])
+            words.left >= card.left + 56 - 0.5 && words.right <= card.right + 0.5,
+            words.top >= card.top && words.bottom <= card.bottom,
+            Math.abs((name.top + name.bottom) / 2 - (card.top + card.bottom) / 2) < 0.5,
+          ]).toEqual([...said, true, true, true])
+          expect([...said, drawn.filter((picture) => over(words, picture)).map(({ id }) => id)]).toEqual([...said, []])
           // over no other name
           for (const other of names.slice(i + 1))
             expect([...said, other.text, over(name, other)]).toEqual([...said, other.text, false])
-          // on the plate of every zone it is in, all of it, and off every other plate
+          // and its card is on the plate of every zone it is in, all of it, and off every other plate
           for (const [zone, plate] of rects) {
             const inside =
-              name.left >= plate.left &&
-              name.right <= plate.right &&
-              name.top >= plate.top &&
-              name.bottom <= plate.bottom
+              card.left >= plate.left &&
+              card.right <= plate.right &&
+              card.top >= plate.top &&
+              card.bottom <= plate.bottom
             const mine = around(told.actors[i].zone).includes(zone)
-            expect([...said, zone, mine ? inside : !over(name, plate)]).toEqual([...said, zone, true])
+            expect([...said, zone, mine ? inside : !over(card, plate)]).toEqual([...said, zone, true])
           }
         })
       })
@@ -615,62 +666,90 @@ test('a map for a wide screen: at every size a canvas writes it, each name is un
   }
 })
 
-test('the room of a name: no canvas writes a name larger than its cell holds, and a large map has cells as wide as its longest name', () => {
+test('the room of a name: every card is one size, a long name is on two lines, and no canvas writes one larger than its card holds', () => {
   const lone = (told: Story, id: string) => of(told).at(...placeFlat(told, tools).get(id)!)
-  // fifteen actors are what a story drawn for a phone has: its cells are the ones of every small story, whatever its
-  // names. A canvas writes its labels as large as the longest name still stands in its cell: twice as large as the
-  // drawing has them at most, as the floor's, where the names are short, and no larger at all with one too long for a
-  // cell of that width
-  const named = (n: number, name: string, zone = false) =>
+  const named = (n: number, name: string, zone = '') =>
     parseStory(
-      `story x\n${zone ? 'zone z[Z]\n' : ''}${Array.from({ length: n }, (_, i) => `a${i}(server)[${i ? `S${i}` : name}]`).join('\n')}${zone ? '\nend' : ''}`,
+      `story x\n${zone}${Array.from({ length: n }, (_, i) => `a${i}(server)[${i ? `S${i}` : name}]`).join('\n')}\n${zone.replace(/zone \w+\[\w+\]\n/g, 'end\n')}`,
     )
+  // A line of a name is 14 characters at most. A longer name goes on where a word ends, at a space or after a hyphen,
+  // or where the line ends when no word does; what is left is the second line, cut where that one ends
+  const { clip } = tools
+  expect(
+    ['Short', 'Fourteen chars', 'A name of 20 letters', 'Call-centre pool', 'Abcdefghijklmnopqrstu'].map((name) =>
+      wrap(name, clip),
+    ),
+  ).toEqual([
+    ['Short'],
+    ['Fourteen chars'],
+    ['A name of 20', 'letters'],
+    ['Call-centre', 'pool'],
+    ['Abcdefghijklmn', 'opqrstu'],
+  ])
+  expect(wrap('The longest name anybody ever gave a service', clip)).toEqual(['The longest', 'name anybody…'])
+  // written as two lines of one label, 14 apart, in a box as wide as the longer and tall enough for the two
   const long = 'A name of 20 letters'
-  expect(long.length).toBe(20)
-  expect([draw(named(15, long)).most, lone(named(15, long), 'a1')]).toEqual([1, [148, 0]])
+  const two = draw(named(3, long), { step: 0 }).body
+  expect(two).toContain('<text><tspan x="0" y="-3">A name of 20</tspan><tspan x="0" y="11">letters</tspan></text>')
+  expect(pills(two).find(({ text }) => text === 'A name of 20 letters')).toMatchObject({
+    cls: 'name',
+    top: -18,
+    bottom: 18,
+  })
+  // Every card of every map is 172 by 56, whatever its names: the next one is 244 on, and the next line 128 down
+  for (const told of [named(15, long), named(15, 'Short'), named(16, long), named(4, 'Short')]) {
+    // (two to a line the four, three the fifteen, and four the sixteen, a map for a wide screen)
+    const below = { 4: 'a2', 15: 'a3', 16: 'a4' }[told.actors.length]!
+    expect([lone(told, 'a1'), lone(told, below)]).toEqual([
+      [244, 0],
+      [0, 128],
+    ])
+    const boxes = cards(draw(told, { step: 0 }).body, told)
+    expect(new Set(boxes.map((card) => `${card.right - card.left} by ${card.bottom - card.top}`))).toEqual(
+      new Set(['172 by 56']),
+    )
+  }
+  // The room of a name is the 104 units between its picture and the edge of its card. A canvas writes the labels as
+  // large as the longest line of a name still stands in it: twice as large as the drawing has them at most, where
+  // the names are short, 1.4 times where a name is on two lines, which is as tall as its card then, and a fifth
+  // larger where a zone is in a zone or the story is a map for a wide screen
   expect(draw(named(15, 'Short')).most).toBe(2)
-  expect(draw(named(15, 'Ten chars.')).most).toBeCloseTo(148 / (10 * 7.3 + 22 + 3.5), 5)
-  // on a plate a name has less room under it, down to the lower edge of the plate: a fifth larger at most
-  expect(draw(named(15, 'Short', true)).most).toBe(1.2)
-  expect(draw(named(15, 'A name, 16 long.', true)).most).toBeCloseTo(148 / (16 * 7.3 + 22 + 3.5), 5)
-  // at that size every name of a row stands under its own picture and over no other name, in a story of long names
-  // that a canvas used to write twice as large
-  for (const told of [named(15, 'Ten chars.'), parseStory(samples.cluster)]) {
+  expect(draw(named(15, 'Ten chars.')).most).toBeCloseTo(104 / (10 * 7.3), 5)
+  expect(draw(named(15, 'Fourteen chars')).most).toBeCloseTo(104 / (14 * 7.3), 5)
+  expect(draw(named(15, 'Two lines, short')).most).toBe(1.4)
+  expect(draw(named(15, long)).most).toBeCloseTo(104 / (12 * 7.3), 5)
+  expect(draw(named(15, 'Short', 'zone z[Z]\n')).most).toBe(2)
+  expect(draw(named(15, 'Short', 'zone z[Z]\nzone y[Y]\n')).most).toBe(1.2)
+  expect(draw(named(16, 'Short')).most).toBe(1.2)
+  expect(draw(named(16, 'Fourteen chars')).most).toBeCloseTo(104 / (14 * 7.3), 5)
+  // at that size the words of every name are in its card, past its picture, and over no other name
+  for (const told of [named(15, 'Ten chars.'), named(15, long), parseStory(samples.cluster)]) {
     const { most } = draw(told, { step: 0 })
     const { body } = draw(told, { step: 0, motion: false, labels: most, endless: true })
-    const [names, drawn] = [pills(body).filter(({ cls }) => cls === 'name'), pictures(body, told)]
+    const [names, boxes] = [pills(body).filter(({ cls }) => cls === 'name'), cards(body, told)]
     expect(names).toHaveLength(told.actors.length)
     names.forEach((name, i) => {
       const said = [told.title, name.text]
-      const middle = (name.left + name.right) / 2
+      const [left, right] = [name.left + 11 * most!, name.right - 11 * most!]
       expect([
         ...said,
-        name.top >= drawn[i].bottom,
-        Math.abs(middle - (drawn[i].left + drawn[i].right) / 2) < 1,
+        left >= boxes[i].left + 56 - 0.5 && right <= boxes[i].right - 12 + 0.5,
+        name.top >= boxes[i].top && name.bottom <= boxes[i].bottom,
       ]).toEqual([...said, true, true])
       for (const other of names.slice(i + 1))
         expect([...said, other.text, over(name, other)]).toEqual([...said, other.text, false])
     })
   }
-  // one more is a map for a wide screen. A name of 16 characters fills a cell of the same width, with room for the
-  // next: the labels are hardly larger than the drawing has them. Short names leave room for a fifth more
-  expect(lone(named(16, 'A name, 16 long.'), 'a1')).toEqual([148, 0])
-  expect(draw(named(16, 'A name, 16 long.')).most).toBeCloseTo(148 / (16 * 7.3 + 22 + 3.5), 5)
-  expect(draw(named(16, 'Short')).most).toBe(1.2)
-  // a longer name makes every cell of the map wider, by what it needs
-  const wide = named(16, long)
-  expect(lone(wide, 'a1')).toEqual([177, 0])
-  expect(draw(wide).most).toBeCloseTo(177 / (20 * 7.3 + 22 + 3.5), 5)
   // and the way back from the drawing to the floor is that map's, for an actor dragged on it
+  const wide = named(16, long)
   expect(cells(wide).a3).toEqual([3, 0])
   const [u, v] = of(wide).under(...lone(wide, 'a3'))
   expect([u, v].map((value) => Math.round(value / CELL))).toEqual([3, 0])
-  expect(under(...lone(wide, 'a3')).map((value) => Math.round(value / CELL))).toEqual([4, 0])
 })
 
-test('a picture takes the pointer on the whole of its tile: an icon drawn in lines is not hollow to a press', () => {
-  // an icon in lines, a mark on its plate and the shape of a kind: the first thing in each is a square that paints
-  // nothing and takes the pointer, as large as the ring of the tile, around the middle of the picture
+test('an actor takes the pointer on the whole of its card: an icon drawn in lines is not hollow to a press', () => {
+  // an icon in lines, a mark on its plate and the shape of a kind: the first thing in each is the card, which takes
+  // the pointer on all of it, its name too, with the picture in a square at its left
   const told = parseStory('story x\na(server)[A] icon monitor\nb(postgres)[B]\nc(server)[C]')
   // a sign in the ink, which takes the colour of the text around it, and a mark with a colour of its own
   const icons = new Map(
@@ -680,18 +759,25 @@ test('a picture takes the pointer on the whole of its tile: an icon drawn in lin
     ]),
   )
   const { body } = draw(told, { step: 0, icons })
-  const drawn = pictures(body, told)
+  const [drawn, boxes] = [pictures(body, told), cards(body, told)]
   told.actors.forEach(({ id }, i) => {
-    const hit = new RegExp(
-      `data-actor="${id}"><rect fill="none" pointer-events="all" x="([-\\d.]+)" y="([-\\d.]+)" width="54" height="54"/>`,
-    ).exec(body)!
-    const [x, y] = hit.slice(1).map(Number)
-    const { left, right, top, bottom } = drawn[i]
-    // the picture is inside it, and in the middle of it across
-    expect([id, x <= left, x + 54 >= right, y <= top, y + 54 >= bottom]).toEqual([id, true, true, true, true])
-    expect([id, Math.abs(x + 27 - (left + right) / 2) < 0.5]).toEqual([id, true])
+    const [{ left, right, top, bottom }, card] = [drawn[i], boxes[i]]
+    // every card is 172 by 56, and the picture is inside it, in the middle of the 56 at its left, across and down
+    expect([id, card.right - card.left, card.bottom - card.top]).toEqual([id, 172, 56])
+    expect([id, card.left <= left, card.left + 56 >= right, card.top <= top, card.bottom >= bottom]).toEqual([
+      id,
+      true,
+      true,
+      true,
+      true,
+    ])
+    expect([
+      id,
+      Math.abs(card.left + 28 - (left + right) / 2) < 0.5,
+      Math.abs(card.top + 28 - (top + bottom) / 2) < 0.5,
+    ]).toEqual([id, true, true])
   })
-  // and it is what a story with no icon is drawn with too: the same square for every actor of a map
+  // and it is what a story with no icon is drawn with too: the same card for every actor of a map
   expect(draw(story(3), { step: 0 }).body.split('pointer-events="all"')).toHaveLength(4)
 })
 
@@ -804,24 +890,24 @@ test('a map for a wide screen: a row and a column nobody stands on are drawn thi
     [3, 0],
     [0, 3],
   ])
-  // a column somebody stands on is 148 wide and the one between two zones a quarter of that, 37: half of one, the
-  // thin one and half of the next are from the last actor of a zone to the first of the next
+  // a column somebody stands on is 244 wide, a card and the room to the next, and the one between two zones 64: half
+  // of one, the thin one and half of the next are from the last actor of a zone to the first of the next
   expect([spot(1, 0), spot(2, 0), spot(3, 0)]).toEqual([
-    [148, 0],
-    [240.5, 0],
-    [333, 0],
+    [244, 0],
+    [398, 0],
+    [552, 0],
   ])
-  // a row is 120 tall, and one nobody stands on 0.45 of that, 54
+  // a row is 128 tall, and one nobody stands on 64
   expect([spot(0, 1), spot(0, 2), spot(0, 3)]).toEqual([
-    [0, 120],
-    [0, 207],
-    [0, 294],
+    [0, 128],
+    [0, 224],
+    [0, 320],
   ])
   // past the first and the last cell somebody stands on every cell is thin, so the floor around the map is too
   expect([spot(-1, -1), spot(-2, -2), spot(8, 8)]).toEqual([
-    [-92.5, -87],
-    [-129.5, -141],
-    [906.5, 795],
+    [-154, -96],
+    [-218, -160],
+    [1502, 864],
   ])
   // every point of the floor comes back from the drawing: on a cell, between two, and past them all
   for (let col = -3; col <= 10; col += 0.25) {
@@ -830,140 +916,317 @@ test('a map for a wide screen: a row and a column nobody stands on are drawn thi
       expect([col, row, u, v]).toEqual([col, row, col, row])
     }
   }
-  // so each map is smaller than its cells drawn whole made it: 1379 by 1093 the 28, and 3226 by 2091 the 40, where 7
-  // of the 15 rows from the first actor to the last hold nobody
+  // so each map is smaller than its cells drawn whole made it, where 7 of the 17 rows of the 40 from the first actor
+  // to the last hold nobody
   const frame = (told: Story) => draw(told, { step: 0, motion: false }).viewBox.split(' ').slice(2).map(Number)
   expect([frame(platform), frame(desktops)]).toEqual([
-    [1107, 928],
-    [2961, 1531],
+    [1745, 1001],
+    [3340, 1907],
   ])
-  // and the plate of a zone in a zone still has room for its title over the one in it: 27 from one top edge to the next
+  // and the plate of a zone in a zone still has room for its title over the one in it: 32 from one top edge to the next
   const rects = borders(draw(desktops, { step: 0, motion: false }).body)
   const top = (zone: string) => rects.get(zone)!.top
-  expect([top('serversa') - top('main'), top('brokersa') - top('serversa')]).toEqual([27, 27])
+  expect([top('serversa') - top('main'), top('brokersa') - top('serversa')]).toEqual([32, 32])
+  // a story of a few actors draws its empty rows thin too: the six of the ward are two zones a row apart
+  expect(cells(nurse).conn).toEqual([0, 2])
+  expect(of(nurse).at(0, 2 * CELL)[1]).toBeLessThan(2 * 128)
 })
 
-/**
- * The lines of the floor of a map for a wide screen as its drawing has them, those that go down the drawing then those
- * that go across it: the ones drawn one by one, where somebody stands, and for each strip of floor past them, whose
- * lines are the dashes of one wide line, where that line starts and how far it is from a dash to the next. `on` says
- * whether a place is on one of them.
- */
-const lined = (body: string) => {
-  const from = body.indexOf('<g class="floor"')
-  const floor = body.slice(from, body.indexOf('</g>', from))
-  const paths = (style: string) =>
-    Array.from(floor.matchAll(new RegExp(`<path class="grid" style="${style}" d="([^"]*)"`, 'g')))
-  // where a line starts says where it is: how far across for one that goes down, how far down for one that goes across
-  const starts = (d: string, side: number) =>
-    Array.from(d.matchAll(/M([-\d.]+),([-\d.]+)/g), (start) => +start[1 + side])
-  const drawn = paths('stroke-width:\\.5').map(([, d], side) => starts(d, side))
-  const strips = paths('stroke-width:[\\d.]+;stroke-dasharray:0 ([\\d.]+) \\.5 0').map(([, gap, d], side) =>
-    starts(d, side).map((from) => ({ from, step: Number(gap) + 0.5 })),
-  )
-  const on = (side: number, place: number) =>
-    drawn[side].some((line) => Math.abs(line - place) < 0.06) ||
-    strips[side].some(
-      ({ from, step }) =>
-        Math.abs(place - from) > step / 2 &&
-        Math.abs((place - from) / step - Math.round((place - from) / step)) < 0.06 / step,
-    )
-  return { drawn, strips, on }
-}
-
-test('the floor of a map for a wide screen: its lines are drawn where its cells are, and every route runs along one', () => {
-  for (const told of [platform, desktops]) {
+test('the floor of a map is dotted paper, with no line of its own, and every route runs along a line of its cells', () => {
+  for (const told of [platform, desktops, nurse]) {
     const { at: on } = of(told)
-    const placed = placeFlat(told, tools)
-    const held = [0, 1].map((side) => Array.from(placed.values(), (spot) => Math.round(spot[side] / CELL)))
-    const time = tools.clock(told, { step: 0, motion: false })
-    const { routes } = tools.paths(time.steps, time.starts, placed, plates(told, placed))
-    // as a picture, whose floor ends with its frame, and as a canvas, whose floor goes on far past it
+    // as a picture, whose paper ends with its frame, and as a canvas, whose paper goes on far past it
     for (const view of [
       { step: 0, motion: false },
       { step: 0, endless: true, labels: 1 },
     ]) {
-      const { body, viewBox } = draw(told, view)
-      const floor = lined(body)
-      const [x, y, w, h] = viewBox.split(' ').map(Number)
-      // a line through the middle of each cell and one halfway between two, from the first cell somebody stands on
-      // to the last and half a cell past each: all of them, and no other, as far as the floor goes
-      ;[0, 1].forEach((side) => {
-        const [first, last] = [Math.min(...held[side]) - 0.5, Math.max(...held[side]) + 0.5]
-        const [low, high] = view.endless ? [-Infinity, Infinity] : [[x, y][side], [x + w, y + h][side]]
-        const lines = Array.from({ length: (last - first) * 2 + 1 }, (_, i) => {
-          const t = (first + i / 2) * CELL
-          return on(side ? 0 : t, side ? t : 0)[side]
-        }).filter((line) => line >= low - 0.5 && line <= high + 0.5)
-        expect([told.title, side, floor.drawn[side].length]).toEqual([told.title, side, lines.length])
-        for (const [i, line] of lines.entries()) expect(Math.abs(floor.drawn[side][i] - line)).toBeLessThan(0.06)
-        // past them a strip of floor on each side, as a canvas has them, which starts at the last line drawn: its
-        // lines are those of thin cells, a quarter of a cell across and 0.45 of one down, two to a cell
-        if (!view.endless) return
-        expect(floor.strips[side].map(({ from }) => from)).toEqual([floor.drawn[side][0], floor.drawn[side].at(-1)!])
-        // (the first two columns of both maps hold somebody: from one to the next is a whole cell of that map)
-        expect(floor.strips[side][0].step).toBe(side ? 27 : on(CELL, 0)[0] / 8)
-        for (const t of [first - 0.5, first - 3, last + 0.5, last + 3]) {
-          const far = on(t * CELL, t * CELL)[side]
-          expect([told.title, side, t, floor.on(side, far)]).toEqual([told.title, side, t, true])
-          expect([told.title, side, t, floor.on(side, far + 5)]).toEqual([told.title, side, t, false])
-        }
-      })
-      // Every route is drawn, and each straight stretch of it runs along a line of the floor, or beside one where it
-      // shares that line with another route or with the edge of a plate: never as far from it as the next line is
+      const { body, viewBox, ways } = draw(told, view)
+      // one tile of dots, repeated over one rectangle, and no line of a grid: a line among the routes would read as one
+      expect(body.split('<pattern id="tritone-flat-dots"')).toHaveLength(2)
+      expect(body).not.toContain('class="grid"')
+      const [x, y, w, h] =
+        /<rect class="floor" x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)" fill="url\(#tritone-flat-dots\)"/
+          .exec(body)!
+          .slice(1)
+          .map(Number)
+      const frame = viewBox.split(' ').map(Number)
+      const past = view.endless ? 20000 : 0
+      expect([Math.abs(x - frame[0] + past) < 1, Math.abs(y - frame[1] + past) < 1]).toEqual([true, true])
+      expect([Math.abs(w - frame[2] - past * 2) < 2, Math.abs(h - frame[3] - past * 2) < 2]).toEqual([true, true])
+      // Every route is drawn, and each straight stretch of it runs along a line of the cells, through their middles or
+      // halfway between two, or beside one where it shares that line: never further than the two routes a side holds
       const drawn = wires(body)
-      expect(drawn).toHaveLength(routes.size)
+      expect(drawn).toHaveLength(ways.length)
+      const lines = [0, 1].map((side) =>
+        Array.from(
+          { length: 90 },
+          (_, i) => on(side ? 0 : ((i - 10) / 2) * CELL, side ? ((i - 10) / 2) * CELL : 0)[side],
+        ),
+      )
       let [along, beside] = [0, 0]
       for (const points of drawn) {
         points.slice(1).forEach((p, i) => {
           for (const side of [0, 1]) {
-            // a stretch, and no part of a rounded turn; where the lines of the floor are drawn one by one
+            // a stretch, and no part of a rounded turn
             if (p[side] !== points[i][side] || Math.abs(p[1 - side] - points[i][1 - side]) < 24) continue
-            const lines = floor.drawn[side]
-            if (p[side] < lines[0] || p[side] > lines.at(-1)!) continue
-            if (floor.on(side, p[side])) along++
+            const far = Math.min(...lines[side].map((line) => Math.abs(line - p[side])))
+            if (far < 0.06) along++
             else {
-              const far = Math.min(...lines.map((line) => Math.abs(line - p[side])))
-              expect([told.title, side, far < (side ? 30 : 37)]).toEqual([told.title, side, true])
+              expect([told.title, side, far <= 24 + 1e-6]).toEqual([told.title, side, true])
               beside++
             }
           }
         })
       }
-      expect([along > routes.size / 2, beside > 0]).toEqual([true, true])
+      expect([along > 0, beside > 0]).toEqual([true, true])
     }
   }
 })
 
+test('a row nobody stands on is as tall as the routes along it ask, and a line beside cards holds its routes in its room', () => {
+  // Two zones a row of floor apart, six actors each, and every actor of one sends to the one across the other: with
+  // `links` of them, the routes of the first `links` actors, which all run along the row between the two plates
+  const crossed = (links: number) =>
+    parseStory(
+      [
+        'story x',
+        ...[0, 2].flatMap((row, zone) => [
+          `zone z${zone}[Z${zone}]`,
+          ...Array.from({ length: 6 }, (_, i) => `  ${'ab'[zone]}${i}(server) at ${i},${row}`),
+          'end',
+        ]),
+        'step Across',
+        ...Array.from({ length: links }, (_, i) => `  a${i} -> b${5 - i}`),
+      ].join('\n'),
+    )
+  /** The long stretches of the routes of a drawing that run across it, each as where it is down the drawing. */
+  const across = (body: string) => [
+    ...new Set(
+      wires(body).flatMap((points) =>
+        points.slice(1).flatMap(([x, y], i) => (y === points[i][1] && Math.abs(x - points[i][0]) > 24 ? [y] : [])),
+      ),
+    ),
+  ]
+  // three routes fit the row as thin as any: 64, from the plate of one zone to the plate of the other
+  const few = crossed(3)
+  expect(of(few).at(0, 2 * CELL)).toEqual([0, 64 + 64 + 64])
+  // Six ask for more: they stand 12 apart, and the first and the last 12 clear of the two plates, so the row is 84.
+  // The cards of the zone under it are that much lower, and the way of the drawing says so both ways
+  const told = crossed(6)
+  const { body } = draw(told, { step: 0, motion: false })
+  expect(of(told).at(0, 2 * CELL)).toEqual([0, 64 + 84 + 64])
+  const [u, v] = of(told).under(0, 64 + 84 + 64)
+  expect([u, v].map((value) => Number((value / CELL).toFixed(6)))).toEqual([0, 2])
+  const [boxes, rects] = [cards(body, told), borders(body)]
+  expect(boxes.find(({ id }) => id === 'b0')).toMatchObject({ top: 64 + 84 + 64 - 28 })
+  const lines = across(body).sort((a, b) => a - b)
+  expect(lines).toHaveLength(6)
+  expect(lines.slice(1).map((y, i) => Number((y - lines[i]).toFixed(3)))).toEqual([12, 12, 12, 12, 12])
+  expect(
+    [lines[0] - rects.get('z0')!.bottom, rects.get('z1')!.top - lines[5]].map((gap) => Number(gap.toFixed(3))),
+  ).toEqual([12, 12])
+  // Two lines of eight cards with no such row between them, and sixteen links from one to the other: six routes run
+  // along the one line between the cards, which has the room of two on each side. They stand closer than 12 there,
+  // all within 24 of it, and none runs under a card
+  const tight = parseStory(
+    [
+      'story x',
+      ...[0, 1].flatMap((row) => Array.from({ length: 8 }, (_, i) => `${'ab'[row]}${i}(server) at ${i},${row}`)),
+      'step Across',
+      ...[3, 5].flatMap((shift) => Array.from({ length: 8 }, (_, i) => `  a${i} -> b${(i + shift) % 8}`)),
+    ].join('\n'),
+  )
+  const close = draw(tight, { step: 0, motion: false }).body
+  expect(of(tight).at(0, CELL)).toEqual([0, 128])
+  const packed = across(close)
+    .filter((y) => y > 28 && y < 100)
+    .sort((a, b) => a - b)
+  expect([packed.length, packed[0], packed.at(-1)]).toEqual([6, 64 - 24, 64 + 24])
+  expect(packed[1] - packed[0]).toBeLessThan(12)
+  const stretches = wires(close).flatMap((points) =>
+    points.slice(1).map(([x1, y1], i): Box => {
+      const [x0, y0] = points[i]
+      return { left: Math.min(x0, x1), right: Math.max(x0, x1), top: Math.min(y0, y1), bottom: Math.max(y0, y1) }
+    }),
+  )
+  for (const card of cards(close, tight))
+    expect([card.id, stretches.some((stretch) => over(stretch, card))]).toEqual([card.id, false])
+})
+
+test('from far, the title of a zone in no other is the size the screen asks for, as far as its plate holds it', () => {
+  // The 40 desktops in a canvas that shows them whole: the drawing has room for labels 1.02 times its own, and the
+  // screen asks for four times, which only the title of an outer zone is written at
+  const most = draw(desktops, { step: 0 }).most
+  const drawn = draw(desktops, { step: 0, motion: false, endless: true, labels: most, large: 4 })
+  const [titles, rects] = [pills(drawn.body).filter(({ cls }) => cls === 'zone'), borders(drawn.body)]
+  const titled = desktops.zones.filter((zone) => zone.label)
+  expect(titles).toHaveLength(titled.length)
+  const outer = titled.filter((zone) => !zone.in)
+  expect([outer.length > 3, outer.length < titled.length]).toEqual([true, true])
+  titled.forEach((zone, i) => {
+    const [title, plate] = [titles[i], rects.get(zone.id)!]
+    const wide = zone.label.length * 7.3 + 22
+    // as large as asked, up to five times, and as its plate has room for it with 10 of its units at each end
+    const own = zone.in ? most : Math.min(4, 5, (plate.right - plate.left) / (wide + 20))
+    expect([zone.id, Number((title.bottom - title.top).toFixed(1))]).toEqual([zone.id, Number((22 * own).toFixed(1))])
+    if (zone.in) return
+    // it grows from its left end and upwards: its foot is where the foot of a title of the size of the others is
+    expect([zone.id, own > most, Math.abs(title.bottom - plate.top - 11 * most) < 0.2]).toEqual([zone.id, true, true])
+    expect([
+      zone.id,
+      Math.abs(title.left - plate.left - 10 * own) < 0.2,
+      title.right <= plate.right - 10 * own + 0.2,
+    ]).toEqual([zone.id, true, true])
+  })
+  // the title of a zone in a zone says so, for a canvas to leave it out from far, and keeps the size of the names
+  expect(drawn.body.split('<g class="pill zone inner"')).toHaveLength(titled.length - outer.length + 1)
+  // `in` and `out` are the player's, for a label that comes and one that goes: a drawing writes neither
+  expect(drawn.body).not.toMatch(/class="[^"]*\b(?:in|out)"/)
+  // and the rule of a far stage names the class the drawing writes
+  expect(playerCss).toContain('.zone.inner)')
+  // a player that zooms is given the same places, and with no size asked for every label is the size of the drawing
+  const scales = (styles: string[][]) => new Set(styles.map(([style]) => /scale:([\d.]+)/.exec(style)![1]))
+  expect([...scales(drawn.place(most, 4))].sort()).toEqual([most.toFixed(3), '4.000'])
+  expect([...scales(drawn.place(most))]).toEqual([most.toFixed(3)])
+  // and a picture, which is asked for none, is as it was
+  expect(draw(desktops, { step: 0 }).body).not.toContain('scale:')
+})
+
+test('labels: of two labels too wide for the room between two cards, one stands over their line and one under it', () => {
+  const told = parseStory(
+    'story x\na(server)[A]\nb(server)[B]\nstep Ask\n  a -> b: ask for it\n  b --> a: answer in full',
+  )
+  const { body } = draw(told, { step: 0, motion: false })
+  const [said, boxes] = [pills(body).filter(({ cls }) => cls === 'message'), cards(body, told)]
+  expect(said.map(({ text }) => text)).toEqual(['ask for it', 'answer in full'])
+  expect([said[0].bottom <= boxes[0].top, said[1].top >= boxes[0].bottom]).toEqual([true, true])
+  // a short one stands between the cards, right over its line
+  const short = parseStory('story x\na(server)[A]\nb(server)[B]\nstep Ask\n  a -> b: ask')
+  const [word] = pills(draw(short, { step: 0, motion: false }).body).filter(({ cls }) => cls === 'message')
+  const [left, right] = cards(draw(short, { step: 0, motion: false }).body, short)
+  expect([word.left >= left.right, word.right <= right.left, word.bottom <= 0]).toEqual([true, true, true])
+})
+
+test('a dense map: links to one actor share the line into it, go around the zones of others, and keep off every name', () => {
+  // The 40 desktops with what a real system adds on top: what watches, backs up and audits talks to nearly everything
+  const from = (list: string, to: string) =>
+    list
+      .split(' ')
+      .map((id) => `  ${id} -> ${to}`)
+      .join('\n')
+  const mesh = parseStory(`${DESKTOPS}
+step Everything is watched
+${from('gwa fwa conna enrola imagea patcha nursing doctors calls profilesa printa gwb fwb connb enrolb imageb patchb standby surge recovery replica printb', 'monitor: metrics')}
+step Everything is backed up
+${from('profilesa replica imagea imageb record imaging directory', 'backup: snapshot')}
+step Everything is audited
+${from('gwa gwb fwa fwb vpn balancer conna connb directory', 'siem: events')}
+${from('conna connb nursing doctors calls standby', 'licences: seat')}
+`)
+  const watched = mesh.steps.length - 3
+  const { body, ways } = draw(mesh, { step: watched, motion: false, links: true })
+  const routes = wires(body)
+  expect(routes).toHaveLength(ways.length)
+  /** The straight stretches of a line, each as the box it is drawn in, which has no width or no height. */
+  const boxes = (points: number[][]) =>
+    points.slice(1).map(([x1, y1], i): Box => {
+      const [x0, y0] = points[i]
+      return { left: Math.min(x0, x1), right: Math.max(x0, x1), top: Math.min(y0, y1), bottom: Math.max(y0, y1) }
+    })
+  const lines = routes.map(boxes)
+  // every stretch runs along a line of the floor: a turn is a quarter of a circle between two of them
+  expect(lines.flat().every(({ left, right, top, bottom }) => right - left < 1e-6 || bottom - top < 1e-6)).toBe(true)
+  // no line is drawn under a name
+  const names = pills(body).filter(({ cls }) => cls === 'name')
+  expect(names).toHaveLength(mesh.actors.length)
+  expect(
+    names.filter((name) => lines.some((line) => line.some((stretch) => over(stretch, name)))).map(({ text }) => text),
+  ).toEqual([])
+  // A route goes around the plate of a zone neither of its ends is in: a line through a zone reads as a link of that
+  // zone. None of the 56 crosses one
+  const plates = [...borders(body).values()]
+  const holds = (plate: Box, [x, y]: number[]) =>
+    x >= plate.left && x <= plate.right && y >= plate.top && y <= plate.bottom
+  const through = routes.filter((points, i) =>
+    plates.some(
+      (plate) =>
+        !holds(plate, points[0]) && !holds(plate, points.at(-1)!) && lines[i].some((stretch) => over(stretch, plate)),
+    ),
+  )
+  expect([routes.length, through.length]).toEqual([56, 0])
+  // The 22 that bring their metrics to monitoring reach it by the middle of a side, where they share the last line in:
+  // a reader sees three arrows there, and not 22
+  const monitor = pictures(body, mesh).find(({ id }) => id === 'monitor')!
+  const middle = [(monitor.left + monitor.right) / 2, (monitor.top + monitor.bottom) / 2]
+  const arrive = ways.flatMap(({ ends }, i) => {
+    if (!ends.includes('monitor')) return []
+    const far = (point: number[]) => Math.hypot(point[0] - middle[0], point[1] - middle[1])
+    const [first, last] = [routes[i][0], routes[i].at(-1)!]
+    return [far(first) < far(last) ? first : last]
+  })
+  expect(arrive.length).toBeGreaterThanOrEqual(22)
+  expect(new Set(arrive.map(([x, y]) => `${x.toFixed(0)},${y.toFixed(0)}`)).size).toBeLessThanOrEqual(3)
+  // and two lines that run side by side, for 20 or more, are 12 apart or more: paper between them at any zoom
+  let gap = Number.POSITIVE_INFINITY
+  const all = lines.flat()
+  for (const [i, a] of all.entries()) {
+    for (const b of all.slice(i + 1)) {
+      for (const [lo, hi, at] of [
+        ['top', 'bottom', 'left'],
+        ['left', 'right', 'top'],
+      ] as const) {
+        const upright =
+          at === 'left'
+            ? a.right - a.left < 1e-6 && b.right - b.left < 1e-6
+            : a.bottom - a.top < 1e-6 && b.bottom - b.top < 1e-6
+        const shared = Math.min(a[hi], b[hi]) - Math.max(a[lo], b[lo])
+        const apart = Math.abs(a[at] - b[at])
+        if (upright && shared > 20 && apart > 0.5) gap = Math.min(gap, apart)
+      }
+    }
+  }
+  expect(gap).toBeGreaterThanOrEqual(12 - 1e-6)
+  // the words of the 22 are said once, where they arrive, and no label of the step lies on a line it plays on
+  const step = draw(mesh, { step: watched, motion: false })
+  const said = pills(step.body).filter(({ cls }) => cls === 'message')
+  expect(said.map(({ text }) => text)).toEqual(['metrics'])
+  const playing = wires(step.body, true).flatMap(boxes)
+  expect(playing.some((stretch) => over(stretch, said[0]))).toBe(false)
+  expect(
+    Math.hypot((said[0].left + said[0].right) / 2 - middle[0], (said[0].top + said[0].bottom) / 2 - middle[1]),
+  ).toBeLessThan(160)
+})
+
 test('a drag on a map for a wide screen: the actor takes the cell under the pointer, thin or whole', () => {
-  // the balancer of the 40 stands in no zone. Column 13 and row 7 hold nobody, and their cell is on no plate
+  // the balancer of the 40 stands in no zone. Column 14 and row 7 hold nobody, and their cell is on no plate
   const [place, before] = [flat(tools).place, of(desktops)]
   expect(cells(desktops).balancer).toEqual([2, 0])
-  expect(Object.values(cells(desktops)).some(([col, row]) => col === 13 || row === 7)).toBe(false)
+  expect(Object.values(cells(desktops)).some(([col, row]) => col === 14 || row === 7)).toBe(false)
   const cell = (way: ReturnType<typeof of>, x: number, y: number) =>
     way.under(x, y).map((value) => Math.round(value / CELL))
-  // the pointer over the middle of that cell, then near its edges: the cell is 37 by 54 there, and it is the cell
-  const [x, y] = before.at(13 * CELL, 7 * CELL)
-  expect([cell(before, x, y), cell(before, x - 16, y - 24), cell(before, x + 16, y + 24)]).toEqual([
-    [13, 7],
-    [13, 7],
-    [13, 7],
+  // the pointer over the middle of that cell, then near its edges: the cell is 64 by 64 there, and it is the cell
+  const [x, y] = before.at(14 * CELL, 7 * CELL)
+  expect([x, y]).toEqual([3146, 736])
+  expect([cell(before, x, y), cell(before, x - 24, y - 24), cell(before, x + 24, y + 24)]).toEqual([
+    [14, 7],
+    [14, 7],
+    [14, 7],
   ])
   // and a little further is the next cell, where on a map of whole cells it would still be this one
-  expect([cell(before, x + 24, y), cell(before, x, y + 32), cell(before, x - 24, y - 32)]).toEqual([
-    [14, 7],
-    [13, 8],
-    [12, 6],
+  expect([cell(before, x + 40, y), cell(before, x, y + 40), cell(before, x - 40, y - 40)]).toEqual([
+    [15, 7],
+    [14, 8],
+    [13, 6],
   ])
   // let go there, the balancer takes the cell and every other actor keeps its own, as on any map
   const moved = moveActor(desktops, 'balancer', cell(before, x, y) as [number, number], place)!
-  expect(Object.fromEntries(moved)).toEqual({ ...cells(desktops), balancer: [13, 7] })
+  expect(Object.fromEntries(moved)).toEqual({ ...cells(desktops), balancer: [14, 7] })
   // Its column and its row are whole now, and the map is drawn again around them. The pointer has not moved, and
   // the cell under it on the new drawing is still the one the balancer took: it does not leave for another
   const after = of(parseStory(arrange(DESKTOPS, Object.fromEntries(moved))))
-  expect(cell(after, x, y)).toEqual([13, 7])
-  const [nx, ny] = after.at(13 * CELL, 7 * CELL)
-  expect([Math.abs(nx - x) <= 148 / 2, Math.abs(ny - y) <= 120 / 2]).toEqual([true, true])
+  expect(cell(after, x, y)).toEqual([14, 7])
+  const [nx, ny] = after.at(14 * CELL, 7 * CELL)
+  expect([Math.abs(nx - x) <= 244 / 2, Math.abs(ny - y) <= 128 / 2]).toEqual([true, true])
 
   // An actor that stands alone in its column leaves it thin, and the map past it closes up by that much: a pointer
   // that has not moved would be over another cell. So while an actor is dragged the cells it stood on since it was
@@ -983,8 +1246,8 @@ test('a drag on a map for a wide screen: the actor takes the cell under the poin
     [10, 1],
   ]
   expect(cell(of(taken, kept), px, py)).toEqual([10, 1])
-  // the drawing is told the same, and puts the actor where that way does: under the pointer
-  const shown = pictures(draw(taken, { step: 0, endless: true, labels: 1, kept }).body, taken).find(
+  // the drawing is told the same, and puts the card of the actor where that way does: under the pointer
+  const shown = cards(draw(taken, { step: 0, endless: true, labels: 1, kept }).body, taken).find(
     ({ id }) => id === 'x',
   )!
   expect([shown.left < px && px < shown.right, Math.abs((shown.top + shown.bottom) / 2 - py) < 20]).toEqual([
@@ -992,7 +1255,7 @@ test('a drag on a map for a wide screen: the actor takes the cell under the poin
     true,
   ])
   // let go, its column is thin again and the map is as it is drawn from then on, with another cell at that place
-  expect(cell(of(taken), px, py)).toEqual([12, 1])
+  expect(cell(of(taken), px, py)).toEqual([11, 1])
 })
 
 test('labels: what runs along a route passes over the pictures and under every label, so no dot covers a letter of one', () => {
@@ -1030,48 +1293,57 @@ test('labels: what runs along a route passes over the pictures and under every l
     }
   }
   expect(drawn).toBeGreaterThan(200)
-  // And no route ends on a name: one that comes to an actor from straight below stops under its name, with its tip
-  // and the dot that lands there, and any other at one distance from the middle of the tile, whatever is drawn in it
-  let [under, beside] = [0, 0]
+  // And every route ends clear of the card of its actor, 8 from its edge on whichever side it comes to, with its tip
+  // and the dot that lands there: 94 across from its middle or 36 down, and no further along that side than the two
+  // routes beside the line into it. An end on the edge of a plate is at no actor
+  let ended = 0
   for (const told of stories) {
-    const { body } = draw(told, { step: 0, motion: false })
-    const names = pills(body).filter(({ cls }) => cls === 'name')
-    const spots = Array.from(placeFlat(told, tools).values(), (spot) => of(told).at(...spot))
-    for (const points of wires(body)) {
-      for (const [x, y] of [points[0], points.at(-1)!]) {
-        // the actor this end is at, if it is at one: an end on the edge of a plate is at none
-        const at = spots.findIndex(([ax, ay]) => Math.hypot(x - ax, y - ay) < 62 && (x - ax === 0 || y - ay === 0))
-        if (at < 0) continue
-        const [ax, ay] = spots[at]
-        if (y > ay && Math.abs(x - ax) < 20) {
-          expect([told.title, names[at].text, y >= names[at].bottom - 0.5]).toEqual([told.title, names[at].text, true])
-          under++
-        } else if (x === ax || y === ay) {
-          expect([told.title, names[at].text, Math.hypot(x - ax, y - ay)]).toEqual([told.title, names[at].text, 35])
-          beside++
-        }
+    const { body, ways, feet } = draw(told, { step: 0, motion: false })
+    for (const [i, points] of wires(body).entries()) {
+      for (const id of ways[i].ends) {
+        const foot = feet.get(id)
+        if (!foot) continue
+        const clear = [points[0], points.at(-1)!].some(([x, y]) => {
+          const [dx, dy] = [Math.abs(x - foot[0]), Math.abs(y - foot[1])]
+          return (Math.abs(dx - 94) < 0.06 && dy < 24.06) || (Math.abs(dy - 36) < 0.06 && dx < 24.06)
+        })
+        expect([told.title, id, clear]).toEqual([told.title, id, true])
+        ended++
       }
     }
   }
-  expect([under > 10, beside > 50]).toEqual([true, true])
+  expect(ended).toBeGreaterThan(200)
 })
 
-test('a step: the whole map is there, who takes part has a ring, and whoever has not taken part yet is dim', () => {
+test('a step: the whole map is there, who takes part has a tile that stands out, and whoever has not taken part yet is dim', () => {
   // the third step: the connection servers, the desktops and a ward take part; the balancer and the directory took part
   const { body } = draw(nurse, { step: 2 })
   // every actor and every zone from the first frame on, and every route a message of the story uses
   expect(body.match(/data-actor=/g)).toHaveLength(6)
   expect(body.match(/<rect class="plate/g)).toHaveLength(4)
   expect(body.match(/<path class="route"/g)).toHaveLength(7)
-  // a ring around each of the three who take part: one square for everyone, 54 units a side, whatever is drawn in it
-  const rings = [
-    ...body.matchAll(/<rect class="ring" x="[-\d.]+" y="[-\d.]+" width="([\d.]+)" height="([\d.]+)" rx="10"/g),
-  ]
-  expect(rings.map(([, w, h]) => [+w, +h])).toEqual([
-    [54, 54],
-    [54, 54],
-    [54, 54],
-  ])
+  // Every actor is on a card, one size for everyone, 172 by 56, whatever is drawn on it, and over the card of each of
+  // the three who take part is one more of the same: a fill and no line, which the rules of the map say
+  const tiles = (cls: string) =>
+    [
+      ...body.matchAll(
+        new RegExp(
+          `<rect class="${cls}"[^>]* x="[-\\d.]+" y="[-\\d.]+" width="([\\d.]+)" height="([\\d.]+)" rx="8"`,
+          'g',
+        ),
+      ),
+    ].map(([, w, h]) => [+w, +h])
+  expect(tiles('tile')).toEqual(Array.from({ length: 6 }, () => [172, 56]))
+  expect(tiles('ring on')).toEqual(Array.from({ length: 3 }, () => [172, 56]))
+  // (each names the drawing of a map, whose root says `flat`: a rule of a drawing is a rule of its whole page)
+  expect(body).toContain('.tritone-story-scene:where(.flat) .tile{fill:var(--t-ink);fill-opacity:.05}')
+  expect(body).toContain('.tritone-story-scene:where(.flat) .ring.on{fill:var(--t-ink);fill-opacity:.09;stroke:none}')
+  expect(
+    body
+      .match(/\.tritone-story-scene[^{]*\{/g)!
+      .filter((rule) => !rule.includes(':where(.flat)') && !rule.includes('.ring')),
+  ).toEqual([])
+  expect(draw(nurse, { step: 2 }).flat).toBe(true)
   // and nobody carries a count of the steps it took part in: who has taken part is who is lit
   for (const step of [0, 2, 3]) expect(draw(nurse, { step }).body).not.toContain('pill count')
   expect(body).not.toContain('.pill.count')
@@ -1144,7 +1416,7 @@ test('a still picture dims nobody, reduced motion moves nothing, and the same te
   expect(draw(still).body).not.toContain('opacity="0.2"')
   // for a reader who asked for less motion a step is drawn as it ends: what it marks, and nothing that moves
   const calm = draw(nurse, { step: 2, motion: false }).body
-  expect([calm.includes('<animate'), calm.match(/<rect class="ring"/g)?.length]).toEqual([false, 3])
+  expect([calm.includes('<animate'), calm.match(/<rect class="ring on"/g)?.length]).toEqual([false, 3])
   const whole = (view: object) => {
     const { viewBox, body, play, place } = draw(nurse, view)
     return JSON.stringify({ viewBox, body, play, places: [place(1), place(1.7)] })
@@ -1195,7 +1467,8 @@ test('a map is worked out once: every step drawn over it is the one drawn alone,
   }
   searched.mockRestore()
   // A canvas draws every step at the size it writes its labels, and places them again at another as its reader zooms:
-  // the names and the titles are placed once for the frame, once for that size, and once for the size it zooms to
+  // the titles are placed once for the frame, once for that size, and once for the size it zooms to. A name is in
+  // its card at any size, and is looked for no place
   const placed = new Map<string, number>()
   const counted = {
     ...tools,
@@ -1208,7 +1481,7 @@ test('a map is worked out once: every step drawn over it is the one drawn alone,
   for (const [step] of large.steps.entries()) ground({ step, labels: 1.3 })
   ground({ step: 3, labels: 1.3 }).place(1.45)
   for (const [step] of large.steps.entries()) ground({ step, labels: 1.45 })
-  expect([placed.get('name'), placed.get('zone')]).toEqual([3 * large.actors.length, 3 * zones])
+  expect([placed.get('name'), placed.get('zone')]).toEqual([undefined, 3 * zones])
 })
 
 test('the clock: the floor and the flat view play every message of a story at the same seconds', () => {

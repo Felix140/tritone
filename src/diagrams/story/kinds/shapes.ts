@@ -170,13 +170,13 @@ export const plate = (name: string, [a, b, c]: number[], [d, e, f]: number[]) =>
   )
 
 /**
- * The box a shape is drawn in, on the screen: its left, its right and its top. It is read from the markup of the
+ * The box a shape is drawn in, on the screen: its left, its right, its top and its bottom. It is read from the markup of the
  * shape, where the helpers above write every corner of a face as `x,y`, every circle as its centre and its radii,
  * and every line as its two ends: a kind says how it is drawn and nothing more. Markup written another way (a
  * `rect`, a transform) gives no box, or a wrong one.
  */
-export function bounds(markup: string): [left: number, right: number, top: number] {
-  const [xs, ys]: number[][] = [[], []]
+export function bounds(markup: string): [left: number, right: number, top: number, bottom: number] {
+  const [xs, ys, lows]: number[][] = [[], [], []]
   // the two radii of an arc are written as a point is, and are none
   const points = markup
     .replace(/A\S+/g, '')
@@ -184,8 +184,9 @@ export function bounds(markup: string): [left: number, right: number, top: numbe
   for (const [, x, y, rx = 0, ry = rx] of points) {
     xs.push(+x - +rx, +x + +rx)
     ys.push(+y - +ry)
+    lows.push(+y + +ry)
   }
-  return [Math.min(...xs), Math.max(...xs), Math.min(...ys)]
+  return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...lows)]
 }
 
 /**

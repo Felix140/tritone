@@ -65,6 +65,7 @@ export const storyCss = `${tokens}
 .tritone-story-scene .token .rod{fill:none;stroke-width:4;vector-effect:none}
 .tritone-story-scene .token .rim *{stroke-width:5;vector-effect:none}
 .tritone-story-scene .route{fill:none;stroke:var(--t-ink);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;opacity:.22}
+.tritone-story-scene .tip{fill:var(--t-ink);opacity:.22}
 .tritone-story-scene .route.now{opacity:1;stroke-width:3}
 .tritone-story-scene .route.no{stroke-dasharray:1 7}
 .tritone-story-scene marker path{fill:var(--t-ink);fill:context-stroke}
@@ -96,14 +97,18 @@ export const storyCss = `${tokens}
  * it, wherever it was drawn. Its markup is already its last frame, for a viewer that plays no animation (see `within`
  * of the clock): they hide a group that ends before that frame, the line that grows under a dot and what runs along a
  * route, so the whole lines stay with their tips, and hold every other group that comes or dims, and the patch of a
- * label, solid, and a prize at its size. An animation weighs more than a rule of a stylesheet, so the two properties
- * it writes are `!important`. A player writes no animation for that reader, and a trail and a map have rules of their
+ * label, solid, and a prize at its size. A tip an animation takes off its line, where a message stands on the end of
+ * it (see `playing`), stays on it: the one of the route, and the one of the heavy line the picture ends on, hollow
+ * for an answer. An animation weighs more than a rule of a stylesheet, so the properties it writes are `!important`. A player writes no animation for that reader, and a trail and a map have rules of their
  * own.
  */
 export const stillCss = `
 @media (prefers-reduced-motion:reduce){
 .tritone-story-scene:not(.road,.streams) :is(.pkt,.route[pathLength],g[opacity="0"]:has(>animate)){display:none}
 .tritone-story-scene:not(.road,.streams) :not([opacity]):has(>animate[attributeName="opacity"]){opacity:1!important}
+.tritone-story-scene .route:has(>[attributeName="marker-end"]){marker-end:url(#tritone-tip)!important}
+.tritone-story-scene .route:is(.returns,.no):has(>[attributeName="marker-end"]){marker-end:url(#tritone-open)!important}
+.tritone-story-scene .route:has(>[attributeName="marker-start"]){marker-start:url(#tritone-tip)!important}
 .tritone-story-scene .pill.pop>g{transform:none!important}}`
 
 /**
@@ -156,8 +161,9 @@ export const iconCss = `
 .tritone-story-scene :is(.token,.pill) .back.own{fill:light-dark(var(--t-paper),var(--t-ink))}`
 
 /**
- * The rule of the ring around who takes part in the step on screen, which only a map draws: a flat one, and on the
- * floor a story with flows past `WHOLE` actors. It is in the drawing that has rings, and in no other.
+ * The rule of the ring around who takes part in the step on screen, which only a map draws: on the floor a story
+ * with flows past `WHOLE` actors, and a flat one around a zone a message goes to, where an actor that takes part has
+ * a tile that is filled instead (`flatCss` of the flat view). It is in the drawing that has rings, and in no other.
  */
 export const ringCss = `
 .tritone-story-scene .ring{fill:none;stroke:var(--t-ink);stroke-width:1.5;vector-effect:non-scaling-stroke}`
@@ -168,7 +174,7 @@ export const ringCss = `
  * message went. The one a message is on stays the heaviest.
  */
 export const linksCss = `
-.tritone-story-scene.links .route:not(.now){opacity:.6}`
+.tritone-story-scene.links :is(.route:not(.now),.tip){opacity:.6}`
 
 /**
  * The rules of a stream, which a drawing carries only when its view asks for one (`stream`), and which name that

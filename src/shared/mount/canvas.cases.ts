@@ -240,6 +240,27 @@ export type Cases = {
    */
   putBack: Record<'page' | 'button', { said: string[]; told: string[]; same: boolean; view: string }>
   /**
+   * An actor a pointer takes, on the floor and flat. How far its shape is from the pointer, in pixels, after a move of
+   * a few pixels that leaves it in its cell, and after one to another cell; whether the first move left the drawing as
+   * it was, and the second drew it again; how far its name went with it at the first; the routes of the drawing before
+   * that are still on the stage right after the second, going, and once they have gone; whether the new drawing is
+   * marked for its routes to come; how many moves were told of while the pointer was down and once it let go; and
+   * whether the shape is then on its way to its cell from the pointer, and in it, with nothing of its own left, a
+   * moment later.
+   */
+  carried: Record<
+    'floor' | 'flat',
+    {
+      under: number[]
+      drawn: boolean[]
+      name: number
+      gone: number[]
+      moved: boolean
+      told: number[]
+      lands: boolean[]
+    }
+  >
+  /**
    * The flat view of the story of Motion, as `mount` draws a story asked for flat. The words of a label through the
    * zooms of a canvas the width of a phone, each beside the pixels of 12 units of the drawing there; the shots of
    * Motion before the first message leaves, halfway, and once the step is over; and the step on screen each time the
@@ -269,7 +290,7 @@ export type Cases = {
     hollow: boolean | null
   }[]
   /**
-   * The last step of the order of the README, where a message and its answer run under the label of the first, as a
+   * A story where a message and its answer run under the note of an actor that stands in front of their route, as a
    * canvas: whether everything that runs along a route is written after the shapes and before every label. Then, with
    * the clock of the drawing set at every twentieth of a second of the step, with the whole drawing in sight and
    * again once the reader has zoomed in and the labels have other places: how many times a dot had its middle under a
@@ -304,8 +325,11 @@ export type Cases = {
    * leaves; whether one the reader paused as it left is still there, where it stopped, past the time it takes to go;
    * how many are left once they have gone. Then the reader who moves on and straight back, with a button then a key,
    * and with a key then a button: how many lines left, how many of those are still in the page, and how many leave.
+   * And what stood on the end of that line, `dots`: how many stood there before, how many are still there as the
+   * reader moves on, marked to go, how many pixels the farthest is from where it stood, and how many are left once
+   * they have gone.
    */
-  undrawn: { whole: number; left: string[]; held: boolean[]; gone: number; again: number[][] }
+  undrawn: { whole: number; left: string[]; held: boolean[]; gone: number; again: number[][]; dots: number[] }
   /**
    * The three messages of the second step of a story, on the floor and flat, in a page, with the clock of the drawing
    * held at a twentieth, a quarter, a half, three quarters and nineteen twentieths of the seconds of each: how many
@@ -329,6 +353,12 @@ export type Cases = {
     came: number[][]
     /** How far the middle of the plate is, as it grows, from where it ends: in pixels. */
     off: number
+    /**
+     * The plate of the zone the subnet is in, which was there and is larger at the next step: how many animations it
+     * has as the step starts, whether it is then where the plate it was stood and as large, to a pixel, and whether
+     * it ends taller.
+     */
+    grew: (number | boolean)[]
     /**
      * How many parts are new once the step is played again, then how many moves were told and how many parts are new
      * once an actor was dragged.
@@ -715,6 +745,8 @@ async function cancelDrag(stage: HTMLElement, selector: string, told: { moves: n
   const preview = far(from, middle(shape()))
   send(stage, end, 1, to)
   await frames()
+  // an actor of a story glides back to the cell it was taken from: it is read once it is there
+  for (const glide of shape().getAnimations()) glide.finish()
   const restored = far(from, middle(shape()))
   const touch = getComputedStyle(stage).touchAction
   const moves = [told.moves]
@@ -1115,14 +1147,24 @@ await frames()
 pop.left.push(screen().querySelectorAll('.token').length)
 
 // the step drawn again has its line whole once its clock is past its end, and the line goes when the reader moves on
-const undrawn: Cases['undrawn'] = { whole: 0, left: [], held: [], gone: 0, again: [] }
+const undrawn: Cases['undrawn'] = { whole: 0, left: [], held: [], gone: 0, again: [], dots: [] }
 const outs = () => Array.from(screen().querySelectorAll<SVGPathElement>('.route.out'))
 reel().setCurrentTime(60)
 await frames()
 undrawn.whole = Array.from(screen().querySelectorAll<SVGElement>('.route.now')).filter(
   (line) => !line.childElementCount && line.checkVisibility({ opacityProperty: true }),
 ).length
+// what ran along that line stands on its end, in the place of the tip
+const docked = Array.from(screen().querySelectorAll('.pkt'))
+  .filter((dot) => dot.checkVisibility({ opacityProperty: true }))
+  .map(middle)
 cinema.querySelector<HTMLElement>('[data-go="1"]')!.click()
+const fading = Array.from(screen().querySelectorAll('.pkt.out'), middle)
+undrawn.dots = [
+  docked.length,
+  fading.length,
+  Math.round(Math.max(0, ...fading.map((at, i) => far(at, docked[i] ?? at)))),
+]
 const shape = screen().querySelector('.token')!
 undrawn.left = outs().map(
   (line) =>
@@ -1144,6 +1186,7 @@ undrawn.left = outs().map(
 await over()
 await frames()
 undrawn.gone = outs().length
+undrawn.dots.push(screen().querySelectorAll('.pkt.out').length)
 // on and straight back, before what leaves has gone: it goes with the drawing it is in, and never leaves again
 const go = (by: number, key: boolean) =>
   key
@@ -1174,12 +1217,14 @@ for (const projection of [undefined, flat(tools)]) {
     for (const part of [0.05, 0.25, 0.5, 0.75, 0.95]) {
       drawing.setCurrentTime((a + (b - a) * part) * seconds)
       await frames()
-      // the line is a dash as long as itself, which starts that far behind it and slides up to its start
+      // the line is a dash as long as itself, which starts that far behind it and slides up to where its dot stops,
+      // on the end of the line: a dot runs its whole way
       const gone = 1 - Number.parseFloat(getComputedStyle(line).strokeDashoffset)
       const head = line.getPointAtLength(gone * line.getTotalLength()).matrixTransform(line.getScreenCTM()!)
       const [x, y] = middle(motion.parentElement!)
+      const run = Number(motion.getAttribute('keyPoints')!.split(';')[2])
       eased.gap = Math.max(eased.gap, Math.hypot(head.x - x, head.y - y))
-      eased.off = Math.max(eased.off, Math.abs(gone - part * part * (3 - 2 * part)))
+      eased.off = Math.max(eased.off, Math.abs(gone - run * part * part * (3 - 2 * part)))
       eased.held++
     }
   }
@@ -1840,11 +1885,18 @@ const middleOf = (part: Element | null) => {
   const { x, y, width, height } = part!.getBoundingClientRect()
   return [x + width / 2, y + height / 2]
 }
+const cloud = () => lot().querySelector('.plate[data-zone=aws]')!
+const high = () => {
+  const { x, y, width, height } = cloud().getBoundingClientRect()
+  return [x, y, width, height]
+}
+const low = high()
 const plates: Cases['plates'] = {
   first: [lot().querySelectorAll('[data-zone]').length, lot().querySelectorAll('.in').length],
   marked: [],
   came: [],
   off: 0,
+  grew: [],
   again: [],
   leaving: [],
   left: [],
@@ -1853,6 +1905,8 @@ const plates: Cases['plates'] = {
   calm: [],
 }
 gate.host.querySelector<HTMLElement>('[data-go="1"]')!.click()
+// before any animation is held past its end, which lets it go
+plates.grew = [cloud().getAnimations().length, high().every((side, i) => Math.abs(side - low[i]) < 1)]
 plates.marked = [subnet(), titleOf(), lambda(), nameOf()].map(marked)
 plates.marked.push(String(lot().querySelectorAll('[data-zone].in').length))
 for (const t of [0.15, 0.3, 0.45, 0.9, 1.4]) plates.came.push([t, ...when(t, subnet, titleOf, lambda, nameOf)])
@@ -1862,6 +1916,7 @@ when(1.4)
 const grownAt = middleOf(subnet())
 plates.off = Math.hypot(growingAt[0] - grownAt[0], growingAt[1] - grownAt[1])
 for (const animation of lot().getAnimations({ subtree: true })) animation.finish()
+plates.grew.push(high()[3] > low[3] + 10)
 await frames()
 // the same step again, then an actor dragged to another cell: the stage is drawn again, with the same zones
 gate.host.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true }))
@@ -1871,7 +1926,9 @@ const [bx, by] = middle(browser())
 send(browser(), 'pointerdown', 1, [bx, by])
 send(lot(), 'pointermove', 1, [bx - 70, by + 40])
 send(lot(), 'pointerup', 1, [bx - 70, by + 40])
-plates.again.push(gate.told.moves, lot().querySelectorAll('.in').length)
+// what the move changed eases in, as between two steps: the line of a label that has another place comes, here one
+// stretched to nothing, and no zone, no actor and no words do
+plates.again.push(gate.told.moves, lot().querySelectorAll('.in:not(.lead)').length)
 // and back: the Lambda shrinks, then the plate it stood on
 gate.host.querySelector<HTMLElement>('[data-go="-1"]')!.click()
 const leaving = [() => lot().querySelector('.plate.out'), () => lot().querySelector('.token.out')]
@@ -2208,24 +2265,24 @@ const expand = [played.host, crowded].map((host): [boolean, number, number] => {
   return [sign.getAttribute('d') === EXPAND, width, height]
 })
 
-// What runs along a route passes under the labels, and a label lets it through: the worker of the order reads it and
-// gets it back along a route that runs under the label of the first of the two messages
+// What runs along a route passes under the labels, and a label lets it through. The label of a message keeps off the
+// lines of its step, and a note stays over its actor whatever runs behind it: A reads the order from B and gets it back
+// along a route that runs under the note of N, a building that stands in front of where it ends
 const passing = frame(
   'story, a dot under a label',
   (host) =>
     mountStory(
       host,
       parseStory(`story Meanwhile
-you(laptop)[You]
-api(server)[Orders API]
-db(database)[Orders DB]
-queue(queue)[Job queue]
-mailer(service)[Mailer]
+a(server)[A]
+b(server)[B] at 4,0
+n(building)[N] at 4,1
+c(server)[C] at 5,0
 step Meanwhile
-  queue -> mailer: receipt job
-  mailer -> db: read order
-  db --> mailer: order
-  note mailer: e-mail sent
+  b -> c: first
+  a -> b: read order
+  b --> a: order
+  note n: kept until it is read
 `),
       { canvas: true },
     ),
@@ -2433,10 +2490,11 @@ const tidied = () => {
   const boxes = (selector: string) =>
     Array.from(stage.querySelectorAll(selector), (part) => part.getBoundingClientRect())
   const over = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
-  const [names, pictures] = [boxes('.pill.name rect:not(.drop)'), boxes('[data-actor] > g, [data-actor] > use')]
+  // the words of each name, which its box keeps room around, and the picture of each card
+  const [names, pictures] = [boxes('.pill.name text'), boxes('[data-actor] > g, [data-actor] > use')]
   tidy.push([
-    Number(stage.querySelector<SVGElement>('.pill')!.style.scale),
-    (names[0].height * 12) / 22,
+    Number(stage.querySelector<SVGElement>('.pill.name')!.style.scale),
+    (boxes('.pill.name rect:not(.drop)')[0].height * 12) / 22,
     names.flatMap((name, i) => names.slice(i + 1).filter((other) => over(name, other))).length,
     names.flatMap((name) => pictures.filter((picture) => over(name, picture))).length,
     Number(stage.classList.contains('far')),
@@ -3608,6 +3666,60 @@ for (const view of ['space', 'map'] as const) {
   page.remove()
 }
 
+// An actor a reader drags is under the pointer at every move, and the drawing is the one of the cell it would be let go
+// on: each time that cell changes the routes that were there go as the new ones come, and let go it glides into its cell
+const carried = {} as Cases['carried']
+for (const model of ['floor', 'flat'] as const) {
+  const { host, told } = ours(`story, an actor carried, ${model}`, 'width:560px;height:480px')
+  await mount(
+    host,
+    'story Carried\nweb(laptop)[Browser] at 1,0\napi(server)[Orders] at 3,0\ndb(database)[Orders DB] at 3,2\nstep Send\n  web -> api: POST /orders\n  api -> db: INSERT',
+    { canvas: true, model },
+  )
+  const stage = host.querySelector<HTMLElement>('.tts-stage')!
+  const tokens = () => Array.from(stage.querySelectorAll<SVGElement>('[data-actor]'))
+  const actor = () => tokens().find((token) => token.dataset.actor === 'api')!
+  // a name is written in the order of the shapes
+  const name = () => stage.querySelectorAll('.pill.name')[tokens().indexOf(actor())]
+  await frames()
+  const [from, named] = [middle(actor()), middle(name())]
+  const first = stage.querySelector('svg')
+  const routes = Array.from(stage.querySelectorAll('.route'))
+  const still = () => routes.filter((route) => route.isConnected).length
+  send(actor(), 'pointerdown', 1, from)
+  const near: Point = [from[0] + 14, from[1] + 9]
+  send(stage, 'pointermove', 1, near)
+  const under = [far(middle(actor()), near)]
+  const drawn = [stage.querySelector('svg') !== first]
+  const went = middle(name())
+  // to a cell nobody stands on: on a map the one between the two, in the row its drawing keeps thin
+  const below = middle(tokens().find((token) => token.dataset.actor === 'db')!)
+  const to: Point = model === 'flat' ? [from[0] + 6, (from[1] + below[1]) / 2] : [from[0] + 6, from[1] + 150]
+  send(stage, 'pointermove', 1, to)
+  await frames()
+  under.push(far(middle(actor()), to))
+  drawn.push(stage.querySelector('svg') !== first)
+  const gone = [still()]
+  const moved = stage.querySelector('svg')!.classList.contains('moved')
+  await pause(400)
+  gone.push(still())
+  const count = [told.moves]
+  send(stage, 'pointerup', 1, to)
+  count.push(told.moves)
+  const lands = [actor().getAnimations().length > 0]
+  await pause(400)
+  lands.push(!actor().getAnimations().length && !actor().style.translate && far(middle(actor()), to) < 150)
+  carried[model] = {
+    under,
+    drawn,
+    name: far([went[0] - named[0], went[1] - named[1]], [14, 9]),
+    gone,
+    moved,
+    told: count,
+    lands,
+  }
+}
+
 // A page that draws controls of its own puts back the actors a reader dragged, as the button it hid does, beside a twin
 // put back by that button. Its holder writes each move into the text and mounts it again, on the step the reader had
 const putBack = {} as Cases['putBack']
@@ -4004,6 +4116,7 @@ const cases: Cases = {
   framed,
   chose,
   selection,
+  carried,
   putBack,
   story: onFloor,
   onActor,
