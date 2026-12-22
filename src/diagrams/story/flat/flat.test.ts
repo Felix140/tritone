@@ -1335,13 +1335,14 @@ test('a step: the whole map is there, who takes part has a tile that stands out,
     ].map(([, w, h]) => [+w, +h])
   expect(tiles('tile')).toEqual(Array.from({ length: 6 }, () => [172, 56]))
   expect(tiles('ring on')).toEqual(Array.from({ length: 3 }, () => [172, 56]))
-  // (each names the drawing of a map, whose root says `flat`: a rule of a drawing is a rule of its whole page)
-  expect(body).toContain('.tritone-story-scene:where(.flat) .tile{fill:var(--t-ink);fill-opacity:.05}')
-  expect(body).toContain('.tritone-story-scene:where(.flat) .ring.on{fill:var(--t-ink);fill-opacity:.09;stroke:none}')
+  // (each names the drawing of a map, whose root says `flat`, by its class: a rule of a drawing is a rule of its
+  // whole page, and one that weighed nothing would lose to the rule of a story on the floor drawn after it)
+  expect(body).toContain('.tritone-story-scene.flat .tile{fill:var(--t-ink);fill-opacity:.05}')
+  expect(body).toContain('.tritone-story-scene.flat .ring.on{fill:var(--t-ink);fill-opacity:.09;stroke:none}')
   expect(
     body
       .match(/\.tritone-story-scene[^{]*\{/g)!
-      .filter((rule) => !rule.includes(':where(.flat)') && !rule.includes('.ring')),
+      .filter((rule) => !rule.startsWith('.tritone-story-scene.flat ') && !rule.includes('.ring')),
   ).toEqual([])
   expect(draw(nurse, { step: 2 }).flat).toBe(true)
   // and nobody carries a count of the steps it took part in: who has taken part is who is lit

@@ -107,20 +107,25 @@ const TOP = 5
  * patch the colour of its plate, which breaks the edge it stands on and weighs no more than the plate does. And the
  * line of a message that plays, which a map draws finer than the floor does, and still heavier than a route nothing
  * is on. Each rule names the drawing of a map, by the class `flat` of its root: a drawing in a page is one of several,
- * and a rule of one would be a rule of all. It names it in `:where`, which weighs nothing, so a rule of the player
- * still wins as it did. A name lets the pointer through to its card, which it is written on.
+ * and a rule of one would be a rule of all. That class weighs: the rules every story carries (`storyCss`, `zoneCss`,
+ * `iconCss`) are as specific as these were without it, and those of a story drawn later in the page come after these,
+ * so they painted the titles and the names of a map that stood before it. One class more wins wherever the other
+ * drawing stands, and is still less than a rule of the player, which wins as it did. Two rules leave out, in `:where`,
+ * which weighs nothing, what a rule that specific would take from another: the patch of ink of a title that answers
+ * and the plate under a mark, and the line of a stream, which has a width of its own. A name lets the pointer through
+ * to its card, which it is written on.
  */
 const flatCss = `
-.tritone-story-scene:where(.flat) .dot{fill:var(--t-ink);fill-opacity:.16}
-.tritone-story-scene:where(.flat) .tile{fill:var(--t-ink);fill-opacity:.05}
-.tritone-story-scene:where(.flat) .ring.on{fill:var(--t-ink);fill-opacity:.09;stroke:none}
-.tritone-story-scene:where(.flat) .pill.name{pointer-events:none}
-.tritone-story-scene:where(.flat) .pill.name rect{fill-opacity:0}
-.tritone-story-scene:where(.flat) .pill.zone rect{fill:var(--t-card)}
-.tritone-story-scene:where(.flat) .pill.zone rect[class*=k-]{fill:color-mix(in srgb,var(--k) 22%,var(--t-paper))}
-.tritone-story-scene:where(.flat) .pill.zone text{fill:var(--t-ink)}
-.tritone-story-scene:where(.flat) .pill.zone .icon{color:var(--t-ink)}
-.tritone-story-scene:where(.flat) .route.now{stroke-width:2.2}`
+.tritone-story-scene.flat .dot{fill:var(--t-ink);fill-opacity:.16}
+.tritone-story-scene.flat .tile{fill:var(--t-ink);fill-opacity:.05}
+.tritone-story-scene.flat .ring.on{fill:var(--t-ink);fill-opacity:.09;stroke:none}
+.tritone-story-scene.flat .pill.name{pointer-events:none}
+.tritone-story-scene.flat .pill.name rect{fill-opacity:0}
+.tritone-story-scene.flat .pill.zone rect:where(:not(.on,.back)){fill:var(--t-card)}
+.tritone-story-scene.flat .pill.zone rect[class*=k-]{fill:color-mix(in srgb,var(--k) 22%,var(--t-paper))}
+.tritone-story-scene.flat .pill.zone text{fill:var(--t-ink)}
+.tritone-story-scene.flat .pill.zone .icon{color:var(--t-ink)}
+.tritone-story-scene.flat .route.now:where(:not(.way)){stroke-width:2.2}`
 
 /**
  * The story as a flat map, for one step or as an endless loop of all of them: the same clock, the same routes and
