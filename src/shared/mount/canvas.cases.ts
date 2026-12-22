@@ -249,6 +249,11 @@ export type Cases = {
    * whether the shape is then on its way to its cell from the pointer, and in it, with nothing of its own left, a
    * moment later.
    */
+  /**
+   * A story paused as its next step is drawn, where the plate of a zone grows: whether the plate is then held where
+   * the pause found it, short of its place, at once and a moment later, and in its place once the story plays on.
+   */
+  between: { plate: boolean[] }
   carried: Record<
     'floor' | 'flat',
     {
@@ -3725,6 +3730,33 @@ for (const model of ['floor', 'flat'] as const) {
   }
 }
 
+// Between two steps a pause holds everything, the plate that grows on a clock of its own too
+const between: Cases['between'] = { plate: [] }
+{
+  const { host } = ours('story, paused between two steps', 'width:560px;height:420px')
+  const shop = await mount(
+    host,
+    'story Shop\na[A] at 0,0\nzone db[Stock] in coral\nb[B] at 2,0\nc[C] at 2,2\nend\nstep First\na -> b: Buy\nstep Next\nb -> c: Save',
+    { canvas: true },
+  )
+  if (!hasSteps(shop)) throw new Error('canvas.cases.ts: a story has no handle of steps')
+  await frames()
+  // the first step at its end: its message has landed, and stands on the end of its line
+  host.querySelector<SVGSVGElement>('.tts-stage svg')!.setCurrentTime(60)
+  await frames()
+  shop.next()
+  shop.pause()
+  const grows = () => getComputedStyle(host.querySelector('.plate[data-zone=db]')!).transform
+  const found = grows()
+  between.plate.push(found !== 'none')
+  await pause(450)
+  between.plate.push(grows() === found)
+  shop.play()
+  await pause(450)
+  between.plate.push(grows() === 'none')
+  shop.destroy()
+}
+
 // A page that draws controls of its own puts back the actors a reader dragged, as the button it hid does, beside a twin
 // put back by that button. Its holder writes each move into the text and mounts it again, on the step the reader had
 const putBack = {} as Cases['putBack']
@@ -4122,6 +4154,7 @@ const cases: Cases = {
   chose,
   selection,
   carried,
+  between,
   putBack,
   story: onFloor,
   onActor,

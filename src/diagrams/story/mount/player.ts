@@ -234,7 +234,9 @@ export function mountStory(
   const follows = steps.some((step) => step.messages.some((m) => own.some((entry) => entry.id === m.carries)))
   let still = false // a step drawn at its end stays there when motion is allowed again
   let paused = false
-  let glides: Animation[] = [] // the labels that glide from one step to the next: see `relabel`
+  // what glides from one step to the next on a clock of its own, which a pause holds: the labels (see `relabel`) and
+  // the plates that grow or shrink (see `show`), those of the drawing on the stage
+  let glides: Animation[] = []
   let holding = false // whether the page holds the story: see `hold`
   let away = false // whether a film is out of sight, where it holds by itself
   let playback: StepSnapshot['playback'] = 'playing' // what the button that runs the step does: see `running`
@@ -566,7 +568,6 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
    */
   const relabel = (was: ReturnType<typeof labelled>, timing = { duration: 400, easing: 'ease-in-out' }) => {
     const drawing = stage.querySelector('svg')!
-    glides = []
     for (const { label, key, x, y, solid } of labelled()) {
       const twin = solid ? was.findIndex((old) => old.solid && old.key === key) : -1
       if (twin < 0) {
@@ -599,6 +600,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
    */
   const draw = (moving: boolean, kept?: number[][]) => {
     still = !moving
+    glides = []
     const { shown, drawing } = first ?? prepare(moving, kept)
     first = undefined
     place = drawing.place
@@ -934,9 +936,12 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
           f[3] * e[0] - f[1] * e[2],
         ].map((value) => value / det)
         const far = [(o[0] + o[4] - p[0] - p[4]) / 2, (o[1] + o[5] - p[1] - p[5]) / 2]
-        plate.animate(
-          { transform: [`translate(${far[0]}px,${far[1]}px) matrix(${matrix},0,0)`, 'none'] },
-          { duration: 400, easing: 'ease-in-out' },
+        // on a clock of its own, which a pause holds with the labels that glide
+        glides.push(
+          plate.animate(
+            { transform: [`translate(${far[0]}px,${far[1]}px) matrix(${matrix},0,0)`, 'none'] },
+            { duration: 400, easing: 'ease-in-out' },
+          ),
         )
       }
       for (const [id, token] of before) {

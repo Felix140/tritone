@@ -948,6 +948,11 @@ check('an actor that is dragged is under the pointer at every move, and what the
   }
 })
 
+check('a pause between two steps holds the plate that grows, with everything else', () => {
+  // held short of its place where the pause found it, still there a moment later, and in its place once it plays on
+  expect(cases!.between.plate).toEqual([true, true, true])
+})
+
 check('a page puts back the actors a reader dragged, as Put the actors back does, and follows when it may', () => {
   const { page, button } = cases!.putBack
   const moments = [
