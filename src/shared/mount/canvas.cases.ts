@@ -252,8 +252,10 @@ export type Cases = {
   /**
    * A story paused as its next step is drawn, where the plate of a zone grows: whether the plate is then held where
    * the pause found it, short of its place, at once and a moment later, and in its place once the story plays on.
+   * And the message of the step before, which stands on the end of its line and goes: how many dots leave, whether
+   * the thin line that ends under it has its tip then, and once the story plays on and the dot has gone.
    */
-  between: { plate: boolean[] }
+  between: { plate: boolean[]; tip: (number | boolean)[] }
   carried: Record<
     'floor' | 'flat',
     {
@@ -3730,8 +3732,9 @@ for (const model of ['floor', 'flat'] as const) {
   }
 }
 
-// Between two steps a pause holds everything, the plate that grows on a clock of its own too
-const between: Cases['between'] = { plate: [] }
+// Between two steps a pause holds everything, the plate that grows on a clock of its own too, and the message that
+// stood on the end of its line goes with no tip under it
+const between: Cases['between'] = { plate: [], tip: [] }
 {
   const { host } = ours('story, paused between two steps', 'width:560px;height:420px')
   const shop = await mount(
@@ -3749,11 +3752,26 @@ const between: Cases['between'] = { plate: [] }
   const grows = () => getComputedStyle(host.querySelector('.plate[data-zone=db]')!).transform
   const found = grows()
   between.plate.push(found !== 'none')
+  // the thin lines that end where the dot that leaves stands, as the drawing has them
+  const drawing = host.querySelector<SVGSVGElement>('.tts-stage svg')!
+  const leaves = drawing.querySelectorAll<SVGGraphicsElement>('.pkt.out')
+  const stands = drawing
+    .getScreenCTM()!
+    .inverse()
+    .multiply(leaves[0]?.getScreenCTM() ?? undefined)
+  const under = Array.from(drawing.querySelectorAll<SVGPathElement>('path.route:not(.now,.out)')).filter((line) => {
+    const end = line.getPointAtLength(line.getTotalLength())
+    return Math.hypot(end.x - stands.e, end.y - stands.f) < 2
+  })
+  const tipped = () => under.length > 0 && under.every((line) => getComputedStyle(line).markerEnd !== 'none')
+  between.tip.push(leaves.length, tipped())
   await pause(450)
   between.plate.push(grows() === found)
   shop.play()
-  await pause(450)
+  // the dot waits 0.35 seconds and goes in 0.25
+  await pause(750)
   between.plate.push(grows() === 'none')
+  between.tip.push(drawing.querySelectorAll('.pkt.out').length, tipped())
   shop.destroy()
 }
 

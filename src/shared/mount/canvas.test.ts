@@ -948,9 +948,12 @@ check('an actor that is dragged is under the pointer at every move, and what the
   }
 })
 
-check('a pause between two steps holds the plate that grows, with everything else', () => {
+check('a pause between two steps holds the plate that grows, and no tip is under the dot that leaves', () => {
   // held short of its place where the pause found it, still there a moment later, and in its place once it plays on
   expect(cases!.between.plate).toEqual([true, true, true])
+  // the message of the step before leaves from the end of its line, whose thin line has no tip under it meanwhile,
+  // and has it again once the dot has gone
+  expect(cases!.between.tip).toEqual([1, false, 0, true])
 })
 
 check('a page puts back the actors a reader dragged, as Put the actors back does, and follows when it may', () => {

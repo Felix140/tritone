@@ -990,6 +990,13 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
       // and what stood on the end of a line goes after it, where it stood: over the shapes and under every label
       let labels = drawing.querySelector('.lead,.pill')
       while (labels && labels.parentNode !== drawing) labels = labels.parentElement
+      const thin = Array.from(drawing.querySelectorAll<SVGPathElement>('path.route:not(.now,.out)'), (line) => {
+        const d = line
+          .getAttribute('d')!
+          .match(/-?[\d.]+/g)!
+          .map(Number)
+        return { line, ends: { 'marker-start': d.slice(0, 2), 'marker-end': d.slice(-2) } }
+      })
       for (const { dot, at } of stopped) {
         for (const smil of dot.querySelectorAll('animateMotion')) smil.remove()
         dot.setAttribute('transform', `matrix(${[at.a, at.b, at.c, at.d, at.e, at.f]})`)
@@ -997,6 +1004,15 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
         dot.addEventListener('animationend', () => dot.remove(), { once: true })
         if (labels) labels.before(dot)
         else drawing.append(dot)
+        // No dot is drawn over a tip: the drawing it left had the tip off the thin line of every route that ends
+        // where it stands, and this one has it there from its start. So it is off those lines until the dot has gone
+        for (const { line, ends } of thin) {
+          for (const [end, [x, y]] of Object.entries(ends)) {
+            if (Math.hypot(x - at.e, y - at.f) > 1) continue
+            line.style.setProperty(end, 'none', 'important')
+            dot.addEventListener('animationend', () => line.style.removeProperty(end), { once: true })
+          }
+        }
       }
     }
     // a canvas is as tall as its drawing asks at the width it has: the stylesheet reads the shape of the drawing
