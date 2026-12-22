@@ -433,7 +433,9 @@ export type Cases = {
    * words of the title of a zone, in a story of its own, through the same zooms, beside 12 units of its drawing, and
    * the icon before those words, which is as tall as they are. At each of the three too, whether the stage is `far`,
    * and how many of the names, of the details of the shapes and of their faces the browser leaves out; and as far,
-   * the names it draws with a mouse over an actor, then with none.
+   * the names it draws with a mouse over an actor, then with none. And through those zooms, of the labels and the
+   * lines of the story: the transitions of `transform` on one, the times one was given another place with an
+   * animation of its `translate` to glide there, and the times with none.
    */
   labels: {
     tall: number[][]
@@ -443,6 +445,7 @@ export type Cases = {
     titles: number[][]
     far: [boolean, number, number, number][]
     lit: string[][]
+    glides: number[]
   }
   /** A stage with no player. The pixels of a unit as `canvas` told them, each beside what the page says: fitted,
    * zoomed, in a stage half as wide, then with a drawing twice as wide. */
@@ -858,7 +861,16 @@ await still()
 // A label holds its size on the screen while the drawing under it grows and shrinks: written 12 units tall, in a
 // box of 22. Twelve presses reach the closest zoom, eight the farthest.
 const sheetOfStory = floor.querySelector('svg')!
-const labels: Cases['labels'] = { tall: [], kept: false, same: false, tied: [], titles: [], far: [], lit: [] }
+const labels: Cases['labels'] = {
+  tall: [],
+  kept: false,
+  same: false,
+  tied: [],
+  titles: [],
+  far: [],
+  lit: [],
+  glides: [0, 0, 0],
+}
 /** How many of what a selector names on a stage the browser leaves out. */
 const unseen = (stage: Element, selector: string) =>
   Array.from(stage.querySelectorAll(selector)).filter((part) => getComputedStyle(part).visibility === 'hidden').length
@@ -897,8 +909,25 @@ const tall = async () => {
     }).filter((line) => line.length),
   )
 }
-const styles = () =>
-  Array.from(floor.querySelectorAll('.lead,.pill'), (put) => put.getAttribute('style')!.split(';transition')[0]).join()
+const styles = () => Array.from(floor.querySelectorAll('.lead,.pill'), (put) => put.getAttribute('style')).join()
+// What moves a label a zoom gives another place: each time the third part of its style changes, whether an animation
+// of its `translate` is there for it, and the transitions of `transform` there are on a label, which Chrome draws
+// without the `translate` and the `scale` of their element
+const third = (style: string | null) => style?.split('transform:')[1]
+const placing = new MutationObserver((records) => {
+  for (const { target, oldValue } of records) {
+    const put = target as SVGElement
+    if (!put.matches('.lead,.pill')) continue
+    const moves = put.getAnimations()
+    labels.glides[0] += moves.filter(
+      (move) => move instanceof CSSTransition && move.transitionProperty === 'transform',
+    ).length
+    if (third(oldValue) === third(put.getAttribute('style'))) continue
+    const glides = moves.some((move) => (move.effect as KeyframeEffect).getKeyframes().some((at) => 'translate' in at))
+    labels.glides[glides ? 1 : 2]++
+  }
+})
+placing.observe(floor, { attributeFilter: ['style'], attributeOldValue: true, subtree: true })
 await tall()
 for (const [button, presses] of [
   ['in', 12],
@@ -908,6 +937,7 @@ for (const [button, presses] of [
   await still()
   await tall()
 }
+placing.disconnect()
 // as far, a mouse over the API writes its name, and the name goes again with the mouse
 for (const [type, on] of [
   ['pointerover', floor.querySelector('[data-actor=api]')!],

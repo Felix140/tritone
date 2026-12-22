@@ -1578,7 +1578,7 @@ check(
 check(
   'a label of a story holds its size on the screen as the reader zooms in, and shrinks with the drawing from far',
   () => {
-    const { tall, kept, same, tied } = cases!.labels
+    const { tall, kept, same, tied, glides } = cases!.labels
     // 11 pixels at least and 14 at most, and never more than twice what the drawing has, which is as large as the
     // names of this floor still stand by their shapes: fitted, and at the closest
     const [fitted, closest, farthest] = tall
@@ -1598,6 +1598,12 @@ check(
     // draws the two, fitted in a phone, close up and from far
     expect(tied.map((lines) => lines.length)).toEqual([1, 1, 1])
     for (const [to, from] of tied.flat()) expect([to < 1, from < 1]).toEqual([true, true])
+    // A label a zoom gives another place glides there, and its line with it, each time by an animation of its
+    // `translate` and never by a transition of `transform`: while one runs Chrome draws the label off its place,
+    // without the `translate` and the `scale` of its element
+    const [transitions, glided, jumped] = glides
+    expect([transitions, jumped]).toEqual([0, 0])
+    expect(glided).toBeGreaterThan(0)
     // and so does the title of a zone, fitted, at the closest and at the farthest, and its icon is as tall as its words
     const { titles } = cases!.labels
     for (const [words, , icon] of titles) expect(icon).toBeCloseTo(words, 1)
