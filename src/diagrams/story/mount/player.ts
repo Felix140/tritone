@@ -1302,9 +1302,22 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     if (named?.name !== name) named = { name, at: name.style.translate.split(' ').map(Number.parseFloat) }
     name.style.translate = `${named.at[0] + far[0]}px ${(named.at[1] || 0) + far[1]}px`
   }
-  /** What is on the stage before a drag draws it again: where everyone stands, every label, and the routes in sight. */
+  /**
+   * What is on the stage before a drag draws it again: where every shape is drawn, which is not its cell while it glides
+   * to one or the pointer holds it, every label, and the routes in sight.
+   */
   const sight = () => ({
-    feet,
+    feet: motion
+      ? new Map(
+          Array.from(stage.querySelectorAll<SVGElement>('[data-actor]'), (token) => {
+            const off = getComputedStyle(token).translate.split(' ').map(Number.parseFloat)
+            return [
+              token.dataset.actor!,
+              feet.get(token.dataset.actor!)!.map((value, axis) => value + (off[axis] || 0)),
+            ]
+          }),
+        )
+      : feet,
     labels: motion ? labelled() : [],
     routes: motion
       ? Array.from(stage.querySelectorAll<SVGElement>('.route:not(.out,.gone,[pathLength])')).filter((line) =>
@@ -1315,28 +1328,29 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
   /**
    * A drag draws the story again where the actor would stand, and a new place may change every route and move who
    * stood beside it. So that a reader sees what changed, nothing jumps: every actor that stands elsewhere glides
-   * there from where it was, `held` from where the pointer let it go, each label glides or comes and goes as between
-   * two steps (see `relabel`), in the time the shapes take, so a name stays with its shape, and the routes that were
-   * there fade as the new ones come. The name of the actor the pointer holds glides no more than its shape does: both
-   * are under the pointer. Nothing of it for less motion.
+   * there from where it was drawn, the one the pointer let go from under it, each label glides or comes and goes as
+   * between two steps (see `relabel`), in the time the shapes take, so a name stays with its shape, and the routes
+   * that were there fade as the new ones come. The name of the actor the pointer holds glides no more than its shape
+   * does: both are under the pointer. Nothing of it for less motion.
    */
-  const ease = (was: ReturnType<typeof sight>, held?: { id: string; far: number[] }) => {
+  const ease = (was: ReturnType<typeof sight>) => {
     const drawing = stage.querySelector('svg')
     if (!drawing || !motion) return
     for (const token of drawing.querySelectorAll<SVGElement>('[data-actor]')) {
       const id = token.dataset.actor!
       const [old, now] = [was.feet.get(id), feet.get(id)]
       if (!old || !now || id === moving?.id) continue
-      const far = id === held?.id ? held.far : [0, 0]
-      const [dx, dy] = [old[0] + far[0] - now[0], old[1] + far[1] - now[1]]
+      const [dx, dy] = [old[0] - now[0], old[1] - now[1]]
       if (Math.hypot(dx, dy) > 0.5)
         token.animate(
           { translate: [`${dx}px ${dy}px`, '0px 0px'] },
           { duration: LAND, easing: 'ease-out', composite: 'add' },
         )
     }
+    // while the pointer holds one: let go, `moving` is nobody, and an actor may be named `undefined`
+    const held = moving && `name ${moving.id}`
     relabel(
-      was.labels.filter(({ key }) => key !== `name ${moving?.id}`),
+      was.labels.filter(({ key }) => key !== held),
       { duration: LAND, easing: 'ease-out' },
     )
     const first = drawing.querySelector('.route')
@@ -1446,7 +1460,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
             for (const [i, actor] of story.actors.entries()) actor.at = moved.from[i]
           }
           show(at)
-          ease(was, { id: moved.id, far: moved.far })
+          ease(was)
           if (end === 'pointerup')
             tell(moved.id, motion ? { id: moved.id, far: moved.far, at: performance.now() } : undefined)
         },

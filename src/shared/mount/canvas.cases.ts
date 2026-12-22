@@ -267,6 +267,12 @@ export type Cases = {
       moved: boolean
       told: number[]
       lands: boolean[]
+      /**
+       * How far a name went from its place by its shape, at most, in the frames after the pointer let an actor go: the
+       * name of that actor, whose id is the word `undefined`, let go at rest, and the name of the actor beside it,
+       * let go two frames after its cell changed, while the others still glide.
+       */
+      kept: number[]
     }
   >
   /**
@@ -3720,7 +3726,39 @@ for (const model of ['floor', 'flat'] as const) {
   const lands = [actor().getAnimations().length > 0]
   await pause(400)
   lands.push(!actor().getAnimations().length && !actor().style.translate && far(middle(actor()), to) < 150)
+  const kept: number[] = []
+  for (const quick of [false, true]) {
+    const { host } = ours(`story, an actor let go${quick ? ' at once' : ''}, ${model}`, 'width:880px;height:520px')
+    await mount(
+      host,
+      'story Move\na[A] at 0,0\nundefined[Browser] at 2,0\nc[Cart] at 4,0\na -> undefined\nundefined -> c',
+      { canvas: true, model },
+    )
+    const stage = host.querySelector<HTMLElement>('.tts-stage')!
+    const shape = (id: string) => stage.querySelector<SVGElement>(`[data-actor="${id}"]`)!
+    // a name is written in the order of the shapes
+    const beside = (id: string): Point => {
+      const index = Array.from(stage.querySelectorAll('[data-actor]')).indexOf(shape(id))
+      const [at, name] = [middle(shape(id)), middle(stage.querySelectorAll('.pill.name:not(.out)')[index])]
+      return [name[0] - at[0], name[1] - at[1]]
+    }
+    await frames()
+    const watched = quick ? 'c' : 'undefined'
+    const [first, from] = [beside(watched), middle(shape('undefined'))]
+    const to: Point = [(middle(shape('a'))[0] + from[0]) / 2 + 18, from[1]]
+    send(shape('undefined'), 'pointerdown', 1, from)
+    send(stage, 'pointermove', 1, to)
+    await (quick ? frames() : pause(550))
+    send(stage, 'pointerup', 1, to)
+    let most = far(beside(watched), first)
+    for (let frame = 0; frame < 4; frame++) {
+      await frames()
+      most = Math.max(most, far(beside(watched), first))
+    }
+    kept.push(most)
+  }
   carried[model] = {
+    kept,
     under,
     drawn,
     name: far([went[0] - named[0], went[1] - named[1]], [14, 9]),

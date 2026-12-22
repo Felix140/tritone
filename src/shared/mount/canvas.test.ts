@@ -931,7 +931,7 @@ check(
 )
 check('an actor that is dragged is under the pointer at every move, and what the move changes eases in', () => {
   for (const model of ['floor', 'flat'] as const) {
-    const { under, drawn, name, beside, gone, moved, told, lands } = cases!.carried[model]
+    const { under, drawn, name, beside, gone, moved, told, lands, kept } = cases!.carried[model]
     // Under the pointer, to two pixels, after a move of a few pixels, which leaves it in its cell and draws nothing
     // again, and after one to another cell, which does: the drawing is the one of the cell it would be let go on
     expect([model, under[0] < 2, under[1] < 2, drawn]).toEqual([model, true, true, [false, true]])
@@ -945,6 +945,11 @@ check('an actor that is dragged is under the pointer at every move, and what the
     expect([model, told]).toEqual([model, [0, 1]])
     // let go, it glides from the pointer into its cell, and is there a moment later with nothing of its own left
     expect([model, lands]).toEqual([model, [true, true]])
+    // And every name glides with its shape then, from where each was drawn. The name of an actor whose id is the
+    // word `undefined`, which the player once took for the one nobody holds; and of the actor beside it when the
+    // pointer lets go two frames after a cell changed, which glided from where it was as its card jumped to where
+    // it was going
+    expect([model, ...kept.map((moved) => moved < 2)]).toEqual([model, true, true])
   }
 })
 
