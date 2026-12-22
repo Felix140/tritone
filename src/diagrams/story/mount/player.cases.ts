@@ -872,8 +872,10 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
         )
       })
       const drawing = svg.viewBox.baseVal
-      // a label is written 12 units tall in a box of 22
-      const words = (svg.querySelector('.pill rect:not(.drop)')!.getBoundingClientRect().height * 12) / 22
+      // a label is written 12 units tall in a box of 22, or of two lines, which says how tall it is: a name, since
+      // from far a map writes the title of a zone in no other larger than its other labels
+      const patch = svg.querySelector('.pill.name rect:not(.drop)')!
+      const words = (patch.getBoundingClientRect().height * 12) / Number(patch.getAttribute('height'))
       const drawn = svg.getScreenCTM()!.a * 12
       // those that are shown, in a canvas all of them: the one of Motion is measured on its own
       const round = Array.from(host.querySelectorAll('.tts-btn:not(.tts-motion)'))
@@ -918,9 +920,14 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
         // Where the browser draws each shape, less the shadow it stands on, and the box of each label: a pixel of
         // one over the other is the line around them, more is a label over a shape.
         // Not a shape that leaves the stage, as one does when a flow opens after another: it shrinks into its place
+        // On a map a name is written on the card of its actor, beside its picture: its words, which its box keeps
+        // room around, lie over no picture, and any other label over no card
         for (const label of host.querySelectorAll('.tts-stage :is(.pill.message, .pill.name, .pill.zone)')) {
-          const words = label.querySelector('rect:not(.drop)')!.getBoundingClientRect()
-          for (const part of host.querySelectorAll('.tts-stage .token[data-actor] > :not(.shadow)')) {
+          const own = label.matches('.flat .pill.name')
+          const words = label.querySelector(own ? 'text' : 'rect:not(.drop)')!.getBoundingClientRect()
+          for (const part of host.querySelectorAll(
+            `.tts-stage .token[data-actor] > :not(.shadow${own ? ', .tile' : ''})`,
+          )) {
             const shape = part.getBoundingClientRect()
             if (
               shape.left < words.right - 1 &&
@@ -1081,6 +1088,8 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
           moved = (event as CustomEvent).detail
           told++
         })
+        // the text of the story on the stage, which a holder writes each move into
+        let text = STORIES[story]
         /** A pointer takes the actor in place `nth` of the drawing, or the one called `nth`, that many cells away. */
         const drag = (nth: number | string, cols: number, rows: number) => {
           const actor =
@@ -1089,13 +1098,21 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
               : host.querySelectorAll('[data-actor]')[nth]
           const stage = host.querySelector('.tts-stage')!
           const { x, y, width, height } = actor.getBoundingClientRect()
-          const [u, v] = projection.of().at(cols * CELL, rows * CELL)
+          // by the way of the drawing on the stage: on a map a row nobody stands on is not as tall as the others
+          const now = parseStory(text)
+          const [way, from] = [projection.of(now), projection.place(now).get(actor.getAttribute('data-actor')!)!]
+          const [here, there] = [way.at(from[0], from[1]), way.at(from[0] + cols * CELL, from[1] + rows * CELL)]
+          const [u, v] = [there[0] - here[0], there[1] - here[1]]
           const k = host.querySelector<SVGSVGElement>('.tts-stage svg')!.getScreenCTM()!.a
           const send = (to: Element, type: string, clientX: number, clientY: number) =>
             to.dispatchEvent(new PointerEvent(type, { pointerId: 1, isPrimary: true, clientX, clientY, bubbles: true }))
           send(actor, 'pointerdown', x + width / 2, y + height / 2)
           send(stage, 'pointermove', x + width / 2 + u * k, y + height / 2 + v * k)
           send(stage, 'pointerup', x + width / 2 + u * k, y + height / 2 + v * k)
+          // let go, the actor glides from the pointer into its cell, or back to the one it was refused from: it is
+          // read once it is there
+          for (const part of host.querySelectorAll('.tts-stage :is([data-actor], .pill.name)'))
+            for (const glide of part.getAnimations()) glide.finish()
         }
         const press = () => {
           button().focus()
@@ -1128,11 +1145,11 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
           page: { has: false, can: [], told: [], same: false, kept: false },
         }
         // The two moves: the first actor two cells along one way, the second two along the other. Flat, where those
-        // cells are taken, the directory two lines up and the balancer one along, each to a cell of no zone
+        // cells are taken, the directory and the balancer one along each, to a cell of no zone
         const moves: [number | string, number, number][] =
           story === 'flat'
             ? [
-                ['ad', 0, -2],
+                ['ad', 1, 0],
                 ['lb', 1, 0],
               ]
             : [
@@ -1150,7 +1167,6 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
         back.focus.push(document.activeElement === host)
 
         // a holder of the text: what it is told is written into the text, and the text is mounted again
-        let text = STORIES[story]
         const held = (changed = (text: string) => text) => {
           text = changed(arrange(text, moved.at))
           handle = mountStory(host, parseStory(text), { canvas: true }, ICONS, projection)
@@ -1248,7 +1264,13 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
             host.querySelector<HTMLElement>(`[data-step="${at}"]`)!.click()
             const svg = host.querySelector('.tts-stage svg')!
             const packets = svg.querySelectorAll('.pkt')
-            return Array.from(svg.querySelectorAll<SVGPathElement>('.route.now[marker-end]:not(.out)'), (path, i) => {
+            // The line of each message, in the order of the messages: the one that grows under its dot, or, for the
+            // way a condition does not take, the broken one that comes into sight. A line is whole, with a tip of its
+            // own, only while its message is the last said on its route, so not every message has that one
+            const lines = Array.from(svg.querySelectorAll<SVGPathElement>('.route.now:not(.out)')).filter(
+              (line) => line.hasAttribute('pathLength') || line.classList.contains('no'),
+            )
+            return lines.map((path, i) => {
               const { from, kind, carries } = step.messages[i]
               const sign = packets[i].classList[1]
               const entry = parsed.entries!.findIndex(({ id }) => id === carries)
@@ -1259,10 +1281,7 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
                     ? svg.querySelector('.pkt.both')!
                     : svg.querySelector(`[data-actor="${from}"]`)!
               const key = carries ? undefined : getComputedStyle(host.querySelector(`.tts-legend .${kind} i`)!)
-              // An order and a two-way session can share the same path.
-              const growing = svg.querySelector(
-                `.route.now.${path.classList[2]}[pathLength][d="${path.getAttribute('d')}"]:not(.out)`,
-              )
+              const growing = kind === 'no' ? null : path
               const packet = getComputedStyle(packets[i])
               const label = svg.querySelectorAll('.pill.message:not(.out)')[i]
               const rect = getComputedStyle(label.querySelector('rect:not(.drop)')!)
@@ -1271,7 +1290,7 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
               const words = getComputedStyle(label.querySelector('text')!).fill
               // A marker resolves currentColor against its own ink. The line must supply an independent stroke.
               path.style.color = paper
-              const tip = path.getAttribute('marker-end')!.slice(4, -1)
+              const tip = !carries && (kind === 'returns' || kind === 'no') ? '#tritone-open' : '#tritone-tip'
               const stroke = getComputedStyle(path).stroke
               return {
                 sign,

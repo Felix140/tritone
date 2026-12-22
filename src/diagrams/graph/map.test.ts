@@ -191,7 +191,7 @@ test('a sankey routes to nodes and rings their tiles even when its groups have t
   expect(new Set([...map.actors, ...map.zones].map(({ id }) => id)).size).toBe(5)
   expect(map.actors[2].at).toEqual([3, 2])
   const drawing = (await seen('flat')).draw(map, { loop: true, links: true })
-  expect(drawing.body.match(/class="ring"[^>]+rx="10"/g)).toHaveLength(3)
+  expect(drawing.body.match(/class="ring on"[^>]+rx="8"/g)).toHaveLength(3)
   expect(drawing.ways).toHaveLength(2)
 })
 
@@ -245,9 +245,9 @@ test('the map is drawn by the flat view of stories: a plate for every group, a p
   for (const { id, tone } of map.zones)
     expect(svg).toContain(`class="plate${tone ? ` k-${tone}` : ''}" data-zone="${id}"`)
   // two edges the same way between the same two nodes are one link: five routes, all in the ink, and a message on each
-  expect(svg).toContain('class="tritone-story-scene links"')
+  expect(svg).toContain('class="tritone-story-scene flat links"')
   expect(svg.match(/class="route"/g)).toHaveLength(5)
-  expect(svg.match(/class="route now goes k-\w+" d="[^"]+" marker/g)).toHaveLength(5)
+  expect(svg.match(/class="route now goes k-\w+" d="[^"]+" pathLength/g)).toHaveLength(5)
   // and it loops: what runs along a route starts again
   expect(svg).toContain('repeatCount="indefinite"')
   expect(svg).toContain('animateMotion')

@@ -194,6 +194,7 @@ export function moveActor(story: Story, id: string, cell: [col: number, row: num
 const STEP = 16 // what half a cell of a line of the grid costs a route: more than all the turns of one, 1 each
 const LANE = STEP * 64 // and half a cell between two lines: more than any way along the lines
 const CHANNEL = STEP * 2 // or, on a map, twice a line: a route there goes between two rows sooner than around them all
+const FOREIGN = STEP * 24 // and half a cell on the plate of a zone neither end is in: a route goes around a zone it has nothing to say of
 const WAYS = [
   [1, 0],
   [-1, 0],
@@ -217,6 +218,10 @@ const WAYS = [
  * edge straight across it, at no corner. Only a plate with an actor right outside every point of its edges, one around
  * a single actor with a neighbour on each side, is met at a corner, the one point of its edge no actor can stand
  * beside. A route to an actor in a zone crosses the edge, as any other line does.
+ *
+ * A ROUTE GOES AROUND A ZONE NEITHER OF ITS ENDS IS IN. A line across a plate reads as a line to what stands on it, so
+ * a step on such a plate, its edges too, costs `FOREIGN`: the floor between two plates is where a route to somewhere
+ * else runs, and it crosses a plate only where the way around is many times as long.
  *
  * `open` is the floor of a map, seen from above (the flat view), where the lines halfway between two rows are the
  * channels its routes are read in: there such a line costs twice a line of the grid and no more, so a route goes
@@ -270,6 +275,16 @@ export function route(
     return [edge, corners]
   }
   const [[start, startCorners], [end, endCorners]] = [ends(to, b), ends(from, a)]
+  // the plates neither end is in, which a route goes around: an end is in a plate its place is on, a zone by its corner
+  const places = [a ? half(a) : plate(from)!, b ? half(b) : plate(to)!]
+  const foreign = [...rects.values()]
+    .map((rect) => rect.map((side) => side * 2))
+    .filter((r) => !places.some(([u, v]) => u >= r[0] && u <= r[2] && v >= r[1] && v <= r[3]))
+  const away = new Set<number>()
+  for (const [c0, r0, c1, r1] of foreign) {
+    for (let u = Math.max(c0, u0); u <= Math.min(c1, u0 + wide - 1); u++)
+      for (let v = Math.max(r0, v0); v <= Math.min(r1, v0 + deep - 1); v++) away.add(node([u, v]))
+  }
 
   // The cheapest way to every point, and to each of the four ways of getting there, since a turn costs: searched
   // from `to`, so of two ways as good as each other the one kept is the one that leaves `from` along the first axis.
@@ -297,7 +312,11 @@ export function route(
           if (nu < 0 || nv < 0 || nu >= wide || nv >= deep || closed.has(nv * wide + nu)) return
           // along a line of the grid, or along one halfway between two: the one that stays the same says which
           const lane = (du ? v + v0 : u + u0) % 2 !== 0
-          const total = now + (lane ? (open ? CHANNEL : LANE) : STEP) + (next === way ? 0 : 1)
+          const total =
+            now +
+            (lane ? (open ? CHANNEL : LANE) : STEP) +
+            (next === way ? 0 : 1) +
+            (away.has(nv * wide + nu) ? FOREIGN : 0)
           const to = (nv * wide + nu) * 4 + next
           if (total >= cost[to]) return
           cost[to] = total

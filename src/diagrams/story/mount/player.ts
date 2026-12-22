@@ -56,6 +56,8 @@ const CAMERA = 0.93
  * shot of the moment is, as one message lands and the next leaves.
  */
 const AHEAD = 0.45
+/** The milliseconds an actor takes to glide to where a drag stands it, and the routes that were there to fade. */
+const LAND = 250
 /** The seconds a film rests on the last shot of a step before it goes on to the next: the time to read the step. */
 const REST = 3
 /**
@@ -83,9 +85,14 @@ const LEGEND: Record<MessageKind, string> = {
 /**
  * Where the actors of the story in an element stood before a reader moved any, and the story as that element last
  * told of it. Whoever holds the text writes what it is told into it and mounts the story again: a story that comes
- * back as it was told is the same one, moved, and its actors still have somewhere to go back to.
+ * back as it was told is the same one, moved, and its actors still have somewhere to go back to. `landing` is the
+ * actor a reader had just let go of, how far from its cell in the units of the drawing, and when: it was gliding into
+ * that cell, and the story mounted again goes on with the glide.
  */
-const starts = new WeakMap<HTMLElement, { start: Record<string, Actor['at']>; told: string }>()
+const starts = new WeakMap<
+  HTMLElement,
+  { start: Record<string, Actor['at']>; told: string; landing?: { id: string; far: number[]; at: number } }
+>()
 
 /**
  * What another diagram hands the player with the story that is its drawing: the model `flat` of a graph hands it the
@@ -137,6 +144,7 @@ export function mountStory(
   let narrow = false
   let at = Math.min(Math.max(options.step ?? 0, 0), Math.max(steps.length - 1, 0))
   let size = 1 // how many times as large as the drawing has them the labels of a canvas are: see `sized`
+  let asked = 1 // and how many times as large the screen asks for them, which the drawing may have no room for
   let ground: ((view: StoryView) => Drawing) | undefined
   let grounded = ''
   // The same layout serves every step until an actor moves, the view changes or a drag needs room.
@@ -149,6 +157,7 @@ export function mountStory(
       motion: moving,
       endless: Boolean(options.canvas),
       labels: options.canvas ? size : undefined,
+      large: options.canvas ? asked : undefined,
       filmed: cine,
       icons,
       kept,
@@ -231,7 +240,7 @@ export function mountStory(
   let playback: StepSnapshot['playback'] = 'playing' // what the button that runs the step does: see `running`
   let most = 1 // and how many times at most, which a canvas asks its drawing: see `most` of a drawing
   let fresh = false // while the drawing on the stage was written in this very turn
-  let place: (size: number) => string[][] = () => [] // where the labels of that drawing go at another size
+  let place: Drawing['place'] = () => [] // where the labels of that drawing go at another size
   let play: Play = { hops: [], holds: [], group: [], who: [], cast: [], wait: 0, hop: 1, end: 0 } // and what a camera is told of the step it shows
   let ways: Drawing['ways'] = [] // and its routes, each with its two ends
   let feet: Drawing['feet'] = new Map() // and where each actor stands on it
@@ -399,11 +408,14 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
    * large as it has them, which its drawing says: on the floor as large as no more names have to leave their shapes
    * than at its own size, twice at most, since the actors stand as far apart as labels of that first size need and a
    * name that went elsewhere would say nothing of whose it is; on a flat map as large as a name still stands in its
-   * cell. And a reader who zooms out from the whole drawing sees its labels shrink with it:
+   * card. And a reader who zooms out from the whole drawing sees its labels shrink with it:
    * beside the drawing they are never larger than with the whole of it in sight, `whole` pixels to a unit, or from far
    * they would be all there is to see. Where that makes a label smaller than `FAR` pixels the stage is `far`: the
    * names are left out, but the one of the actor under a pointer, and so are the small details of the shapes, so the
-   * plates and their titles are what a reader sees from far, and the names come as the reader zooms in. A detail is a
+   * plates and their titles are what a reader sees from far, and the names come as the reader zooms in. A map is told
+   * besides the size the screen asks for whatever its drawing has room for, `large`: it writes the title of a zone in
+   * no other that large, as far as its plate holds it, so a large map still names its parts from far, where the
+   * titles of the zones in them are left out with the names. A detail is a
    * mark or a face in `bezel`, `display` or `led`, never a group in `bezel`: that is a part of the shape, the body of a
    * phone or the lid of a laptop. When the size changes every label on the stage is given its place again, and so is
    * the line from a label to its route; the rest of the drawing is left as it is, in the middle of what it plays. A
@@ -418,11 +430,12 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
       return
     }
     const pixels = 12 * Math.max(scale, whole) // of a label as the drawing has it, no smaller than from the fitted view
-    const now = Math.min(most, Math.min(14, Math.max(11, pixels)) / pixels)
+    const large = Math.min(14, Math.max(11, pixels)) / pixels
+    const now = Math.min(most, large)
     stage.classList.toggle('far', 12 * scale * now < FAR)
-    if (now === size) return
-    size = now
-    const places = place(size)
+    if (now === size && large === asked) return
+    ;[size, asked] = [now, large]
+    const places = place(size, large)
     // a label that leaves the stage is no label of this drawing: see `relabel`
     stage.querySelectorAll<SVGElement>('.lead:not(.out),.pill:not(.out)').forEach((put, i) => {
       const [style, solid, when] = places[i]
@@ -459,11 +472,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     const pointed = [hovered, focused, picked].find((id) => tokens.some((token) => token.dataset.actor === id))
     // the line of a message is written the way it goes, so a route is known by its line from either end
     const mine = new Map(
-      ways.flatMap(({ ends, d }) =>
-        ends.includes(pointed!)
-          ? [[d, ends] as const, [`M${d.slice(1).split('L').reverse().join('L')}`, ends] as const]
-          : [],
-      ),
+      ways.flatMap(({ ends, d, back }) => (ends.includes(pointed!) ? [[d, ends] as const, [back, ends] as const] : [])),
     )
     const linked = new Set<string>()
     // a line that goes into its tip is no route of the stage any more
@@ -864,6 +873,15 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
             (line) => !line.childElementCount && line.checkVisibility({ opacityProperty: true }),
           )
         : []
+    // and what ran along a line and stands on its end, or is still on its way, with where it is on the drawing: on
+    // a road what walks is drawn again where it stands
+    const drawn = stage.querySelector('svg')?.getScreenCTM()?.inverse()
+    const stopped =
+      motion && drawn && !story.road
+        ? Array.from(stage.querySelectorAll<SVGGraphicsElement>('.pkt:not(.stream,.out)'))
+            .filter((dot) => dot.checkVisibility({ opacityProperty: true }))
+            .map((dot) => ({ dot, at: drawn.multiply(dot.getScreenCTM() ?? undefined) }))
+        : []
     // and what is said on it, with where everyone stood, when another step is drawn: see `relabel`. A step played
     // again, or drawn again for a control or a drag, has its labels at once, as its actors are
     const [was, stood] = [motion && at !== from ? labelled() : [], feet]
@@ -904,6 +922,27 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
         if (under.has(part.dataset.zone)) continue
         part.classList.add('in')
         part.style.setProperty('--tts-wait', String(coming(zones.get(part.dataset.zone!)!.in)))
+      }
+      // A plate that stays is as large as who stands on it now: it grows, or shrinks, from the plate it was. Both are
+      // a rectangle of the floor, four corners each, so the one it was is this one through a matrix, about its middle
+      for (const plate of drawing.querySelectorAll<SVGElement>('.plate[data-zone]')) {
+        const [was, now] = [under.get(plate.dataset.zone)?.getAttribute('d'), plate.getAttribute('d')]
+        if (!was || !now || was === now) continue
+        const [o, p] = [was, now].map((d) => d.match(/-?[\d.]+/g)!.map(Number))
+        const [e, f] = [p, o].map((c) => [c[2] - c[0], c[3] - c[1], c[6] - c[0], c[7] - c[1]])
+        const det = e[0] * e[3] - e[2] * e[1]
+        if (o.length !== 8 || p.length !== 8 || !det) continue
+        const matrix = [
+          f[0] * e[3] - f[2] * e[1],
+          f[1] * e[3] - f[3] * e[1],
+          f[2] * e[0] - f[0] * e[2],
+          f[3] * e[0] - f[1] * e[2],
+        ].map((value) => value / det)
+        const far = [(o[0] + o[4] - p[0] - p[4]) / 2, (o[1] + o[5] - p[1] - p[5]) / 2]
+        plate.animate(
+          { transform: [`translate(${far[0]}px,${far[1]}px) matrix(${matrix},0,0)`, 'none'] },
+          { duration: 400, easing: 'ease-in-out' },
+        )
       }
       for (const [id, token] of before) {
         // no longer an actor of the scene: nothing takes it, and it goes when it has shrunk
@@ -947,6 +986,17 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
         if (journey) journey.append(line)
         else if (shapes) shapes.before(line)
         else drawing.append(line)
+      }
+      // and what stood on the end of a line goes after it, where it stood: over the shapes and under every label
+      let labels = drawing.querySelector('.lead,.pill')
+      while (labels && labels.parentNode !== drawing) labels = labels.parentElement
+      for (const { dot, at } of stopped) {
+        for (const smil of dot.querySelectorAll('animateMotion')) smil.remove()
+        dot.setAttribute('transform', `matrix(${[at.a, at.b, at.c, at.d, at.e, at.f]})`)
+        dot.classList.add('out')
+        dot.addEventListener('animationend', () => dot.remove(), { once: true })
+        if (labels) labels.before(dot)
+        else drawing.append(dot)
       }
     }
     // a canvas is as tall as its drawing asks at the width it has: the stylesheet reads the shape of the drawing
@@ -1043,10 +1093,11 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
 
   /**
    * Whoever holds the text is told where every actor now stands, `[]` for one with no place of its own, and which
-   * one was dragged: see `arrange`. The story is remembered as it was told, to know it when it comes back as text.
+   * one was dragged: see `arrange`. The story is remembered as it was told, to know it when it comes back as text,
+   * with the actor that is `landing` in its cell as it is told, if one is.
    */
-  const tell = (id?: string) => {
-    starts.set(host, { start, told: JSON.stringify(story) })
+  const tell = (id?: string, landing?: { id: string; far: number[]; at: number }) => {
+    starts.set(host, { start, told: JSON.stringify(story), landing })
     const cells = Object.fromEntries(story.actors.map((actor) => [actor.id, actor.at ?? []]))
     host.dispatchEvent(
       new CustomEvent('tritone:move', { bubbles: true, detail: { id, at: cells, model: options.model } }),
@@ -1196,12 +1247,86 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     },
     on,
   )
-  // In a canvas an actor follows the pointer from cell to cell. Its place is a statement of the story (`at col,row`),
-  // so whoever holds the text is told where every actor now stands: see `tell`.
+  // In a canvas an actor follows the pointer: its shape and its name are under it at every frame, `carry`, and the
+  // drawing is the one of the cell it would be let go on, drawn again each time that cell changes. Its place is a
+  // statement of the story (`at col,row`), so whoever holds the text is told where every actor now stands: see `tell`.
   // shortcut: pointer only; from the keyboard a place is written in the text.
   // On a large flat map the rows and the columns it stood on since it was pressed stay whole until it is let go,
   // `kept`: the map opens where the actor comes and never closes under the pointer.
-  let moving: { id: string; dx: number; dy: number; from?: Actor['at'][]; kept: number[][] } | undefined
+  let moving:
+    | {
+        id: string
+        dx: number
+        dy: number
+        x: number
+        y: number
+        from?: Actor['at'][]
+        kept: number[][]
+        far: number[]
+      }
+    | undefined
+  /** The shape of an actor on the stage and its name, which is written in the order of the shapes. */
+  const parts = (id: string) => {
+    const tokens = Array.from(stage.querySelectorAll<SVGElement>('[data-actor]'))
+    const i = tokens.findIndex((token) => token.dataset.actor === id)
+    return [tokens[i], stage.querySelectorAll<SVGElement>('.pill.name')[i]]
+  }
+  // the name the pointer holds and the place its drawing gave it, which `carry` counts from
+  let named: { name: SVGElement; at: number[] } | undefined
+  /**
+   * Puts the actor the pointer holds where the pointer has it, `far` from the cell its drawing stands it on in the
+   * units of the drawing: its shape, and its name with it. Its routes stay on the cell, which is where it would be let
+   * go: so the reader sees both where it is held and where it lands.
+   */
+  const carry = (id: string, far: number[]) => {
+    const [token, name] = parts(id)
+    if (!token) return
+    token.style.translate = `${far[0]}px ${far[1]}px`
+    if (!name) return
+    if (named?.name !== name) named = { name, at: name.style.translate.split(' ').map(Number.parseFloat) }
+    name.style.translate = `${named.at[0] + far[0]}px ${(named.at[1] || 0) + far[1]}px`
+  }
+  /** What is on the stage before a drag draws it again: where everyone stands, every label, and the routes in sight. */
+  const sight = () => ({
+    feet,
+    labels: motion ? labelled() : [],
+    routes: motion
+      ? Array.from(stage.querySelectorAll<SVGElement>('.route:not(.out,.gone,[pathLength])')).filter((line) =>
+          line.checkVisibility({ opacityProperty: true }),
+        )
+      : [],
+  })
+  /**
+   * A drag draws the story again where the actor would stand, and a new place may change every route and move who
+   * stood beside it. So that a reader sees what changed, nothing jumps: every actor that stands elsewhere glides
+   * there from where it was, `held` from where the pointer let it go, each label glides or comes and goes as between
+   * two steps (see `relabel`), and the routes that were there fade as the new ones come. Nothing of it for less motion.
+   */
+  const ease = (was: ReturnType<typeof sight>, held?: { id: string; far: number[] }) => {
+    const drawing = stage.querySelector('svg')
+    if (!drawing || !motion) return
+    for (const token of drawing.querySelectorAll<SVGElement>('[data-actor]')) {
+      const id = token.dataset.actor!
+      const [old, now] = [was.feet.get(id), feet.get(id)]
+      if (!old || !now || id === moving?.id) continue
+      const far = id === held?.id ? held.far : [0, 0]
+      const [dx, dy] = [old[0] + far[0] - now[0], old[1] + far[1] - now[1]]
+      if (Math.hypot(dx, dy) > 0.5)
+        token.animate(
+          { translate: [`${dx}px ${dy}px`, '0px 0px'] },
+          { duration: LAND, easing: 'ease-out', composite: 'add' },
+        )
+    }
+    relabel(was.labels)
+    const first = drawing.querySelector('.route')
+    for (const route of first ? was.routes : []) {
+      route.classList.remove('over')
+      route.classList.add('gone')
+      route.addEventListener('animationend', () => route.remove(), { once: true })
+      first!.before(route)
+    }
+    drawing.classList.add('moved')
+  }
   // A pointer that hovers lights the actor it is over: see `light`. In a canvas, and on a map that is handed in in a
   // page too, where its links say whom a node talks to. A finger does not hover, and an actor that is being dragged
   // stays lit, wherever the stage says the pointer is while it holds it.
@@ -1237,7 +1362,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
         const kept = [spot.map((value) => Math.round(value / CELL))]
         const [x, y] = projection.of(story, kept).at(...spot)
         const pressed = view.units(event.clientX, event.clientY)
-        moving = { id, dx: pressed.x - x, dy: pressed.y - y, kept }
+        moving = { id, dx: pressed.x - x, dy: pressed.y - y, x: event.clientX, y: event.clientY, kept, far: [0, 0] }
         stage.setPointerCapture(event.pointerId)
       },
       on,
@@ -1246,19 +1371,35 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
       'pointermove',
       (event) => {
         if (!moving) return
+        // a press that has not moved is a press: the shape leaves its cell once the pointer has gone a few pixels
+        if (!moving.from && Math.hypot(event.clientX - moving.x, event.clientY - moving.y) < 4) return
         const under = view.units(event.clientX, event.clientY)
-        const [u, v] = projection.of(story, moving.kept).under(under.x - moving.dx, under.y - moving.dy)
+        const held = [under.x - moving.dx, under.y - moving.dy]
+        const way = projection.of(story, moving.kept)
+        const [u, v] = way.under(held[0], held[1])
         const cells = moveActor(story, moving.id, [Math.round(u / CELL), Math.round(v / CELL)], projection.place)
-        if (!cells) return
-        moving.kept.push(cells.get(moving.id)!)
-        // The frame of the drawing follows the actors: it stays still until this one is let go. Held from the
-        // first cell the actor reaches and not from the press, so two fingers still pinch when one is on an actor.
-        view.hold()
-        // A move gives every actor a cell, even one whose place the text leaves to the layout.
-        moving.from ??= story.actors.map((actor) => actor.at)
-        for (const actor of story.actors) actor.at = cells.get(actor.id)
-        draw(false, moving.kept)
-        view.apply()
+        if (cells) {
+          moving.kept.push(cells.get(moving.id)!)
+          // The frame of the drawing follows the actors: it stays still until this one is let go. Held from the
+          // first cell the actor reaches and not from the press, so two fingers still pinch when one is on an actor.
+          view.hold()
+          // A move gives every actor a cell, even one whose place the text leaves to the layout.
+          moving.from ??= story.actors.map((actor) => actor.at)
+          for (const actor of story.actors) actor.at = cells.get(actor.id)
+          const was = sight()
+          draw(false, moving.kept)
+          view.apply()
+          // under the pointer first, so its name is where it was and does not glide: then what changed around it
+          const foot = feet.get(moving.id)!
+          moving.far = [held[0] - foot[0], held[1] - foot[1]]
+          carry(moving.id, moving.far)
+          ease(was)
+          return
+        }
+        const foot = feet.get(moving.id)
+        if (!foot) return
+        moving.far = [held[0] - foot[0], held[1] - foot[1]]
+        carry(moving.id, moving.far)
       },
       on,
     )
@@ -1269,12 +1410,24 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
           const moved = moving
           moving = undefined
           view.release()
-          if (!moved?.from) return
+          if (!moved) return
+          if (!moved.from) {
+            // let go on the cell it was taken from: it goes back to it, and nothing was moved
+            carry(moved.id, [0, 0])
+            const back = { translate: [`${moved.far[0]}px ${moved.far[1]}px`, '0px 0px'] }
+            if (motion && Math.hypot(...moved.far) > 0.5)
+              for (const part of parts(moved.id))
+                part?.animate(back, { duration: LAND, easing: 'ease-out', composite: 'add' })
+            return
+          }
+          const was = sight()
           if (end === 'pointercancel') {
             for (const [i, actor] of story.actors.entries()) actor.at = moved.from[i]
           }
           show(at)
-          if (end === 'pointerup') tell(moved.id)
+          ease(was, { id: moved.id, far: moved.far })
+          if (end === 'pointerup')
+            tell(moved.id, motion ? { id: moved.id, far: moved.far, at: performance.now() } : undefined)
         },
         on,
       )
@@ -1389,6 +1542,15 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
   }
   chosen()
   show(at)
+  // An actor let go a moment ago was gliding from the pointer into its cell when the holder of the text mounted the
+  // story again, as it does after every move: it goes on from where it was, and lands when it would have
+  const landing = before?.told === JSON.stringify(story) ? before.landing : undefined
+  const left = landing ? 1 - (performance.now() - landing.at) / LAND : 0
+  if (landing && motion && left > 0) {
+    const from = `${landing.far[0] * left}px ${landing.far[1] * left}px`
+    for (const part of parts(landing.id))
+      part?.animate({ translate: [from, '0px 0px'] }, { duration: LAND * left, easing: 'ease-out', composite: 'add' })
+  }
   if (control) host.querySelector<HTMLElement>(`[data-do=${control}]`)?.focus({ preventScroll: true })
   // What a page does with the story: see `StepHandle` in shared/diagram.ts, which says each, and `handOver`, which adds
   // `destroy` and stills every command once a later mount or `destroy` ends the player

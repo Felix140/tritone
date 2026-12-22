@@ -50,8 +50,9 @@ test('render: a story asked for flat is a flat map that plays by itself, and any
   for (const model of ['planes', 'city', 'nope', '']) expect((await render(story, { model })).svg).toBe(floor)
   const { svg, type } = await render(story, { model: 'flat' })
   expect(type).toBe('story')
-  // the floor seen from above, its own grid and not the floor's, every step in a loop, with no script and no address
-  expect(svg).toContain('fill="url(#tritone-flat-grid)"')
+  // the floor seen from above, dotted paper and not the grid of the floor, every step in a loop, with no script and
+  // no address
+  expect(svg).toContain('fill="url(#tritone-flat-dots)"')
   expect(svg).not.toContain('url(#tritone-grid)')
   expect(svg).toContain('repeatCount="indefinite"')
   expect(svg).not.toMatch(/<script|<foreignObject|href="(?!#)/)
@@ -346,7 +347,7 @@ test('models: a name fetches its own model, a registered one is drawn, an unknow
     // flat is no model of a scene: the graph drawn as the flat map of stories, every link in the ink, in a loop
     const { svg: map, type } = await render(text, { model: 'flat' })
     expect(type).toBe('graph')
-    expect(map).toStartWith('<svg xmlns="http://www.w3.org/2000/svg" class="tritone-story-scene links streams"')
+    expect(map).toStartWith('<svg xmlns="http://www.w3.org/2000/svg" class="tritone-story-scene flat links streams"')
     // the rules of its streams name this drawing alone, so a story beside it in a page keeps every route it shows; and
     // a reader who asked for less motion sees its dashes still, which an image, whose animations play whatever the
     // reader asked, does by a rule that weighs more than they do
@@ -511,7 +512,7 @@ test('a sequence diagram is played as a story: on the floor in any model, flat i
     // no model draws it: every one of them is the floor of stories, and `flat` its flat view
     expect((await render(text, { model: 'ring' })).svg).toBe(svg)
     const flat = (await render(text, { model: 'flat' })).svg
-    expect(flat).toStartWith('<svg xmlns="http://www.w3.org/2000/svg" class="tritone-story-scene"')
+    expect(flat).toStartWith('<svg xmlns="http://www.w3.org/2000/svg" class="tritone-story-scene flat"')
     expect(flat).not.toBe(svg)
     await expect(render(text, { model: 'nope' })).rejects.toThrow('unknown model "nope"')
     // with a step it is that one, still, as a story is: the first has the request and not its answer yet
@@ -911,7 +912,7 @@ test('svg endpoint: an address that asks for the model flat gets the picture `re
   const at = async (query: string) =>
     (await handleSvg(new Request(`https://d.example/svg/${encode(story)}.svg${query}`))).text()
   const flat = await at('?model=flat')
-  expect(flat).toContain('id="tritone-flat-grid"')
+  expect(flat).toContain('id="tritone-flat-dots"')
   expect(flat).toBe((await render(story, { model: 'flat' })).svg)
   // any other model is the floor, with no error, as it is for `render`: such an address is pasted in other pages
   const floor = await at('')
@@ -965,7 +966,9 @@ test('render: a story asked for with every link is the picture with everyone on 
     [2, 1],
     [3, 2],
   ])
-  for (const svg of [whole, map]) expect(svg).toContain('class="tritone-story-scene links"')
+  // (the root of a map says it is one, `flat`, for the rules only a map has)
+  expect(whole).toContain('class="tritone-story-scene links"')
+  expect(map).toContain('class="tritone-story-scene flat links"')
   // on the map nobody waits dimmed
   expect((await render(text, { step: 0, model: 'flat' })).svg).toContain('<g opacity="0.2">')
   expect(map).not.toContain('<g opacity="0.2">')

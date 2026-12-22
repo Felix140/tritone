@@ -383,11 +383,10 @@ async function picks({ send, read, key }: Driver): Promise<Picks> {
   await read("document.querySelector('#pick [data-do=play]').click()")
   await key('ArrowRight', 39)
   const paused = await read<boolean>("document.querySelector('#pick .tts-stage svg').animationsPaused()")
-  // A drag that takes the Customer three of its widths to the left, past every other node: it moves the node, and picks
-  // nothing
-  const [x, y] = await actor('customer')
-  const wide = await read<number>("document.querySelector('#pick [data-actor=customer]').getBoundingClientRect().width")
-  await press([x, y], [x - 3 * wide, y])
+  // A drag that takes the Customer to the cell between it and the Bank, which nobody stands on: it moves the node, and
+  // picks nothing
+  const [[x, y], [bx, by]] = [await actor('customer'), await actor('bank')]
+  await press([x, y], [(x + bx) / 2, (y + by) / 2])
   await Bun.sleep(100)
   return { mouse, keys, finger, drag: await state(), roundTrip, activated, escapeFocus, paused, storyLayout }
 }
@@ -930,6 +929,24 @@ check(
     expect(kept).toEqual([true, true, true, true])
   },
 )
+check('an actor that is dragged is under the pointer at every move, and what the move changes eases in', () => {
+  for (const model of ['floor', 'flat'] as const) {
+    const { under, drawn, name, gone, moved, told, lands } = cases!.carried[model]
+    // Under the pointer, to two pixels, after a move of a few pixels, which leaves it in its cell and draws nothing
+    // again, and after one to another cell, which does: the drawing is the one of the cell it would be let go on
+    expect([model, under[0] < 2, under[1] < 2, drawn]).toEqual([model, true, true, [false, true]])
+    // its name went with it
+    expect([model, name < 2]).toEqual([model, true])
+    // The routes that were there are still on the stage as the cell changes, going, under the new ones, which are
+    // marked to come; then they are gone. So a reader sees what the move changed
+    expect([model, gone[0] > 0, gone[1], moved]).toEqual([model, true, 0, true])
+    // nothing is told while the pointer is down, and one move once it lets go, at once
+    expect([model, told]).toEqual([model, [0, 1]])
+    // let go, it glides from the pointer into its cell, and is there a moment later with nothing of its own left
+    expect([model, lands]).toEqual([model, [true, true]])
+  }
+})
+
 check('a page puts back the actors a reader dragged, as Put the actors back does, and follows when it may', () => {
   const { page, button } = cases!.putBack
   const moments = [
@@ -1367,14 +1384,16 @@ check(
     expect([tall.length, closest[1] > 40, farthest[1] < fitted[1] / 2]).toEqual([3, true, true])
     // The camera holds who sends and who gets the message, one on each side, from before it leaves, and rests there
     // while it runs; then it holds the two who took part, which are the same two. The map of these four is two
-    // lines of two. Both views fit by height, so framing one row with its labels brings it about a third closer.
+    // lines of two cards, and a line of it is as wide as the map: the camera stands about as far as it does with the
+    // whole map in sight, the two cards with air beside them
     const [close, halfway, group] = film
     const inside = (at: number[]) => at.every((part) => part > 0.05 && part < 0.95)
-    expect([close.size > 1.25, inside(close.from), inside(close.to)]).toEqual([true, true, true])
+    expect([close.size > 0.9 && close.size < 1.1, inside(close.from), inside(close.to)]).toEqual([true, true, true])
     expect([close.from[0] < 0.5, close.to[0] > 0.5]).toEqual([true, true])
     expect(halfway.size).toBeCloseTo(close.size, 2)
     expect([inside(halfway.from), inside(halfway.to)]).toEqual([true, true])
-    expect([inside(group.from), inside(group.to), group.size > 1.05]).toEqual([true, true, true])
+    expect([inside(group.from), inside(group.to)]).toEqual([true, true])
+    expect(group.size).toBeCloseTo(close.size, 2)
     // and a film goes from step to step, and from the last to the first
     expect(plays).toEqual([1, 2, 0])
     // While it plays, the tile of an actor takes no pointer, as nothing of its scene does: a finger that lands on a
@@ -1415,27 +1434,31 @@ check('an actor that comes at a step grows out of its place, and one the reader 
   expect(left).toEqual([2, 2, 2])
 })
 
-check('the line of a message that had landed goes into its tip when the reader moves on, under the shapes', () => {
-  const { whole, left, gone } = cases!.undrawn
+check('the line of a message that had landed goes into its end when the reader moves on, under the shapes', () => {
+  const { whole, left, gone, dots } = cases!.undrawn
   // the one message of the first step, whole once its clock is past its end
   expect(whole).toBe(1)
   // at the next step it is written under every shape again, told it is one long, and goes from its tail
   expect(left).toEqual(['true 1 tts-undraw'])
   // then it is gone
   expect(gone).toBe(0)
+  // What ran along it stood on its end, in the place of the tip: it is still there as the reader moves on, where it
+  // stood, marked to go after the line, and then it is gone
+  expect(dots).toEqual([1, 1, 0, 0])
 })
 
-check('a pause holds the line that goes into its tip where it is, as it holds the drawing', () => {
+check('a pause holds the line that goes into its end where it is, as it holds the drawing', () => {
   // still in the page, and where it stopped, past the time it takes to go
   expect(cases!.undrawn.held).toEqual([true, true])
 })
 
-check('a reader who moves on and straight back takes the lines that go into their tips away with their step', () => {
-  // the three lines of the second step leave, with a button then a key, and with a key then a button: none is still
-  // in the page, and none goes again in the step the reader is back at
+check('a reader who moves on and straight back takes the lines that go into their ends away with their step', () => {
+  // The two lines of the second step that are whole leave, with a button then a key, and with a key then a button:
+  // the answer of the database, whose request stepped back as it set off on the same route, and the line to the log.
+  // None is still in the page, and none goes again in the step the reader is back at
   expect(cases!.undrawn.again).toEqual([
-    [3, 0, 0],
-    [3, 0, 0],
+    [2, 0, 0],
+    [2, 0, 0],
   ])
 })
 
@@ -1444,12 +1467,13 @@ check('a dot sets off slowly, is fastest halfway and slows down to land, the hea
   // three messages, on the floor and flat, at five moments of the seconds of each
   expect(held).toBe(30)
   expect(gap).toBeLessThan(0.5)
-  // the head is as far along its way as `eased` says: at one speed it would be up to 0.09 off
+  // the head is as far along its way, all of which a dot runs, as `eased` says: at one speed it would be up to 0.09
+  // off
   expect(off).toBeLessThan(0.01)
 })
 
 check('a zone that comes grows from the middle of its plate before its actor, and shrinks after it going back', () => {
-  const { first, marked, came, off, again, leaving, left, gone, waits, calm } = cases!.plates
+  const { first, marked, came, off, grew, again, leaving, left, gone, waits, calm } = cases!.plates
   // at the first drawing the subnet is not on the stage, and nothing grows: two plates, and their two titles
   expect(first).toEqual([4, 0])
   // At the next step the plate and the title of the subnet come, and the Lambda and its name wait a turn for the
@@ -1468,6 +1492,9 @@ check('a zone that comes grows from the middle of its plate before its actor, an
   expect(at(1.4)).toEqual([1, 1, 1, 1])
   // from the middle of the plate, which does not move as it grows
   expect(off).toBeLessThan(1)
+  // The plate of AWS was there, around Cognito alone, and holds the subnet from this step: it grows from the plate it
+  // was, one animation, to the taller one it is
+  expect(grew).toEqual([1, true, true])
   // Nothing comes when the step is played again, nor when an actor dragged to another cell draws it again. Under
   // Motion the camera gives the labels their places again as it zooms, and the name of the Lambda still waits
   expect(again).toEqual([0, 1, 0])
@@ -1546,10 +1573,10 @@ check(
     expect(closest[1]).toBeGreaterThan(40)
     expect(farthest[1]).toBeLessThan(fitted[1] / 2)
     expect([kept, same]).toEqual([true, true])
-    // Fitted in a phone and from far, the labels are larger than the drawing has them, and the second label of a
-    // route is piled on the first, far from the route: its line starts under it and ends on the middle of the route,
-    // as the browser draws the two. Close up every label is by its route, and no line is drawn
-    expect(tied.map((lines) => lines.length)).toEqual([1, 0, 1])
+    // The second label of a route is piled on the first, which stands beside the line and clear of it, so more than a
+    // row and a half from the middle of the route: its line starts under it and ends on that middle, as the browser
+    // draws the two, fitted in a phone, close up and from far
+    expect(tied.map((lines) => lines.length)).toEqual([1, 1, 1])
     for (const [to, from] of tied.flat()) expect([to < 1, from < 1]).toEqual([true, true])
     // and so does the title of a zone, fitted, at the closest and at the farthest, and its icon is as tall as its words
     const { titles } = cases!.labels
@@ -1612,8 +1639,8 @@ check(
     // ten actors in three zones in a scene 600 pixels wide, where a canvas used to write the names twice as large as
     // the drawing has them, over each other and over the pictures: with the whole map in sight, from far, and close up
     const [whole, far, close] = cases!.tidy
-    // a fifth larger than the drawing has them at most, which is as far as a name stays on the plate of its zone
-    expect(whole[0]).toBeLessThanOrEqual(1.2)
+    // larger than the drawing has them, and no larger than the longest of them stands in its card, beside its picture
+    expect([whole[0] > 1, whole[0] <= 2]).toEqual([true, true])
     expect(whole[1]).toBeLessThan(11)
     // from far they are beside the drawing what they were, and smaller on the screen
     expect(far[0]).toBe(whole[0])
@@ -1652,9 +1679,10 @@ check(
       // while it is dragged it is still the one that is lit, on the stage drawn again with it in its new cell
       expect([i, dragged.over, dragged.names, dragged.any]).toEqual([i, ['api'], ['API'], true])
       expect([i, left]).toEqual([i, none])
-      // The log has one route, to the database, and the two lines of the step on it are its own: the line and its
-      // answer, each as it grows and whole. The answer is written from the log, the way it goes, and is lit all the same
-      expect([i, log.over, log.routes]).toEqual([i, ['log'], 5])
+      // The log has one route, to the database, and the lines of the step on it are its own: the line and its answer
+      // as they grow, and the answer whole, since the line steps back as its answer sets off on the same route. The
+      // answer is written from the log, the way it goes, and is lit all the same
+      expect([i, log.over, log.routes]).toEqual([i, ['log'], 4])
       // its name is written in the paper on the ink; a route of its own is in the ink, heavier than a route, and any
       // other is fainter than a route is; who stands aside is as faint as an actor that stands back under Motion
       expect([i, drawn.name, drawn.routes, drawn.aside]).toEqual([i, [true, true], ['1 2.5px', '0.12 1.5px'], '0.35'])
