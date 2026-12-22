@@ -255,9 +255,11 @@ export type Cases = {
    * And the message of the step before, which stands on the end of its line and goes: how many dots leave, whether
    * the thin line that ends under it has its tip then, and once the story plays on and the dot has gone.
    * `unseen` is a film out of sight, which holds by itself, as its page asks for its next step: whether the plate
-   * is held short of its place at once, and a moment later.
+   * is held short of its place at once, and a moment later. `lands` is a step that changes as its message comes to
+   * the end of its line, on the floor then flat: whether the dot that leaves is short of that end and over it, and
+   * whether the thin line that ends there has no tip.
    */
-  between: { plate: boolean[]; tip: (number | boolean)[]; unseen: boolean[] }
+  between: { plate: boolean[]; tip: (number | boolean)[]; unseen: boolean[]; lands: boolean[] }
   carried: Record<
     'floor' | 'flat',
     {
@@ -3774,7 +3776,7 @@ for (const model of ['floor', 'flat'] as const) {
 
 // Between two steps a pause holds everything, the plate that grows on a clock of its own too, and the message that
 // stood on the end of its line goes with no tip under it
-const between: Cases['between'] = { plate: [], tip: [], unseen: [] }
+const between: Cases['between'] = { plate: [], tip: [], unseen: [], lands: [] }
 {
   const { host } = ours('story, paused between two steps', 'width:560px;height:420px')
   const shop = await mount(
@@ -3830,6 +3832,33 @@ const between: Cases['between'] = { plate: [], tip: [], unseen: [] }
   await pause(450)
   between.unseen.push(film.getSnapshot().playback === 'paused' && held !== 'none', grows() === held)
   film.destroy()
+  for (const model of ['floor', 'flat'] as const) {
+    const row = await mount(
+      host,
+      'story Shop\na[A] at 0,0\nb[B] at 1,0\nc[C] at 2,0\nstep One\na -> b: Upload\nstep Two\nb -> c: Save',
+      { canvas: true, model },
+    )
+    if (!hasSteps(row)) throw new Error('canvas.cases.ts: a story has no handle of steps')
+    await frames()
+    // 1.12 of the 1.3 seconds its message takes to land: the dot is nearly there, and slows down
+    row.pause()
+    host.querySelector<SVGSVGElement>('.tts-stage svg')!.setCurrentTime(1.12)
+    await frames()
+    row.next()
+    row.pause()
+    await frames()
+    const next = host.querySelector<SVGSVGElement>('.tts-stage svg')!
+    const dot = next.querySelector<SVGGraphicsElement>('.pkt.out')
+    const line = next.querySelector<SVGPathElement>('path.route:not(.now,.out)')!
+    const at = next
+      .getScreenCTM()!
+      .inverse()
+      .multiply(dot?.getScreenCTM() ?? undefined)
+    const end = line.getPointAtLength(line.getTotalLength())
+    const short = Math.hypot(at.e - end.x, at.f - end.y)
+    between.lands.push(Boolean(dot) && short > 1 && short < 5.5, getComputedStyle(line).markerEnd === 'none')
+    row.destroy()
+  }
 }
 
 // A page that draws controls of its own puts back the actors a reader dragged, as the button it hid does, beside a twin

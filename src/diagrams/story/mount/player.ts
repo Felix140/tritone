@@ -1005,10 +1005,12 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
         if (labels) labels.before(dot)
         else drawing.append(dot)
         // No dot is drawn over a tip: the drawing it left had the tip off the thin line of every route that ends
-        // where it stands, and this one has it there from its start. So it is off those lines until the dot has gone
+        // where it stands, and this one has it there from its start. So it is off those lines until the dot has gone:
+        // those that end under the dot, which may still be on its way in, a little short of the end
+        const { width, height } = dot.getBBox()
         for (const { line, ends } of thin) {
           for (const [end, [x, y]] of Object.entries(ends)) {
-            if (Math.hypot(x - at.e, y - at.f) > 1) continue
+            if (Math.hypot(x - at.e, y - at.f) > Math.max(width, height) / 2) continue
             line.style.setProperty(end, 'none', 'important')
             dot.addEventListener('animationend', () => line.style.removeProperty(end), { once: true })
           }

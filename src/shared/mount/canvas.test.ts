@@ -962,6 +962,9 @@ check('a pause between two steps holds the plate that grows, and no tip is under
   // A film out of sight holds by itself: the step its page asks for then is held from its first frame, the plate that
   // grows with it too, which `running` once held before the step had made it
   expect(cases!.between.unseen).toEqual([true, true])
+  // and a step that changes as its message comes in, the dot a few units short of the end of its line and over it,
+  // has no tip under that dot either, on the floor and flat
+  expect(cases!.between.lands).toEqual([true, true, true, true])
 })
 
 check('a page puts back the actors a reader dragged, as Put the actors back does, and follows when it may', () => {
