@@ -162,7 +162,7 @@ With no bundler, the same script goes in a `<script type="module">` of the page,
 first line:
 
 ```js
-import { hasSteps, isHandle, mount } from 'https://cdn.jsdelivr.net/npm/tritone@0.8.1/dist/tritone.js'
+import { hasSteps, isHandle, mount } from 'https://cdn.jsdelivr.net/npm/tritone@0.9.0/dist/tritone.js'
 ```
 
 A copy of `node_modules/tritone/dist/tritone.js` beside the page works too, as `./tritone.js`, once a server serves
@@ -1368,7 +1368,7 @@ export default function (eleventyConfig) {
       {{ content | safe }}
     </main>
     <script type="module">
-      import { run } from 'https://cdn.jsdelivr.net/npm/tritone@0.8.1/dist/tritone.js'
+      import { run } from 'https://cdn.jsdelivr.net/npm/tritone@0.9.0/dist/tritone.js'
       run()
     </script>
   </body>
