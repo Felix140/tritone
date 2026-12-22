@@ -131,8 +131,10 @@ const measured: Record<string, number> = {
   // said once what several messages bring one actor, and an actor that is dragged followed the pointer and eased in;
   // 48238 before the tip of a route gave its place to what lands on it, and a plate was as large as who is on the
   // stage and grew between two steps; 49744 before a line said the room it has for the routes along it and a drawing
-  // how wide they ask a row to be, a canvas told a map the size its screen asks for, and a drawing said it is a map
-  'index.ts': 50102,
+  // how wide they ask a row to be, a canvas told a map the size its screen asks for, and a drawing said it is a map;
+  // 50102 before the frame of the floor held the titles of every flow, a pause held a plate that grows, the name of a
+  // dragged actor stayed with its shape and no tip showed under the message that leaves the end of its line
+  'index.ts': 50295,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   // 655 before the statements of a trail, 789 before `tag`
@@ -189,8 +191,9 @@ const measured: Record<string, number> = {
   // of its ends is in and shared its line into an actor, and the label of a message stood beside the lines of its step
   // and said once what several messages bring one actor, which an image draws too; 26727 before the tip of a route
   // gave its place to what lands on it and a plate was as large as who is on the stage; 27709 before a line said the
-  // room it has for the routes along it and a drawing how wide they ask a row to be, and a drawing said it is a map
-  'server.ts': 28009,
+  // room it has for the routes along it and a drawing how wide they ask a row to be, and a drawing said it is a map;
+  // 28009 before the frame of the floor held the titles of every flow
+  'server.ts': 28034,
   // what `index.ts` fetches the first time a story is asked flat: the layout and the drawing of the flat view. What it
   // shares with the floor, the clock, the routes, the labels and the kinds, it is handed by the page that fetched it,
   // and imports none of: this is all a page fetches for it, and a page of stories on the floor the files it did.
@@ -217,7 +220,9 @@ const measured: Record<string, number> = {
   // 5353 before an actor of a map stood on a tile with no outline, its picture larger and in the middle of it
   // 5453 before an actor of a map was a card, its name beside its picture, on dotted paper, a row nobody stands on
   // was as wide as the routes along it ask, and the title of an outer zone was written larger from far
-  'diagrams/story/flat/render.ts': 5830,
+  // 5830 before the rules of a map named its drawing by its class, the title of a zone read from far kept off the end
+  // of a route, a name its two lines hold was written whole, and a press found no route again
+  'diagrams/story/flat/render.ts': 5961,
   // what `index.ts` and the image endpoint fetch the first time a text is a trail: its parser and its layout, handed
   // the mistake of a text and the colours of a story by who fetched them
   // 5417 before the floor of a trail was a road on the floor of a story, a slab with the shape of each station by it

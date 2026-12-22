@@ -217,8 +217,8 @@ flowchart LR
 
 | Piece | Fetched | Weight |
 | --- | --- | --- |
-| `tritone`: the API, the story diagram, the names of the models | With the page | 50.1 kB |
-| The flat view of a story, which also draws Mermaid text as a map | The first time a story or a graph is asked flat | 5.8 kB |
+| `tritone`: the API, the story diagram, the names of the models | With the page | 50.3 kB |
+| The flat view of a story, which also draws Mermaid text as a map | The first time a story or a graph is asked flat | 6.0 kB |
 | The trail pipeline | At the first trail | 10.6 kB |
 | The graph pipeline | At the first Mermaid text | 16.2 kB |
 | A model | The first time a text is drawn in it | 0.8 kB (`ring`) to 1.5 kB (`sankey`) |
@@ -230,14 +230,14 @@ flowchart LR
 
 The weights are minified and compressed with gzip, measured in December 2026 with Bun 1.3.9, each piece built on
 its own, as a bundler that splits code builds them. `pnpm run build` does not split: its one file holds every
-piece, 83.3 kB, and is the `dist/tritone.js` the package carries. [`size.test.ts`](tests/size.test.ts) builds every one of them and fails when a
+piece, 83.7 kB, and is the `dist/tritone.js` the package carries. [`size.test.ts`](tests/size.test.ts) builds every one of them and fails when a
 piece is more than 3% over the weight written there, so a model imported with a statement, or the whole library
 pulled into the highlighter, does not go unnoticed. It also fails when this page,
 [the API reference](docs/api.md#what-a-page-loads) or the README gives a piece another weight than the one written there.
 Pieces share a little code (a model its helpers, the pipeline what it has in common with the story player), so a
 page fetches a little less than the sum: 64.8 kB for a graph in `planes`, all told, and 69.3 kB for one drawn
 `flat`, which fetches the flat view in place of a model. The flat view shares much more with the floor, and imports
-none of it: it is handed it by `tritone` when it is fetched, so its 5.8 kB are all a page fetches for it, and a page
+none of it: it is handed it by `tritone` when it is fetched, so its 6.0 kB are all a page fetches for it, and a page
 of stories on the floor fetches the three files it did. Imported, that shared code would have left `tritone` for a
 file of its own, and such a page would have fetched five files and a kilobyte more.
 
