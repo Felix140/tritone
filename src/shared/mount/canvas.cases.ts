@@ -254,8 +254,10 @@ export type Cases = {
    * the pause found it, short of its place, at once and a moment later, and in its place once the story plays on.
    * And the message of the step before, which stands on the end of its line and goes: how many dots leave, whether
    * the thin line that ends under it has its tip then, and once the story plays on and the dot has gone.
+   * `unseen` is a film out of sight, which holds by itself, as its page asks for its next step: whether the plate
+   * is held short of its place at once, and a moment later.
    */
-  between: { plate: boolean[]; tip: (number | boolean)[] }
+  between: { plate: boolean[]; tip: (number | boolean)[]; unseen: boolean[] }
   carried: Record<
     'floor' | 'flat',
     {
@@ -3772,7 +3774,7 @@ for (const model of ['floor', 'flat'] as const) {
 
 // Between two steps a pause holds everything, the plate that grows on a clock of its own too, and the message that
 // stood on the end of its line goes with no tip under it
-const between: Cases['between'] = { plate: [], tip: [] }
+const between: Cases['between'] = { plate: [], tip: [], unseen: [] }
 {
   const { host } = ours('story, paused between two steps', 'width:560px;height:420px')
   const shop = await mount(
@@ -3811,6 +3813,23 @@ const between: Cases['between'] = { plate: [], tip: [] }
   between.plate.push(grows() === 'none')
   between.tip.push(drawing.querySelectorAll('.pkt.out').length, tipped())
   shop.destroy()
+  // a film only to watch, out of the window, where it holds by itself: its page asks for the next step
+  host.scrollIntoView({ block: 'center' })
+  const film = await mount(
+    host,
+    'story Shop\na[A] at 0,0\nzone db[Stock] in coral\nb[B] at 2,0\nc[C] at 2,2\nend\nstep First\na -> b: Buy\nstep Next\nb -> c: Save',
+    { canvas: true, play: true, controls: false },
+  )
+  if (!hasSteps(film)) throw new Error('canvas.cases.ts: a film has no handle of steps')
+  await frames()
+  scrollTo(0, 0)
+  // the browser says so at a frame of its own choosing: the film holds once it is told
+  for (let frame = 0; frame < 60 && film.getSnapshot().playback !== 'paused'; frame++) await frames()
+  film.next()
+  const held = grows()
+  await pause(450)
+  between.unseen.push(film.getSnapshot().playback === 'paused' && held !== 'none', grows() === held)
+  film.destroy()
 }
 
 // A page that draws controls of its own puts back the actors a reader dragged, as the button it hid does, beside a twin

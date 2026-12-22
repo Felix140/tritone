@@ -959,6 +959,9 @@ check('a pause between two steps holds the plate that grows, and no tip is under
   // the message of the step before leaves from the end of its line, whose thin line has no tip under it meanwhile,
   // and has it again once the dot has gone
   expect(cases!.between.tip).toEqual([1, false, 0, true])
+  // A film out of sight holds by itself: the step its page asks for then is held from its first frame, the plate that
+  // grows with it too, which `running` once held before the step had made it
+  expect(cases!.between.unseen).toEqual([true, true])
 })
 
 check('a page puts back the actors a reader dragged, as Put the actors back does, and follows when it may', () => {

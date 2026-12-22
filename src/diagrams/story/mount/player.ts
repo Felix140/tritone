@@ -1078,6 +1078,9 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     // they stood: a drawing in which an actor stands elsewhere, as a map that closes once a key moves on during a drag,
     // has its labels at once, as its actors are
     if (was.length && [...feet].every(([id, foot]) => String(foot) === String(stood.get(id)))) relabel(was)
+    // a step drawn while the story is paused, as in a film out of sight, starts held: `running`, above, held what
+    // glided then, before this step made its own
+    if (paused) for (const glide of glides) glide.pause()
     direct()
 
     if (!next) return
