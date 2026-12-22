@@ -1109,6 +1109,29 @@ test('from far, the title of a zone in no other is the size the screen asks for,
     const end = { left: x - 10, right: x + 10, top: y - 10, bottom: y + 10 }
     expect([large, title.right - title.left < 120, over(title, end)]).toEqual([large, true, false])
   }
+  // Nor over the title of the zone beside it, whichever of the two is written first: a title that grew is in the way
+  // of the next one as a title placed like a label is. One that made room for the end of its route was put on the
+  // title beside it, which had grown and had taken no place
+  const cache = 'zone cache[Session management] in sky\nd[Cache] at -2,2\nend'
+  const east = 'zone db[Production database east] in coral\nb[Data] at 0,2\nend'
+  for (const zones of [`${cache}\n${east}`, `${east}\n${cache}`]) {
+    const beside = parseStory(`story Shop\na[Authorization] at 0,1\n${zones}\na -> db: Upload`)
+    for (const labels of [0.75, 1, 1.5]) {
+      for (const large of [labels, 2, 4]) {
+        const { body } = draw(beside, { step: 0, motion: false, endless: true, labels, large })
+        const [one, other] = pills(body).filter(({ cls }) => cls === 'zone')
+        const [x, y] = /<path class="route" d="[^"]*[LQ ]([-\d.]+),([-\d.]+)"/.exec(body)!.slice(1).map(Number)
+        const end = { left: x - 10, right: x + 10, top: y - 10, bottom: y + 10 }
+        expect([labels, large, over(one, other), over(one, end), over(other, end)]).toEqual([
+          labels,
+          large,
+          false,
+          false,
+          false,
+        ])
+      }
+    }
+  }
 })
 
 test('labels: of two labels too wide for the room between two cards, one stands over their line and one under it', () => {

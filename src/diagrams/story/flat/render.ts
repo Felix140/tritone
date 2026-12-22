@@ -321,7 +321,11 @@ export function groundFlat(
       )
       const own = Math.min(room, ...ends.map((end) => (end[0] * size - left) / (wide + 14)))
       if (own <= size) return settle(under, title, shapes)
-      return { ...title, x: left / own + 10 + wide / 2, y: (top + 11 * size) / own - 11, size: own }
+      const grown = { ...title, x: left / own + 10 + wide / 2, y: (top + 11 * size) / own - 11, size: own }
+      // one that grew takes its place as one `settle` placed does, in the units of a label of the names' size: the
+      // title after it grows no further than it, or makes room for it
+      under.push(boxOf(grown).map((side) => (side * own) / size) as Box)
+      return grown
     })
     lasting = { size, large, shapes, names, titles }
     return lasting
