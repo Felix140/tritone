@@ -192,7 +192,7 @@ truth. This is the way of one called `row`, from a first try to a model that com
    picture, nothing over anything, an empty graph), and a test of its own for what only it does.
 5. **Weigh it.** Its line in `tests/size.test.ts`, in bytes, compressed: the test says the number when the line is
    missing or too small. A model is around 1 kB. The same test reads the lightest and the heaviest model back from
-   `ARCHITECTURE.md` and `docs/embedding.md`.
+   `ARCHITECTURE.md` and `docs/api.md`.
 6. **Document it.** Its section in [docs/models.md](docs/models.md), with what it is good for and an example drawn
    in it, and its name wherever the models are listed or counted: `docs/graph.md`, `docs/README.md`, `README.md`.
    `AGENTS.md` has the table of which change touches which document.
@@ -383,10 +383,10 @@ from the titles merged since the last release.
 
 | Title | Next version |
 | --- | --- |
-| `fix: …`, `perf: …` | Patch: 0.4.1 to 0.4.2 |
+| `fix: …`, `perf: …`, `docs: …` | Patch: 0.4.1 to 0.4.2 |
 | `feat: …` | Minor: 0.4.1 to 0.5.0 |
 | With a `!`, a breaking change | Minor before 1.0, major after it |
-| `docs`, `chore`, `refactor`, `test`, `ci`, `build`, `style` | None |
+| `chore`, `refactor`, `test`, `ci`, `build`, `style` | None |
 
 Before 1.0, a minor version may change the language or the API; the release notes say so when it does.
 

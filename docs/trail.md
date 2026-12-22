@@ -420,7 +420,7 @@ with `say` is the first thing on it, under its title.
 - [A film](embedding.md#a-film) and the keys are those of a story. [Motion](embedding.md#motion) has the control
   of a story, and makes a trail a deck of slides.
 - A page pauses a trail, plays it on and stops it as it does a story: `stop()` goes back to the start, paused, with
-  nothing walking, and `play()` plays it from there. See [play, pause and stop](embedding.md#play-pause-and-stop).
+  nothing walking, and `play()` plays it from there. See [play, pause and stop](controls.md#play-pause-and-stop).
 
 ### A trail as slides
 
@@ -440,7 +440,7 @@ A slide, from one press to the next:
 and **Replay** plays it again. Turning Motion off brings back the whole way, every card written, and the step on
 screen stays the one it was. A page with controls of its own does the same with `setMotion(on)` of the handle, which a
 trail offers as a canvas, and puts its words away with `setBare(on)`: see
-[choices of its own](embedding.md#choices-of-its-own). A trail has no button of every link: its road is its one link.
+[the reader's choices](controls.md#the-readers-choices). A trail has no button of every link: its road is its one link.
 
 The last step ends the talk. Sparks in every colour fly from where the way ends, and the camera stays on that
 station, as on any slide: the card of the goal is on screen for as long as the speaker leaves it there, and
@@ -511,8 +511,8 @@ written at any width, and there is no Motion, which is a control of a canvas.
 
 ```html
 <script type="module">
-  import tritone from './tritone.js' // the library built as one file: see "What a page loads" in Embedding
-  tritone.defineElement()
+  import { defineElement } from 'https://cdn.jsdelivr.net/npm/tritone@0.8.1/dist/tritone.js'
+  defineElement()
 </script>
 
 <tritone-diagram model="flat">
@@ -523,7 +523,7 @@ milestone launch[Launch]
 </tritone-diagram>
 ```
 
-**The API**, for the player as a canvas, or for the picture as a file. In the [API](embedding.md#5-api) a step is
+**The API**, for the player as a canvas, or for the picture as a file. In the [API](api.md#options) a step is
 counted from 0, so 0 is the start and 2 the second milestone.
 
 ```js
@@ -547,8 +547,8 @@ const still = await render(text, { step: 2, model: 'flat' })
 
 To open the player as slides, give the element the class of [Motion](embedding.md#motion), `tritone-motion`,
 before the trail is mounted in it. A page with controls of its own draws them from the handle, as for a story:
-[what each diagram offers](embedding.md#what-each-diagram-offers) says what a trail has, and
-[a toolbar of its own](embedding.md#a-toolbar-of-its-own) builds one in JavaScript and in React.
+[what each diagram offers](controls.md#what-each-diagram-offers) says what a trail has, and
+[your own controls](controls.md) builds them in JavaScript and in every [framework](frameworks.md).
 
 ## A trail for each use
 

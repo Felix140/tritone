@@ -1,17 +1,17 @@
 /**
  * The package as somebody who installs it gets it. `npm.ts` writes what is published, `npm pack` makes the archive of
  * it, and the archive is installed in an empty project in the folder of temporary files, where nothing of this
- * checkout is within reach: no `src`, no workspace, no `node_modules` but its own. There Node draws a story and
- * answers a request for an image, TypeScript reads the declarations as a project of Node and as one with a bundler,
- * and a browser mounts a story from the files as they are, with nothing built: once from the entry that fetches its
- * parts when a text needs them, once from the one file that holds them all.
+ * checkout is within reach: no `src`, no workspace, no `node_modules` but its own and the types of markdown-it. There
+ * Node draws a story and answers a request for an image, TypeScript reads the declarations as a project of Node and as
+ * one with a bundler, and a browser mounts a story from the files as they are, with nothing built: once from the entry
+ * that fetches its parts when a text needs them, once from the one file that holds them all.
  *
  * It needs `node` and `npm`, and a Chrome for the last part: with none it is skipped, and the checks of a pull
  * request, which have them, fail without.
  */
 import { expect, test } from 'bun:test'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
@@ -105,6 +105,7 @@ import { highlight } from 'tritone/highlight'
 import markdown, { type MarkdownOptions } from 'tritone/markdown-it'
 import { handleSvg, type Store } from 'tritone/server'
 import general from 'tritone/icons/general' with { type: 'json' }
+import MarkdownIt from 'markdown-it'
 
 const options: Options = { model: 'flat', step: 1 }
 const row: Model = (graph) => ({
@@ -121,6 +122,9 @@ export const most: number = MOST.actors
 export const painted: string = highlight('story x')
 export const answer: Promise<Response> = handleSvg(new Request('https://example.org/svg/x.svg'))
 export const prefix: string = general.prefix
+// the plugin on a real markdown-it, whose rules read more of a token than the plugin declares
+export const md: MarkdownIt = new MarkdownIt().use(markdown, { host: 'https://d.example' })
+md.use(markdown, { as: 'element' })
 export { markdown, mount, tritone }
 export type { Diagram, MarkdownOptions, Store }
 export async function controls(host: HTMLElement, text: string): Promise<Handle | undefined> {
@@ -238,6 +242,47 @@ export async function guessed(host: HTMLElement) {
 export const wrong: number = highlight('story x')
 `
 
+// The examples of the pages for developers: each block of JavaScript or of TypeScript, with or without the name of its
+// tab after the language, that imports the package, Node, Mermaid or markdown-it and nothing else. A block that
+// imports a framework is read in a project of that framework, by hand, as `frameworks.md` says
+const EXAMPLES = ['quick-start', 'controls', 'api', 'frameworks'].flatMap((name) =>
+  [...readFileSync(join(ROOT, `docs/${name}.md`), 'utf8').matchAll(/^```(js|ts)(?: [^\n]*)?\n([\s\S]*?)^```/gm)]
+    .map(([, language, code], index) => ({ file: `examples/${name}-${index + 1}.${language}`, language, code }))
+    // an example of the package, and of nothing a framework or a tool of its own would have to bring
+    .filter(({ code }) => {
+      const from = [...code.matchAll(/(?:\bfrom|^import) '([^']+)'/gm)].map(([, from]) => from)
+      return (
+        from.some((name) => /^tritone(\/|$)/.test(name)) &&
+        from.every((name) => /^(tritone(\/|$)|node:|mermaid$|markdown-it$)/.test(name))
+      )
+    }),
+)
+
+// What the examples are handed that the archive does not hold: Mermaid, which a page loads, and what `wrangler types`
+// writes for a worker of Cloudflare with a namespace of KV bound as DIAGRAMS
+const SHIMS = `declare module 'mermaid' {
+  const mermaid: any
+  export default mermaid
+}
+interface KVNamespace {
+  get(key: string, type: 'arrayBuffer'): Promise<ArrayBuffer | null>
+  put(key: string, value: ArrayBuffer | ArrayBufferView | string): Promise<void>
+}
+interface Env {
+  DIAGRAMS: KVNamespace
+}
+interface ExportedHandler<E> {
+  fetch?(request: Request, env: E): Response | Promise<Response>
+}
+`
+
+// What a script of a page knows that the DOM of TypeScript does not, for the examples in JavaScript: the event a
+// player sends its element, by its name. An example in TypeScript says it with a cast, as a project of its own would
+const EVENTS = `interface HTMLElementEventMap {
+  'tritone:move': CustomEvent<import('tritone').Moved>
+}
+`
+
 // What a page does with the files of the package as they are: a story, the same flat, Mermaid text read by a stand-in
 // for Mermaid, and a story with an icon of a pack fetched as JSON. After each, how many files of code the page has
 // asked for so far
@@ -263,6 +308,7 @@ try {
     mount,
     registerDiagram,
     registerIcons,
+    run,
   } = await import('./node_modules/tritone/dist/${entry}')
   // what a handle is, as the six checks say it: the player that drew it, and no guess from its text
   const handles = {}
@@ -420,7 +466,8 @@ try {
   next()
   out.back.push(step())
 
-  // A failed draw leaves its message on the element. Reconnecting does not read it as a new diagram.
+  // A failed draw leaves its message on the element. Reconnecting does not read it as a new diagram. A page that calls
+  // \`mount\` on the element takes it: its diagram stays there, out of the page and back.
   const failed = document.createElement('tritone-diagram')
   failed.textContent = 'story Broken\\na[A]\\na -> missing'
   document.body.append(failed)
@@ -431,6 +478,58 @@ try {
   out.retry = [message.includes('is not declared'), failed.textContent === message]
   await mount(failed, story)
   out.retry.push(!!failed.querySelector('[data-actor=app]'))
+  failed.remove()
+  await turn()
+  target.append(failed)
+  await turn()
+  out.retry.push(!!failed.querySelector('[data-actor=app]'))
+
+  // An element in the page before its text, as Angular makes one: drawn once its text is written. Then taken away:
+  // its player let go, and its text back. And a block run() drew, let go by the next run() once its page went
+  const late = document.createElement('tritone-diagram')
+  document.body.append(late)
+  const written = late.appendChild(new Text(''))
+  await turn()
+  out.late = [late.childElementCount]
+  written.data = story
+  await turn()
+  out.late.push(!!late.querySelector('[data-actor=app]'))
+  late.remove()
+  await turn()
+  out.late.push(late.className, late.textContent === story)
+  const block = Object.assign(document.createElement('pre'), { className: 'tritone', textContent: story })
+  document.body.append(block)
+  await run()
+  out.swept = [!!block.querySelector('[data-actor=app]')]
+  block.remove()
+  await run()
+  out.swept.push(block.dataset.processed ?? 'none', block.textContent === story)
+  // a block run() drew that the page has called \`mount\` on since is the page's: run() leaves it
+  document.body.append(block)
+  await run()
+  await mount(block, story)
+  block.remove()
+  await run()
+  out.swept.push(!!block.querySelector('[data-actor=app]'))
+
+  // A page that streams in, its element defined before the parser is there and its text in two pieces, a task apart:
+  // nothing is drawn of the first, then the whole text
+  const streamed = document.body.appendChild(document.createElement('iframe')).contentDocument
+  streamed.open()
+  await new Promise((ready) => {
+    window.ready = ready
+    streamed.write(
+      '<script type="module" async>import { defineElement } from "/node_modules/tritone/dist/${entry}"; defineElement(); parent.ready()<\\/script>',
+    )
+  })
+  const half = story.indexOf('step')
+  streamed.write('<tritone-diagram>' + story.slice(0, half))
+  await turn()
+  out.streamed = [streamed.querySelector('tritone-diagram').childElementCount]
+  streamed.write(story.slice(half) + '</tritone-diagram><p>')
+  await turn()
+  out.streamed.push(streamed.querySelectorAll('[data-actor]').length)
+  streamed.close()
 } catch (error) {
   out.error = String(error)
 }
@@ -455,6 +554,9 @@ type Seen = {
   moved: [boolean, string]
   back: [boolean, boolean, string, string]
   retry: boolean[]
+  late: [number, boolean, string, boolean]
+  swept: [boolean, string, boolean, boolean]
+  streamed: [number, number]
   destroyed: [number, number, string[], number]
   followed: [string, boolean, number, number[]]
   titled: [string[], string[], number[], boolean[]]
@@ -479,6 +581,9 @@ async function install() {
     await Bun.write(join(project, 'package.json'), '{ "name": "consumer", "private": true, "type": "module" }\n')
     // from the archive alone: the package depends on nothing, so nothing is asked of a registry
     run([npm, 'install', '--offline', '--no-audit', '--no-fund', '--ignore-scripts', `./${filename}`], project)
+    // the types a project that uses the plugin installs: this checkout's, a dev dependency, asked of no registry either
+    await mkdir(join(project, 'node_modules/@types'))
+    await symlink(join(ROOT, 'node_modules/@types/markdown-it'), join(project, 'node_modules/@types/markdown-it'))
     await Bun.write(join(project, 'use.mjs'), USE)
     const used = JSON.parse(run([node, 'use.mjs'], project))
 
@@ -496,6 +601,8 @@ async function install() {
           target: 'es2022',
           lib: ['es2022', 'dom', 'dom.iterable'],
           strict: true,
+          // not part of `strict`, and in the settings `tsc --init` writes
+          exactOptionalPropertyTypes: true,
           noEmit: true,
           // the declarations themselves are checked, not only what uses them
           skipLibCheck: false,
@@ -508,6 +615,36 @@ async function install() {
       writeFileSync(join(project, config), JSON.stringify(options))
       const checked = Bun.spawnSync([process.execPath, tsc, '-p', config], { cwd: project })
       return [moduleResolution, checked.stdout.toString() + checked.stderr.toString()]
+    })
+
+    // the examples of the pages, with a bundler: JavaScript as an editor checks it, with no type written, and
+    // TypeScript as strict as the project above. Bun's types bring Node's, for an example that runs on a server
+    for (const { file, code } of EXAMPLES) await Bun.write(join(project, file), code)
+    await Bun.write(join(project, 'examples/shims.d.ts'), SHIMS)
+    await Bun.write(join(project, 'examples/events.d.ts'), EVENTS)
+    const examples = (['js', 'ts'] as const).map((language) => {
+      const files = EXAMPLES.filter((example) => example.language === language).map((example) => example.file)
+      const options = {
+        compilerOptions: {
+          module: 'esnext',
+          moduleResolution: 'bundler',
+          target: 'es2022',
+          lib: ['es2022', 'dom', 'dom.iterable'],
+          allowJs: true,
+          checkJs: true,
+          strict: language === 'ts',
+          noEmit: true,
+          skipLibCheck: true,
+          resolveJsonModule: true,
+          typeRoots: [join(ROOT, 'node_modules/@types')],
+          types: ['bun'],
+        },
+        files: [...files, 'examples/shims.d.ts', ...(language === 'js' ? ['examples/events.d.ts'] : [])],
+      }
+      const config = `tsconfig.examples.${language}.json`
+      writeFileSync(join(project, config), JSON.stringify(options))
+      const checked = Bun.spawnSync([process.execPath, tsc, '-p', config], { cwd: project })
+      return [language, files.length, checked.stdout.toString() + checked.stderr.toString()]
     })
 
     // a browser, on the files as they are installed, served from the project
@@ -549,7 +686,14 @@ async function install() {
         server.stop(true)
       }
     }
-    return { files: (files as { path: string }[]).map((file) => file.path).sort(), used, typed, seen, project }
+    return {
+      files: (files as { path: string }[]).map((file) => file.path).sort(),
+      used,
+      typed,
+      examples,
+      seen,
+      project,
+    }
   } finally {
     await rm(project, { recursive: true, force: true })
   }
@@ -615,10 +759,10 @@ test('what `import()` fetched in the source is still fetched when a text needs i
       1,
     )
   const readme = readFileSync(join(ROOT, 'README.md'), 'utf8').replace(/\s+/g, ' ')
-  const embedding = readFileSync(join(ROOT, 'docs/embedding.md'), 'utf8').replace(/\s+/g, ' ')
+  const api = readFileSync(join(ROOT, 'docs/api.md'), 'utf8').replace(/\s+/g, ' ')
   expect(readme).toContain(`with every part inside it: ${kB(['dist/tritone.js'])} kB compressed, one request`)
-  expect(embedding).toContain(`with every part inside it: ${kB(['dist/tritone.js'])} kB, one request`)
-  expect(embedding).toContain(`A page of stories then fetches ${index.now.length} of them, ${kB(index.now)} kB in all`)
+  expect(api).toContain(`with every part inside it: ${kB(['dist/tritone.js'])} kB, one request`)
+  expect(api).toContain(`A page of stories then fetches ${index.now.length} of them, ${kB(index.now)} kB in all`)
 })
 
 check(
@@ -693,6 +837,19 @@ check('TypeScript reads the declarations, in a project of Node and in one with a
     ['bundler', ''],
   ])
 })
+
+check(
+  'every example of the pages for developers reads against the declarations, in JavaScript and in TypeScript',
+  () => {
+    // no line at all, for a number of blocks that says none was lost on the way
+    const [[, js], [, ts]] = installed!.examples
+    expect([js, ts].every((count) => (count as number) >= 3)).toBe(true)
+    expect(installed!.examples.map(([language, , said]) => [language, said])).toEqual([
+      ['js', ''],
+      ['ts', ''],
+    ])
+  },
+)
 
 test.skipIf(!installed?.seen)(
   'a handle says what it can do: steps, a selection, a canvas, choices, positions or none',
@@ -782,7 +939,19 @@ test.skipIf(!installed?.seen)('a custom element keeps its player and step when m
 test.skipIf(!installed?.seen)('a custom element keeps an error on reconnection and accepts a new mount', () => {
   for (const seen of Object.values(installed!.seen!)) {
     expect(seen.error).toBeUndefined()
-    expect(seen.retry).toEqual([true, true, true])
+    expect(seen.retry).toEqual([true, true, true, true])
+  }
+})
+
+test.skipIf(!installed?.seen)('a custom element draws a text written after it, and lets its player go with it', () => {
+  for (const seen of Object.values(installed!.seen!)) {
+    expect(seen.error).toBeUndefined()
+    // nothing while it has no text, a story once it has, and once taken away no class of a player and its text back
+    expect(seen.late).toEqual([0, true, '', true])
+    // a block run() drew, and once its page went, no mark of run() and its text back; one the page drew in since stays
+    expect(seen.swept).toEqual([true, 'none', true, true])
+    // half a text waits for the rest, then both actors
+    expect(seen.streamed).toEqual([0, 2])
   }
 })
 

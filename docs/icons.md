@@ -40,7 +40,7 @@ icon, and a Mermaid text `service db(logos:postgresql)[Orders DB]`. [Icons](lang
   the first time a text names something that may be in it. The [MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server) registers
   all three as well: its page may fetch no pack, so the icons a story names come to it with the answer of the tool.
   The extension registers none: there a diagram with icons is drawn as one with none. The weights are those of
-  [what a page loads](embedding.md#what-a-page-loads): minified and compressed.
+  [what a page loads](api.md#what-a-page-loads): minified and compressed.
 - **A bare name is looked for in each pack in turn**, in the order they were registered, and every pack before the
   one that has it is fetched on the way. Register first the pack a page names most, or write `k8s:pod`, which asks
   one pack only.

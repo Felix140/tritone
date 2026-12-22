@@ -3,7 +3,7 @@
  * a page must pay for what it shows and nothing else: one of stories fetches no graph code, and a graph fetches
  * the pipeline and its own model, as a pack of icons is fetched by a page whose text names one. A piece that grows
  * past its budget fails here: make it lighter, or write its new weight below and say why in the pull request. The
- * same numbers are in `ARCHITECTURE.md`, `docs/embedding.md`, `docs/icons.md` and the README, and the last test
+ * same numbers are in `ARCHITECTURE.md`, `docs/api.md`, `docs/icons.md` and the README, and the last test
  * holds them there.
  */
 import { expect, test } from 'bun:test'
@@ -120,8 +120,11 @@ const measured: Record<string, number> = {
   // and every link at once with `setMotion`, `setBare` and `setLinks`, and tell what a player offers with `hasChoices`;
   // 45320 before a page could select a node of the map of a graph, and follow the node selected there; 45379 before a
   // page could put back the actors a reader dragged with `resetPositions`, follow `canResetPositions` and tell the
-  // players that may with `hasPositions`
-  'index.ts': 45470,
+  // players that may with `hasPositions`; 45470 before `<tritone-diagram>` drew a text a framework writes in it late
+  // or again, on the step and the view it was, and let its player go once it left the page, `run()` let go the
+  // diagrams whose element left the page, and `mount` said it was handed no element; 46157 before the two left
+  // a diagram the page mounted there to the page, 46178 before the element waited for the whole of a text that streams in
+  'index.ts': 46271,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   // 655 before the statements of a trail, 789 before `tag`
@@ -299,12 +302,10 @@ const kB = (file: string) => (measured[file] / 1000).toFixed(1)
 
 test('the documents give each piece the weight written above', async () => {
   const read = (path: string) => Bun.file(`${import.meta.dir}/../${path}`).text()
-  const [architecture, embedding, readme] = await Promise.all(
-    ['ARCHITECTURE.md', 'docs/embedding.md', 'README.md'].map(read),
-  )
+  const [architecture, api, readme] = await Promise.all(['ARCHITECTURE.md', 'docs/api.md', 'README.md'].map(read))
   // the table of each page: an entry point of the package, and its weight in the last cell
   const entry = (name: string) => (name === 'tritone' ? 'index.ts' : `${name.slice('tritone/'.length)}.ts`)
-  for (const page of [architecture, embedding]) {
+  for (const page of [architecture, api]) {
     const rows = [...page.matchAll(/^\| `(tritone[\w/-]*)`.*\| ([\d.]+) kB \|$/gm)]
     expect(rows.map(([, name, weight]) => [name, weight])).toEqual(rows.map(([, name]) => [name, kB(entry(name))]))
     expect(rows).toHaveLength(5)
@@ -320,7 +321,7 @@ test('the documents give each piece the weight written above', async () => {
   says(architecture, `| The graph pipeline | At the first Mermaid text | ${pipeline} kB |`)
   says(architecture, `| ${kB(light)} kB (\`${name(light)}\`) to ${kB(heavy)} kB (\`${name(heavy)}\`) |`)
   says(
-    embedding,
+    api,
     `the graph pipeline once, ${pipeline} kB, and the model the text is drawn in, ${kB(light)} to ${kB(heavy)} kB`,
   )
   says(readme, `\`tritone\` is ${kB('index.ts')} kB for a page of stories`)
@@ -330,11 +331,11 @@ test('the documents give each piece the weight written above', async () => {
     architecture,
     `| The flat view of a story, which also draws Mermaid text as a map | The first time a story or a graph is asked flat | ${flat} kB |`,
   )
-  says(embedding, `the first time a story or a graph is asked for flat, ${flat} kB`)
+  says(api, `the first time a story or a graph is asked for flat, ${flat} kB`)
   // the parser, ribbon and milestone chart of a trail, fetched at the first text that is one
   const trail = kB('diagrams/trail/pipeline.ts')
   says(architecture, `| The trail pipeline | At the first trail | ${trail} kB |`)
-  says(embedding, `the trail pipeline at the first trail, ${trail} kB`)
+  says(api, `the trail pipeline at the first trail, ${trail} kB`)
   // the packs of the kit: each in the table of docs/icons.md, and the lightest and the heaviest in the two pages
   const packs = Object.keys(measured)
     .filter((file) => file.startsWith('icons/'))
@@ -347,5 +348,5 @@ test('the documents give each piece the weight written above', async () => {
   }
   const range = `${kB(packs[0])} kB (\`${pack(packs[0])}\`) to ${kB(packs.at(-1)!)} kB (\`${pack(packs.at(-1)!)}\`)`
   says(architecture, `| A pack of the [kit](docs/icons.md) | The first time a text names one of its icons | ${range} |`)
-  says(embedding, `a pack each, ${range}`)
+  says(api, `a pack each, ${range}`)
 })
