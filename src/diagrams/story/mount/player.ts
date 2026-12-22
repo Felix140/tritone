@@ -443,10 +443,15 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
       const [style, solid, when] = places[i]
       // a name or a title that waits to come, for the shape or the plate it comes with, goes on waiting: see `show`
       const wait = put.style.getPropertyValue('--tts-wait')
-      put.setAttribute(
-        'style',
-        style + (fresh || !motion ? '' : ';transition:transform .18s') + (wait && `;--tts-wait:${wait}`),
-      )
+      const off = () => put.style.transform.match(/-?[\d.]+/g)?.map(Number) ?? []
+      const was = off()
+      put.setAttribute('style', style + (wait && `;--tts-wait:${wait}`))
+      // The glide is what `relabel` writes, an offset on `translate` that shrinks to nothing, and no transition of
+      // `transform`: while one runs Chrome draws the label without its `translate` and its `scale`, off its place.
+      // So a line glides with its label as it will lie, its turn and its length the new ones from the first frame
+      const [dx, dy] = off().map((to, axis) => (was[axis] - to) * Number(put.style.scale))
+      if (!fresh && motion && Math.hypot(dx, dy) > 0.01)
+        put.animate({ translate: [`${dx}px ${dy}px`, '0px 0px'] }, { duration: 180, easing: 'ease', composite: 'add' })
       // The patch of a label lets through what runs under it, for the seconds it is under the label where the label
       // now is: its animation is told them again, and goes on playing on the clock of the drawing
       const sheer = when && put.querySelector(':scope>rect>animate')
