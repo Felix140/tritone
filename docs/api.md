@@ -446,7 +446,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 83.7 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start, and a CDN
+it: 83.8 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start, and a CDN
 serves it as it is: see [install](quick-start.md#install). In a checkout of the source, `pnpm run build` writes the
 same file, with the Bun the checkout installs:
 
@@ -458,7 +458,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-53.7 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+53.8 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 

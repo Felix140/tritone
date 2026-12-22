@@ -498,7 +498,7 @@ is made of, past what one story holds, is Mermaid text drawn `flat`, and each fl
 - **The title of a zone is read from far.** In a canvas the title of a zone that is in no other is written at the
   size the screen asks for, 11 pixels where its plate has the room, whatever size the names have: up to five times
   as large as the drawing has it, never wider than its plate, and no further than the end of a route to its zone
-  on the edge it stands on, which no label lies over. So a map too large for its names still says what
+  on the edge it stands on, which no label lies over, or than the title of another zone in its way. So a map too large for its names still says what
   its parts are, and from far, where [the names are left out](#how-a-story-plays), with the titles of the zones in
   those, it reads as its parts and the lines between them.
 - **A map for a wide screen.** A flat story of more than 15 actors is drawn to be read from far and zoomed into.
