@@ -1566,8 +1566,9 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     // goes on from there once it is back, but while its page holds it. Not once it is the reader's, who has a button
     // for that.
     const watched = new IntersectionObserver(
-      ([seen]) => {
-        away = seen.intersectionRatio < 0.5
+      (seen) => {
+        // the last thing the browser says: it may say two at once, in the window and then out of it
+        away = seen[seen.length - 1].intersectionRatio < 0.5
         if (rolling && paused !== (away || holding)) togglePause()
       },
       { threshold: 0.5 },
