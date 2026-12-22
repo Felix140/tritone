@@ -40,15 +40,18 @@ const PHONE = 15
 /**
  * A name as its card writes it, on one line or on two: a name longer than a line goes on where a word ends, at a
  * space or after a hyphen, or where the line ends when no word ends on it, and what is left is the second line, cut
- * where that one ends. Counted in characters, as `clip` counts them.
+ * where that one ends. A name two lines hold whole is never cut: where a break at a word would leave more than the
+ * second line holds, it goes on where the line ends, so two names that differ at their end stay two names. Counted
+ * in characters, as `clip` counts them.
  */
 export const wrap = (name: string, clip: Tools['clip']): [first: string, second?: string] => {
   const chars = [...name]
   if (chars.length <= LINE) return [name]
+  const rest = (at: number) => chars.slice(at).join('').trimStart()
   let cut = LINE
   while (cut > 0 && chars[cut] !== ' ' && chars[cut - 1] !== '-') cut--
-  cut ||= LINE
-  return [chars.slice(0, cut).join(''), clip(chars.slice(cut).join('').trimStart(), LINE)]
+  if (!cut || (chars.length <= LINE * 2 && [...rest(cut)].length > LINE)) cut = LINE
+  return [chars.slice(0, cut).join(''), clip(rest(cut), LINE)]
 }
 
 /**

@@ -687,6 +687,12 @@ test('the room of a name: every card is one size, a long name is on two lines, a
     ['Abcdefghijklmn', 'opqrstu'],
   ])
   expect(wrap('The longest name anybody ever gave a service', clip)).toEqual(['The longest', 'name anybody…'])
+  // a name two lines hold whole is never cut: where a break at a word would leave more than the second line holds,
+  // it goes on where the line ends, and two names that differ at their end are two names on their cards
+  expect(['API AuthenticationProd', 'API AuthenticationTest'].map((name) => wrap(name, clip))).toEqual([
+    ['API Authentica', 'tionProd'],
+    ['API Authentica', 'tionTest'],
+  ])
   // written as two lines of one label, 14 apart, in a box as wide as the longer and tall enough for the two
   const long = 'A name of 20 letters'
   const two = draw(named(3, long), { step: 0 }).body
