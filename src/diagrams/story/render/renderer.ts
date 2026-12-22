@@ -1356,7 +1356,13 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
   // so it is the same at every step. `lay` gives the titles of the zones as one walk has them, the first: the frame
   // holds those of every walk, since a zone may come in a later flow alone, and its title stands at the foot
   const labels = lay(1)
-  const framed = [...labels, ...steps.flatMap((_, i) => stand(1).titles(fitted[flow[i]][i]))]
+  // each once a place: a plate that stands still through 800 steps has one title, and every step handed its own to
+  // the `Math.max` below, more arguments than Node takes in one call
+  const heads = new Map<string, Label>()
+  steps.forEach((_, i) => {
+    for (const title of stand(1).titles(fitted[flow[i]][i])) heads.set(`${title.zone} ${title.x} ${title.y}`, title)
+  })
+  const framed = [...labels, ...heads.values()]
 
   // the frame, from where the actors stand
   const spots = [...placed.values()]
