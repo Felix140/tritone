@@ -312,7 +312,14 @@ export function groundFlat(
         zone: zone.id,
         ...(zone.in && { inner: true }),
       }
-      const own = zone.in ? size : Math.min(large, TOP, (right - left) / (wide + 20))
+      const room = zone.in ? size : Math.min(large, TOP, (right - left) / (wide + 20))
+      // and no further than the first end of a route in its way, which no label lies over (see `edges`): those its
+      // box would reach at that size, past its left end, each with the 4 of its units a label keeps from a box
+      const foot = top / size + 11
+      const ends = under.filter(
+        (end) => end[1] > left / size + 10 && end[3] > foot - (22 * room) / size - 4 && end[2] < foot + 4,
+      )
+      const own = Math.min(room, ...ends.map((end) => (end[0] * size - left) / (wide + 14)))
       if (own <= size) return settle(under, title, shapes)
       return { ...title, x: left / own + 10 + wide / 2, y: (top + 11 * size) / own - 11, size: own }
     })

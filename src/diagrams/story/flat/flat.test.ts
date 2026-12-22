@@ -1090,6 +1090,19 @@ test('from far, the title of a zone in no other is the size the screen asks for,
   expect([...scales(drawn.place(most))]).toEqual([most.toFixed(3)])
   // and a picture, which is asked for none, is as it was
   expect(draw(desktops, { step: 0 }).body).not.toContain('scale:')
+  // It lies over the end of no route, as no label does: the title of a zone a message goes to, whose route ends on the
+  // edge the title stands on, grows as far as that end and no further, whatever its screen asks for. A plate one
+  // card wide has room for a title twice as large, which would lie over the middle of its edge, where the arrow ends
+  const aimed = parseStory(
+    'story Service\na[Auth service A] at 0,0\nzone db[Production] in coral\nb[Data] at 0,2\nend\nc[Monitoring] at 12,0\na -> db: Upload',
+  )
+  for (const large of [1, 2, 4]) {
+    const { body } = draw(aimed, { step: 0, motion: false, endless: true, labels: 1, large })
+    const title = pills(body).find(({ cls }) => cls === 'zone')!
+    const [x, y] = /<path class="route" d="[^"]*[LQ ]([-\d.]+),([-\d.]+)"/.exec(body)!.slice(1).map(Number)
+    const end = { left: x - 10, right: x + 10, top: y - 10, bottom: y + 10 }
+    expect([large, title.right - title.left < 120, over(title, end)]).toEqual([large, true, false])
+  }
 })
 
 test('labels: of two labels too wide for the room between two cards, one stands over their line and one under it', () => {
