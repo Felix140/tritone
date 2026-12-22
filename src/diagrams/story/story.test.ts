@@ -1910,6 +1910,16 @@ test('renderer: the frame is as wide as what is drawn in it, and no wider', () =
     loop: true,
   })
   expect(Number(/viewBox="\S+ \S+ (\S+)/.exec(loop)![1])).toBeGreaterThanOrEqual(48 * 7.3 + 22)
+  // and the title of a zone that comes in a later flow alone, which stands at the foot of the drawing, is in the frame
+  // of every step, with the room every title keeps under it
+  const later = parseStory(
+    'story Shop\na[A] at 0,0\nb[B] at 1,0\nzone db[Production database]\n  zone eu[Europe]\n    c[C] at 4,3\n  end\nend\nflow One\nstep A\na -> b\nflow Two\nstep B\nb -> c',
+  )
+  const foot = Math.max(...pills(drawStory(later, { step: 1 }).body).map(({ y }) => y + 11))
+  for (const step of [0, 1]) {
+    const [, top, , height] = drawStory(later, { step }).viewBox.split(' ').map(Number)
+    expect(top + height).toBeGreaterThanOrEqual(Math.floor(foot + 38))
+  }
 })
 
 /**

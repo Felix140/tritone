@@ -95,10 +95,10 @@ every way in: an iframe, an image, a custom element, a Markdown plugin, the imag
 [the handle `mount` gives](docs/api.md#the-handle), and [frameworks](docs/frameworks.md) does it in React, Vue,
 Svelte, Angular and Astro.
 
-In a project with a bundler, `tritone` is 50.1 kB for a page of stories, and the code that draws Mermaid
+In a project with a bundler, `tritone` is 50.3 kB for a page of stories, and the code that draws Mermaid
 text, each of the ten models in space and the flat view of a story, which also draws the map of Mermaid text, are
 fetched the first time a text needs them. A page with no bundler takes the library as one file, `dist/tritone.js`
-of the package, with every part inside it: 83.3 kB compressed, one request. Or as the entry `dist/index.js` with
+of the package, with every part inside it: 83.8 kB compressed, one request. Or as the entry `dist/index.js` with
 the files beside it, which fetches as a bundler's would: see
 [what a page loads](docs/api.md#what-a-page-loads).
 

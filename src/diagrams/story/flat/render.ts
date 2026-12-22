@@ -107,20 +107,25 @@ const TOP = 5
  * patch the colour of its plate, which breaks the edge it stands on and weighs no more than the plate does. And the
  * line of a message that plays, which a map draws finer than the floor does, and still heavier than a route nothing
  * is on. Each rule names the drawing of a map, by the class `flat` of its root: a drawing in a page is one of several,
- * and a rule of one would be a rule of all. It names it in `:where`, which weighs nothing, so a rule of the player
- * still wins as it did. A name lets the pointer through to its card, which it is written on.
+ * and a rule of one would be a rule of all. That class weighs: the rules every story carries (`storyCss`, `zoneCss`,
+ * `iconCss`) are as specific as these were without it, and those of a story drawn later in the page come after these,
+ * so they painted the titles and the names of a map that stood before it. One class more wins wherever the other
+ * drawing stands, and is still less than a rule of the player, which wins as it did. Two rules leave out, in `:where`,
+ * which weighs nothing, what a rule that specific would take from another: the patch of ink of a title that answers
+ * and the plate under a mark, and the line of a stream, which has a width of its own. A name lets the pointer through
+ * to its card, which it is written on.
  */
 const flatCss = `
-.tritone-story-scene:where(.flat) .dot{fill:var(--t-ink);fill-opacity:.16}
-.tritone-story-scene:where(.flat) .tile{fill:var(--t-ink);fill-opacity:.05}
-.tritone-story-scene:where(.flat) .ring.on{fill:var(--t-ink);fill-opacity:.09;stroke:none}
-.tritone-story-scene:where(.flat) .pill.name{pointer-events:none}
-.tritone-story-scene:where(.flat) .pill.name rect{fill-opacity:0}
-.tritone-story-scene:where(.flat) .pill.zone rect{fill:var(--t-card)}
-.tritone-story-scene:where(.flat) .pill.zone rect[class*=k-]{fill:color-mix(in srgb,var(--k) 22%,var(--t-paper))}
-.tritone-story-scene:where(.flat) .pill.zone text{fill:var(--t-ink)}
-.tritone-story-scene:where(.flat) .pill.zone .icon{color:var(--t-ink)}
-.tritone-story-scene:where(.flat) .route.now{stroke-width:2.2}`
+.tritone-story-scene.flat .dot{fill:var(--t-ink);fill-opacity:.16}
+.tritone-story-scene.flat .tile{fill:var(--t-ink);fill-opacity:.05}
+.tritone-story-scene.flat .ring.on{fill:var(--t-ink);fill-opacity:.09;stroke:none}
+.tritone-story-scene.flat .pill.name{pointer-events:none}
+.tritone-story-scene.flat .pill.name rect{fill-opacity:0}
+.tritone-story-scene.flat .pill.zone rect:where(:not(.on,.back)){fill:var(--t-card)}
+.tritone-story-scene.flat .pill.zone rect[class*=k-]{fill:color-mix(in srgb,var(--k) 22%,var(--t-paper))}
+.tritone-story-scene.flat .pill.zone text{fill:var(--t-ink)}
+.tritone-story-scene.flat .pill.zone .icon{color:var(--t-ink)}
+.tritone-story-scene.flat .route.now:where(:not(.way)){stroke-width:2.2}`
 
 /**
  * The story as a flat map, for one step or as an endless loop of all of them: the same clock, the same routes and
@@ -307,9 +312,20 @@ export function groundFlat(
         zone: zone.id,
         ...(zone.in && { inner: true }),
       }
-      const own = zone.in ? size : Math.min(large, TOP, (right - left) / (wide + 20))
+      const room = zone.in ? size : Math.min(large, TOP, (right - left) / (wide + 20))
+      // and no further than the first end of a route in its way, which no label lies over (see `edges`): those its
+      // box would reach at that size, past its left end, each with the 4 of its units a label keeps from a box
+      const foot = top / size + 11
+      const ends = under.filter(
+        (end) => end[1] > left / size + 10 && end[3] > foot - (22 * room) / size - 4 && end[2] < foot + 4,
+      )
+      const own = Math.min(room, ...ends.map((end) => (end[0] * size - left) / (wide + 14)))
       if (own <= size) return settle(under, title, shapes)
-      return { ...title, x: left / own + 10 + wide / 2, y: (top + 11 * size) / own - 11, size: own }
+      const grown = { ...title, x: left / own + 10 + wide / 2, y: (top + 11 * size) / own - 11, size: own }
+      // one that grew takes its place as one `settle` placed does, in the units of a label of the names' size: the
+      // title after it grows no further than it, or makes room for it
+      under.push(boxOf(grown).map((side) => (side * own) / size) as Box)
+      return grown
     })
     lasting = { size, large, shapes, names, titles }
     return lasting
@@ -509,9 +525,14 @@ export function groundFlat(
 export function flat(tools: Tools): Projection {
   const place = (story: Story) => placeFlat(story, tools)
   // The way of the drawing of a story is that of its floor as its routes sized it, which only a drawing knows: the
-  // last one of each story is kept, by where its actors stood and the cells it kept whole
+  // last one of each story is kept, by where its actors stood and the cells it kept whole beside theirs. A cell kept
+  // where somebody stands opens nothing, as the one under an actor that is pressed: such a press finds no route again
   const ways = new WeakMap<Story, { drawn: string; way: ReturnType<typeof above> }>()
-  const mark = (placed: Map<string, Floor>, kept: number[][] = []) => `${[...placed.values()]} ${kept}`
+  const mark = (placed: Map<string, Floor>, kept: number[][] = []) => {
+    const spots = [...placed.values()]
+    const stood = new Set(spots.map((spot) => `${spot.map((value) => Math.round(value / tools.CELL))}`))
+    return `${spots} ${kept.filter((cell) => !stood.has(`${cell}`))}`
+  }
   const ground = (story: Story, view: StoryView = {}) => {
     const placed = place(story)
     return groundFlat(story, view, tools, placed, (way) => ways.set(story, { drawn: mark(placed, view.kept), way }))

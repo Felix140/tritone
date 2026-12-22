@@ -242,22 +242,41 @@ export type Cases = {
   /**
    * An actor a pointer takes, on the floor and flat. How far its shape is from the pointer, in pixels, after a move of
    * a few pixels that leaves it in its cell, and after one to another cell; whether the first move left the drawing as
-   * it was, and the second drew it again; how far its name went with it at the first; the routes of the drawing before
+   * it was, and the second drew it again; how far its name went with it at the first, and how far from its place by
+   * the shape it is right after the second, which a glide of its own would take it; the routes of the drawing before
    * that are still on the stage right after the second, going, and once they have gone; whether the new drawing is
    * marked for its routes to come; how many moves were told of while the pointer was down and once it let go; and
    * whether the shape is then on its way to its cell from the pointer, and in it, with nothing of its own left, a
    * moment later.
    */
+  /**
+   * A story paused as its next step is drawn, where the plate of a zone grows: whether the plate is then held where
+   * the pause found it, short of its place, at once and a moment later, and in its place once the story plays on.
+   * And the message of the step before, which stands on the end of its line and goes: how many dots leave, whether
+   * the thin line that ends under it has its tip then, and once the story plays on and the dot has gone.
+   * `unseen` is a film out of sight, which holds by itself, as its page asks for its next step: whether the plate
+   * is held short of its place at once, and a moment later. `lands` is a step that changes as its message comes to
+   * the end of its line, on the floor then flat: whether the dot that leaves is short of that end and over it, and
+   * whether the thin line that ends there has no tip.
+   */
+  between: { plate: boolean[]; tip: (number | boolean)[]; unseen: boolean[]; lands: boolean[] }
   carried: Record<
     'floor' | 'flat',
     {
       under: number[]
       drawn: boolean[]
       name: number
+      beside: number
       gone: number[]
       moved: boolean
       told: number[]
       lands: boolean[]
+      /**
+       * How far a name went from its place by its shape, at most, in the frames after the pointer let an actor go: the
+       * name of that actor, whose id is the word `undefined`, let go at rest, and the name of the actor beside it,
+       * let go two frames after its cell changed, while the others still glide.
+       */
+      kept: number[]
     }
   >
   /**
@@ -3699,6 +3718,8 @@ for (const model of ['floor', 'flat'] as const) {
   await frames()
   under.push(far(middle(actor()), to))
   drawn.push(stage.querySelector('svg') !== first)
+  const [shape, label] = [middle(actor()), middle(name())]
+  const beside = far([label[0] - shape[0], label[1] - shape[1]], [named[0] - from[0], named[1] - from[1]])
   const gone = [still()]
   const moved = stage.querySelector('svg')!.classList.contains('moved')
   await pause(400)
@@ -3709,14 +3730,134 @@ for (const model of ['floor', 'flat'] as const) {
   const lands = [actor().getAnimations().length > 0]
   await pause(400)
   lands.push(!actor().getAnimations().length && !actor().style.translate && far(middle(actor()), to) < 150)
+  const kept: number[] = []
+  for (const quick of [false, true]) {
+    const { host } = ours(`story, an actor let go${quick ? ' at once' : ''}, ${model}`, 'width:880px;height:520px')
+    await mount(
+      host,
+      'story Move\na[A] at 0,0\nundefined[Browser] at 2,0\nc[Cart] at 4,0\na -> undefined\nundefined -> c',
+      { canvas: true, model },
+    )
+    const stage = host.querySelector<HTMLElement>('.tts-stage')!
+    const shape = (id: string) => stage.querySelector<SVGElement>(`[data-actor="${id}"]`)!
+    // a name is written in the order of the shapes
+    const beside = (id: string): Point => {
+      const index = Array.from(stage.querySelectorAll('[data-actor]')).indexOf(shape(id))
+      const [at, name] = [middle(shape(id)), middle(stage.querySelectorAll('.pill.name:not(.out)')[index])]
+      return [name[0] - at[0], name[1] - at[1]]
+    }
+    await frames()
+    const watched = quick ? 'c' : 'undefined'
+    const [first, from] = [beside(watched), middle(shape('undefined'))]
+    const to: Point = [(middle(shape('a'))[0] + from[0]) / 2 + 18, from[1]]
+    send(shape('undefined'), 'pointerdown', 1, from)
+    send(stage, 'pointermove', 1, to)
+    await (quick ? frames() : pause(550))
+    send(stage, 'pointerup', 1, to)
+    let most = far(beside(watched), first)
+    for (let frame = 0; frame < 4; frame++) {
+      await frames()
+      most = Math.max(most, far(beside(watched), first))
+    }
+    kept.push(most)
+  }
   carried[model] = {
+    kept,
     under,
     drawn,
     name: far([went[0] - named[0], went[1] - named[1]], [14, 9]),
+    beside,
     gone,
     moved,
     told: count,
     lands,
+  }
+}
+
+// Between two steps a pause holds everything, the plate that grows on a clock of its own too, and the message that
+// stood on the end of its line goes with no tip under it
+const between: Cases['between'] = { plate: [], tip: [], unseen: [], lands: [] }
+{
+  const { host } = ours('story, paused between two steps', 'width:560px;height:420px')
+  const shop = await mount(
+    host,
+    'story Shop\na[A] at 0,0\nzone db[Stock] in coral\nb[B] at 2,0\nc[C] at 2,2\nend\nstep First\na -> b: Buy\nstep Next\nb -> c: Save',
+    { canvas: true },
+  )
+  if (!hasSteps(shop)) throw new Error('canvas.cases.ts: a story has no handle of steps')
+  await frames()
+  // the first step at its end: its message has landed, and stands on the end of its line
+  host.querySelector<SVGSVGElement>('.tts-stage svg')!.setCurrentTime(60)
+  await frames()
+  shop.next()
+  shop.pause()
+  const grows = () => getComputedStyle(host.querySelector('.plate[data-zone=db]')!).transform
+  const found = grows()
+  between.plate.push(found !== 'none')
+  // the thin lines that end where the dot that leaves stands, as the drawing has them
+  const drawing = host.querySelector<SVGSVGElement>('.tts-stage svg')!
+  const leaves = drawing.querySelectorAll<SVGGraphicsElement>('.pkt.out')
+  const stands = drawing
+    .getScreenCTM()!
+    .inverse()
+    .multiply(leaves[0]?.getScreenCTM() ?? undefined)
+  const under = Array.from(drawing.querySelectorAll<SVGPathElement>('path.route:not(.now,.out)')).filter((line) => {
+    const end = line.getPointAtLength(line.getTotalLength())
+    return Math.hypot(end.x - stands.e, end.y - stands.f) < 2
+  })
+  const tipped = () => under.length > 0 && under.every((line) => getComputedStyle(line).markerEnd !== 'none')
+  between.tip.push(leaves.length, tipped())
+  await pause(450)
+  between.plate.push(grows() === found)
+  shop.play()
+  // the dot waits 0.35 seconds and goes in 0.25
+  await pause(750)
+  between.plate.push(grows() === 'none')
+  between.tip.push(drawing.querySelectorAll('.pkt.out').length, tipped())
+  shop.destroy()
+  // a film only to watch, out of the window, where it holds by itself: its page asks for the next step
+  host.scrollIntoView({ block: 'center' })
+  const film = await mount(
+    host,
+    'story Shop\na[A] at 0,0\nzone db[Stock] in coral\nb[B] at 2,0\nc[C] at 2,2\nend\nstep First\na -> b: Buy\nstep Next\nb -> c: Save',
+    { canvas: true, play: true, controls: false },
+  )
+  if (!hasSteps(film)) throw new Error('canvas.cases.ts: a film has no handle of steps')
+  await frames()
+  scrollTo(0, 0)
+  // the browser says so at a frame of its own choosing: the film holds once it is told
+  for (let frame = 0; frame < 60 && film.getSnapshot().playback !== 'paused'; frame++) await frames()
+  film.next()
+  const held = grows()
+  await pause(450)
+  between.unseen.push(film.getSnapshot().playback === 'paused' && held !== 'none', grows() === held)
+  film.destroy()
+  for (const model of ['floor', 'flat'] as const) {
+    const row = await mount(
+      host,
+      'story Shop\na[A] at 0,0\nb[B] at 1,0\nc[C] at 2,0\nstep One\na -> b: Upload\nstep Two\nb -> c: Save',
+      { canvas: true, model },
+    )
+    if (!hasSteps(row)) throw new Error('canvas.cases.ts: a story has no handle of steps')
+    await frames()
+    // 1.12 of the 1.3 seconds its message takes to land: the dot is nearly there, and slows down
+    row.pause()
+    host.querySelector<SVGSVGElement>('.tts-stage svg')!.setCurrentTime(1.12)
+    await frames()
+    row.next()
+    row.pause()
+    await frames()
+    const next = host.querySelector<SVGSVGElement>('.tts-stage svg')!
+    const dot = next.querySelector<SVGGraphicsElement>('.pkt.out')
+    const line = next.querySelector<SVGPathElement>('path.route:not(.now,.out)')!
+    const at = next
+      .getScreenCTM()!
+      .inverse()
+      .multiply(dot?.getScreenCTM() ?? undefined)
+    const end = line.getPointAtLength(line.getTotalLength())
+    const short = Math.hypot(at.e - end.x, at.f - end.y)
+    between.lands.push(Boolean(dot) && short > 1 && short < 5.5, getComputedStyle(line).markerEnd === 'none')
+    row.destroy()
   }
 }
 
@@ -4117,6 +4258,7 @@ const cases: Cases = {
   chose,
   selection,
   carried,
+  between,
   putBack,
   story: onFloor,
   onActor,

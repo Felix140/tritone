@@ -2012,9 +2012,12 @@ const painted: Painted[] = []
     ['message', 'note', 'name', 'zone', 'caption', 'goes', 'returns', 'both', 'yes', 'no'].includes(name) ||
     name.startsWith('k-')
   const story = parseStory(ON)
-  for (const view of ['floor', 'flat'] as const) {
+  // Every part is on the page before any is read, and a story on the floor after them all: a drawing carries its rules
+  // into the page, where those of a later one come last, so a map is read with the rules of a floor before it and after
+  // it, and a floor with those of a map
+  const parts = (['floor', 'flat'] as const).flatMap((view) => {
     const projection = view === 'flat' ? flat(tools) : isometric
-    for (const theme of ['light', 'dark'] as const) {
+    return (['light', 'dark'] as const).map((theme) => {
       // The stage is in its theme before it draws anything, so no colour is read on its way from the other theme. The
       // part stays on the page, to be looked at
       const part = document.body.appendChild(document.createElement('section'))
@@ -2023,24 +2026,29 @@ const painted: Painted[] = []
       for (const each of [host, image]) each.style.cssText = `width:1200px;--tritone-scheme:${theme}`
       mountStory(host, story, {}, ICONS, projection)
       image.innerHTML = renderStory(story, { loop: true }, projection.draw(story, { loop: true }))
-      const pair = (what: string, patch: Element, words: Element) => {
-        const [under, over] = [patch, words].map((part) => getComputedStyle(part).fill)
-        painted.push({ view, theme, what, patch: srgb(under), words: srgb(over), ratio: contrast(over, under) })
-      }
-      const read = (pill: Element) => {
-        const patch = pill.querySelector('rect:not(.drop,.hl,.on,.back)')!
-        const words = pill.querySelector('text')!
-        const what = [...pill.classList, ...patch.classList].filter(named).join(' ')
-        pair(what, patch, words)
-        for (const mark of pill.querySelectorAll('.hl')) pair(`${what} mark`, mark, words)
-        for (const on of pill.querySelectorAll('.on')) pair(`${what} answers`, on, words)
-      }
-      story.steps.forEach((_, at) => {
-        host.querySelector<HTMLElement>(`[data-step="${at}"]`)!.click()
-        for (const pill of host.querySelectorAll('.tts-stage .pill:not(.pop,.out)')) read(pill)
-      })
-      for (const caption of image.querySelectorAll('.pill.caption')) read(caption)
+      return { view, theme, host, image }
+    })
+  })
+  const last = document.body.appendChild(document.createElement('section'))
+  last.innerHTML = `<h2>words on colour · a floor after them</h2>${renderStory(story, { loop: true })}`
+  for (const { view, theme, host, image } of parts) {
+    const pair = (what: string, patch: Element, words: Element) => {
+      const [under, over] = [patch, words].map((part) => getComputedStyle(part).fill)
+      painted.push({ view, theme, what, patch: srgb(under), words: srgb(over), ratio: contrast(over, under) })
     }
+    const read = (pill: Element) => {
+      const patch = pill.querySelector('rect:not(.drop,.hl,.on,.back)')!
+      const words = pill.querySelector('text')!
+      const what = [...pill.classList, ...patch.classList].filter(named).join(' ')
+      pair(what, patch, words)
+      for (const mark of pill.querySelectorAll('.hl')) pair(`${what} mark`, mark, words)
+      for (const on of pill.querySelectorAll('.on')) pair(`${what} answers`, on, words)
+    }
+    story.steps.forEach((_, at) => {
+      host.querySelector<HTMLElement>(`[data-step="${at}"]`)!.click()
+      for (const pill of host.querySelectorAll('.tts-stage .pill:not(.pop,.out)')) read(pill)
+    })
+    for (const caption of image.querySelectorAll('.pill.caption')) read(caption)
   }
 }
 

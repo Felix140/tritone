@@ -466,7 +466,8 @@ is made of, past what one story holds, is Mermaid text drawn `flat`, and each fl
   one, and moves nothing around it. Every card of a map is one size, 172 units by 56, whatever stands on it: a
   little of the ink on the paper, with round corners and no outline, so an actor reads as a box and the only lines
   of a map are its routes and the borders of its zones. A name of up to 14 characters is on one line, a longer one
-  on two, and one of more than 28 is cut. The whole card is the actor's under a pointer, its name too: an icon
+  on two, which goes on where a word ends, or where the line does when what is left would not fit on the second,
+  and one of more than 28 is cut. The whole card is the actor's under a pointer, its name too: an icon
   drawn in lines is hollow, and a press between two of its lines still takes the actor.
 - **Cards stand in rows and columns**, with the same room between two neighbours, 72 units across and down: that
   room is where the routes run and where the labels of the messages stand. The paper is dotted and has no line of
@@ -496,7 +497,8 @@ is made of, past what one story holds, is Mermaid text drawn `flat`, and each fl
   small has small names, which a zoom or Motion brings to a size to read.
 - **The title of a zone is read from far.** In a canvas the title of a zone that is in no other is written at the
   size the screen asks for, 11 pixels where its plate has the room, whatever size the names have: up to five times
-  as large as the drawing has it, and never wider than its plate. So a map too large for its names still says what
+  as large as the drawing has it, never wider than its plate, and no further than the end of a route to its zone
+  on the edge it stands on, which no label lies over, or than the title of another zone in its way. So a map too large for its names still says what
   its parts are, and from far, where [the names are left out](#how-a-story-plays), with the titles of the zones in
   those, it reads as its parts and the lines between them.
 - **A map for a wide screen.** A flat story of more than 15 actors is drawn to be read from far and zoomed into.
@@ -1158,7 +1160,8 @@ move.
   nobody stands on is as wide as its routes ask, so on a map of many links a drag that changes the routes along
   one changes its width, and what is past it moves by that much. Where more than four routes run along one line
   beside cards they stand closer than 12 units there. The title of an outer zone that is written larger from far
-  stands at the left end of its plate, wherever the routes cross its edge. A shape much taller than it is wide is
+  stands at the left end of its plate, wherever the routes cross its edge, and one with the end of a route near
+  that end of its plate is no larger than the names. A shape much taller than it is wide is
   small on its card. The MCP server draws stories on the floor only.
 - Routes side by side are put in order by the side each turns to, with no search for the fewest crossings: on a
   busy map two of them may cross where another order would not, and five along one line are a band about a third

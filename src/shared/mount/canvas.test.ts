@@ -931,12 +931,13 @@ check(
 )
 check('an actor that is dragged is under the pointer at every move, and what the move changes eases in', () => {
   for (const model of ['floor', 'flat'] as const) {
-    const { under, drawn, name, gone, moved, told, lands } = cases!.carried[model]
+    const { under, drawn, name, beside, gone, moved, told, lands, kept } = cases!.carried[model]
     // Under the pointer, to two pixels, after a move of a few pixels, which leaves it in its cell and draws nothing
     // again, and after one to another cell, which does: the drawing is the one of the cell it would be let go on
     expect([model, under[0] < 2, under[1] < 2, drawn]).toEqual([model, true, true, [false, true]])
-    // its name went with it
-    expect([model, name < 2]).toEqual([model, true])
+    // its name went with it, and is by its shape still right after the move to another cell, a long one: it does not
+    // glide there from where it was while its shape is under the pointer already
+    expect([model, name < 2, beside < 2]).toEqual([model, true, true])
     // The routes that were there are still on the stage as the cell changes, going, under the new ones, which are
     // marked to come; then they are gone. So a reader sees what the move changed
     expect([model, gone[0] > 0, gone[1], moved]).toEqual([model, true, 0, true])
@@ -944,7 +945,26 @@ check('an actor that is dragged is under the pointer at every move, and what the
     expect([model, told]).toEqual([model, [0, 1]])
     // let go, it glides from the pointer into its cell, and is there a moment later with nothing of its own left
     expect([model, lands]).toEqual([model, [true, true]])
+    // And every name glides with its shape then, from where each was drawn. The name of an actor whose id is the
+    // word `undefined`, which the player once took for the one nobody holds; and of the actor beside it when the
+    // pointer lets go two frames after a cell changed, which glided from where it was as its card jumped to where
+    // it was going
+    expect([model, ...kept.map((moved) => moved < 2)]).toEqual([model, true, true])
   }
+})
+
+check('a pause between two steps holds the plate that grows, and no tip is under the dot that leaves', () => {
+  // held short of its place where the pause found it, still there a moment later, and in its place once it plays on
+  expect(cases!.between.plate).toEqual([true, true, true])
+  // the message of the step before leaves from the end of its line, whose thin line has no tip under it meanwhile,
+  // and has it again once the dot has gone
+  expect(cases!.between.tip).toEqual([1, false, 0, true])
+  // A film out of sight holds by itself: the step its page asks for then is held from its first frame, the plate that
+  // grows with it too, which `running` once held before the step had made it
+  expect(cases!.between.unseen).toEqual([true, true])
+  // and a step that changes as its message comes in, the dot a few units short of the end of its line and over it,
+  // has no tip under that dot either, on the floor and flat
+  expect(cases!.between.lands).toEqual([true, true, true, true])
 })
 
 check('a page puts back the actors a reader dragged, as Put the actors back does, and follows when it may', () => {

@@ -687,6 +687,12 @@ test('the room of a name: every card is one size, a long name is on two lines, a
     ['Abcdefghijklmn', 'opqrstu'],
   ])
   expect(wrap('The longest name anybody ever gave a service', clip)).toEqual(['The longest', 'name anybody…'])
+  // a name two lines hold whole is never cut: where a break at a word would leave more than the second line holds,
+  // it goes on where the line ends, and two names that differ at their end are two names on their cards
+  expect(['API AuthenticationProd', 'API AuthenticationTest'].map((name) => wrap(name, clip))).toEqual([
+    ['API Authentica', 'tionProd'],
+    ['API Authentica', 'tionTest'],
+  ])
   // written as two lines of one label, 14 apart, in a box as wide as the longer and tall enough for the two
   const long = 'A name of 20 letters'
   const two = draw(named(3, long), { step: 0 }).body
@@ -1090,6 +1096,42 @@ test('from far, the title of a zone in no other is the size the screen asks for,
   expect([...scales(drawn.place(most))]).toEqual([most.toFixed(3)])
   // and a picture, which is asked for none, is as it was
   expect(draw(desktops, { step: 0 }).body).not.toContain('scale:')
+  // It lies over the end of no route, as no label does: the title of a zone a message goes to, whose route ends on the
+  // edge the title stands on, grows as far as that end and no further, whatever its screen asks for. A plate one
+  // card wide has room for a title twice as large, which would lie over the middle of its edge, where the arrow ends
+  const aimed = parseStory(
+    'story Service\na[Auth service A] at 0,0\nzone db[Production] in coral\nb[Data] at 0,2\nend\nc[Monitoring] at 12,0\na -> db: Upload',
+  )
+  for (const large of [1, 2, 4]) {
+    const { body } = draw(aimed, { step: 0, motion: false, endless: true, labels: 1, large })
+    const title = pills(body).find(({ cls }) => cls === 'zone')!
+    const [x, y] = /<path class="route" d="[^"]*[LQ ]([-\d.]+),([-\d.]+)"/.exec(body)!.slice(1).map(Number)
+    const end = { left: x - 10, right: x + 10, top: y - 10, bottom: y + 10 }
+    expect([large, title.right - title.left < 120, over(title, end)]).toEqual([large, true, false])
+  }
+  // Nor over the title of the zone beside it, whichever of the two is written first: a title that grew is in the way
+  // of the next one as a title placed like a label is. One that made room for the end of its route was put on the
+  // title beside it, which had grown and had taken no place
+  const cache = 'zone cache[Session management] in sky\nd[Cache] at -2,2\nend'
+  const east = 'zone db[Production database east] in coral\nb[Data] at 0,2\nend'
+  for (const zones of [`${cache}\n${east}`, `${east}\n${cache}`]) {
+    const beside = parseStory(`story Shop\na[Authorization] at 0,1\n${zones}\na -> db: Upload`)
+    for (const labels of [0.75, 1, 1.5]) {
+      for (const large of [labels, 2, 4]) {
+        const { body } = draw(beside, { step: 0, motion: false, endless: true, labels, large })
+        const [one, other] = pills(body).filter(({ cls }) => cls === 'zone')
+        const [x, y] = /<path class="route" d="[^"]*[LQ ]([-\d.]+),([-\d.]+)"/.exec(body)!.slice(1).map(Number)
+        const end = { left: x - 10, right: x + 10, top: y - 10, bottom: y + 10 }
+        expect([labels, large, over(one, other), over(one, end), over(other, end)]).toEqual([
+          labels,
+          large,
+          false,
+          false,
+          false,
+        ])
+      }
+    }
+  }
 })
 
 test('labels: of two labels too wide for the room between two cards, one stands over their line and one under it', () => {
@@ -1335,13 +1377,14 @@ test('a step: the whole map is there, who takes part has a tile that stands out,
     ].map(([, w, h]) => [+w, +h])
   expect(tiles('tile')).toEqual(Array.from({ length: 6 }, () => [172, 56]))
   expect(tiles('ring on')).toEqual(Array.from({ length: 3 }, () => [172, 56]))
-  // (each names the drawing of a map, whose root says `flat`: a rule of a drawing is a rule of its whole page)
-  expect(body).toContain('.tritone-story-scene:where(.flat) .tile{fill:var(--t-ink);fill-opacity:.05}')
-  expect(body).toContain('.tritone-story-scene:where(.flat) .ring.on{fill:var(--t-ink);fill-opacity:.09;stroke:none}')
+  // (each names the drawing of a map, whose root says `flat`, by its class: a rule of a drawing is a rule of its
+  // whole page, and one that weighed nothing would lose to the rule of a story on the floor drawn after it)
+  expect(body).toContain('.tritone-story-scene.flat .tile{fill:var(--t-ink);fill-opacity:.05}')
+  expect(body).toContain('.tritone-story-scene.flat .ring.on{fill:var(--t-ink);fill-opacity:.09;stroke:none}')
   expect(
     body
       .match(/\.tritone-story-scene[^{]*\{/g)!
-      .filter((rule) => !rule.includes(':where(.flat)') && !rule.includes('.ring')),
+      .filter((rule) => !rule.startsWith('.tritone-story-scene.flat ') && !rule.includes('.ring')),
   ).toEqual([])
   expect(draw(nurse, { step: 2 }).flat).toBe(true)
   // and nobody carries a count of the steps it took part in: who has taken part is who is lit
@@ -1482,6 +1525,28 @@ test('a map is worked out once: every step drawn over it is the one drawn alone,
   ground({ step: 3, labels: 1.3 }).place(1.45)
   for (const [step] of large.steps.entries()) ground({ step, labels: 1.45 })
   expect([placed.get('name'), placed.get('zone')]).toEqual([undefined, 3 * zones])
+  // A press on an actor asks for the way of the drawing with the cell it stands on kept whole, which it is already:
+  // the routes of the map are not found again, however many actors are pressed. A cell nobody stands on opens the map
+  let found = 0
+  const pressed = flat({
+    ...tools,
+    paths: (...args: Parameters<typeof tools.paths>) => {
+      found++
+      return tools.paths(...args)
+    },
+  })
+  pressed.draw(large, { step: 0 })
+  const cells = [...pressed.place(large).values()].map((spot) => spot.map((value) => Math.round(value / CELL)))
+  const drawn = found
+  for (const cell of cells.slice(0, 5)) {
+    expect(pressed.of(large, [cell]).at(cell[0] * CELL, cell[1] * CELL)).toEqual(
+      pressed.of(large).at(cell[0] * CELL, cell[1] * CELL),
+    )
+  }
+  expect(found).toBe(drawn)
+  const free = [Math.max(...cells.map(([col]) => col)) + 3, Math.max(...cells.map(([, row]) => row)) + 3]
+  pressed.of(large, [free])
+  expect(found).toBeGreaterThan(drawn)
 })
 
 test('the clock: the floor and the flat view play every message of a story at the same seconds', () => {

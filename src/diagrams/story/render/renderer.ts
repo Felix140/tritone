@@ -1353,8 +1353,16 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
   }
   // The frame is that of labels as large as the drawing has them, whatever their size: it is what fits the drawing
   // in its place, so the size of a label on the screen cannot be what decides it. The labels of every step are in it,
-  // so it is the same at every step.
+  // so it is the same at every step. `lay` gives the titles of the zones as one walk has them, the first: the frame
+  // holds those of every walk, since a zone may come in a later flow alone, and its title stands at the foot
   const labels = lay(1)
+  // each once a place: a plate that stands still through 800 steps has one title, and every step handed its own to
+  // the `Math.max` below, more arguments than Node takes in one call
+  const heads = new Map<string, Label>()
+  steps.forEach((_, i) => {
+    for (const title of stand(1).titles(fitted[flow[i]][i])) heads.set(`${title.zone} ${title.x} ${title.y}`, title)
+  })
+  const framed = [...labels, ...heads.values()]
 
   // the frame, from where the actors stand
   const spots = [...placed.values()]
@@ -1375,7 +1383,7 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
   const xs = [
     ...corners.map((c) => c[0]),
     ...lying.map(([x]) => x),
-    ...labels.flatMap(({ x, text, icon }) => [x - width(text, icon) / 2, x + width(text, icon) / 2]),
+    ...framed.flatMap(({ x, text, icon }) => [x - width(text, icon) / 2, x + width(text, icon) / 2]),
   ]
   // as an image a step is named under the scene: the frame is at least as wide as the longest of those names
   const titled = captions(time)
@@ -1384,10 +1392,10 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
   const [x0, x1] = [Math.min(0, ...xs) - 20 - spare, Math.max(0, ...xs) + 20 + spare]
   const [y0, y1] = [
     // and as tall as its highest label asks: one that moved up for another keeps 12 units over its box
-    Math.min(0, ...ys, ...lying.map(([, y]) => y), ...labels.map(({ y }) => y + 17)) - 40,
+    Math.min(0, ...ys, ...lying.map(([, y]) => y), ...framed.map(({ y }) => y + 17)) - 40,
     // and a label that found its place under a route keeps as much under its box. The title of a zone stands at the
     // foot of the drawing: it keeps the room to be twice as large there, as a canvas on a phone writes it
-    Math.max(0, ...ys, ...lying.map(([, y]) => y - 60), ...labels.map(({ y, cls }) => y - (cls === 'zone' ? 21 : 47))) +
+    Math.max(0, ...ys, ...lying.map(([, y]) => y - 60), ...framed.map(({ y, cls }) => y - (cls === 'zone' ? 21 : 47))) +
       70 +
       (time.loop ? 44 : 0),
   ]

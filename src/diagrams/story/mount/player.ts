@@ -234,7 +234,9 @@ export function mountStory(
   const follows = steps.some((step) => step.messages.some((m) => own.some((entry) => entry.id === m.carries)))
   let still = false // a step drawn at its end stays there when motion is allowed again
   let paused = false
-  let glides: Animation[] = [] // the labels that glide from one step to the next: see `relabel`
+  // what glides from one step to the next on a clock of its own, which a pause holds: the labels (see `relabel`) and
+  // the plates that grow or shrink (see `show`), those of the drawing on the stage
+  let glides: Animation[] = []
   let holding = false // whether the page holds the story: see `hold`
   let away = false // whether a film is out of sight, where it holds by itself
   let playback: StepSnapshot['playback'] = 'playing' // what the button that runs the step does: see `running`
@@ -555,8 +557,8 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
    * From one step to the next, what the reader saw said stays said. A label that was on the stage and is on it
    * again from the first frame of the next drawing, as `labelled` knows them (a name, the title of a zone, or a note or
    * the label of a message the next step says too), glides from where it was to where the new drawing puts it, which
-   * `settle` may have changed: an offset on its place that shrinks to nothing in 0.4 seconds, so a canvas that places
-   * it again meanwhile still has it glide. Every other label the new drawing shows from its first frame comes in
+   * `settle` may have changed: an offset on its place that shrinks to nothing in 0.4 seconds, or as `timing` says, so
+   * a canvas that places it again meanwhile still has it glide. Every other label the new drawing shows from its first frame comes in
    * (`in`), but a name and a title, which come with their shape and their plate. One that is not on the stage any more
    * is carried into the new drawing, as solid as it was and with none of the animations it had on the clock of the
    * drawing it leaves, and fades away (`out`): a title once its plate has waited for what stood on it, which `show`
@@ -564,9 +566,8 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
    * comes where it was covers it as it comes; a name lies over them all, where the names stay in the order of the
    * shapes. What comes later in the step comes on its clock: see `write` in render/labels.ts.
    */
-  const relabel = (was: ReturnType<typeof labelled>) => {
+  const relabel = (was: ReturnType<typeof labelled>, timing = { duration: 400, easing: 'ease-in-out' }) => {
     const drawing = stage.querySelector('svg')!
-    glides = []
     for (const { label, key, x, y, solid } of labelled()) {
       const twin = solid ? was.findIndex((old) => old.solid && old.key === key) : -1
       if (twin < 0) {
@@ -576,12 +577,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
       const [old] = was.splice(twin, 1)
       const [dx, dy] = [old.x - x, old.y - y]
       if (Math.hypot(dx, dy) > 0.5)
-        glides.push(
-          label.animate(
-            { translate: [`${dx}px ${dy}px`, '0px 0px'] },
-            { duration: 400, easing: 'ease-in-out', composite: 'add' },
-          ),
-        )
+        glides.push(label.animate({ translate: [`${dx}px ${dy}px`, '0px 0px'] }, { ...timing, composite: 'add' }))
     }
     let labels = drawing.querySelector('.lead,.pill')
     while (labels && labels.parentNode !== drawing) labels = labels.parentElement
@@ -604,6 +600,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
    */
   const draw = (moving: boolean, kept?: number[][]) => {
     still = !moving
+    glides = []
     const { shown, drawing } = first ?? prepare(moving, kept)
     first = undefined
     place = drawing.place
@@ -939,9 +936,12 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
           f[3] * e[0] - f[1] * e[2],
         ].map((value) => value / det)
         const far = [(o[0] + o[4] - p[0] - p[4]) / 2, (o[1] + o[5] - p[1] - p[5]) / 2]
-        plate.animate(
-          { transform: [`translate(${far[0]}px,${far[1]}px) matrix(${matrix},0,0)`, 'none'] },
-          { duration: 400, easing: 'ease-in-out' },
+        // on a clock of its own, which a pause holds with the labels that glide
+        glides.push(
+          plate.animate(
+            { transform: [`translate(${far[0]}px,${far[1]}px) matrix(${matrix},0,0)`, 'none'] },
+            { duration: 400, easing: 'ease-in-out' },
+          ),
         )
       }
       for (const [id, token] of before) {
@@ -990,6 +990,13 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
       // and what stood on the end of a line goes after it, where it stood: over the shapes and under every label
       let labels = drawing.querySelector('.lead,.pill')
       while (labels && labels.parentNode !== drawing) labels = labels.parentElement
+      const thin = Array.from(drawing.querySelectorAll<SVGPathElement>('path.route:not(.now,.out)'), (line) => {
+        const d = line
+          .getAttribute('d')!
+          .match(/-?[\d.]+/g)!
+          .map(Number)
+        return { line, ends: { 'marker-start': d.slice(0, 2), 'marker-end': d.slice(-2) } }
+      })
       for (const { dot, at } of stopped) {
         for (const smil of dot.querySelectorAll('animateMotion')) smil.remove()
         dot.setAttribute('transform', `matrix(${[at.a, at.b, at.c, at.d, at.e, at.f]})`)
@@ -997,6 +1004,17 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
         dot.addEventListener('animationend', () => dot.remove(), { once: true })
         if (labels) labels.before(dot)
         else drawing.append(dot)
+        // No dot is drawn over a tip: the drawing it left had the tip off the thin line of every route that ends
+        // where it stands, and this one has it there from its start. So it is off those lines until the dot has gone:
+        // those that end under the dot, which may still be on its way in, a little short of the end
+        const { width, height } = dot.getBBox()
+        for (const { line, ends } of thin) {
+          for (const [end, [x, y]] of Object.entries(ends)) {
+            if (Math.hypot(x - at.e, y - at.f) > Math.max(width, height) / 2) continue
+            line.style.setProperty(end, 'none', 'important')
+            dot.addEventListener('animationend', () => line.style.removeProperty(end), { once: true })
+          }
+        }
       }
     }
     // a canvas is as tall as its drawing asks at the width it has: the stylesheet reads the shape of the drawing
@@ -1062,6 +1080,9 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     // they stood: a drawing in which an actor stands elsewhere, as a map that closes once a key moves on during a drag,
     // has its labels at once, as its actors are
     if (was.length && [...feet].every(([id, foot]) => String(foot) === String(stood.get(id)))) relabel(was)
+    // a step drawn while the story is paused, as in a film out of sight, starts held: `running`, above, held what
+    // glided then, before this step made its own
+    if (paused) for (const glide of glides) glide.pause()
     direct()
 
     if (!next) return
@@ -1286,9 +1307,22 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     if (named?.name !== name) named = { name, at: name.style.translate.split(' ').map(Number.parseFloat) }
     name.style.translate = `${named.at[0] + far[0]}px ${(named.at[1] || 0) + far[1]}px`
   }
-  /** What is on the stage before a drag draws it again: where everyone stands, every label, and the routes in sight. */
+  /**
+   * What is on the stage before a drag draws it again: where every shape is drawn, which is not its cell while it glides
+   * to one or the pointer holds it, every label, and the routes in sight.
+   */
   const sight = () => ({
-    feet,
+    feet: motion
+      ? new Map(
+          Array.from(stage.querySelectorAll<SVGElement>('[data-actor]'), (token) => {
+            const off = getComputedStyle(token).translate.split(' ').map(Number.parseFloat)
+            return [
+              token.dataset.actor!,
+              feet.get(token.dataset.actor!)!.map((value, axis) => value + (off[axis] || 0)),
+            ]
+          }),
+        )
+      : feet,
     labels: motion ? labelled() : [],
     routes: motion
       ? Array.from(stage.querySelectorAll<SVGElement>('.route:not(.out,.gone,[pathLength])')).filter((line) =>
@@ -1299,25 +1333,31 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
   /**
    * A drag draws the story again where the actor would stand, and a new place may change every route and move who
    * stood beside it. So that a reader sees what changed, nothing jumps: every actor that stands elsewhere glides
-   * there from where it was, `held` from where the pointer let it go, each label glides or comes and goes as between
-   * two steps (see `relabel`), and the routes that were there fade as the new ones come. Nothing of it for less motion.
+   * there from where it was drawn, the one the pointer let go from under it, each label glides or comes and goes as
+   * between two steps (see `relabel`), in the time the shapes take, so a name stays with its shape, and the routes
+   * that were there fade as the new ones come. The name of the actor the pointer holds glides no more than its shape
+   * does: both are under the pointer. Nothing of it for less motion.
    */
-  const ease = (was: ReturnType<typeof sight>, held?: { id: string; far: number[] }) => {
+  const ease = (was: ReturnType<typeof sight>) => {
     const drawing = stage.querySelector('svg')
     if (!drawing || !motion) return
     for (const token of drawing.querySelectorAll<SVGElement>('[data-actor]')) {
       const id = token.dataset.actor!
       const [old, now] = [was.feet.get(id), feet.get(id)]
       if (!old || !now || id === moving?.id) continue
-      const far = id === held?.id ? held.far : [0, 0]
-      const [dx, dy] = [old[0] + far[0] - now[0], old[1] + far[1] - now[1]]
+      const [dx, dy] = [old[0] - now[0], old[1] - now[1]]
       if (Math.hypot(dx, dy) > 0.5)
         token.animate(
           { translate: [`${dx}px ${dy}px`, '0px 0px'] },
           { duration: LAND, easing: 'ease-out', composite: 'add' },
         )
     }
-    relabel(was.labels)
+    // while the pointer holds one: let go, `moving` is nobody, and an actor may be named `undefined`
+    const held = moving && `name ${moving.id}`
+    relabel(
+      was.labels.filter(({ key }) => key !== held),
+      { duration: LAND, easing: 'ease-out' },
+    )
     const first = drawing.querySelector('.route')
     for (const route of first ? was.routes : []) {
       route.classList.remove('over')
@@ -1425,7 +1465,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
             for (const [i, actor] of story.actors.entries()) actor.at = moved.from[i]
           }
           show(at)
-          ease(was, { id: moved.id, far: moved.far })
+          ease(was)
           if (end === 'pointerup')
             tell(moved.id, motion ? { id: moved.id, far: moved.far, at: performance.now() } : undefined)
         },
@@ -1531,8 +1571,9 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     // goes on from there once it is back, but while its page holds it. Not once it is the reader's, who has a button
     // for that.
     const watched = new IntersectionObserver(
-      ([seen]) => {
-        away = seen.intersectionRatio < 0.5
+      (seen) => {
+        // the last thing the browser says: it may say two at once, in the window and then out of it
+        away = seen[seen.length - 1].intersectionRatio < 0.5
         if (rolling && paused !== (away || holding)) togglePause()
       },
       { threshold: 0.5 },

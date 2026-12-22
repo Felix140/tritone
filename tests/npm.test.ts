@@ -35,7 +35,8 @@ step Read
   db --> app: found`
 
 // What a project of Node does with the package: every entry, the three packs as JSON, an icon registered with one
-// entry and drawn by another, and the two files that are read and not imported, the notices and a page
+// entry and drawn by another, a story of many steps, and the two files that are read and not imported, the notices
+// and a page
 const USE = `import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
 import tritone, { detect, encode, registerIcons, render } from 'tritone'
@@ -53,6 +54,11 @@ const before = (await render(story)).svg
 registerIcons(tech)
 const after = (await render(story)).svg
 const flat = (await render(story, { model: 'flat' })).svg
+const long = [
+  'story Overview',
+  ...Array.from({ length: 80 }, (_, i) => 'zone z' + i + '[Zone ' + i + ']\\na' + i + '[Node ' + i + '] at ' + (i % 10) * 3 + ',' + Math.floor(i / 10) * 3 + '\\nend'),
+  ...Array.from({ length: 810 }, (_, i) => 'step Part ' + i + '\\nsay Part ' + i),
+].join('\\n')
 const answer = await handleSvg(new Request('https://example.org/svg/' + encode(story) + '.svg'))
 console.log(JSON.stringify({
   whole: typeof tritone.render,
@@ -60,6 +66,7 @@ console.log(JSON.stringify({
   svg: before.startsWith('<svg'),
   icon: [before.includes('tritone-icon-'), after.includes('tritone-icon-')],
   flat: flat.startsWith('<svg') && flat !== after,
+  long: (await render(long)).svg.startsWith('<svg'),
   advise: advise(story),
   best: BEST.actors,
   highlight: highlight(story).includes('<'),
@@ -814,6 +821,9 @@ check('Node draws a story from the archive, floor and flat, and every other entr
     // a pack registered with `tritone` is the one `tritone/server` draws with: one registry, whatever the entry
     icon: [false, true],
     flat: true,
+    // 80 zones that stand still through 810 steps of words: the frame of the floor once handed every title of every
+    // step to one `Math.max`, 129 600 arguments, which Bun takes and Node does not
+    long: true,
     advise: [],
     best: 8,
     highlight: true,
