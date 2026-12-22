@@ -511,7 +511,7 @@ written at any width, and there is no Motion, which is a control of a canvas.
 
 ```html
 <script type="module">
-  import { defineElement } from 'https://cdn.jsdelivr.net/npm/tritone@0.8.1/dist/tritone.js'
+  import { defineElement } from 'https://cdn.jsdelivr.net/npm/tritone@0.9.0/dist/tritone.js'
   defineElement()
 </script>
 
