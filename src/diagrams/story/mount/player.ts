@@ -555,8 +555,8 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
    * From one step to the next, what the reader saw said stays said. A label that was on the stage and is on it
    * again from the first frame of the next drawing, as `labelled` knows them (a name, the title of a zone, or a note or
    * the label of a message the next step says too), glides from where it was to where the new drawing puts it, which
-   * `settle` may have changed: an offset on its place that shrinks to nothing in 0.4 seconds, so a canvas that places
-   * it again meanwhile still has it glide. Every other label the new drawing shows from its first frame comes in
+   * `settle` may have changed: an offset on its place that shrinks to nothing in 0.4 seconds, or as `timing` says, so
+   * a canvas that places it again meanwhile still has it glide. Every other label the new drawing shows from its first frame comes in
    * (`in`), but a name and a title, which come with their shape and their plate. One that is not on the stage any more
    * is carried into the new drawing, as solid as it was and with none of the animations it had on the clock of the
    * drawing it leaves, and fades away (`out`): a title once its plate has waited for what stood on it, which `show`
@@ -564,7 +564,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
    * comes where it was covers it as it comes; a name lies over them all, where the names stay in the order of the
    * shapes. What comes later in the step comes on its clock: see `write` in render/labels.ts.
    */
-  const relabel = (was: ReturnType<typeof labelled>) => {
+  const relabel = (was: ReturnType<typeof labelled>, timing = { duration: 400, easing: 'ease-in-out' }) => {
     const drawing = stage.querySelector('svg')!
     glides = []
     for (const { label, key, x, y, solid } of labelled()) {
@@ -576,12 +576,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
       const [old] = was.splice(twin, 1)
       const [dx, dy] = [old.x - x, old.y - y]
       if (Math.hypot(dx, dy) > 0.5)
-        glides.push(
-          label.animate(
-            { translate: [`${dx}px ${dy}px`, '0px 0px'] },
-            { duration: 400, easing: 'ease-in-out', composite: 'add' },
-          ),
-        )
+        glides.push(label.animate({ translate: [`${dx}px ${dy}px`, '0px 0px'] }, { ...timing, composite: 'add' }))
     }
     let labels = drawing.querySelector('.lead,.pill')
     while (labels && labels.parentNode !== drawing) labels = labels.parentElement
@@ -1300,7 +1295,9 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
    * A drag draws the story again where the actor would stand, and a new place may change every route and move who
    * stood beside it. So that a reader sees what changed, nothing jumps: every actor that stands elsewhere glides
    * there from where it was, `held` from where the pointer let it go, each label glides or comes and goes as between
-   * two steps (see `relabel`), and the routes that were there fade as the new ones come. Nothing of it for less motion.
+   * two steps (see `relabel`), in the time the shapes take, so a name stays with its shape, and the routes that were
+   * there fade as the new ones come. The name of the actor the pointer holds glides no more than its shape does: both
+   * are under the pointer. Nothing of it for less motion.
    */
   const ease = (was: ReturnType<typeof sight>, held?: { id: string; far: number[] }) => {
     const drawing = stage.querySelector('svg')
@@ -1317,7 +1314,10 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
           { duration: LAND, easing: 'ease-out', composite: 'add' },
         )
     }
-    relabel(was.labels)
+    relabel(
+      was.labels.filter(({ key }) => key !== `name ${moving?.id}`),
+      { duration: LAND, easing: 'ease-out' },
+    )
     const first = drawing.querySelector('.route')
     for (const route of first ? was.routes : []) {
       route.classList.remove('over')

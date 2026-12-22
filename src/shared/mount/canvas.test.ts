@@ -931,12 +931,13 @@ check(
 )
 check('an actor that is dragged is under the pointer at every move, and what the move changes eases in', () => {
   for (const model of ['floor', 'flat'] as const) {
-    const { under, drawn, name, gone, moved, told, lands } = cases!.carried[model]
+    const { under, drawn, name, beside, gone, moved, told, lands } = cases!.carried[model]
     // Under the pointer, to two pixels, after a move of a few pixels, which leaves it in its cell and draws nothing
     // again, and after one to another cell, which does: the drawing is the one of the cell it would be let go on
     expect([model, under[0] < 2, under[1] < 2, drawn]).toEqual([model, true, true, [false, true]])
-    // its name went with it
-    expect([model, name < 2]).toEqual([model, true])
+    // its name went with it, and is by its shape still right after the move to another cell, a long one: it does not
+    // glide there from where it was while its shape is under the pointer already
+    expect([model, name < 2, beside < 2]).toEqual([model, true, true])
     // The routes that were there are still on the stage as the cell changes, going, under the new ones, which are
     // marked to come; then they are gone. So a reader sees what the move changed
     expect([model, gone[0] > 0, gone[1], moved]).toEqual([model, true, 0, true])

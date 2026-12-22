@@ -242,7 +242,8 @@ export type Cases = {
   /**
    * An actor a pointer takes, on the floor and flat. How far its shape is from the pointer, in pixels, after a move of
    * a few pixels that leaves it in its cell, and after one to another cell; whether the first move left the drawing as
-   * it was, and the second drew it again; how far its name went with it at the first; the routes of the drawing before
+   * it was, and the second drew it again; how far its name went with it at the first, and how far from its place by
+   * the shape it is right after the second, which a glide of its own would take it; the routes of the drawing before
    * that are still on the stage right after the second, going, and once they have gone; whether the new drawing is
    * marked for its routes to come; how many moves were told of while the pointer was down and once it let go; and
    * whether the shape is then on its way to its cell from the pointer, and in it, with nothing of its own left, a
@@ -254,6 +255,7 @@ export type Cases = {
       under: number[]
       drawn: boolean[]
       name: number
+      beside: number
       gone: number[]
       moved: boolean
       told: number[]
@@ -3699,6 +3701,8 @@ for (const model of ['floor', 'flat'] as const) {
   await frames()
   under.push(far(middle(actor()), to))
   drawn.push(stage.querySelector('svg') !== first)
+  const [shape, label] = [middle(actor()), middle(name())]
+  const beside = far([label[0] - shape[0], label[1] - shape[1]], [named[0] - from[0], named[1] - from[1]])
   const gone = [still()]
   const moved = stage.querySelector('svg')!.classList.contains('moved')
   await pause(400)
@@ -3713,6 +3717,7 @@ for (const model of ['floor', 'flat'] as const) {
     under,
     drawn,
     name: far([went[0] - named[0], went[1] - named[1]], [14, 9]),
+    beside,
     gone,
     moved,
     told: count,
