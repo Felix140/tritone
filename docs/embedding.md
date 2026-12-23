@@ -217,11 +217,27 @@ import tritone from 'tritone/markdown-it'
 const md = markdownIt().use(tritone, { host: 'https://your-host' })
 ```
 
+For the first block above it writes this frame:
+
+```html
+<iframe src="https://your-host/embed.html#c3Rvcnkg…" title="Hello" loading="lazy"
+  style="border:0;width:100%;aspect-ratio:16/10;min-height:560px"></iframe>
+```
+
+The frame is named after its diagram: its `title` is the title of the story or of the [trail](trail.md), and so is
+the `alt` of the picture that `as: 'image'` writes. A screen reader that lists the frames of a page tells one
+diagram from another, and a picture that did not load says what it shows. The title is read from the first line of
+the block that is not blank or a comment, without the quotes it may be written in, and is written escaped. A block
+of Mermaid text is named "Tritone diagram", and so is a story with no title: only Mermaid reads Mermaid text.
+
+The frame is as wide as its place and 16 by 10, so it grows with the page, and never shorter than `height`:
+1120 pixels wide it is 700 tall, and on a phone 560.
+
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `host` | required, but with `'element'` | Address of the hosted site, without a trailing slash |
 | `as` | `'iframe'` | `'image'` writes a Markdown-safe `<img>` instead. `'element'` writes the text itself |
-| `height` | `560` | Height of the iframe, in pixels |
+| `height` | `560` | The least height of the iframe, in pixels |
 
 With `as: 'image'`, a block tagged ```` ```tritone flat ```` asks for the [map of a story](language.md#the-flat-view)
 or the [chart of a trail](trail.md#two-views). The image address ends in `.svg?model=flat`. With any other word
