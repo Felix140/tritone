@@ -1162,7 +1162,7 @@ move.
   beside cards they stand closer than 12 units there. The title of an outer zone that is written larger from far
   stands at the left end of its plate, wherever the routes cross its edge, and one with the end of a route near
   that end of its plate is no larger than the names. A shape much taller than it is wide is
-  small on its card. The MCP server draws stories on the floor only.
+  small on its card. The MCP server draws a story on its floor unless its tool is called with `flat`.
 - Routes side by side are put in order by the side each turns to, with no search for the fewest crossings: on a
   busy map two of them may cross where another order would not, and five along one line are a band about a third
   of a cell wide, 60 units on a map. Routes share a line only into an actor they all reach, or out of one they all
