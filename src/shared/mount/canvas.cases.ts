@@ -82,8 +82,9 @@ export type Cases = {
   /**
    * Motion over a page that keeps its scroll (`scroll: 'page'`), on a step of two messages between two pairs of actors,
    * its clock held in the first and then set in the second: how far the camera took the drawing, in pixels, after a
-   * wheel alone, after a finger the browser took to scroll the page, and after a press. And whether that wheel was
-   * prevented.
+   * wheel alone, after one a listener of the page prevented, as a page that scrolls by its own hand does, after Ctrl and
+   * the wheel, after a finger the browser took to scroll the page, and after a press. And whether the canvas prevented
+   * the wheel alone.
    */
   lent: { went: number[]; prevented: boolean }
   /** After a drag is interrupted, only a fresh press on the shape can move it. */
@@ -1241,23 +1242,36 @@ const lent: Cases['lent'] = { went: [], prevented: true }
   const stage = host.querySelector<HTMLElement>('.tts-stage')!
   const drawing = () => stage.querySelector('svg')!
   const pairs = drawStory(parseStory(HERO), { step: 1, filmed: true }).play
-  for (const does of ['wheel', 'pointercancel', 'pointerup']) {
+  // a page that scrolls by its own hand prevents every wheel, before the stage hears of it
+  const own = (event: Event) => event.preventDefault()
+  for (const does of ['wheel', 'wheel of the page', 'zoom', 'pointercancel', 'pointerup']) {
     if (hasSteps(player)) player.replay()
     drawing().pauseAnimations()
     drawing().setCurrentTime(pairs.wait + pairs.hop / 2)
     await held(drawing)
-    const from = place(stage)
     const [x, y] = middle(stage)
-    if (does === 'wheel') {
-      const wheel = new WheelEvent('wheel', { deltaY: 40, bubbles: true, cancelable: true })
-      stage.dispatchEvent(wheel)
-      lent.prevented = wheel.defaultPrevented
-    } else {
+    if (does === 'pointercancel' || does === 'pointerup') {
       send(stage, 'pointerdown', 1, [x, y])
       // the browser says it took a finger once that finger has moved
       if (does === 'pointercancel') send(stage, 'pointermove', 1, [x, y - 18])
       send(stage, does, 1, [x, y])
+    } else {
+      if (does === 'wheel of the page') addEventListener('wheel', own, { capture: true, passive: false })
+      const wheel = new WheelEvent('wheel', {
+        deltaY: 40,
+        ctrlKey: does === 'zoom',
+        clientX: x,
+        clientY: y,
+        bubbles: true,
+        cancelable: true,
+      })
+      stage.dispatchEvent(wheel)
+      removeEventListener('wheel', own, { capture: true })
+      if (does === 'wheel') lent.prevented = wheel.defaultPrevented
     }
+    // where the drawing is once what the reader did has come to rest: a zoom moves it
+    await held(drawing)
+    const from = place(stage)
     drawing().setCurrentTime(pairs.wait + pairs.hop * 1.5)
     await held(drawing)
     lent.went.push(far(place(stage), from))

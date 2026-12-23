@@ -35,6 +35,12 @@ export function onPointerEnd(stage: HTMLElement, signal: AbortSignal, finish: (e
 }
 
 /**
+ * Whether a turn of the wheel zooms: with Ctrl or ⌘, and a pinch on a trackpad arrives as a wheel with Ctrl. Such a
+ * wheel is the canvas's whatever its page keeps, and a player that hears a wheel asks the same, so the two say one thing.
+ */
+export const zooming = (event: WheelEvent) => event.ctrlKey || event.metaKey
+
+/**
  * A scene the reader moves around in. `stage` holds the `<svg>`, and the part of the drawing on screen is its
  * viewBox: a pinch or Ctrl and the wheel zoom on the pointer, a drag moves the view, and so does the wheel alone
  * once the reader has zoomed or moved. While the whole drawing is in sight the wheel is left to the page, and so is
@@ -208,7 +214,7 @@ export function canvas(
   stage.addEventListener(
     'wheel',
     (event) => {
-      const zooms = event.ctrlKey || event.metaKey // a pinch on a trackpad arrives as a wheel with Ctrl
+      const zooms = zooming(event)
       if (!zooms && (scrolls || !box)) return
       event.preventDefault()
       stay()

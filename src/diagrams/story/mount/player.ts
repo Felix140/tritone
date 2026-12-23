@@ -13,7 +13,7 @@ import {
 import { esc } from '../../../shared/escape'
 import type { FoundIcon } from '../../../shared/icons'
 import { marked, marking } from '../../../shared/marks'
-import { canvas, EXPAND, ZOOM } from '../../../shared/mount/canvas'
+import { canvas, EXPAND, ZOOM, zooming } from '../../../shared/mount/canvas'
 import { claim, type Followed, follow, handOver } from '../../../shared/mount/host'
 import { CELL, moveActor } from '../layout'
 import { lit, shot, TAIL } from '../render/camera'
@@ -1390,8 +1390,9 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
   }
   if (view) {
     // A pointer or the wheel on the stage takes the view from the camera of Motion. Over a page that keeps its scroll,
-    // a wheel the canvas left to that page takes nothing, and a finger the browser took to scroll it gives the camera
-    // the view it had when the finger landed.
+    // the wheel takes it only where the canvas zooms with it (`zooming`): the wheel alone is the page's there, whatever
+    // a listener of that page did with it. And a finger the browser took to scroll the page gives the camera the view
+    // it had when the finger landed.
     let lent = false
     stage.addEventListener(
       'pointerdown',
@@ -1404,7 +1405,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     stage.addEventListener(
       'wheel',
       (event) => {
-        if (!scrolls || event.defaultPrevented) taken = true
+        if (!scrolls || zooming(event)) taken = true
       },
       { ...on, passive: true },
     )

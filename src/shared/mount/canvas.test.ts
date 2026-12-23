@@ -803,9 +803,10 @@ check('with no such option a moved view keeps one finger and the wheel, as it di
 check('over a page that keeps its scroll, Motion keeps its camera through a wheel and a finger that scrolled', () => {
   const { went, prevented } = cases!.lent
   expect(prevented).toBe(false)
-  // after the wheel and after the finger the browser took, the camera went on to the second pair; a press took the view
-  expect(went.map((pixels) => pixels > 20)).toEqual([true, true, false])
-  expect(went[2]).toBeLessThan(1)
+  // After the wheel alone, which a listener of the page may have prevented, and after the finger the browser took, the
+  // camera went on to the second pair. Ctrl and the wheel, which the canvas zooms with, and a press took the view
+  expect(went.map((pixels) => pixels > 20)).toEqual([true, true, false, true, false])
+  expect(Math.max(went[2], went[4])).toBeLessThan(1)
 })
 
 check('a move belongs to the drawn text, through a mistake, a pending mount, two drags and a reset', () => {
