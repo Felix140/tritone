@@ -557,10 +557,15 @@ test('markdown-it: a tritone fence becomes an iframe or an image, other fences a
   type Fence = (tokens: { info: string; content: string }[], index: number) => string
   const md = { renderer: { rules: { fence: () => 'ORIGINAL' } as Record<string, Fence | undefined> } }
   markdown(md, { host: 'https://d.example' })
+  // the frame is named after its story, as wide as its place and 16 by 10, and 560 pixels tall at least
   expect(md.renderer.rules.fence!(tokens, 0)).toBe(
-    `<iframe src="https://d.example/embed.html#${encode(story)}" title="Tritone diagram" loading="lazy" style="width:100%;height:560px;border:0"></iframe>\n`,
+    `<iframe src="https://d.example/embed.html#${encode(story)}" title="Hello" loading="lazy" style="border:0;width:100%;aspect-ratio:16/10;min-height:560px"></iframe>\n`,
   )
   expect(md.renderer.rules.fence!(tokens, 1)).toBe('ORIGINAL')
+  // a page that says a `height` has a frame that tall at any width, as it had before the frame grew with its page
+  const tall = { renderer: { rules: {} as Record<string, Fence | undefined> } }
+  markdown(tall, { host: 'https://d.example', height: 420 })
+  expect(tall.renderer.rules.fence!(tokens, 0)).toContain(' loading="lazy" style="border:0;width:100%;height:420px">')
   // a word after the tag is the model of the block, and whatever it holds stays inside the address
   const chosen = (info: string) => md.renderer.rules.fence!([{ info, content: 'flowchart LR' }], 0)
   expect(chosen('tritone city')).toContain(`src="https://d.example/embed.html?model=city#${encode('flowchart LR')}"`)
@@ -579,6 +584,57 @@ test('markdown-it: a tritone fence becomes an iframe or an image, other fences a
     expect(src).toBe(`${url}?model=flat`)
     const response = await handleSvg(new Request(src))
     expect(await response.text()).toBe((await render(content, { model: 'flat' })).svg)
+  }
+})
+
+test('markdown-it: a frame and a picture are named after the story or the trail they show', () => {
+  type Fence = (tokens: { info: string; content: string }[], index: number) => string
+  const named = (as: 'iframe' | 'image') => {
+    const md = { renderer: { rules: {} as Record<string, Fence | undefined> } }
+    markdown(md, { host: 'https://d.example', as })
+    const attribute = as === 'image' ? 'alt' : 'title'
+    return (content: string) => {
+      const written = md.renderer.rules.fence!([{ info: 'tritone', content }], 0)
+      // whatever the title holds, the block is one element, and its name is one attribute of it
+      expect(written.match(/<[a-z/]/g)).toEqual(as === 'image' ? ['<p', '<i', '</'] : ['<i', '</'])
+      return new RegExp(` ${attribute}="([^"]*)" loading="lazy"`).exec(written)?.[1]
+    }
+  }
+  for (const name of [named('iframe'), named('image')]) {
+    // the two blocks of one page say which is which
+    expect(name('story How an order is placed\na(laptop)[You]')).toBe('How an order is placed')
+    expect(name('story How a refund is paid\na(laptop)[You]')).toBe('How a refund is paid')
+    expect(name('trail The way to the paid plan\nmilestone a[Go live]')).toBe('The way to the paid plan')
+    // a title in quotes is named without them, as the parsers read it, and a comment after it is no part of it
+    expect(name('story "How an order is placed"\na(laptop)[You]')).toBe('How an order is placed')
+    expect(name('trail "Launch" %% the first draft')).toBe('Launch')
+    // the title is on the first line that is not blank or a comment
+    expect(name('\n  \n%% a draft\n   %% of an order\n\tstory Hello\na(server)[A]')).toBe('Hello')
+    expect(name(`${'\n'.repeat(50_000)}story Hello`)).toBe('Hello')
+    // a title that tries to end its attribute and start an element: the page reads it back as the text it was
+    expect(name('story x" onload="alert(1)"><script>alert(1)</script> & more')).toBe(
+      'x&#34; onload=&#34;alert(1)&#34;&#62;&#60;script&#62;alert(1)&#60;/script&#62; &#38; more',
+    )
+    // quotes are taken off as a pair, and one alone is part of the title
+    expect(name('story "Hello')).toBe('&#34;Hello')
+    // the name has no space around it, whatever the quotes held
+    expect(name('story "  Hello "')).toBe('Hello')
+    // Mermaid text is never read here, and a story with no title has nothing to be named after: a title of spaces
+    // alone is none, since a frame named with spaces has no name for a screen reader
+    for (const content of [
+      'flowchart LR\n  a --> b',
+      'sequenceDiagram\n  title story Hello',
+      'story',
+      'story ""',
+      'story "  "\na(server)[API]',
+      'trail "\t"\nmilestone a[Go live]',
+      'story\nsubtitle Hello',
+      'storyboard Hello',
+      '%% story Hello',
+      '',
+    ]) {
+      expect(name(content)).toBe('Tritone diagram')
+    }
   }
 })
 

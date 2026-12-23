@@ -373,7 +373,7 @@ the tag is the model it is drawn in. Its options are a `MarkdownOptions`, one of
 
 | Options | Write |
 | --- | --- |
-| `{ host: string, as?: 'iframe' \| 'image', height?: number }` | An iframe of the player, by default, or the image that plays by itself, `as: 'image'`, for a renderer that strips iframes. `host` is the address of a site that serves Tritone, with no slash at the end; `height` is the height of the iframe, in pixels, 560 by default |
+| `{ host: string, as?: 'iframe' \| 'image', height?: number }` | An iframe of the player, by default, or the image that plays by itself, `as: 'image'`, for a renderer that strips iframes. `host` is the address of a site that serves Tritone, with no slash at the end. The iframe is as wide as its place and 16 by 10, and 560 pixels tall at least; `height` gives it that height at any width instead, in pixels. The `title` of the iframe and the `alt` of the image are the title of the story or of the trail, and "Tritone diagram" for Mermaid text and for a story with no title |
 | `{ as: 'element' }` | The text itself in a `<pre class="tritone">`, for a page that loads Tritone and calls [`run()`](#drawing) |
 
 It depends on no version of markdown-it. See [the Markdown plugin](embedding.md#2-markdown-plugin).
@@ -420,7 +420,7 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 | `tritone` | The [API](#tritone), and all a story needs | 50.3 kB |
 | `tritone/highlight` | `highlight` | 0.8 kB |
 | `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 6.1 kB |
-| `tritone/markdown-it` | The [Markdown plugin](embedding.md#2-markdown-plugin) | 0.6 kB |
+| `tritone/markdown-it` | The [Markdown plugin](embedding.md#2-markdown-plugin) | 0.7 kB |
 | `tritone/server` | `handleSvg` draws a [Markdown image](embedding.md#3-markdown-image) of a story or a [trail](trail.md). `iconsOf` returns packs holding just the [icons](plugins.md#icon-packs) it names. `handleStore` serves [diagrams kept sealed](embedding.md#a-diagram-kept-sealed) | 28.0 kB |
 
 If `detect(text)` returns `graph`, load [Mermaid](graph.md) before calling `render` or `mount`. The page supplies

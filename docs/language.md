@@ -467,8 +467,8 @@ is made of, past what one story holds, is Mermaid text drawn `flat`, and each fl
   little of the ink on the paper, with round corners and no outline, so an actor reads as a box and the only lines
   of a map are its routes and the borders of its zones. A name of up to 14 characters is on one line, a longer one
   on two, which goes on where a word ends, or where the line does when what is left would not fit on the second,
-  and one of more than 28 is cut. The whole card is the actor's under a pointer, its name too: an icon
-  drawn in lines is hollow, and a press between two of its lines still takes the actor.
+  so one of up to 28 is whole, and one the two lines do not hold is cut. The whole card is the actor's under a pointer,
+  its name too: an icon drawn in lines is hollow, and a press between two of its lines still takes the actor.
 - **Cards stand in rows and columns**, with the same room between two neighbours, 72 units across and down: that
   room is where the routes run and where the labels of the messages stand. The paper is dotted and has no line of
   its own: a line of a grid among the routes of a map would read as one of them.
@@ -1148,7 +1148,7 @@ move.
   names a moment after it first drew the story with none. The extension for VS Code and Cursor registers none, and
   draws a story with icons as one with none.
 - Flat, the shape of a kind is the floor's, seen from the same angle: a small picture in three dimensions on a map
-  that has two. Every card is one size, so a name longer than its two lines is cut, at 28 characters. A zone
+  that has two. Every card is one size, so a name longer than its two lines is cut, to 28 characters at most. A zone
   takes room on every side for each zone inside it, so a map of zones in zones is wide, and on a phone its names
   are under 11 pixels: read it there with Motion. A name keeps to its card on every map, so one long name makes
   the labels of a whole map smaller, in a canvas where shorter names would be written larger than the drawing has
@@ -1162,7 +1162,7 @@ move.
   beside cards they stand closer than 12 units there. The title of an outer zone that is written larger from far
   stands at the left end of its plate, wherever the routes cross its edge, and one with the end of a route near
   that end of its plate is no larger than the names. A shape much taller than it is wide is
-  small on its card. The MCP server draws stories on the floor only.
+  small on its card. The MCP server draws a story on its floor unless its tool is called with `flat`.
 - Routes side by side are put in order by the side each turns to, with no search for the fewest crossings: on a
   busy map two of them may cross where another order would not, and five along one line are a band about a third
   of a cell wide, 60 units on a map. Routes share a line only into an actor they all reach, or out of one they all
