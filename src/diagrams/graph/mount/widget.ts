@@ -90,7 +90,7 @@ export function mountScene(
   }
   // a drag turns the scene, so the view moves with Shift held, the middle button or the wheel
   const view = options.canvas
-    ? canvas(stage, (event) => event.shiftKey, on.signal, kept?.box, sized, reduced)
+    ? canvas(stage, (event) => event.shiftKey, on.signal, kept?.box, sized, reduced, options.scroll === 'page')
     : undefined
 
   const draw = () => {
@@ -129,7 +129,7 @@ export function mountScene(
     const node = graph.nodes.find((n) => n.id === selected)
     if (!node) {
       const bars = base.items.some((item) => item.kind === 'bar')
-      panel.innerHTML = `<p class="tritone-hint">Select a node to read its notes and links${bars ? ', or a bar to read the links it counts' : ''}. Drag to rotate.${view ? ' Drag a node to move it. Pinch to zoom, then scroll to move.' : ''}</p>`
+      panel.innerHTML = `<p class="tritone-hint">Select a node to read its notes and links${bars ? ', or a bar to read the links it counts' : ''}. Drag to rotate.${view ? ` Drag a node to move it. Pinch to zoom${options.scroll === 'page' ? '' : ', then scroll to move'}.` : ''}</p>`
       return
     }
     panel.innerHTML = said(node)
@@ -209,8 +209,14 @@ export function mountScene(
   )
   onPointerEnd(stage, on.signal, (e) => {
     if (active?.pointer !== e.pointerId) return
-    const node = active.node
+    const { node, pans, yaw, pitch } = active
     active = undefined
+    // A finger the browser takes to scroll the page has turned the scene a little before it says so: the angle is
+    // the one that finger found.
+    if (e.type === 'pointercancel' && moved && !node && !pans) {
+      Object.assign(camera, { yaw, pitch })
+      if (!queued) draw()
+    }
     if (!view || !node || !moved) return
     view.release()
     if (e.type !== 'pointerup') {

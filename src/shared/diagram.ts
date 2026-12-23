@@ -22,6 +22,14 @@ export interface Options {
    * story the reader also drags actors to other floor cells. Give the element a height.
    */
   canvas?: boolean
+  /**
+   * A canvas: `'page'` leaves the page its scroll over the scene, whatever the view. One finger that goes up or down
+   * and the wheel alone scroll the page even once the view is zoomed or moved, by the reader or by the camera of
+   * Motion; a finger that goes sideways, a pinch, Ctrl or ⌘ and the wheel, a drag of the mouse, the buttons and the
+   * keys still move and zoom it. For a diagram a reader scrolls on from, as at the top of a page. Without it a view
+   * that is zoomed or moved keeps every finger and the wheel.
+   */
+  scroll?: 'page'
   /** The `view` of the diagram that was in the element before, to open on the same framing. */
   view?: unknown
   /**

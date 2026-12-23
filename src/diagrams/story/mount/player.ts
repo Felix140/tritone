@@ -744,6 +744,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
       )
     }
   }
+  const scrolls = options.scroll === 'page' // the page keeps its scroll over the stage, whatever the view: see `canvas`
   // a press on an actor is the start of its move; anywhere else it moves the view
   const view = options.canvas
     ? canvas(
@@ -753,6 +754,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
         Array.isArray(options.view) ? options.view : undefined,
         sized,
         reduced,
+        scrolls,
       )
     : undefined
 
@@ -1387,16 +1389,35 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     stage.addEventListener('pointerleave', () => hover(), on)
   }
   if (view) {
-    // a pointer or the wheel on the stage takes the view from the camera of Motion
-    for (const type of ['pointerdown', 'wheel']) {
+    // A pointer or the wheel on the stage takes the view from the camera of Motion. Over a page that keeps its scroll,
+    // a wheel the canvas left to that page takes nothing, and a finger the browser took to scroll it gives the camera
+    // the view it had when the finger landed.
+    let lent = false
+    stage.addEventListener(
+      'pointerdown',
+      () => {
+        lent = !taken
+        taken = true
+      },
+      { ...on, passive: true },
+    )
+    stage.addEventListener(
+      'wheel',
+      (event) => {
+        if (!scrolls || event.defaultPrevented) taken = true
+      },
+      { ...on, passive: true },
+    )
+    if (scrolls)
       stage.addEventListener(
-        type,
+        'pointercancel',
         () => {
-          taken = true
+          if (!lent) return
+          taken = false
+          direct()
         },
-        { ...on, passive: true },
+        on,
       )
-    }
     stage.addEventListener(
       'pointerdown',
       (event) => {
