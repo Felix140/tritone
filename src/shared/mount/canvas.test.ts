@@ -441,6 +441,26 @@ type Motion = {
 /** Change the preference on the same players, with a film on screen and a node picked. Read the dashes
  * of a map and its stream at two moments of the clock, then try the controls each player offers. */
 async function quiet({ send, read }: Driver) {
+  // The page of the cases holds hundreds of drawings, and every player on it answers a change of the preference in
+  // the one turn the browser tells them in: about 150 ms here, and more on a slower machine. So nothing is read a set
+  // time after the page was asked for something: it is asked until it says so, and what it did not say within five
+  // seconds is a sentence here, which a check reads first
+  const late: string[] = []
+  const until = async (what: string, said: string) => {
+    for (let tries = 0; tries < 200; tries++) {
+      if (await read<boolean>(said)) return
+      await Bun.sleep(25)
+    }
+    late.push(`the page did not ${what} within 5 seconds`)
+  }
+  /** Sets the preference, and waits for the page that follows the film to have heard of it, the last a player tells. */
+  const prefer = async (value: string) => {
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value }] })
+    await until(
+      `hear that its reader asks for ${value === 'reduce' ? 'less motion' : 'no less motion'}`,
+      `JSON.parse(document.querySelector('#live').dataset.followed).reducedMotion === ${value === 'reduce'}`,
+    )
+  }
   const dashes: string[][] = []
   const pictures: { dot: number | null; growing: number; whole: number; words: string[]; scale: string }[][][] = []
   const players = () =>
@@ -462,7 +482,7 @@ async function quiet({ send, read }: Driver) {
   await read("document.getElementById('live').scrollIntoView({ block: 'center' })")
   const states: Motion[] = []
   for (const value of ['no-preference', 'reduce']) {
-    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value }] })
+    await prefer(value)
     const offsets: string[] = []
     for (const part of ['.route.way', '.pkt.stream']) {
       for (const t of [0.2, 0.8]) {
@@ -510,14 +530,13 @@ async function quiet({ send, read }: Driver) {
     graph.querySelector('[data-do=in]').click()
     requestAnimationFrame(() => { graph.dataset.zoom = (width / box.width).toFixed(2) })
   })()`)
-  await Bun.sleep(100)
+  await until('draw the frame after a press on Zoom in', "'zoom' in document.querySelector('#selected').dataset")
   const turned = await players()
   const zoom = await read<string>("document.querySelector('#selected').dataset.zoom")
-  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: '' }] })
-  await Bun.sleep(150)
+  await prefer('')
   const back = await players()
   await read("document.querySelector('#live [data-do=play]').click()")
-  return { dashes, pictures, states, turned, zoom, back, replay: await players() }
+  return { dashes, pictures, states, turned, zoom, back, replay: await players(), late }
 }
 
 /**
@@ -1217,7 +1236,10 @@ check('a live change to less motion ends a film, keeps the selected node and sto
     zoom,
     back,
     replay,
+    late,
   } = cases!.quiet
+  // the page answered each change, in its own time
+  expect(late).toEqual([])
   expect(playing).toEqual({
     step: '1',
     followed: [true, true, false],
