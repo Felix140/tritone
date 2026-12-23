@@ -467,8 +467,8 @@ is made of, past what one story holds, is Mermaid text drawn `flat`, and each fl
   little of the ink on the paper, with round corners and no outline, so an actor reads as a box and the only lines
   of a map are its routes and the borders of its zones. A name of up to 14 characters is on one line, a longer one
   on two, which goes on where a word ends, or where the line does when what is left would not fit on the second,
-  and one of more than 28 is cut. The whole card is the actor's under a pointer, its name too: an icon
-  drawn in lines is hollow, and a press between two of its lines still takes the actor.
+  so one of up to 28 is whole, and one the two lines do not hold is cut. The whole card is the actor's under a pointer,
+  its name too: an icon drawn in lines is hollow, and a press between two of its lines still takes the actor.
 - **Cards stand in rows and columns**, with the same room between two neighbours, 72 units across and down: that
   room is where the routes run and where the labels of the messages stand. The paper is dotted and has no line of
   its own: a line of a grid among the routes of a map would read as one of them.

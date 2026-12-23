@@ -43,8 +43,8 @@ what a part does in its notes, which a press on it shows.
 Past 15 actors a flat story is [a map for a wide screen](language.md#the-flat-view), and holds up to 40 of them,
 in zones two or three deep: a system seen whole, once, with one flow through it. Its names keep to their cards, so
 with the whole map in sight they are small, and the reader zooms in or follows the flow with Motion. Keep its names
-to 14 characters, which is what a line of a card holds: a longer one goes on two lines, and one of more than 28 is
-cut. And keep its zones shallow: every zone in a zone takes room around it.
+to 14 characters, which is what a line of a card holds: a longer one goes on two lines, whole up to 28 characters,
+and one the two lines do not hold is cut. And keep its zones shallow: every zone in a zone takes room around it.
 
 ## A subject larger than one diagram
 
