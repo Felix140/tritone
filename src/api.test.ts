@@ -619,12 +619,17 @@ test('markdown-it: a frame and a picture are named after the story or the trail 
     )
     // quotes are taken off as a pair, and one alone is part of the title
     expect(name('story "Hello')).toBe('&#34;Hello')
-    // Mermaid text is never read here, and a story with no title has nothing to be named after
+    // the name has no space around it, whatever the quotes held
+    expect(name('story "  Hello "')).toBe('Hello')
+    // Mermaid text is never read here, and a story with no title has nothing to be named after: a title of spaces
+    // alone is none, since a frame named with spaces has no name for a screen reader
     for (const content of [
       'flowchart LR\n  a --> b',
       'sequenceDiagram\n  title story Hello',
       'story',
       'story ""',
+      'story "  "\na(server)[API]',
+      'trail "\t"\nmilestone a[Go live]',
       'story\nsubtitle Hello',
       'storyboard Hello',
       '%% story Hello',
