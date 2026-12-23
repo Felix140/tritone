@@ -372,7 +372,7 @@ the tag is the model it is drawn in. Its options are a `MarkdownOptions`, one of
 
 | Options | Write |
 | --- | --- |
-| `{ host: string, as?: 'iframe' \| 'image', height?: number }` | An iframe of the player, by default, or the image that plays by itself, `as: 'image'`, for a renderer that strips iframes. `host` is the address of a site that serves Tritone, with no slash at the end. The iframe is as wide as its place and 16 by 10, and `height` is its least height, in pixels, 560 by default. The `title` of the iframe and the `alt` of the image are the title of the story or of the trail, and "Tritone diagram" for Mermaid text and for a story with no title |
+| `{ host: string, as?: 'iframe' \| 'image', height?: number }` | An iframe of the player, by default, or the image that plays by itself, `as: 'image'`, for a renderer that strips iframes. `host` is the address of a site that serves Tritone, with no slash at the end. The iframe is as wide as its place and 16 by 10, and 560 pixels tall at least; `height` gives it that height at any width instead, in pixels. The `title` of the iframe and the `alt` of the image are the title of the story or of the trail, and "Tritone diagram" for Mermaid text and for a story with no title |
 | `{ as: 'element' }` | The text itself in a `<pre class="tritone">`, for a page that loads Tritone and calls [`run()`](#drawing) |
 
 It depends on no version of markdown-it. See [the Markdown plugin](embedding.md#2-markdown-plugin).

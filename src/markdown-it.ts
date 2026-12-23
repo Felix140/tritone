@@ -7,7 +7,10 @@ export type MarkdownOptions =
       host: string
       /** `iframe`: the interactive player. `image`: the self-playing SVG, for renderers that strip iframes. */
       as?: 'iframe' | 'image'
-      /** The least height of the iframe, in pixels, 560 with none: it is as wide as its place, and 16 by 10. */
+      /**
+       * The height of the iframe, in pixels, at any width. With none it is as wide as its place and 16 by 10, so it
+       * grows with its page, and 560 pixels tall at least.
+       */
       height?: number
     }
   /** `element`: the text itself in a `<pre class="tritone">`, for a page that loads Tritone and calls `run()`. */
@@ -57,6 +60,7 @@ export default function tritoneMarkdown(md: MarkdownIt, options: MarkdownOptions
     const name = esc(title?.trim() || 'Tritone diagram')
     return options.as === 'image'
       ? `<p><img src="${options.host}/svg/${source}.svg${model === 'flat' ? '?model=flat' : ''}" alt="${name}" loading="lazy"></p>\n`
-      : `<iframe src="${options.host}/embed.html${model ? `?model=${encodeURIComponent(model)}` : ''}#${source}" title="${name}" loading="lazy" style="border:0;width:100%;aspect-ratio:16/10;min-height:${Number(options.height ?? 560)}px"></iframe>\n`
+      : // a page that says a height keeps a frame that tall: only the frame of a page that says none grows
+        `<iframe src="${options.host}/embed.html${model ? `?model=${encodeURIComponent(model)}` : ''}#${source}" title="${name}" loading="lazy" style="border:0;width:100%;${options.height == null ? 'aspect-ratio:16/10;min-height:560px' : `height:${Number(options.height)}px`}"></iframe>\n`
   }
 }

@@ -562,12 +562,10 @@ test('markdown-it: a tritone fence becomes an iframe or an image, other fences a
     `<iframe src="https://d.example/embed.html#${encode(story)}" title="Hello" loading="lazy" style="border:0;width:100%;aspect-ratio:16/10;min-height:560px"></iframe>\n`,
   )
   expect(md.renderer.rules.fence!(tokens, 1)).toBe('ORIGINAL')
-  // `height` is that least height
+  // a page that says a `height` has a frame that tall at any width, as it had before the frame grew with its page
   const tall = { renderer: { rules: {} as Record<string, Fence | undefined> } }
   markdown(tall, { host: 'https://d.example', height: 420 })
-  expect(tall.renderer.rules.fence!(tokens, 0)).toContain(
-    'style="border:0;width:100%;aspect-ratio:16/10;min-height:420px"',
-  )
+  expect(tall.renderer.rules.fence!(tokens, 0)).toContain(' loading="lazy" style="border:0;width:100%;height:420px">')
   // a word after the tag is the model of the block, and whatever it holds stays inside the address
   const chosen = (info: string) => md.renderer.rules.fence!([{ info, content: 'flowchart LR' }], 0)
   expect(chosen('tritone city')).toContain(`src="https://d.example/embed.html?model=city#${encode('flowchart LR')}"`)
