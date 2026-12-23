@@ -173,8 +173,9 @@ Say what the reader should understand, and let the agent choose with this page. 
 - "Write this launch plan as a Tritone trail: a milestone for each stage, with when it is due, who owns it and
   what could stop it, and `now` under the one we are at."
 
-In a chat, the [MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server) draws stories only: a map of a whole system is out of its
-reach there. Ask for the flow that answers your question; the model offers the others.
+In a chat, the [MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server) draws stories and trails, and no Mermaid text:
+a map of a whole system is out of its reach there. Ask for the flow that answers your question; the model offers the
+others.
 
 ## When it is too much
 
