@@ -152,6 +152,7 @@ understands, and leaves the others:
 | `step` | Stories and trails | The step to open on, counted from 0, through the [flows](language.md#flows) of a story that has some. Given to `render`, the picture is that step, still. In a [trail](trail.md) 0 is its start and 1 its first milestone, and with no `step` its player opens on the milestone marked `now`. A sequence diagram of Mermaid is a story for every option of this table that is for stories |
 | `paper` | Stories and trails, given to `render` | `false` leaves the paper out, for a drawing that goes on a surface of the page's own, with something drawn behind it |
 | `canvas` | All built-in types | `true` shows the scene as a [canvas](embedding.md#the-canvas): it takes the room of its element, which needs a height, and the reader zooms, moves around and drags actors to other cells |
+| `scroll` | All built-in types on a canvas | `'page'` leaves [the page its scroll](embedding.md#a-page-that-keeps-its-scroll) over the scene, whatever the view: one finger that goes up or down and the wheel alone scroll the page even once the view is zoomed or moved, by the reader or by the camera of Motion. A finger that goes sideways, two fingers, `Ctrl` or `⌘` and the wheel, a drag of the mouse, the buttons and the keys still move and zoom the view. Without it a view that is zoomed or moved keeps every finger and the wheel |
 | `view` | All built-in types | The `view` of the handle of the diagram that was in the element, to open where the reader was |
 | `keys` | Stories and trails | `false` leaves out the line under the player that says its keys, for a page that says them itself, or has no room for them |
 | `play` | Stories and trails on a canvas | `true` starts [a film](embedding.md#a-film): Motion on, and each step going on to the next by itself, the last to the first. Nothing of it for a reader who asked for less motion |
@@ -446,7 +447,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 83.9 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start, and a CDN
+it: 84.1 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start, and a CDN
 serves it as it is: see [install](quick-start.md#install). In a checkout of the source, `pnpm run build` writes the
 same file, with the Bun the checkout installs:
 
@@ -458,7 +459,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-53.9 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+54.0 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 

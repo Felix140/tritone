@@ -18,7 +18,8 @@
  * the drawing, and what lies over it. There the browser is asked what is under a point, as a press would find it.
  *
  * Last, what the test uses with real input once it has read the cases: the row of a story of 35 steps, a story of two
- * flows and the map of a graph as the model `flat` hands it to the player.
+ * flows, the map of a graph as the model `flat` hands it to the player, and the canvases whose page keeps its scroll,
+ * one of them this page again in a frame, which it is when its address ends in `?frame`.
  */
 
 import { mapOf } from '../../diagrams/graph/map'
@@ -78,6 +79,27 @@ export type Cases = {
   /** What the stylesheet leaves to the browser of a finger on a story: once the finger has moved the view, then
    * once the browser took it to scroll the page. */
   scrolled: string[]
+  /**
+   * Motion over a page that keeps its scroll (`scroll: 'page'`), on a step of two messages between two pairs of actors,
+   * its clock held in the first and then set in the second: how far the camera took the drawing, in pixels, after a
+   * wheel alone, after one a listener of the page prevented, as a page that scrolls by its own hand does, after Ctrl and
+   * the wheel, after a finger the browser took to scroll the page, and after a press. And whether the canvas prevented
+   * the wheel alone.
+   */
+  lent: { went: number[]; prevented: boolean }
+  /**
+   * A finger that landed on an actor, went past the edge of its cell and was then taken by the browser to scroll the
+   * page: on a story whose step its reader paused, over a page that keeps its scroll with a view that reader zoomed
+   * (`floor`, `flat`) and with no such option on a drawing that is whole (`whole`), and under Motion with the clock of
+   * the drawing held (`motion`). Whether the story was drawn again under the finger, what the button that runs the step
+   * does before and after, the second of the step before and after, whether the view is the one it was, how far the
+   * actor is from where it stood, in pixels, how many moves were told, and how far the camera then took the drawing
+   * once the clock was set in a later message.
+   */
+  unmoved: Record<
+    'floor' | 'flat' | 'whole' | 'motion',
+    { drawn: boolean; playback: string[]; time: number[]; same: boolean; back: number; told: number; went: number }
+  >
   /** After a drag is interrupted, only a fresh press on the shape can move it. */
   cancelled: { preview: number; restored: number; reentered: number; touch: string; moves: number[] }[]
   restoredCells: string[]
@@ -691,6 +713,56 @@ async function pinch(stage: HTMLElement, first: Element): Promise<Pinch> {
   }
 }
 
+/**
+ * The story of the canvases whose page keeps its scroll. Its first step is a message between two of its four actors,
+ * which is all the camera of Motion shows of it; its second is two messages, one after the other, between two pairs.
+ */
+const HERO = `story A hero
+you(laptop)[Browser]
+api(server)[API]
+db(database)[DB]
+log(storage)[Log]
+step Ask
+  you -> api: GET /
+step Read
+  you -> api: POST /
+  db -> log: line`
+/**
+ * What the test reads of a canvas before and after a real finger or a real wheel: what is on screen with where its
+ * reader looks, the moves it told of, what the stylesheet leaves to the browser of a finger on its stage, and two
+ * points of that stage in the window, one on a shape a finger drags, where there is one, and one on the floor.
+ */
+const readOf = (host: HTMLElement, handle: { view: unknown }, told: { moves: number }) => {
+  const stage = host.querySelector<HTMLElement>('.tts-stage,.tritone-stage')!
+  const shape = (at: Point) => document.elementFromPoint(...at)?.closest('[data-actor],[data-id]')
+  const { x, y, width, height } = stage.getBoundingClientRect()
+  const parts = [0.5, 0.7, 0.3, 0.9]
+  return {
+    view: JSON.stringify([stage.querySelector('svg')!.getAttribute('viewBox'), handle.view]),
+    moves: told.moves,
+    touch: getComputedStyle(stage).touchAction,
+    on: Array.from(stage.querySelectorAll('[data-actor],[data-id]'), middle).find(shape),
+    off: parts
+      .flatMap((down) => parts.map((across): Point => [x + width * across, y + height * down]))
+      .find((at) => stage.contains(document.elementFromPoint(...at)) && !shape(at)),
+  }
+}
+// This page as the frame of a page of another origin: one story under Motion, mounted for a page that keeps its scroll,
+// in a page that does not scroll itself, and none of the cases. The page around it cannot read it, so it is told what
+// the test reads, many times a second.
+if (location.search === '?frame') {
+  document.documentElement.style.cssText = 'height:100%;overflow:hidden'
+  document.body.style.cssText = 'height:100%;margin:0'
+  const host = document.body.appendChild(document.createElement('div'))
+  host.style.height = '100%'
+  const told = { moves: 0 }
+  host.addEventListener('tritone:move', () => told.moves++)
+  const inner = mountStory(host, parseStory(HERO), { canvas: true, scroll: 'page' })
+  if (hasChoices(inner)) inner.setMotion(true)
+  setInterval(() => parent.postMessage(readOf(host, inner, told), '*'), 50)
+  await new Promise(() => {}) // nothing else of this page runs in a frame
+}
+
 const story = parseStory(`story Why checkout was slow
 
 you(laptop)[Browser]
@@ -1171,6 +1243,53 @@ film.lit.push(painted('-1'))
 film.pressed.push(control().getAttribute('aria-pressed'))
 film.rest.push(dim())
 film.whole = reel().getAttribute('viewBox') === reel().dataset.whole && !screen().hasAttribute('data-moved')
+
+// Motion over a page that keeps its scroll: the step of two messages between two pairs, on a stage the width of a
+// phone, which does not show the four. Its clock is held in the first message, the reader does one thing, and the clock
+// is set in the second: a camera that still has the view goes there.
+const lent: Cases['lent'] = { went: [], prevented: true }
+{
+  const { host } = frame('story, Motion, over a page that keeps its scroll', () => {})
+  const player = mountStory(host, parseStory(HERO), { canvas: true, scroll: 'page', step: 1 })
+  if (hasChoices(player)) player.setMotion(true)
+  const stage = host.querySelector<HTMLElement>('.tts-stage')!
+  const drawing = () => stage.querySelector('svg')!
+  const pairs = drawStory(parseStory(HERO), { step: 1, filmed: true }).play
+  // a page that scrolls by its own hand prevents every wheel, before the stage hears of it
+  const own = (event: Event) => event.preventDefault()
+  for (const does of ['wheel', 'wheel of the page', 'zoom', 'pointercancel', 'pointerup']) {
+    if (hasSteps(player)) player.replay()
+    drawing().pauseAnimations()
+    drawing().setCurrentTime(pairs.wait + pairs.hop / 2)
+    await held(drawing)
+    const [x, y] = middle(stage)
+    if (does === 'pointercancel' || does === 'pointerup') {
+      send(stage, 'pointerdown', 1, [x, y])
+      // the browser says it took a finger once that finger has moved
+      if (does === 'pointercancel') send(stage, 'pointermove', 1, [x, y - 18])
+      send(stage, does, 1, [x, y])
+    } else {
+      if (does === 'wheel of the page') addEventListener('wheel', own, { capture: true, passive: false })
+      const wheel = new WheelEvent('wheel', {
+        deltaY: 40,
+        ctrlKey: does === 'zoom',
+        clientX: x,
+        clientY: y,
+        bubbles: true,
+        cancelable: true,
+      })
+      stage.dispatchEvent(wheel)
+      removeEventListener('wheel', own, { capture: true })
+      if (does === 'wheel') lent.prevented = wheel.defaultPrevented
+    }
+    // where the drawing is once what the reader did has come to rest: a zoom moves it
+    await held(drawing)
+    const from = place(stage)
+    drawing().setCurrentTime(pairs.wait + pairs.hop * 1.5)
+    await held(drawing)
+    lent.went.push(far(place(stage), from))
+  }
+}
 
 // two actors come at the second step, and go when the reader steps back
 const pop: Cases['pop'] = { came: [first], names: 0, off: 0, left: [] }
@@ -3804,6 +3923,81 @@ for (const model of ['floor', 'flat'] as const) {
   }
 }
 
+// A finger that lands on an actor and that the browser takes to scroll its page, once it has gone past the edge of the
+// actor's cell: the story was drawn with the actor where it would be let go, and is drawn as it was. A step its reader
+// paused is still paused, at the second it had reached, and no move is told: over a page that keeps its scroll, on a view
+// that reader zoomed, floor and flat, and with no such option on a drawing that is whole. Under Motion, as in `lent`,
+// the step is at its second too, and the camera still has the view.
+const unmoved = {} as Cases['unmoved']
+for (const name of ['floor', 'flat', 'whole', 'motion'] as const) {
+  const { host, told } = ours(
+    `story, a finger on an actor that the browser takes, ${name}`,
+    name === 'motion' ? undefined : 'width:560px;height:480px',
+  )
+  const player = await mount(
+    host,
+    name === 'motion'
+      ? HERO
+      : 'story Taken\nweb(laptop)[Browser] at 1,0\napi(server)[Orders] at 3,0\ndb(database)[Orders DB] at 3,2\nstep Send\n  web -> api: POST /orders\n  api -> db: INSERT',
+    name === 'whole'
+      ? { canvas: true }
+      : name === 'motion'
+        ? { canvas: true, scroll: 'page', step: 1 }
+        : { canvas: true, scroll: 'page', model: name },
+  )
+  if (!hasSteps(player) || !hasCanvas(player) || !hasChoices(player))
+    throw new Error('canvas.cases.ts: a story in a canvas gave no handle of one')
+  const stage = host.querySelector<HTMLElement>('.tts-stage')!
+  const drawing = () => stage.querySelector('svg')!
+  const actor = () => stage.querySelector<SVGElement>('[data-actor="api"]')!
+  let later = 0
+  if (name === 'motion') {
+    player.setMotion(true)
+    const pairs = drawStory(parseStory(HERO), { step: 1, filmed: true }).play
+    drawing().pauseAnimations()
+    drawing().setCurrentTime(pairs.wait + pairs.hop / 2)
+    later = pairs.wait + pairs.hop * 1.5
+  } else {
+    if (name !== 'whole') player.zoomIn()
+    drawing().setCurrentTime(0.6)
+    player.pause()
+  }
+  await held(drawing)
+  const before = [player.getSnapshot().playback, drawing().getCurrentTime(), JSON.stringify(player.view)] as const
+  const from = middle(actor())
+  const first = drawing()
+  send(actor(), 'pointerdown', 1, from)
+  // farther at each move, until the story is drawn with the actor in another cell
+  let to = from
+  for (let out = 30; out <= 300 && drawing() === first; out += 30) {
+    to = [from[0] + 6, from[1] + out]
+    send(stage, 'pointermove', 1, to)
+  }
+  const drawn = drawing() !== first
+  send(stage, 'pointercancel', 1, to)
+  // under Motion the clock of the drawing is held again, as it was: the player itself was not paused
+  if (name === 'motion') drawing().pauseAnimations()
+  // an actor that glides back to its cell has the time to
+  await pause(400)
+  await held(drawing)
+  const seen = {
+    drawn,
+    playback: [before[0], player.getSnapshot().playback],
+    time: [before[1], drawing().getCurrentTime()],
+    same: JSON.stringify(player.view) === before[2],
+    back: far(middle(actor()), from),
+    told: told.moves,
+    went: 0,
+  }
+  if (name === 'motion') {
+    const stood = place(stage)
+    drawing().setCurrentTime(later)
+    await held(drawing)
+    seen.went = far(place(stage), stood)
+  }
+  unmoved[name] = seen
+}
+
 // Between two steps a pause holds everything, the plate that grows on a clock of its own too, and the message that
 // stood on the end of its line goes with no tip under it
 const between: Cases['between'] = { plate: [], tip: [], unseen: [], lands: [] }
@@ -4137,6 +4331,53 @@ frame(
 const traced = frame('a story with every link, beside the maps', (host) => mountStory(host, tale, { links: true }), '')
 const routes = Array.from(traced.host.querySelectorAll('.tts-stage .route:not(.now)'))
 
+// Canvases whose page keeps its scroll (`scroll: 'page'`), left on the page for the test too, which slides a real finger
+// and turns a real wheel over each: a story whose view the camera of Motion moved, then a story, a trail and a graph in
+// space whose view their reader zoomed, and a story that keeps a zoomed view as every canvas did, beside them. Last, this
+// page in a frame, which is a page of another origin to the browser: an address of `file:` is an origin of its own.
+// What the test reads of each is `scrolling`, with how far the page has scrolled
+const paging: Record<string, () => Partial<ReturnType<typeof readOf>>> = {}
+for (const name of ['motion', 'zoomed', 'trail', 'graph', 'off']) {
+  const { host, told } = frame(
+    `${name}: a canvas ${name === 'off' ? 'that keeps a moved view' : 'whose page keeps its scroll'}, under a real finger and a real wheel`,
+    () => {},
+  )
+  host.id = `scroll-${name}`
+  const options = name === 'off' ? { canvas: true } : ({ canvas: true, scroll: 'page' } as const)
+  const player: unknown =
+    name === 'graph'
+      ? mountScene(host, graph, blocks, options)
+      : name === 'trail'
+        ? await mount(host, 'trail A launch\nstart A free beta\nmilestone billing[Billing]\ngoal 1,000 teams', options)
+        : mountStory(host, parseStory(HERO), options)
+  if (!hasCanvas(player)) throw new Error('canvas.cases.ts: a canvas gave no handle of one')
+  if (name === 'motion' && hasChoices(player)) player.setMotion(true)
+  else player.zoomIn()
+  paging[name] = () => readOf(host, player, told)
+}
+document.body.insertAdjacentHTML('beforeend', '<h2>this page in a frame, under a real finger and a real wheel</h2>')
+const inner = document.body.appendChild(document.createElement('iframe'))
+inner.id = 'scroll-frame'
+inner.style.cssText = 'display:block;width:360px;height:640px;border:0'
+inner.src = `${location.href}?frame`
+addEventListener('message', ({ source, data }: MessageEvent<ReturnType<typeof readOf>>) => {
+  if (source !== inner.contentWindow) return
+  // its points, in this window
+  const { x, y } = inner.getBoundingClientRect()
+  const here = (at?: Point): Point | undefined => at && [at[0] + x, at[1] + y]
+  paging.frame = () => ({ ...data, on: here(data.on), off: here(data.off) })
+})
+Object.assign(globalThis, {
+  scrolling: (name: string) =>
+    JSON.stringify({
+      ...paging[name]?.(),
+      page: scrollY,
+      apart: name === 'frame' && !inner.contentDocument,
+      // what a graph says a reader can do, before a node is picked
+      hint: document.querySelector(`#scroll-${name} .tritone-hint`)?.textContent,
+    }),
+})
+
 // Measure what the graph handles, not which shortcuts the browser itself intercepts before keydown.
 const keysHost = document.createElement('div')
 keysHost.style.cssText = 'width:720px;height:480px'
@@ -4264,6 +4505,8 @@ const cases: Cases = {
   runs,
   expand,
   scrolled,
+  lent,
+  unmoved,
   cancelled,
   restoredCells,
   edits,

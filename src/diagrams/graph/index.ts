@@ -112,7 +112,14 @@ export const graph: Diagram = {
     if (scene) return pipeline.mountScene(element, graph, scene, asked, places, icons)
     // the player of stories, handed the panel of a node as the side of the one that is picked
     const told = pipeline.mapOf(graph, places)
-    return mountStory(element, told, asked, icons, map, pipeline.sideOf(graph, icons, options.canvas))
+    return mountStory(
+      element,
+      told,
+      asked,
+      icons,
+      map,
+      pipeline.sideOf(graph, icons, options.canvas, options.scroll === 'page'),
+    )
   },
   // a place is written with no graph code at hand: `arrange` answers at once
   arrange: (text, moved) => writePlaces(text, moved.at, moved.model ?? settings.model),

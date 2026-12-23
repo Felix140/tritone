@@ -290,7 +290,7 @@ Five commands stop what plays, each for something else:
 
 | Command | Does |
 | --- | --- |
-| `play: true`, an option of `mount` | Starts [a film](embedding.md#a-film): Motion on, and each step goes on to the next by itself. With the player's own controls the reader's first press takes it, and it stays on its step; with `controls: false` it is the page's, and nothing the reader does takes it. `film` of the snapshot says whether it goes on |
+| `play: true`, an option of `mount` | Starts [a film](embedding.md#a-film): Motion on, and each step goes on to the next by itself. With the player's own controls the reader's first press takes it, and it stays on its step; with `controls: false` it is the page's, and nothing the reader does takes it. `film` of the snapshot says whether it goes on. A film the reader may take, on a page they scroll on from, is mounted with [`scroll: 'page'`](embedding.md#a-page-that-keeps-its-scroll) too: Motion stays on once it is taken, and its camera moves the view |
 | `pause()` | Holds the step where it is, and a film with it, in its rest after a step too. `play()` goes on from there, to the second |
 | `replay()` | Plays the step on screen again from its start, as `R` does. A film goes on from it |
 | `stop()` | Ends a film for good, and shows the first step at its start, held. Only a new `mount` with `play: true` starts another |
@@ -397,7 +397,9 @@ if (hasChoices(player)) {
 ```
 
 - **`setMotion(on)`** turns [Motion](embedding.md#motion) on, `true`, and the step on screen plays again from its
-  start with the camera that follows it. `false` turns it off: the camera lets go, nobody stands lit, the whole
+  start with the camera that follows it. The camera moves the view, and a view that is moved keeps one finger and the
+  wheel: a page its reader scrolls past mounts the story with
+  [`scroll: 'page'`](embedding.md#a-page-that-keeps-its-scroll). `false` turns it off: the camera lets go, nobody stands lit, the whole
   drawing is back, and a [trail](trail.md#a-trail-as-slides) writes its step again with every card. Motion off ends
   a film for good, on the step on screen, which plays on unless your page holds it: unlike `stop()`, the step stays.
 - **`setBare(on)`** puts the words away, `true`, for [the scene alone](embedding.md#the-scene-alone), and brings them
