@@ -1289,6 +1289,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
         x: number
         y: number
         from?: Actor['at'][]
+        time?: number
         kept: number[][]
         far: number[]
       }
@@ -1452,6 +1453,9 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
           view.hold()
           // A move gives every actor a cell, even one whose place the text leaves to the layout.
           moving.from ??= story.actors.map((actor) => actor.at)
+          // and the second the step had reached, before a drawing that stands still takes its place: see where a
+          // finger the browser takes ends
+          moving.time ??= clock()
           for (const actor of story.actors) actor.at = cells.get(actor.id)
           const was = sight()
           draw(false, moving.kept)
@@ -1489,12 +1493,23 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
           }
           const was = sight()
           if (end === 'pointercancel') {
+            // The browser took the finger, to scroll its page: nothing was moved, and the step is as that finger found
+            // it, at the second it had reached, still held if it was, its view with whoever had it. Shown again, it
+            // would play from its start. Under a pause nothing glides back: what comes and goes is held there
             for (const [i, actor] of story.actors.entries()) actor.at = moved.from[i]
+            draw(motion)
+            const drawing = stage.querySelector('svg')!
+            drawing.setCurrentTime(moved.time!)
+            if (paused) drawing.pauseAnimations()
+            view.apply()
+            running()
+            if (!paused) ease(was)
+            direct()
+            return
           }
           show(at)
           ease(was)
-          if (end === 'pointerup')
-            tell(moved.id, motion ? { id: moved.id, far: moved.far, at: performance.now() } : undefined)
+          tell(moved.id, motion ? { id: moved.id, far: moved.far, at: performance.now() } : undefined)
         },
         on,
       )

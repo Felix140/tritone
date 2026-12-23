@@ -98,7 +98,7 @@ Svelte, Angular and Astro.
 In a project with a bundler, `tritone` is 50.3 kB for a page of stories, and the code that draws Mermaid
 text, each of the ten models in space and the flat view of a story, which also draws the map of Mermaid text, are
 fetched the first time a text needs them. A page with no bundler takes the library as one file, `dist/tritone.js`
-of the package, with every part inside it: 84.0 kB compressed, one request. Or as the entry `dist/index.js` with
+of the package, with every part inside it: 84.1 kB compressed, one request. Or as the entry `dist/index.js` with
 the files beside it, which fetches as a bundler's would: see
 [what a page loads](docs/api.md#what-a-page-loads).
 

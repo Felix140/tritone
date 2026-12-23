@@ -678,9 +678,10 @@ async function play(browser: string): Promise<
     ).json()
     const socket = new WebSocket(pages.find((page) => page.type === 'page')!.webSocketDebuggerUrl)
     await new Promise((done) => socket.addEventListener('open', done))
-    // The page writes its cases last. A slower frame rate can take the cameras and views past 90 seconds
-    // before they all come to rest. Allow two minutes and read the cases as soon as they are there.
-    for (let id = 1; id <= 1200; id++) {
+    // The page writes its cases last. A slower frame rate can take the cameras and views past two minutes
+    // before they all come to rest, on a machine that draws other pages too. Allow two and a half and read the
+    // cases as soon as they are there.
+    for (let id = 1; id <= 1500; id++) {
       const answer = await new Promise<string>((done) => {
         socket.addEventListener('message', (message) => done(String(message.data)), { once: true })
         const expression = "document.getElementById('cases')?.textContent ?? ''"
@@ -807,6 +808,20 @@ check('over a page that keeps its scroll, Motion keeps its camera through a whee
   // camera went on to the second pair. Ctrl and the wheel, which the canvas zooms with, and a press took the view
   expect(went.map((pixels) => pixels > 20)).toEqual([true, true, false, true, false])
   expect(Math.max(went[2], went[4])).toBeLessThan(1)
+})
+
+check('a finger on an actor that the browser takes to scroll leaves the step as it was, paused or under Motion', () => {
+  for (const name of ['floor', 'flat', 'whole', 'motion'] as const) {
+    const { drawn, playback, time, same, back, told, went } = cases!.unmoved[name]
+    // the finger went past the edge of the cell before the browser took it: the story was drawn under it
+    expect([name, drawn]).toEqual([name, true])
+    // and it is as it was: the step at its second, held where it was held, the actor in its cell, and no move told
+    expect([name, playback[1], time[1].toFixed(2)]).toEqual([name, playback[0], time[0].toFixed(2)])
+    expect([name, back < 2, told]).toEqual([name, true, 0])
+    // under Motion the camera still has the view, and goes on to the next pair; a paused story keeps its view
+    if (name === 'motion') expect(went).toBeGreaterThan(20)
+    else expect([name, playback[0], same]).toEqual([name, 'paused', true])
+  }
 })
 
 check('a move belongs to the drawn text, through a mistake, a pending mount, two drags and a reset', () => {

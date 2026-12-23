@@ -809,7 +809,8 @@ Without the option a canvas is what it was: a view that is zoomed or moved keeps
 When you release an actor or a node, it stays where you dropped it: an actor of a story in the cell it was let go
 over, which it glides into from the pointer, and goes on gliding into when your page draws the story again from the
 text it was told. If the browser cancels the drag, the
-diagram restores the positions it had at the start of the gesture and fires no `tritone:move` event. To move
+diagram restores the positions it had at the start of the gesture and fires no `tritone:move` event: the step is
+where it was, at the same second, and still paused if it was. To move
 the actor or node after that, press it again. In a graph view, if another element takes the pointer during
 a drag, the node returns to its starting position too.
 

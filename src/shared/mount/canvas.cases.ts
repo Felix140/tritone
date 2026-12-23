@@ -87,6 +87,19 @@ export type Cases = {
    * the wheel alone.
    */
   lent: { went: number[]; prevented: boolean }
+  /**
+   * A finger that landed on an actor, went past the edge of its cell and was then taken by the browser to scroll the
+   * page: on a story whose step its reader paused, over a page that keeps its scroll with a view that reader zoomed
+   * (`floor`, `flat`) and with no such option on a drawing that is whole (`whole`), and under Motion with the clock of
+   * the drawing held (`motion`). Whether the story was drawn again under the finger, what the button that runs the step
+   * does before and after, the second of the step before and after, whether the view is the one it was, how far the
+   * actor is from where it stood, in pixels, how many moves were told, and how far the camera then took the drawing
+   * once the clock was set in a later message.
+   */
+  unmoved: Record<
+    'floor' | 'flat' | 'whole' | 'motion',
+    { drawn: boolean; playback: string[]; time: number[]; same: boolean; back: number; told: number; went: number }
+  >
   /** After a drag is interrupted, only a fresh press on the shape can move it. */
   cancelled: { preview: number; restored: number; reentered: number; touch: string; moves: number[] }[]
   restoredCells: string[]
@@ -3910,6 +3923,81 @@ for (const model of ['floor', 'flat'] as const) {
   }
 }
 
+// A finger that lands on an actor and that the browser takes to scroll its page, once it has gone past the edge of the
+// actor's cell: the story was drawn with the actor where it would be let go, and is drawn as it was. A step its reader
+// paused is still paused, at the second it had reached, and no move is told: over a page that keeps its scroll, on a view
+// that reader zoomed, floor and flat, and with no such option on a drawing that is whole. Under Motion, as in `lent`,
+// the step is at its second too, and the camera still has the view.
+const unmoved = {} as Cases['unmoved']
+for (const name of ['floor', 'flat', 'whole', 'motion'] as const) {
+  const { host, told } = ours(
+    `story, a finger on an actor that the browser takes, ${name}`,
+    name === 'motion' ? undefined : 'width:560px;height:480px',
+  )
+  const player = await mount(
+    host,
+    name === 'motion'
+      ? HERO
+      : 'story Taken\nweb(laptop)[Browser] at 1,0\napi(server)[Orders] at 3,0\ndb(database)[Orders DB] at 3,2\nstep Send\n  web -> api: POST /orders\n  api -> db: INSERT',
+    name === 'whole'
+      ? { canvas: true }
+      : name === 'motion'
+        ? { canvas: true, scroll: 'page', step: 1 }
+        : { canvas: true, scroll: 'page', model: name },
+  )
+  if (!hasSteps(player) || !hasCanvas(player) || !hasChoices(player))
+    throw new Error('canvas.cases.ts: a story in a canvas gave no handle of one')
+  const stage = host.querySelector<HTMLElement>('.tts-stage')!
+  const drawing = () => stage.querySelector('svg')!
+  const actor = () => stage.querySelector<SVGElement>('[data-actor="api"]')!
+  let later = 0
+  if (name === 'motion') {
+    player.setMotion(true)
+    const pairs = drawStory(parseStory(HERO), { step: 1, filmed: true }).play
+    drawing().pauseAnimations()
+    drawing().setCurrentTime(pairs.wait + pairs.hop / 2)
+    later = pairs.wait + pairs.hop * 1.5
+  } else {
+    if (name !== 'whole') player.zoomIn()
+    drawing().setCurrentTime(0.6)
+    player.pause()
+  }
+  await held(drawing)
+  const before = [player.getSnapshot().playback, drawing().getCurrentTime(), JSON.stringify(player.view)] as const
+  const from = middle(actor())
+  const first = drawing()
+  send(actor(), 'pointerdown', 1, from)
+  // farther at each move, until the story is drawn with the actor in another cell
+  let to = from
+  for (let out = 30; out <= 300 && drawing() === first; out += 30) {
+    to = [from[0] + 6, from[1] + out]
+    send(stage, 'pointermove', 1, to)
+  }
+  const drawn = drawing() !== first
+  send(stage, 'pointercancel', 1, to)
+  // under Motion the clock of the drawing is held again, as it was: the player itself was not paused
+  if (name === 'motion') drawing().pauseAnimations()
+  // an actor that glides back to its cell has the time to
+  await pause(400)
+  await held(drawing)
+  const seen = {
+    drawn,
+    playback: [before[0], player.getSnapshot().playback],
+    time: [before[1], drawing().getCurrentTime()],
+    same: JSON.stringify(player.view) === before[2],
+    back: far(middle(actor()), from),
+    told: told.moves,
+    went: 0,
+  }
+  if (name === 'motion') {
+    const stood = place(stage)
+    drawing().setCurrentTime(later)
+    await held(drawing)
+    seen.went = far(place(stage), stood)
+  }
+  unmoved[name] = seen
+}
+
 // Between two steps a pause holds everything, the plate that grows on a clock of its own too, and the message that
 // stood on the end of its line goes with no tip under it
 const between: Cases['between'] = { plate: [], tip: [], unseen: [], lands: [] }
@@ -4418,6 +4506,7 @@ const cases: Cases = {
   expand,
   scrolled,
   lent,
+  unmoved,
   cancelled,
   restoredCells,
   edits,
