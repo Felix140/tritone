@@ -340,7 +340,7 @@ that ends in `?model=flat`.
 
 ```html
 <script type="module">
-  import { defineElement } from 'https://cdn.jsdelivr.net/npm/tritone@0.9.0/dist/tritone.js'
+  import { defineElement } from 'https://cdn.jsdelivr.net/npm/tritone@0.10.0/dist/tritone.js'
   defineElement() // <tritone-diagram>
 </script>
 
