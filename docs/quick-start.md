@@ -23,13 +23,13 @@ bun add tritone
 
 ```html CDN
 <script type="module">
-  import { mount, render } from 'https://cdn.jsdelivr.net/npm/tritone@0.9.0/dist/tritone.js'
+  import { mount, render } from 'https://cdn.jsdelivr.net/npm/tritone@0.10.0/dist/tritone.js'
 </script>
 ```
 
 The package has no dependency and carries its types for TypeScript. A page with no bundler takes the whole library
 as one file from a CDN, with the version in the address: jsDelivr as above, or
-`https://unpkg.com/tritone@0.9.0/dist/tritone.js`.
+`https://unpkg.com/tritone@0.10.0/dist/tritone.js`.
 
 ## A picture: `render`
 
@@ -107,7 +107,7 @@ defines `<tritone-diagram>`, which draws the text it holds:
 
 ```html
 <script type="module">
-  import { defineElement } from 'https://cdn.jsdelivr.net/npm/tritone@0.9.0/dist/tritone.js'
+  import { defineElement } from 'https://cdn.jsdelivr.net/npm/tritone@0.10.0/dist/tritone.js'
   defineElement()
 </script>
 
@@ -135,7 +135,7 @@ version Tritone reads, 12.3.0. Hand it to `initialize`:
 <div id="graph" style="height: 420px"></div>
 <script type="module">
   import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.3.0/dist/mermaid.esm.min.mjs'
-  import { initialize, mount } from 'https://cdn.jsdelivr.net/npm/tritone@0.9.0/dist/tritone.js'
+  import { initialize, mount } from 'https://cdn.jsdelivr.net/npm/tritone@0.10.0/dist/tritone.js'
 
   initialize({ mermaid })
   const text = `flowchart LR
