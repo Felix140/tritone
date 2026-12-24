@@ -41,9 +41,10 @@ still the answer, or the map and its flows, in one story. That map can be Mermai
 what a part does in its notes, which a press on it shows.
 
 Past 15 actors a flat story is [a map for a wide screen](language.md#the-flat-view), and holds up to 40 of them,
-in zones two or three deep: a system seen whole, once, with one flow through it. Its names keep to their cells, so
+in zones two or three deep: a system seen whole, once, with one flow through it. Its names keep to their cards, so
 with the whole map in sight they are small, and the reader zooms in or follows the flow with Motion. Keep its names
-to 16 characters, which is what a cell holds, and its zones shallow: every zone in a zone takes room around it.
+to 14 characters, which is what a line of a card holds: a longer one goes on two lines, whole up to 28 characters,
+and one the two lines do not hold is cut. And keep its zones shallow: every zone in a zone takes room around it.
 
 ## A subject larger than one diagram
 
@@ -172,8 +173,9 @@ Say what the reader should understand, and let the agent choose with this page. 
 - "Write this launch plan as a Tritone trail: a milestone for each stage, with when it is due, who owns it and
   what could stop it, and `now` under the one we are at."
 
-In a chat, the [MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server) draws stories only: a map of a whole system is out of its
-reach there. Ask for the flow that answers your question; the model offers the others.
+In a chat, the [MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server) draws stories and trails, and no Mermaid text:
+a map of a whole system is out of its reach there. Ask for the flow that answers your question; the model offers the
+others.
 
 ## When it is too much
 

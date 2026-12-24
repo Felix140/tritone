@@ -13,7 +13,7 @@ import {
 import { esc } from '../../../shared/escape'
 import type { FoundIcon } from '../../../shared/icons'
 import { marked, marking } from '../../../shared/marks'
-import { canvas, EXPAND, ZOOM } from '../../../shared/mount/canvas'
+import { canvas, EXPAND, ZOOM, zooming } from '../../../shared/mount/canvas'
 import { claim, type Followed, follow, handOver } from '../../../shared/mount/host'
 import { CELL, moveActor } from '../layout'
 import { lit, shot, TAIL } from '../render/camera'
@@ -744,6 +744,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
       )
     }
   }
+  const scrolls = options.scroll === 'page' // the page keeps its scroll over the stage, whatever the view: see `canvas`
   // a press on an actor is the start of its move; anywhere else it moves the view
   const view = options.canvas
     ? canvas(
@@ -753,6 +754,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
         Array.isArray(options.view) ? options.view : undefined,
         sized,
         reduced,
+        scrolls,
       )
     : undefined
 
@@ -1287,6 +1289,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
         x: number
         y: number
         from?: Actor['at'][]
+        time?: number
         kept: number[][]
         far: number[]
       }
@@ -1387,16 +1390,36 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     stage.addEventListener('pointerleave', () => hover(), on)
   }
   if (view) {
-    // a pointer or the wheel on the stage takes the view from the camera of Motion
-    for (const type of ['pointerdown', 'wheel']) {
+    // A pointer or the wheel on the stage takes the view from the camera of Motion. Over a page that keeps its scroll,
+    // the wheel takes it only where the canvas zooms with it (`zooming`): the wheel alone is the page's there, whatever
+    // a listener of that page did with it. And a finger the browser took to scroll the page gives the camera the view
+    // it had when the finger landed.
+    let lent = false
+    stage.addEventListener(
+      'pointerdown',
+      () => {
+        lent = !taken
+        taken = true
+      },
+      { ...on, passive: true },
+    )
+    stage.addEventListener(
+      'wheel',
+      (event) => {
+        if (!scrolls || zooming(event)) taken = true
+      },
+      { ...on, passive: true },
+    )
+    if (scrolls)
       stage.addEventListener(
-        type,
+        'pointercancel',
         () => {
-          taken = true
+          if (!lent) return
+          taken = false
+          direct()
         },
-        { ...on, passive: true },
+        on,
       )
-    }
     stage.addEventListener(
       'pointerdown',
       (event) => {
@@ -1430,6 +1453,9 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
           view.hold()
           // A move gives every actor a cell, even one whose place the text leaves to the layout.
           moving.from ??= story.actors.map((actor) => actor.at)
+          // and the second the step had reached, before a drawing that stands still takes its place: see where a
+          // finger the browser takes ends
+          moving.time ??= clock()
           for (const actor of story.actors) actor.at = cells.get(actor.id)
           const was = sight()
           draw(false, moving.kept)
@@ -1467,12 +1493,23 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
           }
           const was = sight()
           if (end === 'pointercancel') {
+            // The browser took the finger, to scroll its page: nothing was moved, and the step is as that finger found
+            // it, at the second it had reached, still held if it was, its view with whoever had it. Shown again, it
+            // would play from its start. Under a pause nothing glides back: what comes and goes is held there
             for (const [i, actor] of story.actors.entries()) actor.at = moved.from[i]
+            draw(motion)
+            const drawing = stage.querySelector('svg')!
+            drawing.setCurrentTime(moved.time!)
+            if (paused) drawing.pauseAnimations()
+            view.apply()
+            running()
+            if (!paused) ease(was)
+            direct()
+            return
           }
           show(at)
           ease(was)
-          if (end === 'pointerup')
-            tell(moved.id, motion ? { id: moved.id, far: moved.far, at: performance.now() } : undefined)
+          tell(moved.id, motion ? { id: moved.id, far: moved.far, at: performance.now() } : undefined)
         },
         on,
       )

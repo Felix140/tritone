@@ -217,11 +217,28 @@ import tritone from 'tritone/markdown-it'
 const md = markdownIt().use(tritone, { host: 'https://your-host' })
 ```
 
+For the first block above it writes this frame:
+
+```html
+<iframe src="https://your-host/embed.html#c3Rvcnkg…" title="Hello" loading="lazy"
+  style="border:0;width:100%;aspect-ratio:16/10;min-height:560px"></iframe>
+```
+
+The frame is named after its diagram: its `title` is the title of the story or of the [trail](trail.md), and so is
+the `alt` of the picture that `as: 'image'` writes. A screen reader that lists the frames of a page tells one
+diagram from another, and a picture that did not load says what it shows. The title is read from the first line of
+the block that is not blank or a comment, without the quotes it may be written in, and is written escaped. A block
+of Mermaid text is named "Tritone diagram", and so is a story with no title: only Mermaid reads Mermaid text.
+
+The frame is as wide as its place and 16 by 10, so it grows with the page, and never shorter than 560 pixels:
+1120 pixels wide it is 700 tall, and on a phone 560. With `height` it is that tall at any width:
+`{ height: 420 }` writes `style="border:0;width:100%;height:420px"`.
+
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `host` | required, but with `'element'` | Address of the hosted site, without a trailing slash |
 | `as` | `'iframe'` | `'image'` writes a Markdown-safe `<img>` instead. `'element'` writes the text itself |
-| `height` | `560` | Height of the iframe, in pixels |
+| `height` | none | A height for the iframe at any width, in pixels, in place of the frame that grows |
 
 With `as: 'image'`, a block tagged ```` ```tritone flat ```` asks for the [map of a story](language.md#the-flat-view)
 or the [chart of a trail](trail.md#two-views). The image address ends in `.svg?model=flat`. With any other word
@@ -323,7 +340,7 @@ that ends in `?model=flat`.
 
 ```html
 <script type="module">
-  import { defineElement } from 'https://cdn.jsdelivr.net/npm/tritone@0.9.0/dist/tritone.js'
+  import { defineElement } from 'https://cdn.jsdelivr.net/npm/tritone@0.10.0/dist/tritone.js'
   defineElement() // <tritone-diagram>
 </script>
 
@@ -482,7 +499,7 @@ With `canvas: true` the scene takes the room its element has, and the reader mov
 | To | Do |
 | --- | --- |
 | Zoom | Pinch, with two fingers on a touch screen or on a trackpad, or `Ctrl` and the wheel, on the point to look at; the **−** and **+** buttons in the bottom right corner, where a pointer hovers; `+` and `-` |
-| Move the view | Drag the floor of a story; in a graph view, where a drag rotates, drag with `Shift` or the middle button. Two fingers on a touch screen take the view along as they pinch. Scroll, once the view is zoomed or moved. `Shift` and an arrow key |
+| Move the view | Drag the floor of a story; in a graph view, where a drag rotates, drag with `Shift` or the middle button. Two fingers on a touch screen take the view along as they pinch. Scroll, once the view is zoomed or moved, but over [a page that keeps its scroll](#a-page-that-keeps-its-scroll). `Shift` and an arrow key |
 | See everything again | The button with the four arrows that point out, or `0` |
 | See the scene alone, in a story | The button with the eye: [the scene alone](#the-scene-alone) |
 | Follow a story as a film | **Motion**: [see below](#motion) |
@@ -720,7 +737,8 @@ an actor, that actor and its links stand out, as they do with Motion off, and no
 
 The view is the reader's as soon as they take it: a press on the scene, the wheel, a key or a button that moves
 the view stops the camera where it is, and it takes the view again at the next step. Who is lit still follows the
-clock, to the end of the step. A second press on **Motion** shows the whole drawing again, and lights nobody. A page
+clock, to the end of the step. Over [a page that keeps its scroll](#a-page-that-keeps-its-scroll) the wheel alone and
+a finger that scrolled the page are the page's, and take nothing: the camera goes on. A second press on **Motion** shows the whole drawing again, and lights nobody. A page
 turns Motion on and off with `setMotion(on)` of the handle, as a press does, where its snapshot says `canSetMotion`:
 see [the reader's choices](controls.md#the-readers-choices). Like the scene alone, the choice stays with the element, as its class
 `tritone-motion`: a page that wants a story to open under Motion gives its element that class before it mounts
@@ -767,12 +785,49 @@ the drawing it follows them at once, and so does the wheel, which a trackpad alr
 way stops where it is the moment a pointer lands or the wheel turns. With `prefers-reduced-motion` there is none
 of it: the view is at once where it was sent, and a label of a story is at once at its new place.
 
+### A page that keeps its scroll
+
+A view that is zoomed or moved keeps every finger and the wheel. That is right for a reader who went into the
+diagram, and wrong where the diagram is most of a screen the reader is on the way down from: the first screen of a
+page, on a phone. There the view is moved before the reader asked for anything, by the camera of [Motion](#motion),
+at every step, and a finger that lands on the scene, with little else to land on, no longer scrolls the page. Such
+a page asks to keep its scroll:
+
+```js
+await mount(document.querySelector('#story'), text, { canvas: true, play: true, scroll: 'page' })
+```
+
+With `scroll: 'page'` the reader scrolls past the scene whatever its view, and still moves around in it:
+
+| Over the scene | Does |
+| --- | --- |
+| One finger that goes up or down | Scrolls the page, from the floor and from an actor or a node. Nothing of the diagram moves, and no `tritone:move` is sent |
+| The wheel alone | Scrolls the page |
+| One finger that goes sideways | Moves the view of a story, turns a graph view, drags the actor or the node it landed on. Once it has set off sideways it goes any way |
+| Two fingers | Pinch, and take the view along |
+| `Ctrl` or `⌘` and the wheel, a pinch on a trackpad | Zoom |
+| A drag of the mouse, the buttons, the keys | What they do in every canvas |
+
+- **It holds for every canvas**: a story, on its floor and flat, a trail, a sequence diagram, a graph in space and
+  its map. In a page, with no `canvas: true`, there is no view to move, and it changes nothing.
+- **The camera of Motion keeps the view.** The wheel alone and a finger the browser took to scroll the page take
+  nothing from it. A finger that goes sideways, two fingers and a press take the view, as they do in every canvas.
+- **What it gives up.** The wheel alone no longer moves a view that is zoomed: a reader with a mouse drags it, or
+  presses `Shift` and an arrow. On a touch screen a zoomed view goes up or down under a finger that set off
+  sideways, or under two. The hint a graph shows before a node is picked says to pinch, and no longer to scroll.
+- **In a frame it is the page inside that asks.** A page cannot ask for a frame it shows: the page in the frame,
+  the one that calls `mount`, gives the option, and must not scroll itself, or it scrolls first. Then a finger that
+  goes up or down over the scene, and the wheel alone, scroll the page around the frame.
+
+Without the option a canvas is what it was: a view that is zoomed or moved keeps one finger and the wheel.
+
 ### A move kept in the text
 
 When you release an actor or a node, it stays where you dropped it: an actor of a story in the cell it was let go
 over, which it glides into from the pointer, and goes on gliding into when your page draws the story again from the
 text it was told. If the browser cancels the drag, the
-diagram restores the positions it had at the start of the gesture and fires no `tritone:move` event. To move
+diagram restores the positions it had at the start of the gesture and fires no `tritone:move` event: the step is
+where it was, at the same second, and still paused if it was. To move
 the actor or node after that, press it again. In a graph view, if another element takes the pointer during
 a drag, the node returns to its starting position too.
 
@@ -849,7 +904,10 @@ story with [flows](language.md#flows) plays every flow, in order, and starts aga
 film behaves like a picture in the page until somebody wants it:
 
 - **It leaves the page its scroll.** While it plays, its scene takes no pointer: the wheel and a finger that land
-  on it scroll the page past it. Under Motion alone they move the scene.
+  on it scroll the page past it. Under Motion alone they move the scene, and Motion stays on once the reader took
+  the film: a page whose film is most of a screen mounts it with
+  [`scroll: 'page'`](#a-page-that-keeps-its-scroll), and its reader scrolls on from the scene after the first press
+  too.
 - **It holds while nobody watches.** Its clock stops while less than half of its scene is in the window, and goes
   on from there when the scene is back.
 - **It is the reader's at the first press.** A press anywhere on the player, the scene included, or the keyboard
@@ -1011,7 +1069,9 @@ Alt, Ctrl and Command combinations are left to the browser or the page.
   fingers pinch, wherever they land: the view grows about the point between them and follows it, and no actor or
   node moves with them. While the whole drawing is in sight one finger that goes up or down still scrolls the page
   past it, even when it lands on an actor or a node. Start a drag sideways to move one. Once the view is zoomed
-  or moved, a drag belongs to the scene.
+  or moved, a drag belongs to the scene, but over [a page that keeps its scroll](#a-page-that-keeps-its-scroll),
+  where one finger that goes up or down scrolls the page whatever the view. The keys of the view are the same
+  there.
 - In a 3D graph, Tab reaches the links in the panel of a selected node or bar. `Enter` or `Space` follows a
   link and gives focus to the node it leads to. `Esc` clears the selection anywhere in the diagram. On a
   panel link it returns focus to the node or bar whose panel closed. On a zoom or fit button it leaves

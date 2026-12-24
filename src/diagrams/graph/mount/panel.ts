@@ -61,11 +61,12 @@ export function panelOf(graph: Graph, icons: Map<string, FoundIcon>) {
 /**
  * What the model `flat` hands the player of stories with the map of a graph (see `Handed` of the player): the panel of
  * the node that is picked as its side, and before one is picked what a press does there, with the rules of that
- * markup. `canvas` is a player whose reader drags nodes, zooms and moves around.
+ * markup. `canvas` is a player whose reader drags nodes, zooms and moves around, and `scrolls` one whose page keeps its
+ * scroll, where the wheel alone moves nothing.
  */
-export function sideOf(graph: Graph, icons: Map<string, FoundIcon>, canvas?: boolean) {
+export function sideOf(graph: Graph, icons: Map<string, FoundIcon>, canvas?: boolean, scrolls?: boolean) {
   const write = panelOf(graph, icons)
-  const hint = `<p class="tritone-hint">Select a node to read its notes and links.${canvas ? ' Drag a node to move it. Pinch to zoom, then scroll to move.' : ''}</p>`
+  const hint = `<p class="tritone-hint">Select a node to read its notes and links.${canvas ? ` Drag a node to move it. Pinch to zoom${scrolls ? '' : ', then scroll to move'}.` : ''}</p>`
   return {
     side: (id?: string) => {
       const node = graph.nodes.find((n) => n.id === id)

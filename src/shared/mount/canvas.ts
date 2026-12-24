@@ -35,6 +35,12 @@ export function onPointerEnd(stage: HTMLElement, signal: AbortSignal, finish: (e
 }
 
 /**
+ * Whether a turn of the wheel zooms: with Ctrl or ⌘, and a pinch on a trackpad arrives as a wheel with Ctrl. Such a
+ * wheel is the canvas's whatever its page keeps, and a player that hears a wheel asks the same, so the two say one thing.
+ */
+export const zooming = (event: WheelEvent) => event.ctrlKey || event.metaKey
+
+/**
  * A scene the reader moves around in. `stage` holds the `<svg>`, and the part of the drawing on screen is its
  * viewBox: a pinch or Ctrl and the wheel zoom on the pointer, a drag moves the view, and so does the wheel alone
  * once the reader has zoomed or moved. While the whole drawing is in sight the wheel is left to the page, and so is
@@ -45,6 +51,9 @@ export function onPointerEnd(stage: HTMLElement, signal: AbortSignal, finish: (e
  * it. A pinch must not turn a scene or move a shape as well, so a player hears of the first finger only, and no
  * longer of how it moves once a second one pinches with it: it listens to the stage after it has called `canvas`.
  * `start` is the part a reader had chosen before, when a diagram is mounted again.
+ * `scrolls` is a page that keeps its scroll over the stage whatever the view, which it asks for with `scroll: 'page'`
+ * of `mount`: the wheel alone is left to it always, and so is one finger that goes up or down, since the stage is
+ * never marked as moved.
  *
  * The view is numbers: the part the reader chose, the frame of the whole drawing, and where the drawing is in the
  * window. A gesture works on those. It writes nothing to the page, and asks it one thing, where the drawing is,
@@ -67,6 +76,7 @@ export function canvas(
   start?: number[],
   scaled?: (scale: number, whole: number) => void,
   reduced = matchMedia('(prefers-reduced-motion: reduce)'),
+  scrolls = false,
 ) {
   // the part of the drawing the reader chose, as a viewBox; none shows the whole drawing
   let box = start
@@ -147,7 +157,8 @@ export function canvas(
       if (lag?.every((value, i) => Math.abs(to[i] - value) * edge.width < to[2] / 2)) lag = undefined
     }
     const shown = lag ?? box
-    stage.toggleAttribute('data-moved', Boolean(shown)) // the stylesheet gives a moved view every touch gesture
+    // the stylesheet gives a moved view every touch gesture: not over a page that keeps its scroll
+    stage.toggleAttribute('data-moved', Boolean(shown) && !scrolls)
     drawing.setAttribute('viewBox', shown ? shown.map((value) => value.toFixed(1)).join(' ') : drawing.dataset.whole)
     told()
     if (lag) frame = requestAnimationFrame(apply)
@@ -203,8 +214,8 @@ export function canvas(
   stage.addEventListener(
     'wheel',
     (event) => {
-      const zooms = event.ctrlKey || event.metaKey // a pinch on a trackpad arrives as a wheel with Ctrl
-      if (!zooms && !box) return
+      const zooms = zooming(event)
+      if (!zooms && (scrolls || !box)) return
       event.preventDefault()
       stay()
       const lines = event.deltaMode === 1 ? 16 : 1 // a wheel that counts in lines
@@ -218,7 +229,7 @@ export function canvas(
   let lead: number | undefined
   let moves = false // what is down moves the view
   let pinched = false // two fingers have pinched since the first one landed
-  let whole = false // the whole drawing was in sight when the first one landed
+  let rest: number[] | undefined // the part on screen when the first one landed; none is the whole drawing
   stage.addEventListener(
     'pointerdown',
     (event) => {
@@ -230,7 +241,7 @@ export function canvas(
       if (down.size === 1) {
         lead = event.pointerId
         pinched = false
-        whole = !box
+        rest = box
         // the middle button always moves the view, whatever is under it
         moves = event.button === 1 || (event.button === 0 && pans(event))
         return
@@ -270,8 +281,13 @@ export function canvas(
     if (!down.delete(event.pointerId)) return
     if (event.pointerId !== lead) event.stopImmediatePropagation()
     // A finger the browser takes to scroll the page has moved the view a little before it says so. The drawing
-    // is whole again: left moved, it would keep the next finger from scrolling the page.
-    if (event.type === 'pointercancel' && event.pointerId === lead && whole && !pinched) fit()
+    // is whole again: left moved, it would keep the next finger from scrolling the page. Over a page that keeps its
+    // scroll the browser takes a finger on any view, which goes back to where that finger found it.
+    if (event.type === 'pointercancel' && event.pointerId === lead && !pinched && (scrolls || !rest)) {
+      lag = undefined
+      box = rest
+      frame ||= requestAnimationFrame(apply)
+    }
     // A floor let go while it was moving, three frames ago at most and faster than a hand that wobbles: the
     // view is sent as far as that speed takes it while a frame leaves it GLIDE of it, and goes there as slowly.
     // Now is read on the clock frames are handed, which `performance.now()` is not in a frame loaded lazily.

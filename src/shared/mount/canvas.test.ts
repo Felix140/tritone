@@ -12,7 +12,9 @@
  * flows of a story under real keys, a real mouse and a finger, and the map of a graph, whose nodes a real mouse, a
  * finger and real keys pick and let go: those a page makes up move no keyboard, press no button and close no popover,
  * so these go over the port of the debugger the page is read from. So does a real mouse that hovers a map, in a canvas
- * and in a page, and the preference for less motion the map is read under, which a page cannot make up either.
+ * and in a page, and the preference for less motion the map is read under, which a page cannot make up either. And so
+ * does a finger that scrolls the page: what the browser does with one by `touch-action`, and with a wheel nobody
+ * prevented, it does only for input that is not made up.
  *
  * The page they played stays in `node_modules/.cache/tritone/canvas.html`.
  */
@@ -439,6 +441,26 @@ type Motion = {
 /** Change the preference on the same players, with a film on screen and a node picked. Read the dashes
  * of a map and its stream at two moments of the clock, then try the controls each player offers. */
 async function quiet({ send, read }: Driver) {
+  // The page of the cases holds hundreds of drawings, and every player on it answers a change of the preference in
+  // the one turn the browser tells them in: about 150 ms here, and more on a slower machine. So nothing is read a set
+  // time after the page was asked for something: it is asked until it says so, and what it did not say within five
+  // seconds is a sentence here, which a check reads first
+  const late: string[] = []
+  const until = async (what: string, said: string) => {
+    for (let tries = 0; tries < 200; tries++) {
+      if (await read<boolean>(said)) return
+      await Bun.sleep(25)
+    }
+    late.push(`the page did not ${what} within 5 seconds`)
+  }
+  /** Sets the preference, and waits for the page that follows the film to have heard of it, the last a player tells. */
+  const prefer = async (value: string) => {
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value }] })
+    await until(
+      `hear that its reader asks for ${value === 'reduce' ? 'less motion' : 'no less motion'}`,
+      `JSON.parse(document.querySelector('#live').dataset.followed).reducedMotion === ${value === 'reduce'}`,
+    )
+  }
   const dashes: string[][] = []
   const pictures: { dot: number | null; growing: number; whole: number; words: string[]; scale: string }[][][] = []
   const players = () =>
@@ -460,7 +482,7 @@ async function quiet({ send, read }: Driver) {
   await read("document.getElementById('live').scrollIntoView({ block: 'center' })")
   const states: Motion[] = []
   for (const value of ['no-preference', 'reduce']) {
-    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value }] })
+    await prefer(value)
     const offsets: string[] = []
     for (const part of ['.route.way', '.pkt.stream']) {
       for (const t of [0.2, 0.8]) {
@@ -508,14 +530,104 @@ async function quiet({ send, read }: Driver) {
     graph.querySelector('[data-do=in]').click()
     requestAnimationFrame(() => { graph.dataset.zoom = (width / box.width).toFixed(2) })
   })()`)
-  await Bun.sleep(100)
+  await until('draw the frame after a press on Zoom in', "'zoom' in document.querySelector('#selected').dataset")
   const turned = await players()
   const zoom = await read<string>("document.querySelector('#selected').dataset.zoom")
-  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: '' }] })
-  await Bun.sleep(150)
+  await prefer('')
   const back = await players()
   await read("document.querySelector('#live [data-do=play]').click()")
-  return { dashes, pictures, states, turned, zoom, back, replay: await players() }
+  return { dashes, pictures, states, turned, zoom, back, replay: await players(), late }
+}
+
+/**
+ * What one real gesture did over a canvas: how far the page went, in pixels, whether the view and the angle are as they
+ * were, how many times as large the drawing is, and how many moves the page was told of.
+ */
+type Done = { page: number; same: boolean; grew: number; moves: number }
+/**
+ * What the stylesheet leaves to the browser of a finger on a stage, whether its page is of another origin, what a graph
+ * says a reader can do, and each gesture.
+ */
+type Scrolls = Record<string, { touch: string; apart: boolean; hint?: string; did: Record<string, Done> }>
+
+/**
+ * A real finger and a real wheel over the canvases the page leaves, each with its view moved: by the camera of Motion,
+ * by a zoom of its reader, on a story, a trail and a graph in space, mounted for a page that keeps its scroll
+ * (`scroll: 'page'`), then in a frame of another origin, and last on a story mounted with no such option. One finger
+ * goes up from a shape, where the canvas has one a finger drags, and from the floor; one goes sideways; two part; the
+ * wheel turns alone, then with Ctrl.
+ */
+async function scrolls({ send, read }: Driver): Promise<Scrolls> {
+  type Read = {
+    view?: string
+    moves: number
+    touch: string
+    on?: number[]
+    off?: number[]
+    page: number
+    apart: boolean
+    hint?: string
+  }
+  await send('Emulation.setDeviceMetricsOverride', { width: 414, height: 740, deviceScaleFactor: 2, mobile: false })
+  await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+  const seen: Scrolls = {}
+  for (const name of ['motion', 'zoomed', 'trail', 'graph', 'frame', 'off']) {
+    /** What the page says of the canvas, once it says the same twice: a camera, a glide and a scroll have come to rest. */
+    const rest = async () => {
+      for (let tries = 0, last = ''; tries < 100; tries++) {
+        await Bun.sleep(100)
+        const now = await read<string>(`scrolling('${name}')`)
+        if (now === last && (JSON.parse(now) as Read).view) return JSON.parse(now) as Read
+        last = now
+      }
+      throw new Error(`canvas.test.ts: the canvas ${name} did not come to rest`)
+    }
+    /** Fingers that land, move in eight moves as a hand does, and leave. */
+    const slide = async (...fingers: { from: number[]; by: number[] }[]) => {
+      const at = (part: number) =>
+        fingers.map(({ from, by }, id) => ({ x: from[0] + by[0] * part, y: from[1] + by[1] * part, id }))
+      await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) })
+      for (let move = 1; move <= 8; move++) {
+        await Bun.sleep(30)
+        await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(move / 8) })
+      }
+      await Bun.sleep(30)
+      await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    }
+    const wheel = (at: number[], deltaY: number, modifiers = 0) =>
+      send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: at[0], y: at[1], deltaX: 0, deltaY, modifiers })
+    const width = (of: Read) => Number((JSON.parse(of.view!) as string[])[0].split(' ')[2])
+    const did: Record<string, Done> = {}
+    let first: Read | undefined
+    for (const [gesture, make] of [
+      ['up', ({ on, off }: Read) => slide({ from: on ?? off!, by: [0, -160] })],
+      ['floor', ({ off }: Read) => slide({ from: off!, by: [0, -160] })],
+      ['sideways', ({ off }: Read) => slide({ from: off!, by: [120, 0] })],
+      [
+        'pinch',
+        ({ off }: Read) =>
+          slide({ from: [off![0] - 30, off![1]], by: [-70, 0] }, { from: [off![0] + 30, off![1]], by: [70, 0] }),
+      ],
+      ['wheel', ({ off }: Read) => wheel(off!, 120)],
+      ['zoom', ({ off }: Read) => wheel(off!, -120, 2)],
+    ] as const) {
+      // with no such option a finger on a shape drags it, as it always did: only the floor and the wheel are read
+      if (name === 'off' && gesture !== 'floor' && gesture !== 'wheel') continue
+      await read(`document.getElementById('scroll-${name}').scrollIntoView({ block: 'center' })`)
+      const from = await rest()
+      first ??= from
+      await make(from)
+      const to = await rest()
+      did[gesture] = {
+        page: Math.round(to.page - from.page),
+        same: to.view === from.view,
+        grew: width(from) / width(to),
+        moves: to.moves - from.moves,
+      }
+    }
+    seen[name] = { touch: first!.touch, apart: first!.apart, hint: first!.hint, did }
+  }
+  return seen
 }
 
 async function play(browser: string): Promise<
@@ -526,6 +638,7 @@ async function play(browser: string): Promise<
     hovers: number[][]
     quiet: Awaited<ReturnType<typeof quiet>>
     toolbars: string[]
+    scrolls: Scrolls
     /** How many of the pages a router took away are still in memory once the garbage is collected. */
     collected: number
   }
@@ -584,9 +697,10 @@ async function play(browser: string): Promise<
     ).json()
     const socket = new WebSocket(pages.find((page) => page.type === 'page')!.webSocketDebuggerUrl)
     await new Promise((done) => socket.addEventListener('open', done))
-    // The page writes its cases last. A slower frame rate can take the cameras and views past 90 seconds
-    // before they all come to rest. Allow two minutes and read the cases as soon as they are there.
-    for (let id = 1; id <= 1200; id++) {
+    // The page writes its cases last. A slower frame rate can take the cameras and views past two minutes
+    // before they all come to rest, on a machine that draws other pages too. Allow two and a half and read the
+    // cases as soon as they are there.
+    for (let id = 1; id <= 1500; id++) {
       const answer = await new Promise<string>((done) => {
         socket.addEventListener('message', (message) => done(String(message.data)), { once: true })
         const expression = "document.getElementById('cases')?.textContent ?? ''"
@@ -601,6 +715,8 @@ async function play(browser: string): Promise<
         // the pages a router took away, once the garbage is collected: see `element` of the cases
         await drive.send('HeapProfiler.collectGarbage')
         const collected = await drive.read<number>('visited()')
+        // the list of the flows, then the canvases a finger scrolls the page over, both in the window of a phone
+        const flows = await lists(drive)
         return {
           ...JSON.parse(cases),
           keys: row,
@@ -608,7 +724,8 @@ async function play(browser: string): Promise<
           quiet: still,
           hovers: lit,
           toolbars: bar,
-          lists: await lists(drive),
+          lists: flows,
+          scrolls: await scrolls(drive),
           collected,
         }
       }
@@ -672,6 +789,58 @@ check('one finger scrolls the page past a drawing that is whole, and belongs to 
 check('a finger the browser took to scroll the page leaves the drawing whole: the next one scrolls it too', () => {
   // the finger had moved the view before the browser took it: the stage was the scene's for that long
   expect(cases!.scrolled).toEqual(['none', 'pan-y'])
+})
+
+check('over a page that keeps its scroll, one finger up and the wheel alone scroll the page, whatever the view', () => {
+  for (const name of ['motion', 'zoomed', 'trail', 'graph', 'frame']) {
+    const { touch, did } = cases!.scrolls[name]
+    // the stage is never marked as moved, so the stylesheet goes on leaving the browser a finger that goes up or down
+    expect([name, touch]).toEqual([name, 'pan-y'])
+    // the finger went up 160 pixels, from a shape and from the floor: the page went with it, and nothing of the diagram
+    for (const slid of [did.up, did.floor]) {
+      expect([name, slid.page > 100, slid.same, slid.moves]).toEqual([name, true, true, 0])
+    }
+    expect([name, did.wheel.page > 50, did.wheel.same]).toEqual([name, true, true])
+    // sideways, two fingers and Ctrl with the wheel are still the diagram's, and the page stays
+    expect([name, did.sideways.page, did.sideways.same]).toEqual([name, 0, false])
+    expect([name, did.pinch.page, did.pinch.grew > 1.3]).toEqual([name, 0, true])
+    // after that pinch a view is near the closest it goes, and grows by what is left
+    expect([name, did.zoom.page, did.zoom.grew > 1.1]).toEqual([name, 0, true])
+  }
+  // the page in the frame is of another origin: the page around it cannot read it
+  expect(cases!.scrolls.frame.apart).toBe(true)
+  // and a graph does not say the wheel moves its view, which it leaves to the page
+  expect(cases!.scrolls.graph.hint).toEndWith('Drag a node to move it. Pinch to zoom.')
+})
+
+check('with no such option a moved view keeps one finger and the wheel, as it did', () => {
+  const { touch, did } = cases!.scrolls.off
+  expect(touch).toBe('none')
+  expect([did.floor.page, did.floor.same]).toEqual([0, false])
+  expect([did.wheel.page, did.wheel.same]).toEqual([0, false])
+})
+
+check('over a page that keeps its scroll, Motion keeps its camera through a wheel and a finger that scrolled', () => {
+  const { went, prevented } = cases!.lent
+  expect(prevented).toBe(false)
+  // After the wheel alone, which a listener of the page may have prevented, and after the finger the browser took, the
+  // camera went on to the second pair. Ctrl and the wheel, which the canvas zooms with, and a press took the view
+  expect(went.map((pixels) => pixels > 20)).toEqual([true, true, false, true, false])
+  expect(Math.max(went[2], went[4])).toBeLessThan(1)
+})
+
+check('a finger on an actor that the browser takes to scroll leaves the step as it was, paused or under Motion', () => {
+  for (const name of ['floor', 'flat', 'whole', 'motion'] as const) {
+    const { drawn, playback, time, same, back, told, went } = cases!.unmoved[name]
+    // the finger went past the edge of the cell before the browser took it: the story was drawn under it
+    expect([name, drawn]).toEqual([name, true])
+    // and it is as it was: the step at its second, held where it was held, the actor in its cell, and no move told
+    expect([name, playback[1], time[1].toFixed(2)]).toEqual([name, playback[0], time[0].toFixed(2)])
+    expect([name, back < 2, told]).toEqual([name, true, 0])
+    // under Motion the camera still has the view, and goes on to the next pair; a paused story keeps its view
+    if (name === 'motion') expect(went).toBeGreaterThan(20)
+    else expect([name, playback[0], same]).toEqual([name, 'paused', true])
+  }
 })
 
 check('a move belongs to the drawn text, through a mistake, a pending mount, two drags and a reset', () => {
@@ -1067,7 +1236,10 @@ check('a live change to less motion ends a film, keeps the selected node and sto
     zoom,
     back,
     replay,
+    late,
   } = cases!.quiet
+  // the page answered each change, in its own time
+  expect(late).toEqual([])
   expect(playing).toEqual({
     step: '1',
     followed: [true, true, false],

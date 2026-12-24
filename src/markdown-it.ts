@@ -7,7 +7,10 @@ export type MarkdownOptions =
       host: string
       /** `iframe`: the interactive player. `image`: the self-playing SVG, for renderers that strip iframes. */
       as?: 'iframe' | 'image'
-      /** Height of the iframe, in pixels. */
+      /**
+       * The height of the iframe, in pixels, at any width. With none it is as wide as its place and 16 by 10, so it
+       * grows with its page, and 560 pixels tall at least.
+       */
       height?: number
     }
   /** `element`: the text itself in a `<pre class="tritone">`, for a page that loads Tritone and calls `run()`. */
@@ -45,8 +48,19 @@ export default function tritoneMarkdown(md: MarkdownIt, options: MarkdownOptions
     // the encoded source is URL-safe base64, and `host` comes from the site's own configuration. The model is
     // written by whoever wrote the Markdown: percent-encoded, it cannot end the attribute it is in
     const source = encode(token.content)
+    // A frame and a picture are named after what they show, so two of one page are told apart: the title of the
+    // story or of the trail, on its first line that is not blank or a comment, without the quotes it may be written
+    // in, as the parsers read it. Read a line at a time, as `opens` is. Mermaid text is never read here: it keeps
+    // the name of any diagram, as a story with no title does, or with one of spaces alone, which names nothing
+    const first = token.content
+      .split('\n')
+      .map((line) => line.replace(/(^|\s)%%.*/s, '').trim())
+      .find(Boolean)
+    const title = first?.match(/^(?:story|trail)\s+(.*)$/s)?.[1].replace(/^"(.*)"$/, '$1')
+    const name = esc(title?.trim() || 'Tritone diagram')
     return options.as === 'image'
-      ? `<p><img src="${options.host}/svg/${source}.svg${model === 'flat' ? '?model=flat' : ''}" alt="Tritone diagram" loading="lazy"></p>\n`
-      : `<iframe src="${options.host}/embed.html${model ? `?model=${encodeURIComponent(model)}` : ''}#${source}" title="Tritone diagram" loading="lazy" style="width:100%;height:${Number(options.height ?? 560)}px;border:0"></iframe>\n`
+      ? `<p><img src="${options.host}/svg/${source}.svg${model === 'flat' ? '?model=flat' : ''}" alt="${name}" loading="lazy"></p>\n`
+      : // a page that says a height keeps a frame that tall: only the frame of a page that says none grows
+        `<iframe src="${options.host}/embed.html${model ? `?model=${encodeURIComponent(model)}` : ''}#${source}" title="${name}" loading="lazy" style="border:0;width:100%;${options.height == null ? 'aspect-ratio:16/10;min-height:560px' : `height:${Number(options.height)}px`}"></iframe>\n`
   }
 }
