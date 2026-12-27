@@ -39,7 +39,7 @@ import { mount, render } from 'tritone'
 | `run(options?: { querySelector?: string }): Promise<void>` | Mounts every element that matches, `.tritone` by default, as Mermaid's `run` does: its text is the diagram, and `data-model` the model. An element mounted once is left alone. First it lets go the diagrams it drew whose element left the page, and gives each element back its text. A mistake is written in place of its diagram |
 | `defineElement(name?: string): void` | Defines the [custom element](embedding.md#4-custom-element), `tritone-diagram` by default, which draws its text in the model of its `model` attribute, draws a text written in it later or again, and lets its player go once it leaves the page. A name already defined is left alone |
 | `initialize(options: { mermaid?, model? }): void` | Settings for the whole page: `mermaid`, the Mermaid object, for a page that imports it rather than load it as a global, and `model`, the model a Mermaid text is drawn in when it asks for none. See [Mermaid text](quick-start.md#mermaid-text) |
-| `arrange(text: string, moved: Moved): string` | The text with the `detail` of a [`tritone:move`](#events) written into it: the cells of the actors of a story, the places of the moved nodes of a Mermaid text. Every other character stays. For Mermaid text it throws on a model name that is no name, or a coordinate that is not a finite number between −1,000,000 and 1,000,000. See [a move kept in the text](embedding.md#a-move-kept-in-the-text) |
+| `arrange(text: string, moved: Moved): string` | The text with the `detail` of a [`tritone:move`](#events) written into it: the cells of the actors of a story, the places of the moved nodes of a Mermaid text. In a story every other character stays; a Mermaid text also loses the spaces and the blank lines at its end, and ends in one newline. For Mermaid text it throws on a model name that is no name, or a coordinate that is not a finite number between −1,000,000 and 1,000,000. See [a move kept in the text](embedding.md#a-move-kept-in-the-text) |
 | `modelNames(): string[]` | The names a Mermaid text may be drawn in, for a page that offers the choice: the ten [models](models.md) in space, `planes` first, then `flat`, then the ones the page registered, in the order they were. It fetches no model |
 
 When two calls to `mount` overlap on the same element, only the latest draws: an earlier call still waiting for
@@ -68,7 +68,7 @@ has the whole table.
 ### Addresses
 
 A diagram travels in an address as a `<source>`, which a link of the live editor, an embed and an image carry. See
-[a diagram kept sealed](embedding.md#a-diagram-kept-sealed) for the last three:
+[a diagram kept sealed](embedding.md#a-diagram-kept-sealed) for the last four:
 
 | Export | Does |
 | --- | --- |
@@ -150,13 +150,13 @@ understands, and leaves the others:
 | --- | --- | --- |
 | `model` | All built-in types | For Mermaid text, the model that places the graph: one in space, or [`flat`](models.md#flat), a map. For a story, and for a [sequence diagram](graph.md#sequencediagram) of Mermaid, which is played as one, `flat` draws it [flat](language.md#the-flat-view), and any other its floor. For a trail, `flat` draws it as [a chart](trail.md#two-views) |
 | `step` | Stories and trails | The step to open on, counted from 0, through the [flows](language.md#flows) of a story that has some. Given to `render`, the picture is that step, still. In a [trail](trail.md) 0 is its start and 1 its first milestone, and with no `step` its player opens on the milestone marked `now`. A sequence diagram of Mermaid is a story for every option of this table that is for stories |
-| `paper` | Stories and trails, given to `render` | `false` leaves the paper out, for a drawing that goes on a surface of the page's own, with something drawn behind it |
+| `paper` | Stories, trails and Mermaid text drawn `flat`, given to `render` | `false` leaves the paper out, for a drawing that goes on a surface of the page's own, with something drawn behind it |
 | `canvas` | All built-in types | `true` shows the scene as a [canvas](embedding.md#the-canvas): it takes the room of its element, which needs a height, and the reader zooms, moves around and drags actors to other cells |
 | `scroll` | All built-in types on a canvas | `'page'` leaves [the page its scroll](embedding.md#a-page-that-keeps-its-scroll) over the scene, whatever the view: one finger that goes up or down and the wheel alone scroll the page even once the view is zoomed or moved, by the reader or by the camera of Motion. A finger that goes sideways, two fingers, `Ctrl` or `⌘` and the wheel, a drag of the mouse, the buttons and the keys still move and zoom the view. Without it a view that is zoomed or moved keeps every finger and the wheel |
 | `view` | All built-in types | The `view` of the handle of the diagram that was in the element, to open where the reader was |
 | `keys` | Stories and trails | `false` leaves out the line under the player that says its keys, for a page that says them itself, or has no room for them |
 | `play` | Stories and trails on a canvas | `true` starts [a film](embedding.md#a-film): Motion on, and each step going on to the next by itself, the last to the first. Nothing of it for a reader who asked for less motion |
-| `controls` | Stories, trails and graphs in space | `false` draws the player with no control of its own. A story and a trail have no button, no row of steps and no line of keys, for a page with [controls of its own](controls.md) or [a film only to watch](embedding.md#a-film). A graph in space has no button that zooms or shows the whole drawing, for a page that [zooms it itself](controls.md#zoom-and-fit): its panel, its legend and its keys stay |
+| `controls` | All built-in types | `false` draws the player with no control of its own. A story and a trail have no button, no row of steps and no line of keys, for a page with [controls of its own](controls.md) or [a film only to watch](embedding.md#a-film). A graph in space has no button that zooms or shows the whole drawing, for a page that [zooms it itself](controls.md#zoom-and-fit): its panel, its legend and its keys stay. The [map](models.md#flat) of a graph has none of its buttons either, and keeps its side and its keys |
 | `links` | Stories | `true` shows [every link at once](embedding.md#every-link-at-once): everyone on the stage and every route in the ink, at every step. Given to `render`, the picture has it |
 
 ## The handle
@@ -307,9 +307,10 @@ import { highlight } from 'tritone/highlight'
 `highlight(text: string, bad?: number): string` paints the text of a story for a `<pre>`: one `<span class="ln">` a
 line, and a class a kind of token, `k` statement, `t` title, `a` actor, `d` kind, `s` label, `o` arrow, `n` value and
 `c` comment, with no colour of its own. `bad` is the line of a mistake, counted from 1, as `line` of a
-[`TritoneError`](#errors) gives it. The text is escaped, and stripped of its tags the markup is the text again,
-character for character, so it can be painted behind a `<textarea>`. A [trail](trail.md) is painted with the same
-classes, a milestone as an actor and a phase as a zone; Mermaid text gets its comments painted and nothing else.
+[`TritoneError`](#errors) gives it: the `<span>` of that line has the class `bad` too. The text is escaped, and
+stripped of its tags the markup is the text again, character for character, so it can be painted behind a
+`<textarea>`. A [trail](trail.md) is painted with the same classes, a milestone as an actor and a phase as a zone;
+Mermaid text gets its comments painted and nothing else.
 The live editor and these pages use it.
 
 ```js

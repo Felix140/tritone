@@ -841,7 +841,7 @@ check('Node draws a story from the archive, floor and flat, and every other entr
 })
 
 check('TypeScript reads the declarations, in a project of Node and in one with a bundler, and sees a mistake', () => {
-  // no line at all: every import was followed, every declaration holds, and the one mistake was expected
+  // no line at all: every import was followed, every declaration holds, and every mistake was expected
   expect(installed!.typed).toEqual([
     ['nodenext', ''],
     ['bundler', ''],
@@ -911,7 +911,7 @@ test.skipIf(!installed?.seen)(
   },
 )
 
-check(
+test.skipIf(!installed?.seen)(
   'a page pauses, plays and stops a sequence and a trail on the clock of their drawing, and a map has no such command',
   () => {
     for (const seen of Object.values(installed!.seen!)) {

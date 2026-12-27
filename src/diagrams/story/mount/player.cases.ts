@@ -168,12 +168,6 @@ export type Case = {
   }[][]
 }
 /**
- * Where the two controls that zoom stand, in pixels, read from the browser as it is: the margin that lifts them over
- * the scene is no patch hanging out, as `box` reads one. How far their right edge is from that of the controls over
- * the scene, how far their middle is from that of Back and Next where there are both, and how far their bottom is
- * over that of the scene.
- */
-/**
  * The row of a story of more steps than it has room for, at one width, Next pressed from the first step to the last.
  * At each step: how many marks reach out of the row, how much more it holds than it shows, and where the middle of
  * the mark of the step on screen is, in pixels from the left of the row. At the first step: the least width of a
@@ -190,6 +184,12 @@ export type Row = {
   gap: number
   names: string[]
 }
+/**
+ * Where the two controls that zoom stand, in pixels, read from the browser as it is: the margin that lifts them over
+ * the scene is no patch hanging out, as `box` reads one. How far their right edge is from that of the controls over
+ * the scene, how far their middle is from that of Back and Next where there are both, and how far their bottom is
+ * over that of the scene.
+ */
 export type Zoom = { right: number; line?: number; over: number }
 /** What the player of a story with flows says at a moment: see `Flowing`. */
 export type Said = {
@@ -574,7 +574,7 @@ step Done
   db --> fn: saved
   fn --> you: three sizes
 `,
-  // the flat view: the story of the issue that asked for it, three zones and two of them in a third, drawn flat
+  // the flat view: the story of the issue that asked for it, four zones, two of them in a third, drawn flat
   flat: `story A nurse changes wards
 subtitle The same desktop follows her from one screen to the next.
 
@@ -618,10 +618,10 @@ step She taps in on Ward 6 East
   idea The session follows the badge, not the machine.
   set Sign-ins = 2
 `,
-  // zones: two plates, one with a third in it, each with its title on the stage at every step
   // a message to a zone and back, drawn on the floor and flat
   release: RELEASE,
   'release flat': RELEASE,
+  // zones: two plates, one with a third in it, which comes with its actor at the second step
   zones: `story Signing in to a protected page
 subtitle The browser never talks to AWS: the web server does.
 
@@ -1721,7 +1721,7 @@ for (const part of document.querySelectorAll('section')) part.hidden = false
  * How many actors a flat story holds on a phone: a story of 2 actors, then of 3 and so on to 40, in no zone, each
  * drawn flat as a canvas 380 pixels wide in a frame of the same height as the others, the pixels its labels are read
  * at, and how many times as large as the drawing has them they are written. Once with names of 7 letters, which a
- * cell has room for nearly twice as large, and once with names of 14, which fill their cells.
+ * card has room for twice as large, and once with names of 14, which fill their line of a card.
  */
 const [phone, long]: [actors: number, words: number, size: number][][] = [[], []]
 for (const [rows, name] of [

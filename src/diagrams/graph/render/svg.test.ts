@@ -240,7 +240,7 @@ test('no two labels of a size lie over each other, in any model, and each is aga
     for (const size of [0.5, 1, 2, 4]) {
       const written = labelsOf(drawScene(many, scene, { camera: scene.camera, labels: size }).body, size)
       expect(written.length).toBeGreaterThan(0)
-      // smaller labels have more room: none is left out that a larger size keeps
+      // at half their size, more than seven in ten as many labels are written as at their own size
       if (size === 0.5) expect(written.length).toBeGreaterThan(whole.length * 0.7)
       for (const [i, a] of written.entries()) {
         for (const b of written.slice(i + 1)) {

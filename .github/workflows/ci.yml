@@ -47,7 +47,7 @@ jobs:
       - run: pnpm run build
 
   release:
-    # main moved: work out the version its new commits ask for, publish it to npm, tag it and write its notes.
+    # main moved: work out the version its new commits ask for, tag it, publish it to npm and write its notes.
     # The push that makes the branch releases nothing, so the repository can be made before npm is set up
     needs: check
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.created

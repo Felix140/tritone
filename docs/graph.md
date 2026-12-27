@@ -20,7 +20,9 @@ later version may change.
 | Node `user@{ icon: "lucide:user", label: "Customer" }` | A node with that [icon](#icons) before its label |
 | `subgraph app[Application] … end` | A group |
 | A subgraph inside a subgraph | A [group in a group](#a-group-in-a-group) |
-| Edge `a --> b`, `a -->|text| b` | An edge from `a` to `b`, with its label |
+| Edge `a --> b`, `a -->\|text\| b` | An edge from `a` to `b`, with its label |
+| Edge `a --- b`, `a -.-> b`, `a ==> b`, `a --x b`, `a --o b`, `a ~~~ b` | An edge from `a` to `b`, drawn as `a --> b` is: the stroke and the shape of a tip are not read. One with no tip gets one, and `~~~`, which Mermaid does not show, is drawn |
+| Edge `a --> a`, from a node to itself | Drawn by no model. The panel of the node says it, among its links |
 | Edge `a <--> b` | An edge from `a` to `b` that goes both ways: [drawn flat](#drawn-flat) it runs both ways, and the other models draw it as any edge |
 | An edge that starts or ends on a subgraph | Dropped |
 | HTML in labels (`<br/>`) | Removed; HTML entities written by DOMPurify (`&lt;`, `&gt;`, `&quot;`, `&#39;`, `&nbsp;`, `&amp;`) and Mermaid entity codes (`#9829;`, `#quot;`, `#amp;`, `#lt;`, `#gt;`, `#apos;`, `#nbsp;`, `#infin;`) are decoded back to plain text. `sankey-beta` node names only decode DOMPurify HTML entities; `architecture-beta` titles only decode Mermaid entity codes; `sequenceDiagram` box titles and diagram titles decode both |
@@ -94,6 +96,7 @@ the sixth say `If: The password is right` beside the scene, and the seventh `Oth
 | A message, `web->>api: GET /orders` | A step, named with the text of the message, and in it a message from `web` to `api` with that text as its label |
 | A solid line: `->`, `->>`, `-x`, `-)`, and the half arrows | A message that goes |
 | A dotted line: `-->`, `-->>`, `--x`, `--)`, and the dotted half arrows | A message that comes back |
+| A half arrow with its tip at the first participant, `web/\|-api` or `web/\|--api` | A message from `api` to `web` |
 | A tip at both ends: `<<->>`, `<<-->>` | A message both ways |
 | A message to oneself, `api->>api: Validates the order` | A step with no message, where `api` wears the text as a note: a story draws no route from an actor to itself |
 | `Note right of api: …`, `Note left of api: …`, `Note over api,db: …` | A note pinned on the participant, the first of two, at the step of the message before it. It is also said beside the scene, after the name of who it is on: `Orders API: …`, `Orders API and Orders DB: …` |
@@ -113,8 +116,9 @@ the sixth say `If: The password is right` beside the scene, and the seventh `Oth
   as a story of one step: its handle says `step` 0 too, `hasSteps` is false of it, and it has no other step to go
   to. A page with controls of its own offers what each player has:
   [what each diagram offers](controls.md#what-each-diagram-offers).
-- **Labels are a story's**: a label of a message and a note on the floor are cut at 36 characters, the name of an
-  actor and of a zone at 24. The title of a step and what is said beside the scene are whole.
+- **Labels are a story's**: a label of a message and a note are cut at 36 characters, the name of a zone at 24. The
+  name of an actor is cut at 24 on the floor, and drawn flat it has two lines of 14. The title of a step and what is
+  said beside the scene are whole.
 - **The limits of a story are not checked**: a diagram of many participants and messages plays whole, however long.
   [What one story holds](language.md#what-one-story-holds) says what reads best. `advise` says nothing of Mermaid
   text.
@@ -148,10 +152,12 @@ flowchart TB
   `cognito` stands beside the tile, on the plane.
 - A group in that one is one with it: `planes` draws one level of tiles, and the nodes of a subnet in the VPC
   stand on the tile of the VPC.
-- The other nine models draw a node in its outermost group, as they did before a group in a group was read.
+- The other nine models in space draw a node in its outermost group, as they did before a group in a group was
+  read. The map of [`flat`](#drawn-flat) draws every group in a group, as a plate inside a plate.
 - In every model the panel of a node says the way to it: `AWS account › VPC` for `api`, and
   `AWS account › VPC › Private subnet` for a node in a subnet of the VPC.
-- An inner group has the colour of the outermost group it is in, and the legend names the outermost groups only.
+- In a model in space an inner group has the colour of the outermost group it is in, and the legend names the
+  outermost groups only. The map of `flat` has no legend, and gives an inner group a colour of its own.
 
 ## Icons
 
@@ -183,7 +189,8 @@ flowchart LR
 - A name no pack has draws nothing and breaks nothing: the node is the block it was, and the text is drawn as one
   with no icon, to the byte.
 - The icon of a node is the first thing of its [label](#labels), upright, as tall as its words and before them, in
-  every model and at any angle. Select the node, and its panel has the icon before its name.
+  every model in space and at any angle. On the map of [`flat`](#drawn-flat) it is the picture of its card. Select
+  the node, and its panel has the icon before its name.
 - The icon of a group lies on its floor before the title of the group, as the words of the title do. The name of a
   [group in a group](#a-group-in-a-group) is a label, and has the icon of its group before it as a node's has.
 - One drawn in lines, in `currentColor`, takes the colour of the words it stands before. A mark keeps its own
@@ -214,8 +221,8 @@ no node has the name before its ` at`: `%% @Revenue: Peaked at 1,500,000 in 2024
 ## Moved nodes
 
 A model places every node. In a [canvas](embedding.md#the-canvas) a reader can press a node and drag it somewhere
-else. A drag from the floor turns the scene. A drag that starts outside the scene leaves the view and even
-a selected node in place. The live editor records a move in a comment like this one.
+else. A drag from the floor turns the scene. A drag that starts on the panel or outside the diagram leaves the view
+and even a selected node in place. The live editor records a move in a comment like this one.
 
 ```text
 %% @worker at 3.75,-1.5,0 in planes
@@ -341,12 +348,12 @@ handed the graph. Nothing of it turns: it is seen from straight above, and a rea
 | In the graph | On the map |
 | --- | --- |
 | A node | A card: its picture, its [icon](#icons) or the shape of a service, and its name beside it. It stands with the nodes of the innermost group it is in |
-| A group, and a [group in a group](#a-group-in-a-group) | A plate with its title, a group in a group a plate inside it. Each is in a colour: an outer group the one it has in the other models, a group in a group the next in turn, and never the colour of the group around it |
+| A group, and a [group in a group](#a-group-in-a-group) | A plate with its title, a group in a group a plate inside it. Each is in a colour of a story, `sky`, `amber`, `lilac`, `mint` and `coral` in turn, which are not the colours the models in space give the groups: the outer groups first, then the groups in a group, which never take the colour of the group around them |
 | An edge | A route along the lines of the map, which passes over no other node, drawn in dashes that go down it the way the edge goes for as long as the map is on screen. The node that is selected, or under a pointer, has a stream along each of its links as well: small dots, one after the other, that run the way the link goes. The route, its tip and its dots are in the colour of the group the edge leaves, the one its first node stands in directly, and coral from a node in no group: a node reached from three groups is reached in three colours. Every edge moves at once: nothing moves under `prefers-reduced-motion`, in the player and in an image of the map |
 | An edge that goes both ways, `a <--> b` | Two routes side by side, one each way, each with its tip, its dashes and its stream, and never in one colour: between two nodes of one group the way back is mint, or coral beside mint |
 | Two edges between the same two nodes | The same way, one route. One each way, two routes side by side, as an edge that goes both ways |
 | The label of an edge, a [note](#notes), the amounts of a sankey | Not on the map: the side beside it says them for the node that is selected, as the panel of the other models does |
-| An edge from a node to itself | Left out: it has no route to run along |
+| An edge from a node to itself | Left out, as in every model: it has no route to run along |
 | An edge that starts or ends on a subgraph | Dropped, as in every model |
 
 - A press on a node, or `Enter` or `Space` on it, selects it: the node and its links are lit, every other node
@@ -376,8 +383,8 @@ in this order, with the ones it [registered](plugins.md#models) after them: no m
 
 ## Writing a model
 
-A model is a pure function from a `Graph` to a `Scene`. Both types are in `src/diagrams/graph/types.ts` of the
-package, which is the source of truth.
+A model is a pure function from a `Graph` to a `Scene`. Both types are exported by
+[`tritone`](api.md#types), and are the source of truth: `src/diagrams/graph/types.ts`.
 
 A graph has its `nodes`, its `edges` and its `groups`: the outermost groups, in the order written. The `group` of
 a node is the outermost group it is in, whatever groups it is in inside that one, so a model that knows one level

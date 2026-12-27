@@ -411,7 +411,7 @@ test('under Motion a step is a slide: its station comes part by part on the cloc
     // the walk from Billing to the private beta, filmed
     const view = { step: 3, filmed: true, motion: true }
     const { body, play, feet } = seen.ground(story, view)(view)
-    // the stations up to the one the walk lands at have their card, those ahead are their stop alone, and so is
+    // the stations up to the one the walk lands at have their card, those ahead are their stop alone
     expect(body.match(/class="callout"/g)).toHaveLength(4)
     expect(body.match(/class="stop"/g)).toHaveLength(7)
     // Their road is light. In a chart each stretch ahead is. On the floor no line says where the light starts: the

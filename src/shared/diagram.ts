@@ -48,7 +48,8 @@ export interface Options {
    * steps and no line of keys: for a film only to watch, which nothing a reader does takes and which the page holds
    * with a button of its own (`pause` of what `mount` gives), or for a page that draws controls of its own; under less
    * motion it is the step it opens on, still. A graph in space has no button that zooms or shows the whole drawing, for
-   * a page with its own (`zoomIn`, `zoomOut` and `fit`): its legend, its panel and its keys stay.
+   * a page with its own (`zoomIn`, `zoomOut` and `fit`): its legend, its panel and its keys stay. The map of a graph has
+   * none of its buttons, and keeps its side and its keys.
    */
   controls?: boolean
   /**

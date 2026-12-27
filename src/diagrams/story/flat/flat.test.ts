@@ -20,7 +20,7 @@ import { placeFlat, wrap } from './layout'
 import { flat } from './render'
 
 const { draw, of } = flat(tools)
-// the way of a story a phone holds, which is that of every small story
+// the way of a map with nobody on it, where every cell is as wide and as tall as one somebody stands on
 const { at, under } = of()
 const cells = (story: Story) =>
   Object.fromEntries(
@@ -28,7 +28,7 @@ const cells = (story: Story) =>
   )
 const story = (n: number) => parseStory(`story x\n${Array.from({ length: n }, (_, i) => `a${i}(server)`).join('\n')}`)
 
-// the story of the issue that asked for the flat view: three zones, one with two in it
+// the story of the issue that asked for the flat view: two zones, one with two in it
 const NURSE = `story A nurse changes wards
 
 zone hospital[Main hospital]
@@ -89,7 +89,7 @@ step Check
   web --> ci: 200`
 const release = parseStory(RELEASE)
 
-// Two maps for a wide screen. A platform: 28 actors in 7 zones of four, each name 16 characters, all a cell holds
+// Two maps for a wide screen. A platform: 28 actors in 7 zones of four, each name 16 characters, two lines of a card
 const PLATFORM = `story A platform, as a map
 
 ${[
@@ -128,7 +128,7 @@ step It is all watched
   a62 -> a63: error rate up`
 const platform = parseStory(PLATFORM)
 
-// And the map of issue 60: a hospital's virtual desktops in two data centres, 40 actors in zones three deep, their
+// And a larger map: a hospital's virtual desktops in two data centres, 40 actors in zones three deep, their
 // names 8 to 20 characters
 const DESKTOPS = `story Virtual desktops, as a map
 
@@ -809,7 +809,7 @@ test('Motion on a map: the shot of a round holds whoever sends and whoever gets 
       const { play } = draw(told, { step: k, filmed: true })
       const { body } = draw(told, { step: k, motion: false })
       const [names, drawn] = [pills(body).filter(({ cls }) => cls === 'name'), pictures(body, told)]
-      // an actor as a camera holds it: its picture and its name under it
+      // an actor as a camera holds it: its picture and its name beside it
       const held = (id: string) => {
         const i = told.actors.findIndex((actor) => actor.id === id)
         return i < 0 ? [] : [drawn[i], names[i]]

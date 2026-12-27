@@ -38,8 +38,9 @@ export const story: Diagram = {
   arrange: (text, moved) => arrange(text, moved.at as Record<string, [number, number] | [] | undefined>),
 }
 
-// What the graph draws its model `flat` with, the flat map of stories: how a story is seen, its picture and its player.
-// A trail is drawn with them too, and takes the icons a story names and the mistake of a text with its line.
+// What the graph draws its model `flat` with, the flat map of stories: how a story is seen, its picture, its player and
+// the icons it names. A trail takes the last three, with the mistake of a text with its line and the tools, and is seen
+// in a way of its own.
 // Another diagram reaches the story here, and takes nothing else of it but its words, `types.ts`: see package.test.ts
 export { iconNames, mountStory, renderStory, TritoneError }
 

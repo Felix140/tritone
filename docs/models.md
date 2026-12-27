@@ -462,9 +462,9 @@ flowchart LR
   %% @orders: Takes every order, and keeps it until it is paid.
 ```
 
-- A node with an [icon](graph.md#icons) is that icon, and one with none the shape of a service. An outer group is
-  in a colour, in turn, the one it has in the other models, and a group in a group in the next, never the colour of
-  the group around it.
+- A node with an [icon](graph.md#icons) is that icon, and one with none the shape of a service. The outer groups are
+  in the colours of a story, `sky`, `amber`, `lilac`, `mint` and `coral` in turn, which are not the ones the models
+  in space give them, and a group in a group is in the next, never the colour of the group around it.
 - Every link moves at once, for as long as the map is on screen: its line is broken in dashes that go down it the
   way it goes, so the whole map says where things go with nothing to press. The links of the node that is selected,
   or under a pointer, have a stream along them as well, small dots that run one after the other. A link is in the
@@ -480,8 +480,8 @@ flowchart LR
   [moved nodes](graph.md#moved-nodes).
 - It holds what a story drawn flat [holds](language.md#what-one-story-holds): about 40 nodes on a wide screen, with
   the whole map in sight. A larger one is drawn whole, with names too small to read until a zoom.
-- It leaves out what a map has no room for: the amounts of a sankey, which [`sankey`](#sankey) draws, and a link from
-  a node to itself. A link that starts or ends on a group is left out by every model.
+- It leaves out what a map has no room for: the amounts of a sankey, which [`sankey`](#sankey) draws. A link from a
+  node to itself, and one that starts or ends on a group, are left out by every model.
 
 ## A model of your own
 

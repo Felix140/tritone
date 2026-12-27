@@ -1438,7 +1438,8 @@ export default function Diagram({ text, model }: { text: string; model?: string 
   useEffect(() => {
     const scene = element.current!
     import('tritone').then(({ isHandle, mount }) =>
-      // a new text is drawn over the last one, where the reader was looking
+      // a new text is drawn over the last one: a graph in space keeps the angle its reader turned it to, and a story
+      // opens on its first step
       mount(scene, text, { model, view: player.current?.view }).then(
         (handle) => {
           if (!isHandle(handle)) return // a later mount took the element first

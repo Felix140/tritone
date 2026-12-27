@@ -181,7 +181,7 @@ truth. This is the way of one called `row`, from a first try to a model that com
    less a model.
 2. **Give it a file.** `src/diagrams/graph/models/row.ts` exports the function, typed as `Model`. It is pure: no
    page, no clock, no chance, so the same text is the same picture in a browser and on a server. What two models
-   need is in `models/shared/`; read `tree.ts` and `ring.ts` first, the two shortest.
+   need is in `models/shared/`; read `tree.ts` and `ring.ts` first, two of the shortest.
 3. **Name it.** One line in `models`, in `src/diagrams/graph/index.ts`, with an `import()` and never an import with
    a statement: a page fetches a model the first time a text is drawn in it, and pays for no other. Its name is
    one a registered model could have, letters from `a` to `z` and `A` to `Z`, digits, `_` and `-`, with dots
@@ -194,8 +194,9 @@ truth. This is the way of one called `row`, from a first try to a model that com
    missing or too small. A model is around 1 kB. The same test reads the lightest and the heaviest model back from
    `ARCHITECTURE.md` and `docs/api.md`.
 6. **Document it.** Its section in [docs/models.md](docs/models.md), with what it is good for and an example drawn
-   in it, and its name wherever the models are listed or counted: `docs/graph.md`, `docs/README.md`, `README.md`.
-   `AGENTS.md` has the table of which change touches which document.
+   in it, and its name wherever the models are listed or counted: `docs/graph.md`, `docs/embedding.md`,
+   `docs/plugins.md`, `docs/README.md`, `README.md`. `AGENTS.md` has the table of which change touches which
+   document.
 7. **Look at it.** In the playground, draw the four Mermaid samples in it, a flowchart that comes back on itself,
    groups in groups, an architecture diagram and a sankey diagram, in both themes: turn it, zoom, select a node,
    drag one. A model does not have to know that a node can be moved, but
@@ -283,6 +284,7 @@ it, and gives the issue its first labels.
 
 `triage` means nobody has looked at it yet. Whoever does takes it away, and says where the issue is with an area
 label, and what it is waiting for when that is not a pull request: `question`, `duplicate`, `invalid`, `wontfix`.
+`planned` means it was read and will be made, and is not out yet, on an issue or on a discussion that asks for it.
 `good first issue` is small and needs no knowledge of the whole, and `help wanted` means nobody is on it: a pull
 request is welcome.
 
@@ -298,10 +300,10 @@ sets them by hand, and a label put there by a person, such as `accessibility`, s
 | `released` | It is in a release | The release, with a comment that names the version |
 
 The areas are folders: `src/diagrams/story` and `src/diagrams/graph`; the kit of icons, in `icons` and
-`src/icons`; the rest of `src`, which is the API, the address, the canvas and the image endpoint; `playground`
-with `samples`; and everything else, which is the repository: CI, releases, the package for npm, tooling. The
-same labels are on issues, set by a person, so one search finds everything about a part: every open bug of the
-stories is `label:bug label:"area: story"`.
+`src/icons`; the rest of `src`, which is the API, the address, the canvas, the image endpoint and the trail;
+`playground` with `samples`; and everything else, which is the repository: CI, releases, the package for npm,
+tooling. The same labels are on issues, set by a person, so one search finds everything about a part: every open bug
+of the stories is `label:bug label:"area: story"`.
 
 The whole list, with the colour and the description of each label, is [`.github/labels.json`](.github/labels.json).
 A change to that file reaches the repository when it is merged, and [`.github/labels.ts`](.github/labels.ts) holds
@@ -323,8 +325,10 @@ your word before anything is sent, and `/solve-issue <number>` takes an issue to
   types. `shared/` is what every diagram type uses, and `icons/` the packs of the kit, entries too.
 - `src/diagrams/story/` is the story diagram, a folder per stage: `language/` (the parser), `layout.ts`, `kinds/`
   (the shapes, a file per family), `render/`, `mount/` (the player) and `flat/` (the flat view).
-- `src/diagrams/graph/` is Mermaid in 3D: `sources/`, `models/` (a file per model), `shift.ts`, `render/`, and
-  `mount/` (the widget).
+- `src/diagrams/trail/` is the trail, the way to a goal: `language/` (the parser), `layout.ts`, which makes a story
+  of it, and `render.ts`, its road, its chart and its cards. Its player is the one of stories.
+- `src/diagrams/graph/` is Mermaid in 3D: `sources/`, `models/` (a file per model), `map.ts` (the model `flat`),
+  `shift.ts`, `render/`, and `mount/` (the widget).
 - `tests/` has the tests of no one file: how the package is laid out, what each piece weighs, the pages of `docs/`
   held to the library, the package as npm gets it, a release rehearsed, the labels. The test of a file is beside
   that file: see [a file and its test](#a-file-and-its-test).
@@ -391,11 +395,11 @@ from the titles merged since the last release.
 Before 1.0, a minor version may change the language or the API; the release notes say so when it does.
 
 A release is a maintainer's: a pull request from `dev` to `main`, merged with a merge commit. CI then works out
-the version, publishes the package to npm from that commit, tags it, and writes its notes on the
-[Releases](../../releases) page, one line for each pull request, with a comment on each of them. When nothing
-merged since the last release asks for a version, none is made. [RELEASING.md](RELEASING.md) is the maintainers'
-page: what the repository and npm need for it, where the count starts, and what to do when a release stops
-half-way.
+the version, tags that commit, publishes the package to npm from it, and writes its notes on the
+[Releases](../../releases) page, one line for each pull request that changes something for a user, with a comment on
+every pull request of the version. When nothing merged since the last release asks for a version, none is made.
+[RELEASING.md](RELEASING.md) is the maintainers' page: what the repository and npm need for it, where the count
+starts, and what to do when a release stops half-way.
 
 The release runs only when `main` moves, so every pull request rehearses it: `release.test.ts` writes the notes of
 a made-up release and has the release tool work out a version in a repository made for it, and `npm.test.ts`

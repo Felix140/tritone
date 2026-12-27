@@ -79,7 +79,7 @@ const sized = (sides: Map<string, number[]>, cell: number) => {
  * then takes the same room, and a tall shape moves nothing around it.
  */
 const TILE = 40
-/** The most a shape is enlarged to fill that square, beside its size on the floor: a small one keeps lines of its weight. */
+/** The largest a shape is drawn there, beside the size its kind draws it: a small one keeps lines of its weight. */
 const MOST = 0.75
 /** How wide and tall an icon is on the map: a little inside that square, as a sign is drawn with air around it. */
 const ICON = 32
@@ -466,7 +466,7 @@ export function groundFlat(
     const floor = `<rect class="floor" x="${n(x0 - far)}" y="${n(y0 - far)}" width="${n(x1 - x0 + far * 2)}" height="${n(y1 - y0 + far * 2)}" fill="url(#tritone-flat-dots)"${fade}/>`
 
     // From the floor up, as on the floor: the plates, an outer one under those in it, the routes, those of the step that
-    // is playing, the rings, the pictures, the labels and what moves, and then the names. Every plate and every picture
+    // is playing, the rings, the pictures, what moves, the labels, and then the names. Every plate and every picture
     // is there from the first frame, and a picture and a route are dimmed until they take part
     let body = `<style>${ringCss}${flatCss}</style><defs>${tile}${TIP}${FADE}${symbols(icons)}</defs>${floor}`
     for (const { zone, box } of zones) {

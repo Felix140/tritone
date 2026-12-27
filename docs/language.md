@@ -97,7 +97,7 @@ is drawn flat.
 | `subtitle <text>` | One line under the title. Right after a `flow`, the line that says what that flow is: see [flows](#flows) |
 | `%% text` | A comment, on its own line or after a statement |
 
-Quotes around a title, a subtitle or a metric name are optional and are removed.
+Quotes around a title, a subtitle, or the name or the value of a metric are optional and are removed.
 
 ## Actors
 
@@ -107,7 +107,7 @@ id(kind)[Label] icon name in colour at col,row
 
 | Part | Required | Meaning |
 | --- | --- | --- |
-| `id` | yes | Letters, digits, `_` and `-`, and no word of the language: see below. Used in messages and notes |
+| `id` | yes | Letters `a` to `z`, small or capital and with no accent, digits, `_` and `-`, and no word of the language: see below. Used in messages and notes |
 | `(kind)` | one of the two | The shape, or the name of an [icon](#icons) to stand on a card. Defaults to `service` |
 | `[Label]` | one of the two | The name shown under the shape. Defaults to the id |
 | `icon name` | no | An [icon](#icons) on the shape, from a pack the page registered |
@@ -288,7 +288,8 @@ its line with nothing stays on it. **Two routes come to one side of an actor eac
 with its arrow, so each is followed from one end to the other. A side has room for no more: **three or more that
 reach one actor the same way, on one side of it, share their line into it**. Twenty services that each send to
 one arrive along one line, with one arrow, and part where their ways part. So do the routes that leave one actor.
-A route somebody answers along is no part of such a line: it stands beside it.
+A route somebody answers along is no part of a line nobody answers along: it stands beside it, and three or more
+that are all answered share a line of their own.
 
 The actors of a [zone](#zones) are declared together, so they stand together on the staircase, and the plate of
 the zone is the rectangle of the floor around them. Where a zone opens or closes a step of the staircase is left
@@ -474,7 +475,7 @@ is made of, past what one story holds, is Mermaid text drawn `flat`, and each fl
   its own: a line of a grid among the routes of a map would read as one of them.
 - **A zone is a rectangle of the paper** around its actors, by the same rules as on the floor: every actor of a
   zone on it, and no other, two zones one inside the other or apart. It keeps 36 units around its cards, half the
-  room between two of them, and a zone around another as much again around that one. Its title is on its top
+  room between two of them, and a zone around another keeps 32 around that one. Its title is on its top
   edge, at its left, with its icon before the words: the ink of the theme on a patch the colour of the plate.
 - **Where actors stand**: in the order they are declared, left to right, then on a new line. Actors in no zone
   stand three to a line, which a phone still shows with names to read. Where a story has zones, or more than 15
@@ -528,9 +529,8 @@ is made of, past what one story holds, is Mermaid text drawn `flat`, and each fl
   plays over them: the whole wiring of a system in sight while one flow goes through it. See
   [every link at once](embedding.md#every-link-at-once).
 - **A message to a zone** ends on the border of its rectangle, and the zone has a ring in the ink on its border,
-  for the step. In a story that has one, the titles of the zones are written over what runs along the routes, as
-  the names are, so a dot that lands under a title covers none of its letters. No label lies over the end of the
-  arrow.
+  for the step. The titles of the zones are written over what runs along the routes, as the names are, so a dot that
+  lands under a title covers none of its letters. No label lies over the end of the arrow.
 - The words of a step stand where the player has them, beside the scene or under it.
 
 ## Steps
@@ -555,7 +555,7 @@ number is shown without it: the second step written as `step 2. Save the order`,
 | `say <text>` | Narration, read beside the drawing: a sentence or two. Each `say` is a paragraph |
 | `idea <text>` | The one thing to remember. One per step; the last one wins |
 | `note <actor>: <text>` | A label pinned above an actor while this step is on screen |
-| `set <name> = <value>` | A metric shown above the scene |
+| `set <name> = <value>` | A metric, shown above the narration, or above the scene in a narrow player or a story with no narration |
 
 Spaces around an arrow are optional. Tritone reads the longest arrow that fits, so `a-->b` and `a-->>b` both
 mean `a --> b`, even when `a-` is also declared. An id that ends in a dash needs a space before its arrow:
@@ -852,10 +852,10 @@ it, has none, and shows the signs of the entries with nothing that says what the
   `and` or `else` plays with the one before it, in the same 1.3 seconds.
 - The sign of a message in [the legend](#the-legend) runs along its route. It sets off slowly, is fastest
   halfway and slows down to land on the end of its line, **in the place of the tip**: over the last three tenths of
-  its way the tip of the route goes into that end, and what was sent stands where it was sent to. It stays there for
-  as long as its line is heavy: to the end of the step, or until a later message of the step sets off on the same
-  route, when it leaves and the tip is back. A route two messages go opposite ways on has a tip at both ends: the
-  one at the end a message left is off for as long too, so a heavy line never shows a tip that points back.
+  its seconds the tip of the route goes into that end, and what was sent stands where it was sent to. It stays there
+  for as long as its line is heavy: to the end of the step, or until a later message of the step sets off on the
+  same route, when it leaves and the tip is back. A route two messages go opposite ways on has a tip at both ends:
+  the one at the end a message left is off for as long too, so a heavy line never shows a tip that points back.
 - The tip of a route is there before anything runs to it, as large as it ever is, and nothing grows where a message
   lands. The line of a message grows behind what runs along it, from who sends it, at the same pace, so its head is
   under what runs all the way, and is whole as that lands, under it; what two sides do together keeps a tip at the
@@ -917,8 +917,9 @@ it, has none, and shows the signs of the entries with nothing that says what the
   from its start and the last did not comes from nothing in three tenths of a second, and one it no longer shows
   goes as fast, the title of a zone with its plate. **Pause** holds them as it holds a shape. The words beside the
   scene come in as fast, rising a little, and so does a metric that changes. None of it when a step is played again,
-  nor where the reader has just put an actor elsewhere: the labels are then where the step puts them at once, as the
-  actors are.
+  nor when the actors are put back: the labels are then where the step puts them at once, as the actors are. Where the
+  reader drags an actor, what the move changes glides there in a quarter of a second: see
+  [an actor under the pointer](embedding.md#an-actor-under-the-pointer).
 - In a [canvas](embedding.md#the-canvas) the player has **Motion**: a camera holds who plays. While a message
   is on its way the shot is the actor that sends it and the one that gets it, both, with the route between them
   and what it says, in the middle of the scene, and it does not move: what runs along the route is what the eye
@@ -1052,8 +1053,9 @@ move.
 
 ## Limits
 
-- Labels are clipped: 36 characters on messages and notes, 24 on actor names, on the titles of zones and on the
-  words and the labels of the legend. Text is plain: no Markdown.
+- Labels are clipped: 36 characters on messages and notes, 24 on actor names, or 28 on the two lines of a card of a
+  [flat](#the-flat-view) map, and 24 on the titles of zones and on the words and the labels of the legend. Text is
+  plain: no Markdown.
 - A legend has room for four custom entries, each with its own colour and shape. Their
   shapes are about as large as a dot: on a phone, where a drawing is small, a hexagon is a few pixels wide and close
   to a dot. A short label helps tell them apart. In a single column a legend with every arrow and four
@@ -1142,7 +1144,6 @@ move.
 - What a pointer shows of an actor it hovers over is for a mouse or a trackpad: a finger does not hover, and no
   key lights an actor. Its links are the routes on the stage: on the floor, one the story has not reached yet is
   not lit, until the step that first uses it or with [every link at once](embedding.md#every-link-at-once).
-- The camera is fixed.
 - An icon needs a pack the page registered. The live editor, its image endpoint and the site register Tritone's
   [kit](icons.md), and so does the [MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server), whose page is handed the icons a story
   names a moment after it first drew the story with none. The extension for VS Code and Cursor registers none, and
@@ -1158,14 +1159,15 @@ move.
   the map to the other. An actor dragged onto a thin row makes it whole, and what is under it on the map moves
   down by that much; a row it stood on alone goes thin when it is let go, and the map closes up then. A row
   nobody stands on is as wide as its routes ask, so on a map of many links a drag that changes the routes along
-  one changes its width, and what is past it moves by that much. Where more than four routes run along one line
-  beside cards they stand closer than 12 units there. The title of an outer zone that is written larger from far
-  stands at the left end of its plate, wherever the routes cross its edge, and one with the end of a route near
-  that end of its plate is no larger than the names. A shape much taller than it is wide is
-  small on its card. The MCP server draws a story on its floor unless its tool is called with `flat`.
+  one changes its width, and what is past it moves by that much. Where more than five routes run along one line
+  beside cards, or more than two on one side of the edge of a plate there, they stand closer than 12 units. The
+  title of an outer zone that is written larger from far stands at the left end of its plate, wherever the routes
+  cross its edge, and one with the end of a route near that end of its plate is no larger than the names. A shape
+  much taller than it is wide is small on its card. The MCP server draws a story on its floor unless its tool is
+  called with `flat`.
 - Routes side by side are put in order by the side each turns to, with no search for the fewest crossings: on a
-  busy map two of them may cross where another order would not, and five along one line are a band about a third
-  of a cell wide, 60 units on a map. Routes share a line only into an actor they all reach, or out of one they all
+  busy map two of them may cross where another order would not, and five along one line are a band over two fifths
+  of a cell wide, 48 units on a map. Routes share a line only into an actor they all reach, or out of one they all
   leave, and only where more of them come to one side of it than the side has room for: two that run together
   between other ends stand side by side. Where two lines cross, one is drawn over the other with no bridge: a
   crossing is told from a turn by its corner, which a turn rounds. A route goes around a zone it has nothing to

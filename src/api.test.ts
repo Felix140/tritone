@@ -344,7 +344,7 @@ test('models: a name fetches its own model, a registered one is drawn, an unknow
     registerModel('ring', (await import('./diagrams/graph/models/ring')).ring)
     modelNames().reverse()
     expect(modelNames()).toEqual([...names, 'flat', 'direct'])
-    // flat is no model of a scene: the graph drawn as the flat map of stories, every link in the ink, in a loop
+    // flat is no model of a scene: the graph drawn as the flat map of stories, every link in its colour, in a loop
     const { svg: map, type } = await render(text, { model: 'flat' })
     expect(type).toBe('graph')
     expect(map).toStartWith('<svg xmlns="http://www.w3.org/2000/svg" class="tritone-story-scene flat links streams"')
@@ -683,7 +683,7 @@ test('svg endpoint: the address is the diagram; a bad one is an error picture, n
   }
 })
 
-// a map of 80 actors in 20 zones, with 35 steps of five messages: 9,715 characters, past what an address carried
+// a map of 80 actors in 20 zones, with 35 steps of five messages: 9,725 characters, past what an address carried
 const map = [
   'story A large map',
   ...Array.from({ length: 20 }, (_, z) => [
@@ -702,7 +702,7 @@ const map = [
 ].join('\n')
 
 test('addresses: a packed source is a fraction of the others, and every form reads back to the same text', async () => {
-  // the map, the first quarter of it, and a text that is not ASCII
+  // the map, the first third of it, and a text that is not ASCII
   const words = Array.from({ length: 6 }, (_, i) => `a${i}(server)[Café ☕ ${i}]`)
   const texts = [map, map.slice(0, map.indexOf('step Step 3')), ['story Ünïcödé — 日本', ...words].join('\n')]
   for (const text of texts) {
@@ -711,7 +711,7 @@ test('addresses: a packed source is a fraction of the others, and every form rea
     for (const source of [packed, `%7E${packed.slice(1)}`, encode(text), encodeURIComponent(text)])
       expect(await unpack(source)).toBe(text)
   }
-  // a seventh as long as base64 for the map, which repeats itself, and less than half for the quarter of it
+  // less than a seventh as long as base64 for the map, which repeats itself, and less than half for the third of it
   const shares = await Promise.all(texts.map(async (text) => (await pack(text)).length / encode(text).length))
   expect([shares[0] < 0.15, shares[1] < 0.5]).toEqual([true, true])
   // a text that deflates to no less is written as base64, which reads at once
@@ -722,7 +722,7 @@ test('addresses: a packed source is a fraction of the others, and every form rea
   const none = 'Tritone: no diagram in this address: write it as base64url or percent-encoded'
   for (const source of ['~', '~not-deflated-at-all', '~%%', `~${encode(story)}`])
     await expect(unpack(source)).rejects.toThrow(none)
-  // and so is one that unpacks to more than it may: a few hundred bytes of address ask for megabytes
+  // and so is one that unpacks to more than it may: a few thousand bytes of address ask for megabytes
   const bomb = await pack('a'.repeat(4_000_000))
   expect(bomb.length).toBeLessThan(6_000)
   await expect(unpack(bomb)).rejects.toThrow(
@@ -808,7 +808,7 @@ test('sealed: a text sealed opens with the key of its link, and its link is a na
     expect(source.length).toBe(40)
     for (const each of [source, `%40${source.slice(1)}`]) expect(kept(each)).toEqual({ name, key })
   }
-  // the map, 9,715 characters, is kept in a fifth of its length, under a new name and a new key each time
+  // the map, 9,725 characters, is kept in less than a fifth of its length, under a new name and a new key each time
   const large = await seal(map)
   const again = await seal(map)
   expect(large.bytes.length).toBeLessThan(map.length / 5)

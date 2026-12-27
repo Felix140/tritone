@@ -1284,7 +1284,7 @@ test('renderer: what runs along a route passes under every label, and the patch 
     return solid[i - 1] + ((solid[i] - solid[i - 1]) * (part - a)) / (b - a || 1)
   }
   // A dot, and where it is at each hundredth of its seconds: on the way it is moved along, which goes the way its
-  // message goes, as far along the part of it a dot runs, which ends behind the tip, as `eased` says
+  // message goes, all of it, to the end of its line, as far along as `eased` says
   const hop = 1.3
   const runs = Array.from(
     body.matchAll(/keyPoints="0;0;([\d.]+);[\d.]+" keyTimes="[^"]+" path="M([^"]+)"/g),
@@ -1874,8 +1874,8 @@ test('renderer: what runs along a route sets off slowly and slows down to land, 
       const [, leaves, lands] = dot.times
       for (let tenth = 0; tenth <= 10; tenth++) {
         const t = leaves + ((lands - leaves) * tenth) / 10
-        // where a browser has the dot is where `eased` says of the part of the way it runs, which ends behind the tip,
-        // to the fourth digit, and the head of the line is there
+        // where a browser has the dot is where `eased` says of its way, all of which it runs, to the fourth digit, and
+        // the head of the line is there
         const gone = smil(dot.times, dot.curve, [0, 0, dot.end, dot.end], t)
         const head = 1 - smil(line.times, line.curve, [1, 1, line.end, line.end], t)
         const [here, there] = [along(dot.way, gone), along(line.way, head)]
@@ -3088,7 +3088,7 @@ test('moving an actor in a zone: it stays on its plate or the cell is refused, a
 
 test('renderer: a zone is a plate under the routes and the shapes, with its title over them', () => {
   const told = parseStory(zoned)
-  // the second step, where the three are on the stage: see the next test
+  // the second step, where the three are on the stage: see the test after the next
   for (const view of [{ step: 1 }, { step: 1, motion: false }, { loop: true }, { step: 1, labels: 1.6 }]) {
     const { body, viewBox } = drawStory(told, view)
     // an outer plate before the ones in it, all of them on the floor and before every route and every shape, each
@@ -3148,7 +3148,7 @@ test('renderer: a zone with no name, as a box of Mermaid may be, has its plate a
     for (const view of [{ loop: true }, { step: 1, motion: false }]) {
       const svg = renderStory(told, view, seen.draw(told, view))
       const plates = Array.from(svg.matchAll(/class="plate[^"]*" data-zone="([\w-]+)"/g), ([, id]) => id)
-      // (on a map the title of a zone in a zone says so, `in`, for a canvas to leave it out from far)
+      // (on a map the title of a zone in a zone says so, `inner`, for a canvas to leave it out from far)
       const titles = Array.from(svg.matchAll(/<g class="pill zone(?: inner)?" data-zone="([\w-]+)"/g), ([, id]) => id)
       // on the floor a picture that loops has each size a plate takes, and its title by each
       const grows = seen === isometric && 'loop' in view
@@ -3868,8 +3868,8 @@ test('renderer: no label of a step lies over the end of its route on the edge of
     const { path, from } = routes.get(pair(told.steps[1].messages[0]))!
     const [x, y] = at(...(from === 'prod' ? path[0] : path[path.length - 1]))
     // At the second step, at the drawing's own size and at every size a canvas gives its labels, up to twice it: the
-    // tip of a line that plays reaches 7.2 units back from its end and 6 to each side, and the dot that lands is 6.25
-    // across, so no box of a label comes within 10 of the end
+    // tip of a line that plays reaches 6 units back from its end and 5 to each side, and the dot that lands 6.25 from
+    // its middle, so no box of a label comes within 10 of the end
     for (const labels of [undefined, 1.2, 1.4, 1.6, 1.8, 2]) {
       const over = pills(draw(told, { step: 1, labels }).body).filter(
         (label) => Math.abs(label.x - x) < label.w / 2 + 10 && Math.abs(label.y - y) < label.h / 2 + 10,

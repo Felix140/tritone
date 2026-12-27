@@ -613,7 +613,7 @@ check('a canvas leaves the names out only where a label would be under 4 pixels'
 /**
  * How many actors in no zone a flat story holds on a phone, where their names are short: names of up to 7 letters are
  * read at 11 pixels at least in a canvas 380 pixels wide, as "What one story holds" in docs/language.md says. A story
- * is not always narrower for an actor fewer: its lines are as near the shape of a screen as they come. One of more
+ * is not always narrower for an actor fewer: three stand in one line, and four in two lines of two. One of more
  * actors is a map for a wide screen: `PHONE` in flat/layout.ts is this number. At any count a canvas writes the labels
  * no larger than the longest name has room for in its card, beside its picture, 104 units: for names of 7 letters that
  * is twice as large as the drawing has them, the most any canvas writes, and for names of 14 letters, which fill their
@@ -622,7 +622,7 @@ check('a canvas leaves the names out only where a label would be under 4 pixels'
 const HOLDS = 15
 
 check(
-  'a flat story of up to HOLDS actors with short names is read at 11 pixels on a phone, and no name is written larger than its cell holds',
+  'a flat story of up to HOLDS actors with short names is read at 11 pixels on a phone, and no name is written larger than its card holds',
   () => {
     // flat stories of 2 to 40 actors in a canvas 380 pixels wide: the pixels of a label, and how many times as large
     // as the drawing has it
@@ -846,7 +846,7 @@ check('a row of more steps than it has room for is in groups, fits at every step
       true,
     ])
     // 35 steps are in groups of 7: at the first step the row is the 7 steps of the first group and a mark for each
-    // of the other 4, whole in a row of 332 pixels and smaller on a phone. 100 fit at no width: in groups of 13, the
+    // of the other 4, whole in a row of 270 pixels and smaller on a phone. 100 fit at no width: in groups of 13, the
     // size that needs the least room, the row is 20 marks
     const groups =
       count === 35

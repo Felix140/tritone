@@ -48,7 +48,7 @@ test('the top of src holds the entry points the package exports, and nothing els
 
 test('a test stands beside the file it is named after, or is named after its folder, and no test is at the root', () => {
   const beside = (file: string, name: string) => existsSync(join(SRC, dirname(file), name))
-  // `layout.test.ts` is beside `layout.ts`, and `models/models.test.ts` holds every file of `models/` to one thing
+  // `map.test.ts` is beside `map.ts`, and `models/models.test.ts` holds every file of `models/` to one thing
   const named = (file: string, name = basename(file, '.test.ts')) =>
     beside(file, `${name}.ts`) || basename(dirname(file)) === name
   // the one still named after no file: its cases are those of `index.ts`, `server.ts` and `markdown-it.ts`
@@ -118,7 +118,8 @@ test('a diagram that draws with another reaches it through its index.ts, and tak
   // The graph draws its model `flat` with the flat view, the picture and the player of stories, which the story hands
   // out in its index.ts, and its groups take the colours of stories, `TONES` of its types.ts. A story knows nothing of
   // graphs, and no other file of one diagram is a file another imports: moved, it moves nothing in the other
-  // A trail is drawn as a story, with the same three, and is handed the colours too
+  // A trail is drawn as a story, with the picture and the player of stories and a view of its own, and is handed the
+  // colours too
   expect([...new Set(reached)].sort()).toEqual([
     'graph -> diagrams/story',
     'graph -> diagrams/story/types',

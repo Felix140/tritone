@@ -52,8 +52,8 @@ type Lists = { keys: string[]; mouse: string[]; finger: string[]; phone: number[
 /**
  * After each real press of a mouse, key and tap of a finger on the map of a graph that the page leaves, and after a drag
  * of a node: the node that says it is pressed, the one that has the keyboard (`page` for none), the one that is lit,
- * what the side says first, how many moves the page was told of, and the ring the node that has the keyboard wears
- * (`-` for none).
+ * what the side says first, how many moves the page was told of, the ring the node that has the keyboard wears (`-`
+ * for none), and the node the page read as selected (`null` for none).
  */
 type Picks = {
   mouse: string[]
@@ -1564,10 +1564,10 @@ check(
   'the flat view: its labels hold their size through a zoom, Motion follows its messages, and a film plays it',
   () => {
     const { tall, film, plays, tile } = cases!.flat
-    // 11 pixels at least and 14 at most, and never larger than its longest name, Browser, stands in its cell: fitted in
-    // a phone and at the closest. At the farthest the labels are beside the drawing what they were with the whole of
-    // it in sight: they shrink with it
-    const most = 148 / (7 * 7.3 + 22 + 3.5)
+    // 11 pixels at least and 14 at most, and never larger than its longest name, Browser, stands on its card, nor than
+    // twice what the drawing has: fitted in a phone and at the closest. At the farthest the labels are beside the
+    // drawing what they were with the whole of it in sight: they shrink with it
+    const most = Math.min(2, 104 / (7 * 7.3))
     const [fitted, closest, farthest] = tall
     for (const [words, drawn] of [fitted, closest]) {
       expect(words).toBeCloseTo(Math.min(most * drawn, Math.min(14, Math.max(11, drawn))), 1)
@@ -1834,7 +1834,7 @@ check(
 check(
   'the labels of a flat map keep to their cells: no name lies over another or over a picture, from far either',
   () => {
-    // ten actors in three zones in a scene 600 pixels wide, where a canvas used to write the names twice as large as
+    // nine actors in three zones in a scene 600 pixels wide, where a canvas used to write the names twice as large as
     // the drawing has them, over each other and over the pictures: with the whole map in sight, from far, and close up
     const [whole, far, close] = cases!.tidy
     // larger than the drawing has them, and no larger than the longest of them stands in its card, beside its picture
@@ -1885,7 +1885,7 @@ check(
       // other is fainter than a route is; who stands aside is as faint as an actor that stands back under Motion
       expect([i, drawn.name, drawn.routes, drawn.aside]).toEqual([i, [true, true], ['1 2.5px', '0.12 1.5px'], '0.35'])
       // On the floor the contour of its shape is nearly twice as heavy. Flat it wears an icon, which has no contour,
-      // and a press in the middle of its tile, between the lines of the icon, is a press on the actor
+      // and a press in the middle of its card, beside the icon, is a press on the actor
       expect([i, drawn.rim, hollow]).toEqual(i ? [i, '', true] : [i, '9px', null])
     }
   },

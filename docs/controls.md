@@ -286,7 +286,7 @@ a film while less than half of it is in sight, and gives it back once it is. A p
 coming back into sight undoes neither: a film played out of sight waits there, and goes on from where it was once it
 is back.
 
-Five commands stop what plays, each for something else:
+One option and four commands start, hold and end what plays, each for something else:
 
 | Command | Does |
 | --- | --- |
@@ -344,7 +344,8 @@ a page, with no `canvas: true`, has none.
 
 With `controls: false` a graph in space draws neither its two buttons that zoom nor the one that shows the whole
 drawing: they take no room, and the keyboard does not stop on them. Its panel, its legend and its keys stay, and its
-scene still takes the keyboard, a pinch and a drag. A story with `controls: false` draws none of its controls.
+scene still takes the keyboard, a pinch and a drag. A story with `controls: false` draws none of its controls, and
+neither does the [map](models.md#flat) of a graph, whose side and keys stay.
 
 ## The reader's choices
 

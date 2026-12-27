@@ -31,8 +31,9 @@ import { expect, test } from 'bun:test'
 // 2026-12-08, once a label came on the clock and the player glided what is said again, and those two on 2026-12-22,
 // once a route turned in a curve and shared its line into an actor, and a label stood beside its line, with the flat
 // view and the trail that day.
-// A model is weighed with the helpers it shares with other models, and the pipeline with the 2.4 kB it shares with the
-// story player, the canvas for the most part and the drawing of an icon, so a page fetches a little less than the sum.
+// A model is weighed with the helpers it shares with other models, and the pipeline with the 3 kB it shares with a page
+// of stories, the canvas for the most part, the notes of a text and the drawing of an icon, so a page fetches a little
+// less than the sum.
 const measured: Record<string, number> = {
   // the entry points of the package
   // a page of stories: the story diagram with its 40 kinds of actor, and of a graph only the names of its models.
@@ -225,8 +226,8 @@ const measured: Record<string, number> = {
   // 5830 before the rules of a map named its drawing by its class, the title of a zone read from far kept off the end
   // of a route, a name its two lines hold was written whole, and a press found no route again
   'diagrams/story/flat/render.ts': 5961,
-  // what `index.ts` and the image endpoint fetch the first time a text is a trail: its parser and its layout, handed
-  // the mistake of a text and the colours of a story by who fetched them
+  // what `index.ts` and the image endpoint fetch the first time a text is a trail: its parser, its layout and its
+  // drawing, handed the mistake of a text, the colours and the tools of a story by who fetched them
   // 5417 before the floor of a trail was a road on the floor of a story, a slab with the shape of each station by it
   // and its card a sign, with a pool of light under what walks, and a step under Motion a slide: its road laid as it
   // is walked, its station come part by part, and sparks at the end of the way

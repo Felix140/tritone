@@ -113,15 +113,16 @@ export type Cases = {
    * over its size before. Last, how far it went on when let go while it moved in a frame its page loaded lazily. */
   glide: { on: number; rested: number; stopped: number[]; eased: number[]; late: number }
   /** The same for a reader who asked for less motion: how far a floor let go while it moved went on, and the size
-   * of the drawing a frame after it was sent to twice its size, over its size before. */
+   * of the drawing a frame after it was sent to twice its size, over its size before. Then, on a story, whether it
+   * has the control of Motion, and how many actors are on their way in or out as its next step comes. */
   calm: { on: number; eased: number; motion: boolean; grew: number }
   /**
    * Motion on a story of four actors whose first step is a message between two. With the clock of the drawing held
    * at a moment, the size of the drawing over its size fitted, and where the two actors are in the stage, each way
    * from 0 to 1: before the message leaves, halfway, and once the step is over. How far the drawing went, in pixels,
    * when the reader pressed the stage and the clock went on. How an actor with no part in the step is
-   * drawn under Motion, and after it. Whether the control says it is on, off, and on again in the story mounted
-   * next in the same element. And once it is off: whether the whole drawing is back.
+   * drawn under Motion, and after it. Whether the control says it is on, on again in the story mounted next in the
+   * same element, and off. And once it is off: whether the whole drawing is back.
    */
   film: {
     close: Shot
@@ -185,17 +186,6 @@ export type Cases = {
     ahead: boolean[][]
   }
   /**
-   * A film: the same story, mounted by a page that asks for one, in a frame under the window. Whether Motion is on.
-   * Whether its clock is stopped: out of the window, in it, out again, in again; then held by its page, out of the
-   * window and in it again, and let go. And the step on screen each time the clock is set past the end of a step and
-   * its rest: three times, then once more after a press on the scene. Whether the scene takes the pointer: while the
-   * film plays, and once it was pressed. Then a film only to watch, with no controls, once pressed and given the
-   * keyboard: whether it is still a film, and whether its scene still takes no pointer. Then the same film run by its
-   * page as a transport bar would, with Pause, Play and Stop: after each, the step, how it plays, whether it is a film,
-   * whether the clock of its drawing went on over a few frames, what its button would do, and whether the drawing is
-   * the one from before.
-   */
-  /**
    * Zoom in twice, Zoom out and Show the whole diagram, on three twins side by side of each player drawn as a canvas: a
    * story, on its floor and flat, the map of a graph and a graph in space, one twin moved by the buttons of the player,
    * one by the keys on its stage and one by the commands of its handle, called from a button of the page that has the
@@ -215,6 +205,17 @@ export type Cases = {
     motion: boolean[]
     told: number
   }
+  /**
+   * A film: the same story, mounted by a page that asks for one, in a frame under the window. Whether Motion is on.
+   * Whether its clock is stopped: out of the window, in it, out again, in again; then held by its page, out of the
+   * window and in it again, and let go. And the step on screen each time the clock is set past the end of a step and
+   * its rest: three times, then once more after a press on the scene. Whether the scene takes the pointer: while the
+   * film plays, and once it was pressed. Then a film only to watch, with no controls, once pressed and given the
+   * keyboard: whether it is still a film, and whether its scene still takes no pointer. Then the same film run by its
+   * page as a transport bar would, with Pause, Play and Stop: after each, the step, how it plays, whether it is a film,
+   * whether the clock of its drawing went on over a few frames, what its button would do, and whether the drawing is
+   * the one from before.
+   */
   plays: {
     motion: string | null
     held: (string | null)[]
@@ -226,9 +227,9 @@ export type Cases = {
   /**
    * A film only to watch as the reader asks for less motion and lets things move again: whether it is a film, whether
    * its drawing moves and whether it is held. Once mounted, for less motion, for motion again; held by its page, the
-   * same two changes, and let go; out of the window, the same two changes, and back in it. Then one mounted for less
-   * motion, and once motion is allowed. And the step on screen when motion is allowed again, and after the end of that
-   * step and its rest.
+   * same two changes, and let go; out of the window, the same two changes, and back in it. Then one its page stopped,
+   * and the same two changes, and one mounted for less motion, and once motion is allowed. And the step on screen when
+   * motion is allowed again, after the end of that step and its rest, and of the one that was stopped.
    */
   resumes: { states: boolean[][]; steps: number[] }
   /**
@@ -262,16 +263,6 @@ export type Cases = {
    */
   putBack: Record<'page' | 'button', { said: string[]; told: string[]; same: boolean; view: string }>
   /**
-   * An actor a pointer takes, on the floor and flat. How far its shape is from the pointer, in pixels, after a move of
-   * a few pixels that leaves it in its cell, and after one to another cell; whether the first move left the drawing as
-   * it was, and the second drew it again; how far its name went with it at the first, and how far from its place by
-   * the shape it is right after the second, which a glide of its own would take it; the routes of the drawing before
-   * that are still on the stage right after the second, going, and once they have gone; whether the new drawing is
-   * marked for its routes to come; how many moves were told of while the pointer was down and once it let go; and
-   * whether the shape is then on its way to its cell from the pointer, and in it, with nothing of its own left, a
-   * moment later.
-   */
-  /**
    * A story paused as its next step is drawn, where the plate of a zone grows: whether the plate is then held where
    * the pause found it, short of its place, at once and a moment later, and in its place once the story plays on.
    * And the message of the step before, which stands on the end of its line and goes: how many dots leave, whether
@@ -282,6 +273,16 @@ export type Cases = {
    * whether the thin line that ends there has no tip.
    */
   between: { plate: boolean[]; tip: (number | boolean)[]; unseen: boolean[]; lands: boolean[] }
+  /**
+   * An actor a pointer takes, on the floor and flat. How far its shape is from the pointer, in pixels, after a move of
+   * a few pixels that leaves it in its cell, and after one to another cell; whether the first move left the drawing as
+   * it was, and the second drew it again; how far its name went with it at the first, and how far from its place by
+   * the shape it is right after the second, which a glide of its own would take it; the routes of the drawing before
+   * that are still on the stage right after the second, going, and once they have gone; whether the new drawing is
+   * marked for its routes to come; how many moves were told of while the pointer was down and once it let go; and
+   * whether the shape is then on its way to its cell from the pointer, and in it, with nothing of its own left, a
+   * moment later.
+   */
   carried: Record<
     'floor' | 'flat',
     {
@@ -306,7 +307,7 @@ export type Cases = {
    * zooms of a canvas the width of a phone, each beside the pixels of 12 units of the drawing there; the shots of
    * Motion before the first message leaves, halfway, and once the step is over; and the step on screen each time the
    * clock of a film of it is set past the end of a step and its rest. Whether the tile of an actor, which takes the
-   * pointer for the whole of its picture, takes it: in that film while it plays, and on a map that is no film.
+   * pointer for the whole of its card, takes it: in that film while it plays, and on a map that is no film.
    */
   flat: { tall: number[][]; film: Shot[]; plays: number[]; tile: string[] }
   /**
@@ -320,10 +321,10 @@ export type Cases = {
   /**
    * A pointer that hovers over an actor of a story of four, with every link in sight, on the floor and then flat.
    * What the stage marks, each time: after a finger landed on the actor, with a mouse over it, once the step was
-   * drawn again under it, while the mouse drags it to another cell, and once the mouse has left. And with the mouse
-   * over it, how the browser draws what is marked: the patch and the words of its name beside the ink and the paper,
-   * the width of its contour, a route that ends on it, one that does not, and the actor that stands aside. Flat,
-   * whether a press between the lines of an icon lands on its actor.
+   * drawn again under it, while the mouse drags it to another cell, once the mouse has left, and with the mouse over
+   * the log. And with the mouse over it, how the browser draws what is marked: the patch and the words of its name
+   * beside the ink and the paper, the width of its contour, a route that ends on it, one that does not, and the actor
+   * that stands aside. Flat, whether a press in the middle of its card, beside its icon, lands on the actor.
    */
   hover: {
     marks: Lit[]
@@ -340,7 +341,7 @@ export type Cases = {
    */
   under: { order: boolean; scans: { under: number; missed: number; stray: string[]; turns: number }[] }
   /**
-   * A flat map of ten actors in three zones, the request through a cluster of the samples, in a scene as
+   * A flat map of nine actors in three zones, the request through a cluster of the samples, in a scene as
    * wide as the editor gives it beside the source: with the whole of it in sight, zoomed out, and zoomed in. How
    * many times as large as the drawing has them its labels are written, the pixels of their words, how many pairs
    * of names lie over each other, how many names lie over a picture, whether the stage is `far`, and how many names
@@ -485,22 +486,6 @@ export type Cases = {
   /** The viewBox of a drawing whose canvas was waiting to write when another diagram took the element. */
   left: string | null
   /**
-   * What a page lets go of with `destroy`, in elements of its own, each with a class and a label of the page's: the
-   * element as `owned` reads it. A film that plays, past the end of its step and its rest, and a graph in space with
-   * the draw a drag of a node queued and a zoom that waits for its frame, each let go: the element, how many times
-   * anything was written after, in it or in the markup the player had, through frames, a pointer, a press, keys, every
-   * command of the old handle and a second `destroy`, and how many moves it told of; then what the old handle still
-   * says, the step of the film and whether it has a view, the angle of the graph. Two stories side by side, the first
-   * let go: the element of the first, the step of the second after `show(1)`, and how many actors it shows. A story
-   * with a graph mounted over it: how many times anything was written while the story's handle let go, showed and held,
-   * whether the keyboard stayed on the graph, what the side of the graph says once a node is selected, and the element
-   * once the graph is let go; the same for a graph with a story over it, the step it shows after `show(1)`, and the
-   * element. A story mounted and let go three times in one element, then mounted again: whether one press of the eye
-   * puts the words away, the step after one key, and the element once it is let go. A story whose next text is wrong:
-   * whether that mount was refused, the step its handle then shows, whether it is still drawn, and the element once
-   * that handle lets it go.
-   */
-  /**
    * What a page that follows a player is told, each update written as what a page shows of a player of steps (see
    * `noted`). A story: the first read, whether a second is the same object and whether it is frozen, then each update
    * as the reader presses a key and the buttons of the player, the page commands it, the step ends with no input, and
@@ -519,6 +504,22 @@ export type Cases = {
     scene: (string | number | boolean)[]
     map: string[]
   }
+  /**
+   * What a page lets go of with `destroy`, in elements of its own, each with a class and a label of the page's: the
+   * element as `owned` reads it. A film that plays, past the end of its step and its rest, and a graph in space with
+   * the draw a drag of a node queued and a zoom that waits for its frame, each let go: the element, how many times
+   * anything was written after, in it or in the markup the player had, through frames, a pointer, a press, keys, every
+   * command of the old handle and a second `destroy`, and how many moves it told of; then what the old handle still
+   * says, the step of the film and whether it has a view, the angle of the graph. Two stories side by side, the first
+   * let go: the element of the first, the step of the second after `show(1)`, and how many actors it shows. A story
+   * with a graph mounted over it: how many times anything was written while the story's handle let go, showed and held,
+   * whether the keyboard stayed on the graph, what the side of the graph says once a node is selected, and the element
+   * once the graph is let go; the same for a graph with a story over it, the step it shows after `show(1)`, and the
+   * element. A story mounted and let go three times in one element, then mounted again: whether one press of the eye
+   * puts the words away, the step after one key, and the element once it is let go. A story whose next text is wrong:
+   * whether that mount was refused, the step its handle then shows, whether it is still drawn, and the element once
+   * that handle lets it go.
+   */
   destroyed: {
     gone: (string | number | boolean)[][]
     apart: (string | number)[]
@@ -2587,7 +2588,7 @@ for (const projection of [undefined, flat(tools)]) {
     routes: [look('.route.over'), look('.route:not(.over,.now)')].map((line) => `${line.opacity} ${line.strokeWidth}`),
     aside: look('.token.aside').opacity,
   }
-  // flat, the middle of its tile is between the lines of its icon: what is there is still a part of the actor
+  // Flat, the middle of its card is beside its icon and holds its name: what is there is still a part of the actor.
   // The browser only says what is under a point of its window: the frame is brought into it for that
   if (projection) {
     host.scrollIntoView({ block: 'center' })
@@ -2621,7 +2622,7 @@ for (const projection of [undefined, flat(tools)]) {
   hover.push(seen)
 }
 
-// The labels of a flat map as its drawing has room for them, and through a zoom out: ten actors in three zones, as
+// The labels of a flat map as its drawing has room for them, and through a zoom out: nine actors in three zones, as
 // the request through a cluster of the samples, in a scene 600 pixels wide
 const atlas = frame('story, flat, a map from far', () => {}, 'width:600px;height:640px').host
 mountStory(
@@ -3343,8 +3344,8 @@ const framed: Cases['framed'] = { moves: [], kept: [], canvas: [], bare: [], mot
   page.remove()
 }
 
-// A film: the same story, mounted as one by a page that asks for it, last of all, so that no other case waits for
-// a page at rest while it plays. A film plays in the window, and its frame is under it.
+// A film: the same story, mounted as one by a page that asks for it, after every case that waits for a page at rest,
+// which it is not while a film plays. A film plays in the window, and its frame is under it.
 let screening: ReturnType<typeof mountStory> | undefined
 const movie = frame(
   'story, a film',
@@ -3585,7 +3586,7 @@ stilled.host.remove()
 // page nothing to turn on, a trail gets its cards back, and the words put away give the player the keyboard they had
 const chose: Cases['chose'] = { films: [], away: [], reduced: [], trail: [], focus: [] }
 {
-  // a trail of four stations, the team at the second, and a story of two flows
+  // a trail of five stations, the team at the third, and a story of two flows
   const ROAD = `trail A launch
 start A free beta
 milestone billing[Billing]
@@ -4178,14 +4179,14 @@ const putBack = {} as Cases['putBack']
   page.remove()
 }
 
-// A film of the flat view, last: the map plays on from step to step as the floor does, on the same clock
+// A film of the flat view: the map plays on from step to step as the floor does, on the same clock
 const flatMovie = frame('story, a film, flat', () => {}, 'width:900px;height:600px').host
 await stories.mount(flatMovie, told, { canvas: true, play: true, model: 'flat' })
 flatMovie.scrollIntoView({ block: 'center' })
 await frames()
 await pause(100)
 const flatShowing = () => Number(flatMovie.querySelector<HTMLElement>('[aria-current=step]')!.dataset.step)
-// the square that takes the pointer for a tile: of the film, which leaves the page its scroll, and of the map above
+// the tile that takes the pointer for a card: of the film, which leaves the page its scroll, and of the map above
 flatly.tile = [flatMovie, map].map((host) => getComputedStyle(host.querySelector('[data-actor] > rect')!).pointerEvents)
 for (let step = 0; step < 3; step++) {
   const from = flatShowing()
@@ -4546,7 +4547,7 @@ const cases: Cases = {
   traced: [routes.length, routes.filter((route) => getComputedStyle(route).visibility === 'visible').length],
 }
 
-// the test reads the measures from the page as a browser prints it
+// the test reads the measures from here, over the port of the debugger
 const out = document.createElement('script')
 out.type = 'application/json'
 out.id = 'cases'
