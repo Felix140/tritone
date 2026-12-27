@@ -285,6 +285,7 @@ it, and gives the issue its first labels.
 `triage` means nobody has looked at it yet. Whoever does takes it away, and says where the issue is with an area
 label, and what it is waiting for when that is not a pull request: `question`, `duplicate`, `invalid`, `wontfix`.
 `planned` means it was read and will be made, and is not out yet, on an issue or on a discussion that asks for it.
+Whoever set it takes it away once it is out: a release takes no label away.
 `good first issue` is small and needs no knowledge of the whole, and `help wanted` means nobody is on it: a pull
 request is welcome.
 

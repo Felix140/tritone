@@ -1564,9 +1564,10 @@ check(
   'the flat view: its labels hold their size through a zoom, Motion follows its messages, and a film plays it',
   () => {
     const { tall, film, plays, tile } = cases!.flat
-    // 11 pixels at least and 14 at most, and never larger than its longest name, Browser, stands on its card, nor than
-    // twice what the drawing has: fitted in a phone and at the closest. At the farthest the labels are beside the
-    // drawing what they were with the whole of it in sight: they shrink with it
+    // 11 pixels at least and 14 at most, and never more than twice what the drawing has, which its longest name,
+    // Browser, has room for on its card (`player.test.ts` has the names that fill theirs): fitted in a phone and at
+    // the closest. At the farthest the labels are beside the drawing what they were with the whole of it in sight:
+    // they shrink with it
     const most = Math.min(2, 104 / (7 * 7.3))
     const [fitted, closest, farthest] = tall
     for (const [words, drawn] of [fitted, closest]) {

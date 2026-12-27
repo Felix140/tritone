@@ -28,7 +28,7 @@ const cells = (story: Story) =>
   )
 const story = (n: number) => parseStory(`story x\n${Array.from({ length: n }, (_, i) => `a${i}(server)`).join('\n')}`)
 
-// the story of the issue that asked for the flat view: two zones, one with two in it
+// the story of the issue that asked for the flat view: four zones, two of them in a third
 const NURSE = `story A nurse changes wards
 
 zone hospital[Main hospital]
