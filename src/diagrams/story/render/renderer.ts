@@ -53,7 +53,7 @@ export interface StoryView {
    */
   icons?: Map<string, FoundIcon>
   /**
-   * The cells an actor stood on since a pointer took it, while it is dragged. A large flat map draws their rows and
+   * The cells an actor stood on since a pointer took it, while it is dragged. A flat map draws their rows and
    * their columns whole until it is let go, as if somebody still stood there: a row that went thin when the actor left
    * it would take the rest of the map with it, and the cell under a pointer that has not moved would be another one.
    */
@@ -329,7 +329,7 @@ function abreast(
     const [p, q] = end === links[i].from ? found[i] : [found[i].at(-1)!, found[i].at(-2)!]
     return q ? `${Math.sign(q[0] - p[0])} ${Math.sign(q[1] - p[1])}` : ''
   }
-  // whether a route is one of more than `FAN` that say the same of an end on one side of it
+  // whether a route is one of more than `fan` that say the same of an end on one side of it
   const crowds = new Map<string, boolean>()
   const crowded = (i: number, end: string) => {
     const key = `${i} ${end}`
@@ -1045,7 +1045,7 @@ export const DEFS = `<defs><pattern id="tritone-grid" x="${(-W / 2).toFixed(3)}"
  * stage there, with nothing drawn again. `most` is how many times as large as the drawing has them a canvas may write
  * its labels: on the floor as large as no more names stand away from their shapes than at the drawing's own size, up
  * to twice as large, which the floor works out the first time it is asked, as only a canvas asks; on a flat map as
- * large as its names still stand in their cells. `ways` is its routes, for a player to
+ * large as its names still stand on their cards. `ways` is its routes, for a player to
  * know each on its stage: see `wiring`. `feet` is where every actor of the story stands on the drawing, the point a
  * shape that comes or leaves grows from or shrinks into, whether it is on the stage at this step or not.
  */
@@ -1162,8 +1162,9 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
     const [pa, pb] = [placed.get(a.id)!, placed.get(b.id)!]
     return pa[0] + pa[1] - (pb[0] + pb[1])
   })
-  // a shape is drawn `SMALL` times as far from the corner of the floor, then all of it made that much smaller: it
-  // stands where its actor does. The plinth of an icon has its card. `boxes` are the shapes as the screen has them
+  // a shape is drawn further from the corner of the floor, its place over `SMALL`, then all of it made `SMALL` times as
+  // large: it stands where its actor does. The plinth of an icon has its card. `boxes` are the shapes as the screen
+  // has them
   const drawn = story.actors.map((actor) => {
     const [u, v] = placed.get(actor.id)!
     const kind = kindOf(actor.kind, icons)
@@ -1454,7 +1455,7 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
   const ways = wiring(routes, iso)
   const footing = new Map(story.actors.map((actor, i) => [actor.id, feet[i]]))
   // On a map, the ring on the floor around each actor that takes part in the step on screen, a little wider than its
-  // shadow, as a flat map draws one around its picture
+  // shadow, where a flat map draws the card of the actor once more
   const rings = mapped
     ? new Map(
         story.actors.map((actor, i) => [
@@ -1596,9 +1597,9 @@ export function renderStory(story: Story, view: StoryView = {}, drawing = drawSt
  * drawing and back. A player is handed one: `isometric`, the floor seen at an angle, unless the story was asked for
  * flat, which `flat/` sees from straight above. The cells are the same in both: only where an actor with no `at`
  * stands, and how the floor is drawn, are each one's own. The way to the drawing, `of`, is that of the drawing of
- * `story`, where it has one of its own: a large flat map has wider cells, and draws the rows and the columns nobody
- * stands on thinner, so its way changes with where its actors stand. It is asked for once for all the points of a
- * drawing, with the cells that drawing was told to keep whole: see `kept` of a view.
+ * `story`, where it has one of its own: a flat map draws the rows and the columns nobody stands on thinner, or as wide
+ * as the routes along them ask, so its way changes with where its actors stand. It is asked for once for all the
+ * points of a drawing, with the cells that drawing was told to keep whole: see `kept` of a view.
  *
  * A drawing is a step drawn over what the story is on it whatever step is on screen, `ground`: where everyone stands,
  * the plates, every route, the names, the frame. `draw` works that out for the one step it draws; `ground` works it out

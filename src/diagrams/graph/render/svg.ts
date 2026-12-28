@@ -168,8 +168,8 @@ export function drawScene(
   // each icon the drawing shows, once, in its <defs>
   let body = `${DEFS}${symbols(icons)}</defs>`
   // every label: its class past `lbl`, the point it is centred on, the radius of the ball it hangs under or 0 for
-  // one that lies on a roof or a tile, what follows its place in its tag, its words as markup, how many they are,
-  // and the icon that stands before them
+  // one that lies on a roof or a tile, what follows its place in its tag, its words as markup, how many letters they
+  // are, and the icon that stands before them
   const said: [
     cls: string,
     x: number,

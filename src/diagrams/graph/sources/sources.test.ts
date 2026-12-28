@@ -551,7 +551,7 @@ test('sequence: a solid line goes, a dotted one comes back, two tips go both way
       ['CENTRAL_CONNECTION', 'B'],
       // what a participant sends itself has no route: a step with no message, and a note on it
       ['SOLID', 'A', 'A', 'Thinks'],
-      // a type a later Mermaid adds is a message that goes
+      // and a message after it is a step of its own again
       ['SOLID', 'B', 'A', 'x'],
     ]),
     none,

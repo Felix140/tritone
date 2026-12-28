@@ -25,10 +25,10 @@ export { WHOLE } from './diagrams/story/types'
  * so it holds no word of the text it is about. Too many actors are said three ways: as a map, when no step plays
  * anything between them; as several stories on one floor, when a step starts with nobody the step before it in its flow
  * used; and as one story with too many in it otherwise. Too many steps are counted in each flow of a story that has
- * flows, which a reader follows one at a time, and in the whole story otherwise. A story asked for with the `model` it is drawn in, `flat`, is told of too many
- * actors as a map is: what it is read on, and how many it holds. A text with a mistake throws it, as `render` does; a
- * text that is neither a story nor a trail, such as Mermaid, gets no advice. A trail is told of too many milestones,
- * and of a milestone with too many items, by its number.
+ * flows, which a reader follows one at a time, and in the whole story otherwise. A story asked for with the `model` it
+ * is drawn in, `flat`, is told of too many actors as a map is: what it is read on, and how many it holds. A story with
+ * a mistake throws it, as `render` does. A trail is told of too many milestones, and of a milestone with too many
+ * items, by its number, and one with a mistake throws nothing. A text that is neither, such as Mermaid, gets no advice.
  */
 export function advise(text: string, model?: string): string[] {
   if (isTrail(text)) {

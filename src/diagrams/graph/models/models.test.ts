@@ -59,7 +59,7 @@ test('planes: the first group is on top, loose nodes above it, every block stand
   }
 })
 
-// The flowchart of issue 62, and more: a VPC and an edge network in an AWS account, a private subnet in the VPC,
+// A flowchart of groups in groups, and more: a VPC and an edge network in an AWS account, a private subnet in the VPC,
 // Cognito and a queue beside them on the plane of the account, and a web app in no group
 const nested: Graph = {
   type: 'flowchart-v2',

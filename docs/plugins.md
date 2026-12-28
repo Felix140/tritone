@@ -4,8 +4,8 @@ Tritone has four extension points. Each is one function call, made once, before 
 
 | To add | Call | Size of the job |
 | --- | --- | --- |
-| A shape for story actors | [`registerKind`](#actor-kinds) | A few lines |
-| Pictures that a text names: on the actors and zones of a story, on the nodes and groups of a graph view | [`registerIcons`](#icon-packs) | A pack in Iconify's format |
+| A shape for the actors of a story and the milestones of a trail | [`registerKind`](#actor-kinds) | A few lines |
+| Pictures that a text names: on the actors and zones of a story, on the milestones of a trail, on the nodes and groups of a graph view | [`registerIcons`](#icon-packs) | A pack in Iconify's format |
 | A way to lay out a Mermaid graph in space | [`registerModel`](#models) | One function |
 | A whole new diagram, with its own language | [`registerDiagram`](#diagram-types) | A parser and a renderer |
 
@@ -99,10 +99,11 @@ tritone.registerIcons({ prefix: 'aws', loader: () => import('./aws-icons.json') 
 ```
 
 After that a story names them, on an actor and on a zone: `files(storage)[Uploads] icon aws-s3`, and
-`zone aws[AWS · eu-west-1] icon aws in amber`. [Icons](language.md#icons) says how each is drawn. A Mermaid text
+`zone aws[AWS · eu-west-1] icon aws in amber`. [Icons](language.md#icons) says how each is drawn. A trail names them
+on a [milestone](trail.md#the-shape-of-a-station), `milestone launch(browser)[Launch] icon rocket`. A Mermaid text
 names them as Mermaid does, on a service or a group of `architecture-beta` and on a node of a flowchart:
-`service fn(logos:aws-lambda)[Resize function]`, `user@{ icon: "lucide:user" }`. [Icons](graph.md#icons) in graph
-views says how they are drawn there.
+`service db(logos:postgresql)[Orders DB]`, `user@{ icon: "lucide:user" }`. [Icons](graph.md#icons) in graph views
+says how they are drawn there.
 
 - **The format.** A pack is a `prefix` and its `icons` by name, each a `body` of SVG markup in a box `width` by
   `height`, from `left` and `top`. What an icon does not give is the pack's, and 16 by 16 when neither gives it.
@@ -143,8 +144,8 @@ MCP server register the [kit](icons.md); the extension for VS Code and Cursor re
 kit's: there an icon is drawn as if it had not been written.
 
 A page that may fetch nothing, as the one a chat draws for the MCP server, cannot fetch a pack either. `iconsOf`
-of `tritone/server` gives the icons a story names as packs that hold nothing else, in the order their packs were
-registered: a server sends them with the story, and the page gives each to `registerIcons`.
+of `tritone/server` gives the icons a story or a trail names as packs that hold nothing else, in the order their
+packs were registered: a server sends them with the text, and the page gives each to `registerIcons`.
 
 ```ts
 import { iconsOf } from 'tritone/server'

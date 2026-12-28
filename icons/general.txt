@@ -2,8 +2,8 @@
 #
 # A line is an icon: its name in the set, then the other names it answers to. Lucide's own other names for it come
 # with it. A name is lower case letters, digits and hyphens, and is in one pack of the kit only. Each kind of actor
-# has its flat picture here, and so do the five names `architecture-beta` has of its own: cloud, database, disk,
-# internet and server. After a change: pnpm run icons
+# has a sign here, and so do the five names `architecture-beta` has of its own: cloud, database, disk, internet and
+# server. After a change: pnpm run icons
 
 # people
 user

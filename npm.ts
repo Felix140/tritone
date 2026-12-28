@@ -5,8 +5,8 @@
  *
  *   dist/<entry>.js      the entries of code as ES modules, minified, built together and split: a part two entries
  *                        share is one file, so a page that registers icons with one entry and draws with another has
- *                        one registry, and what the source fetches with `import()`, the graph pipeline, each model and
- *                        the flat view, is still a file fetched when a text needs it
+ *                        one registry, and what the source fetches with `import()`, the graph pipeline, each model,
+ *                        the flat view and the trail, is still a file fetched when a text needs it
  *   dist/<entry>.d.ts    their declarations, as TypeScript writes them, a file a module, each import with its extension
  *   dist/tritone.js      the library as one file with every part inside it, for a page with no bundler
  *   dist/icons/          the packs of the kit, in JSON, and the notices of their licences beside them

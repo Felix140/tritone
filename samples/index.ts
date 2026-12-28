@@ -1,7 +1,7 @@
 /**
- * The samples of the package: the stories its tests draw, each one a text that showed a mistake once, a trail, four
- * Mermaid texts a model is tried on, and one that is played as a story. Each is a file of this folder, `<name>.tritone` or `<name>.mmd`, read as it is
- * written, so a test and a page read the same text.
+ * The samples of the package: the stories its tests draw, each one a text that showed a mistake once, two trails, four
+ * Mermaid texts a model is tried on, and one that is played as a story. Each is a file of this folder,
+ * `<name>.tritone` or `<name>.mmd`, read as it is written, so a test and a page read the same text.
  */
 import { readdirSync, readFileSync } from 'node:fs'
 

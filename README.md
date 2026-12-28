@@ -95,11 +95,11 @@ every way in: an iframe, an image, a custom element, a Markdown plugin, the imag
 [the handle `mount` gives](docs/api.md#the-handle), and [frameworks](docs/frameworks.md) does it in React, Vue,
 Svelte, Angular and Astro.
 
-In a project with a bundler, `tritone` is 50.3 kB for a page of stories, and the code that draws Mermaid
-text, each of the ten models in space and the flat view of a story, which also draws the map of Mermaid text, are
-fetched the first time a text needs them. A page with no bundler takes the library as one file, `dist/tritone.js`
-of the package, with every part inside it: 84.1 kB compressed, one request. Or as the entry `dist/index.js` with
-the files beside it, which fetches as a bundler's would: see
+In a project with a bundler, `tritone` is 50.3 kB for a page of stories. The code that draws a trail, the code
+that draws Mermaid text, each of the ten models in space and the flat view of a story, which also draws the map of
+Mermaid text, are fetched the first time a text needs them. A page with no bundler takes the library as one file,
+`dist/tritone.js` of the package, with every part inside it: 84.1 kB compressed, one request. Or as the entry
+`dist/index.js` with the files beside it, which fetches as a bundler's would: see
 [what a page loads](docs/api.md#what-a-page-loads).
 
 ```html
@@ -120,8 +120,8 @@ step Read
 
 ## Design choices, in one line each
 
-- **No framework.** The core is functions that return SVG strings, plus one small DOM file per player. A custom
-  element (`<tritone-diagram>`) is the bridge to React, Vue, Svelte and plain HTML alike. A page that draws
+- **No framework.** The core is functions that return SVG strings. What touches the page is the two players, `run()`
+  and a custom element, `<tritone-diagram>`, the bridge to React, Vue, Svelte and plain HTML alike. A page that draws
   controls of its own keeps the handle `mount` gives, as [your own controls](docs/controls.md) shows in
   JavaScript and [frameworks](docs/frameworks.md) in each of them.
 - **SVG with SMIL, not canvas or WebGL.** Crisp text, real elements for assistive technology, and the same
@@ -195,5 +195,5 @@ from a problem, and `solve-issue` starts the work on one.
 [MIT](LICENSE). The icons of the kit are under the licences of the sets they come from, each named with
 its text in [`NOTICES.txt`](https://github.com/Felix140/tritone/blob/main/src/icons/NOTICES.txt).
 
-Tritone is an independent project. It is not affiliated with Mermaid; it loads Mermaid, unmodified, to read
-Mermaid text.
+Tritone is an independent project. It is not affiliated with Mermaid; it reads Mermaid text with Mermaid itself,
+unmodified, which the page loads.

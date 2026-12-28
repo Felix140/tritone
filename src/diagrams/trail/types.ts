@@ -21,7 +21,7 @@ export interface Milestone {
   kind?: string
   /** The name of an icon, written with `icon <name>`. */
   icon?: string
-  /** Colour written with `in <tone>`. Without it the milestone has the colour of its phase, or of its kind. */
+  /** Colour written with `in <tone>`. Without it the milestone has the colour of its phase, or one by its place. */
   tone?: string
   /** When it is due, in words, written with `by`. */
   by?: string

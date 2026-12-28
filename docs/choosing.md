@@ -89,7 +89,7 @@ flowchart TB
 %% @pay: A provider of its own: the shop never sees a card number.
 ```
 
-**A flow** is a story with the parts it goes through, and no others: four of the ten parts above.
+**A flow** is a story with the parts it goes through, and no others: four of the nine parts above.
 
 ```tritone
 story Paying for an order

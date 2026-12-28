@@ -6,7 +6,7 @@ import { isTrail } from './language/detect'
 
 /**
  * The trail of a text as the story it is drawn as, with the step it opens on: on the floor, or flat when its model is
- * `flat`, where its path connects rows or a column. The parser and the layout of a trail are fetched the
+ * `flat`, where its path connects rows or a column. The parser, the layout and the drawing of a trail are fetched the
  * first time a text is one, so a page of stories never asks for them, and are handed what they share with the page.
  */
 const told = async (text: string, model?: string) => {

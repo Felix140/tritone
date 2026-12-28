@@ -47,7 +47,7 @@
   {
     "name": "area: api",
     "color": "ee1d52",
-    "description": "The rest of src: the entry points, the address, the canvas, the image endpoint"
+    "description": "The rest of src: the entry points, the address, the canvas, the image endpoint, the trail"
   },
   {
     "name": "area: playground",
@@ -71,6 +71,7 @@
   { "name": "duplicate", "color": "cfd3d7", "description": "Already an issue or a pull request, which it names" },
   { "name": "invalid", "color": "e4e669", "description": "Not a problem of the library, or cannot be reproduced" },
   { "name": "wontfix", "color": "ffffff", "description": "Read and decided against, with the reason in a comment" },
+  { "name": "planned", "color": "0e8a16", "description": "Read and decided for: it will be made, and is not out yet" },
   {
     "name": "released",
     "color": "ededed",

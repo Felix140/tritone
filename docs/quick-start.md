@@ -172,9 +172,10 @@ handle to the type of what it can do: [the API reference](api.md#the-handle) lis
 
 ## What it weighs
 
-In a project with a bundler, a page of stories loads `tritone` alone. The code that draws Mermaid text, each model
-and the flat view is fetched the first time a text needs it. The single file of a CDN holds everything at once, in
-one request. [What a page loads](api.md#what-a-page-loads) has the weight of every entry and of that file.
+In a project with a bundler, a page of stories loads `tritone` alone. The code that draws a trail, the code that
+draws Mermaid text, each model and the flat view are fetched the first time a text needs them. The single file of a
+CDN holds everything at once, in one request. [What a page loads](api.md#what-a-page-loads) has the weight of every
+entry and of that file.
 
 ## Next
 
