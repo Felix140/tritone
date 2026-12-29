@@ -324,7 +324,7 @@ const last = movie.at((frames - 1) / 30)
 | --- | --- |
 | `frame: [width, height]` | The size of a picture, in pixels |
 | `zoom?: number` | How many pixels of the frame stand for one of a screen, which is what sizes a label: 2 for a frame of 1080 lines read as a stage of 540. Without it, the shorter side of the frame is a screen of 540 pixels |
-| `clear?: [top, foot]` | What the camera keeps clear at the top of the frame and at its foot, in pixels of the frame, for the words a page writes over the picture there. Without it, nothing |
+| `clear?: [top, foot]` | How much of the frame a page writes its words over, at the top and at the foot, in pixels of the frame. The camera holds who plays between the two. The picture still fills the frame, and the rest of the diagram may show in those two bands: a page lays a paper of its own there, in `colours`, before it writes. Without it, nothing |
 | `lasts?: number[]` | How long each step is held at the least, in seconds: the time the words a page writes of it take to read. Without it, a step lasts what its messages take, and a second of rest |
 | `model?: string` | `'flat'` for the [flat view](language.md#the-flat-view), as in `render` |
 | `links?: boolean` | Every link from the first step, as in `render` |
@@ -342,14 +342,23 @@ out:
 | `leaves: number` | The second the camera leaves the last step for the whole diagram, which the film ends on |
 | `steps: { from: number; to: number; title: string; say: string[] }[]` | Each step with the seconds it starts and ends at, each from where the one before ends and the last one to `leaves`. `say` is what the step says, and ends with its idea. A station of a trail that says nothing says the items of its card |
 | `colours: Record<'light' \| 'dark', { paper: string; ink: string; soft: string }>` | The paper, the ink and the soft ink of a drawing in each theme, for the words a page writes over a picture |
-| `at(second: number): string` | The picture of that second: a whole SVG of the size of the frame, still, with its own paper and both themes, as [a picture of `render`](embedding.md#theming) has. The same second is the same text, in any order. A second before the film is its first picture, and one past it its last |
+| `at(second: number): string` | The picture of that second: a whole SVG of the size of the frame, still, with its own paper and both themes, as [a picture of `render`](embedding.md#theming) has. The same second is the same text, in any order. A second before the film is its first picture, and one past it its last; `NaN` throws |
 
 A page asks twice when it writes words over the film: once for `steps`, to work out how long the words of each take to
-read, and again with those seconds as `lasts`. A text that does not draw rejects with its
-[`TritoneError`](#errors), and so does a diagram with no step to play: a story of actors alone, a flowchart.
+read, and again with those seconds as `lasts`.
+
+`film` rejects as [`render`](#errors) does for a text that does not draw: with a `TritoneError` and its line for a
+story and a trail, and with an `Error` for what Mermaid refuses. A diagram with no step to play, a story of actors
+alone or a flowchart, is a `TritoneError` too. What no film is made with is an `Error` that says what it was given:
+a `frame` or a `zoom` that is not over 0, a `clear` that leaves the frame none of its height, a step that lasts no
+number of seconds.
 
 A picture carries no rule for a reader's preferences: a video is the same for whoever is sent it. Whether to make one
 for a reader who asked for less motion is the page's to decide.
+
+A picture is made to be drawn as an image. Put in the tree of a page instead, beside another, it keeps its light to
+itself: the rules that light who plays are in an `@scope` of their own drawing. A browser that reads no `@scope`, as
+Firefox before 146, draws a film with no light, and everything else of it.
 
 ## `tritone/highlight`
 
@@ -489,7 +498,7 @@ Mermaid. Tritone fetches its own drawing code with `import()` as it needs it.
 - Stories and [trails](trail.md) need neither Mermaid nor the graph pipeline. Tritone fetches the trail pipeline
   at the first trail, 10.6 kB. It draws both the road and the flat chart.
 - [`film`](#the-pictures-of-a-film) is in `tritone`, and how a film is directed is not: Tritone fetches what
-  directs a film the first time one is asked for, 2.9 kB.
+  directs a film the first time one is asked for, 3.1 kB.
 
 `tritone/server` also fetches the trail pipeline at the first trail and the flat view of a story at the first
 flat story. `detect`, `arrange`, `encode` and `decode` answer at once and fetch nothing.
@@ -503,7 +512,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 87.0 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start, and a CDN
+it: 87.3 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start, and a CDN
 serves it as it is: see [install](quick-start.md#install). In a checkout of the source, `pnpm run build` writes the
 same file, with the Bun the checkout installs:
 

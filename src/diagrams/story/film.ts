@@ -49,11 +49,14 @@ const RHO = 1
 /**
  * Over its glides and the shots of its steps, the camera follows as the camera of a player does: sixty times a second
  * the place it is sent to goes a part of the way to where it should be, and the camera a part of the way to that
- * place, `FOLLOW` of the way being left each time. So it never changes its speed at once, and is `AHEAD` seconds
- * behind, which is why it is sent where it should be that much later. shortcut: the player's own numbers (`CAMERA`
- * and `AHEAD` in `mount/player.ts`), written twice.
+ * place, `FOLLOW` of the way being left each time. So it never changes its speed at once, and is behind by what it is
+ * sent ahead by, 0.45 seconds in a player. Those are seconds of the clock a step plays on, which a film plays `SPEED`
+ * times as fast: counted in seconds of the film, the camera was that much slower than what it follows, and a message
+ * on a long route left the frame before the camera came. So it follows `HZ` times a second of the film, and is
+ * `AHEAD` of them behind. shortcut: the player's own numbers (`CAMERA` and `AHEAD` in `mount/player.ts`), written
+ * twice.
  */
-const [HZ, FOLLOW, AHEAD] = [60, 0.93, 0.45]
+const [HZ, FOLLOW, AHEAD] = [60 * SPEED, 0.93, 0.45 / SPEED]
 /** A step dissolves into the next from this long before the next starts to this long after: while neither plays. */
 const DISSOLVE = [0.25, LAND]
 /** How much of itself whoever takes no part in a step keeps while the film is on it: less than under Motion. */
@@ -119,9 +122,10 @@ function glide(from: number[], to: number[]) {
  * - **From a step to the next.** The picture of the one dissolves into the picture of the other while the camera
  *   travels (`DISSOLVE`), which is short. Nothing of either step moves then, the one having ended and the other
  *   waiting for its first message.
- * - **The light.** Who takes no part in a step stands back, and who plays in the round of the second is lit, with
- *   its name (`lit`), a little at a time, and larger for a moment as the light comes on it (`POINT`). Whoever is new
- *   at a step comes to its size as the step starts. On the first frame and on the last, everyone is as drawn.
+ * - **The light.** Who takes no part in a step stands back, and who plays in the round of the second is lit (`lit`):
+ *   its contour a little at a time, its name at once when the light is half on, and it is larger for a moment as the
+ *   light comes on it (`POINT`). The light leaves who played while the step rests, as it does in a player. Whoever is
+ *   new at a step comes to its size as the step starts. On the first frame and on the last, everyone is as drawn.
  * - **The labels.** A player lays its labels out again as its camera comes closer, and glides each to its new place.
  *   A picture cannot, so a film has one size of labels, and a step one place for each: the size the widest shot of
  *   any step asks for. They are larger while the camera is closer, and smaller on the whole drawing, at the end.
@@ -131,30 +135,46 @@ function glide(from: number[], to: number[]) {
  * player), so a film of 1920 by 1080 with a `zoom` of 2 reads as a stage of 960 by 540 does. Without one, the screen
  * is 540 pixels on its shorter side. `clear` is how many of its pixels the frame keeps for words at its top and at
  * its foot: the picture has the whole frame, and the camera holds each shot in what is left between the two. `lasts`
- * is the seconds each step lasts at the least.
+ * is the seconds each step lasts at the least. A frame with no room in it, a `zoom` that is not over 0, a `clear`
+ * that leaves the frame no height and a step that lasts no number of seconds are refused, each with what was given.
  *
  * What a film answers in words is plain text: the title, the subtitle, the flow, and for each step its title and
  * what it says, which ends with its idea, the signs of marked words left out.
  *
  * shortcut: the light is written here, as rules for the picture of one second, where a player marks who is lit for
- * its stylesheet: the contour and the name of who plays, a little at a time, and the plate and the title of a zone
- * that plays, at once. A lit actor has no glow under it. It is the renderer's to draw once a player and a film are
- * lit by one rule.
+ * its stylesheet: the contour of who plays, a little at a time, and its name, and the plate and the title of a zone
+ * that plays, at once. A lit actor has no glow under it. The rules are in an `@scope` of the group they are for, so
+ * the pictures of two seconds in one tree each keep their light: a browser that reads no `@scope` draws the film with
+ * no light. It is the renderer's to draw once a player and a film are lit by one rule.
  */
 export function filmStory(
   { esc, eased, marked, lit, shot, renderStory, colours, whole: mapped }: Crew,
   story: Story,
   projection: Projection,
   {
-    frame,
-    zoom = Math.min(...frame) / 540,
-    clear = [0, 0],
+    frame: given,
+    zoom = Math.min(...given) / 540,
+    clear: kept = [0, 0],
     lasts = [],
     links,
     flow,
     icons,
   }: FilmOptions & { icons?: Map<string, FoundIcon> },
 ): Film {
+  // The frame and what it keeps clear are the film's own from here on: a page that changes the list it gave changes
+  // no film. And what a film is asked for with is read before anything is worked out with it: a frame with no room
+  // in it, or a number that is none, would be a mistake deep in the camera, which says nothing of the option
+  const [frame, clear] = [[...given], [...kept]]
+  const positive = (value: number) => value > 0 && value < Infinity
+  const wrong =
+    (!(positive(frame[0]) && positive(frame[1])) &&
+      `the frame of a film is a width and a height over 0, not ${frame}`) ||
+    (!positive(zoom) && `the zoom of a film is a number over 0, not ${zoom}`) ||
+    (!(clear[0] >= 0 && clear[1] >= 0 && clear[0] + clear[1] < frame[1]) &&
+      `the top and the foot a film keeps clear are 0 or more, and less than the height of its frame together, not ${clear}`) ||
+    (!lasts.every((seconds) => Math.abs(seconds ?? 0) < Infinity) &&
+      `a step of a film lasts a number of seconds, not ${lasts}`)
+  if (wrong) throw new Error(`Tritone: ${wrong}`)
   const asked: StoryView = { filmed: true, endless: true, paper: true, icons, links }
   const ground = projection.ground(story, asked)
   // the steps the film is of: those of one flow where the story has flows, from `begin` to before `end`
@@ -261,7 +281,7 @@ export function filmStory(
     const k = on(t)
     return framed(t < stops[0].start ? wide : shot(parts[k].play, clock(t, k), room))
   }
-  // The camera, sixty times a second from the first frame to the last, each place from the one before
+  // The camera, `HZ` times a second from the first frame to the last, each place from the one before
   let sent = framed(wide)
   let camera = sent
   const track = Array.from({ length: Math.ceil(seconds * HZ) + 2 }, (_, i) => {
@@ -279,8 +299,11 @@ export function filmStory(
     seconds,
     leaves: leaving,
     steps: parts.map(({ from, to, title, say }) => ({ from, to, title, say })),
-    colours,
+    // a copy: the colours of one film are no other film's to change
+    colours: { light: { ...colours.light }, dark: { ...colours.dark } },
     at(when) {
+      // a second before the film is its first and one past it its last, but what is no number is no second
+      if (Number.isNaN(when)) throw new Error('Tritone: a picture of a film is of a second, not NaN')
       const t = Math.min(Math.max(when, 0), seconds)
       const k = on(t)
       const tick = part(t / seconds) * seconds * HZ
@@ -292,15 +315,20 @@ export function filmStory(
       const close = eased(part((t - parts[0].from) / CLOSE + 0.5)) * (1 - eased(part((t - leaving) / CLOSE)))
       /**
        * The picture of step `i` at `wanted` of its own clock, with its light, as a part of the picture of the frame.
-       * `come` is how far whoever is new at the step has come.
+       * `come` is how far whoever is new at the step has come. The second is held to no end: the drawing holds itself
+       * to the end of its step (see `clock`), and the light goes on being read, since it leaves who played a while
+       * after the last message has landed, while the step rests.
        */
-      const take = (i: number, wanted: number, name: string, come = 1) => {
+      const take = (i: number, wanted: number, come = 1) => {
         const { play } = parts[i]
-        const second = Math.min(Math.max(wanted, 0), play.end)
+        const second = Math.max(wanted, 0)
         const view = { ...asked, step: begin + i, at: second, labels: Math.min(first.most, large), large }
         const drawing = ground(view)
         const said = (id: string) => esc(id.replace(/["\\]/g, '\\$&'))
-        const scene = `.take.${name}`
+        // The rules of a take are for the group they are written in and no other, which is what `@scope` says: a
+        // frame has two takes while a step dissolves into the next, and a page may put two pictures in one tree.
+        // With its class the group weighs as two classes do, so a rule here wins over the rule of the drawing
+        const scene = ':scope.take'
         // how much larger or smaller than its size each actor is: whoever is new comes to it, a little past it and
         // back, and whoever comes into the light grows for a moment, as a thing pointed at
         const grown = new Map(
@@ -310,7 +338,9 @@ export function filmStory(
         const cast = [...new Set(play.cast)]
         const rules = cast.length
           ? [
-              `${scene} :is(.token,.pill.name)${cast.map((id) => `:not([data-actor="${said(id)}"],[data-name="${said(id)}"])`).join('')}{opacity:${(1 - (1 - BACK) * close).toFixed(3)}}`,
+              // who stands back is a shape that says whose it is: the one by a station of a trail says nothing, and
+              // is the trail's to draw
+              `${scene} :is(.token[data-actor],.pill.name)${cast.map((id) => `:not([data-actor="${said(id)}"],[data-name="${said(id)}"])`).join('')}{opacity:${(1 - (1 - BACK) * close).toFixed(3)}}`,
               ...cast.flatMap((id) => {
                 // how much of the last `GLOW` seconds the actor was lit for
                 const glow =
@@ -319,7 +349,7 @@ export function filmStory(
                       .length) /
                   7
                 if (!glow) return []
-                const [mix, who] = [`${(glow * 100).toFixed(1)}%`, `="${said(id)}"]`]
+                const who = `="${said(id)}"]`
                 // a zone that plays is lit as a player lights it, its plate and its title, once the light is half on
                 if (zones.has(id)) {
                   const title = `.tritone-story-scene ${scene} .pill.zone[data-zone${who}`
@@ -337,10 +367,15 @@ export function filmStory(
                   since += span / 12
                 if (since < span)
                   grown.set(id, (grown.get(id) ?? 1) * (1 + POINT * close * Math.sin((Math.PI * since) / span)))
+                // The contour grows heavy a little at a time. The name changes its two colours at once, as a player's
+                // does, once the light is half on: mixed a little at a time, its words and their patch are one colour
+                // at the middle
+                const name = `${scene} .pill.name[data-name${who}`
                 return [
                   `${scene} .token[data-actor${who} .rim *{stroke-width:${(5 + 4 * glow).toFixed(2)}}`,
-                  `${scene} .pill.name[data-name${who} rect{fill:color-mix(in srgb,var(--t-ink) ${mix},var(--t-paper));fill-opacity:${(0.88 + 0.12 * glow).toFixed(3)}}`,
-                  `${scene} .pill.name[data-name${who} text{fill:color-mix(in srgb,var(--t-paper) ${mix},var(--t-ink))}`,
+                  ...(glow < 0.5
+                    ? []
+                    : [`${name} rect{fill:var(--t-ink);fill-opacity:1}${name} text{fill:var(--t-paper)}`]),
                 ]
               }),
               ...[...grown].map(
@@ -349,22 +384,22 @@ export function filmStory(
               ),
             ]
           : []
-        return { view, drawing, body: `<g class="take ${name}"><style>${rules.join('')}</style>${drawing.body}</g>` }
+        return { view, drawing, body: `<g class="take"><style>@scope{${rules.join('')}}</style>${drawing.body}</g>` }
       }
       const [before, after] = DISSOLVE
       /** How far whoever is new at step `i` has come: from as the step starts to show to `ARRIVE` seconds into it. */
       const arriving = (i: number) => part((t - parts[i].from + before) / (before + ARRIVE))
-      const now = take(k, clock(t, k), 'a', arriving(k))
-      // the step before as it ended under this one, or the next as it starts over this one: on a paper of its own,
-      // which hides what is under it as it comes
+      const now = take(k, clock(t, k), arriving(k))
+      // the step before as it is at this second, ended, under this one, or the next as it starts over this one: on a
+      // paper of its own, which hides what is under it as it comes
       const [since, until] = [t - parts[k].from, parts[k].to - t]
       const over = (under: string, upper: string, come: number) =>
         `${under}<g opacity="${eased(part(come / (before + after))).toFixed(3)}"><rect class="paper" x="${left}" y="${top}" width="${size[0]}" height="${size[1]}"/>${upper}</g>`
       const body =
         k && since < after
-          ? over(take(k - 1, Infinity, 'b').body, now.body, since + before)
+          ? over(take(k - 1, clock(t, k - 1)).body, now.body, since + before)
           : k < parts.length - 1 && until < before
-            ? over(now.body, take(k + 1, 0, 'b', arriving(k + 1)).body, before - until)
+            ? over(now.body, take(k + 1, 0, arriving(k + 1)).body, before - until)
             : now.body
       return renderStory(story, now.view, { ...now.drawing, body, viewBox: [left, top, ...size].join(' ') }, frame)
     },

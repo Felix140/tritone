@@ -232,7 +232,7 @@ const measured: Record<string, number> = {
   // what `index.ts` fetches the first time a film is asked for: how a film is directed, its camera from the first
   // frame to the last, the light, and the picture of a second. It is handed the camera of a step, the picture of a
   // drawing and the tools by the page that fetched it, as the flat view is, and imports none of them
-  'diagrams/story/film.ts': 2872,
+  'diagrams/story/film.ts': 3121,
   // what `index.ts` and the image endpoint fetch the first time a text is a trail: its parser, its layout and its
   // drawing, handed the mistake of a text, the colours and the tools of a story by who fetched them
   // 5417 before the floor of a trail was a road on the floor of a story, a slab with the shape of each station by it

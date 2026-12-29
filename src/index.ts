@@ -83,8 +83,10 @@ export async function render(text: string, options: Options = {}) {
 /**
  * Text → the pictures of a film of it, for whoever makes a video: how long the film lasts, its steps with what each
  * says, and `at(second)`, a complete SVG of the size of `frame`, still. A story, a trail and a sequence diagram have
- * one. It is pure, as `render` is: no page and no clock, and the same second is the same text. It rejects with the
- * `TritoneError` of a text that does not draw, and with one of a diagram that has no steps to play.
+ * one. It is pure, as `render` is: no page and no clock, and the same second is the same text. It rejects as `render`
+ * does for a text that does not draw, with a `TritoneError` for a story and a trail and an `Error` for what Mermaid
+ * refuses; with a `TritoneError` for a diagram that has no steps to play; and with an `Error` for a frame, a zoom, a
+ * `clear` or a `lasts` no film is made with.
  */
 export async function film(text: string, options: FilmOptions): Promise<Film> {
   const diagram = diagrams.find((candidate) => candidate.detect(text))!

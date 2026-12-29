@@ -1,7 +1,9 @@
 /**
  * The pictures of a film, held to what a film is: `filmStory` of film.ts and `film` of the package. Most of it is
  * text, and is read here. That the picture of a second is the drawing that plays, paused at that second, only a
- * browser can say: the first test opens a page in a headless Chrome, with each drawing twice, and reads both.
+ * browser can say: the first test opens a page in a headless Chrome, with each drawing twice, and reads both. And so
+ * for the light of a picture, which is rules a browser reads or leaves: the page has two pictures of a film too, one
+ * lit and one not, in the one tree.
  *
  * The page it read stays in `node_modules/.cache/tritone/film.html`: open it to look at every pair.
  */
@@ -12,7 +14,7 @@ import { film, initialize, registerIcons, render, TritoneError } from '../../ind
 import { readTrail } from '../trail/pipeline'
 import { flat } from './flat/render'
 import { parseStory } from './language/parser'
-import { isometric, renderStory, type StoryView } from './render/renderer'
+import { along, isometric, renderStory, type StoryView } from './render/renderer'
 import { tools } from './render/tools'
 import { TONES } from './types'
 
@@ -61,6 +63,14 @@ test.skipIf(!chrome)(
         return `<section data-name="${name}" data-at="${second}"><h2>${name}, ${second} s</h2>${picture()}${picture(second)}${picture(second + 1)}</section>`
       }),
     )
+    // Two pictures of a film in the one tree of the page, among all the others: a step with its light on, where two
+    // of three play, then the first picture, where nobody is lit. The light of each is its own, which only a browser
+    // can say
+    const made = await film(
+      'story Three\na(server)[A]\nb(server)[B]\nc(server)[C]\nstep One\n  a -> b: go\nstep Two\n  c -> a: back',
+      LYING,
+    )
+    const lights = `<article>${made.at(made.steps[1].from + 2)}${made.at(0)}</article>`
     // What a browser shows of a drawing: for each thing it draws, how much of it shows, where it is and how large,
     // what its line is dashed by, and whether its ends have a tip
     const read = `
@@ -98,13 +108,25 @@ addEventListener('load', async () => {
     const [paused, still, later] = first[i]
     return { name: section.dataset.name, at: Number(section.dataset.at), parts: paused.length, apart: apart(paused, still), moves: apart(still, state(held)), differs: apart(still, later) }
   }))
-  document.body.append(out)
+  // the light of a picture of a film: how many of its actors have a heavy contour, stand back, and have a dark name
+  const light = document.createElement('script')
+  light.type = 'application/json'
+  light.id = 'light'
+  light.textContent = JSON.stringify([...document.querySelectorAll('article svg')].map((svg) => {
+    const tokens = [...svg.querySelectorAll('.token[data-actor]')]
+    return {
+      heavy: tokens.filter((token) => getComputedStyle(token.querySelector('.rim *')).strokeWidth === '9px').length,
+      back: tokens.filter((token) => getComputedStyle(token).opacity === '0.28').length,
+      dark: [...svg.querySelectorAll('.pill.name rect:not(.drop)')].filter((patch) => getComputedStyle(patch).fillOpacity === '1').length,
+    }
+  }))
+  document.body.append(out, light)
 })`
     await Bun.write(
       `${CACHE}film.html`,
       `<!doctype html><meta charset="utf-8"><title>Tritone, a picture of a film beside the drawing that plays</title>
-<style>body{margin:24px;font:12px/1.5 ui-monospace,monospace}section{display:grid;grid-template-columns:repeat(3,400px);gap:12px}h2{grid-column:1/-1;font:inherit}</style>
-<body>${pairs.join('')}<script>${read}</script>`,
+<style>body{margin:24px;font:12px/1.5 ui-monospace,monospace}section{display:grid;grid-template-columns:repeat(3,400px);gap:12px}h2{grid-column:1/-1;font:inherit}article svg{width:600px;height:auto}</style>
+<body>${pairs.join('')}${lights}<script>${read}</script>`,
     )
     const run = Bun.spawn(
       [
@@ -137,11 +159,18 @@ addEventListener('load', async () => {
       // no clock moves it, and the picture of another second is another picture: the page reads what moves
       expect([which, moves, differs >= 1]).toEqual([which, 0, true])
     }
+    // The picture of a step lights who plays and has the others stand back, and the first picture beside it, in the
+    // same tree, has nobody lit: the rules of a picture are for its own drawing
+    const [lit, opening]: { heavy: number; back: number; dark: number }[] = JSON.parse(
+      / id="light">(.*?)<\/script>/s.exec(page)![1],
+    )
+    expect(lit).toEqual({ heavy: 2, back: 1, dark: 2 })
+    expect(opening).toEqual({ heavy: 0, back: 0, dark: 0 })
   },
   30000,
 )
 
-test('film: the camera goes 4% of the frame at the most between two frames, at a change of step as anywhere else', async () => {
+test('film: the camera goes 5% of the frame at the most between two frames, at a change of step as anywhere else', async () => {
   for (const text of [stories.story, trails.trail]) {
     for (const frame of [LYING, UPRIGHT]) {
       const { seconds, at } = await film(text, frame)
@@ -157,7 +186,7 @@ test('film: the camera goes 4% of the frame at the most between two frames, at a
         was = now
       }
       expect(most).toBeGreaterThan(0.005)
-      expect(most).toBeLessThanOrEqual(0.04)
+      expect(most).toBeLessThanOrEqual(0.05)
     }
   }
 })
@@ -242,9 +271,7 @@ test('film: a step has one place for each label, dissolves into the next, and li
   // on a step, who takes no part in it keeps 28% of itself, and who plays is lit, its contour heavy and its name dark
   expect(at(start + 2)).toContain('{opacity:0.280}')
   expect(at(start + 2)).toMatch(/\.token\[data-actor="[^"]+"\] \.rim \*\{stroke-width:9\.00\}/)
-  expect(at(start + 2)).toMatch(
-    /\.pill\.name\[data-name="[^"]+"\] rect\{fill:color-mix\(in srgb,var\(--t-ink\) 100\.0%/,
-  )
+  expect(at(start + 2)).toMatch(/\.pill\.name\[data-name="[^"]+"\] rect\{fill:var\(--t-ink\);fill-opacity:1\}/)
   // whoever comes into the light is larger for a moment, by 12% and a little more for who is new, and once
   const grown = Array.from({ length: 100 }, (_, n) => at(start + n / 20)).flatMap(
     (svg) => svg.match(/\{transform-box:fill-box;transform-origin:50% 100%;scale:[\d.]+\}/g) ?? [],
@@ -261,6 +288,117 @@ test('film: a zone that plays is lit as a player lights it, its plate and its ti
   expect(lit).toContain('.plate[data-zone="shop"]{stroke:var(--t-ink);stroke-width:2}')
   expect(lit).toContain('.pill.zone[data-zone="shop"] rect{fill:var(--t-ink)}')
   expect(at(0)).not.toContain('.plate[data-zone')
+})
+
+test('film: the light comes on a contour a little at a time and on a name at once, and leaves while the step rests', async () => {
+  const text =
+    'story Three\na(server)[A]\nb(server)[B]\nc(server)[C]\nstep One\n  a -> b: go\n  b -> c: on\nstep Two\n  c -> a: back'
+  const { steps, at } = await film(text, { ...LYING, lasts: [10] })
+  const start = steps[0].from
+  // The light of `b` through the half second it comes on in: its contour at every width from 5 to 9, and its name in
+  // one of two pairs of colours, the ink on the paper as it is drawn or the paper on the ink. Never a mix of the
+  // two, which is words of the colour of their patch halfway
+  const coming = Array.from({ length: 17 }, (_, n) => at(start + (n - 8) / 30 + 1 / 60))
+  // the rules a picture has for its light
+  const light = (svg: string) => svg.match(/<g class="take"><style>(.*?)<\/style>/s)![1]
+  const widths = coming.map((svg) => Number(/data-actor="b"\] \.rim \*\{stroke-width:([\d.]+)/.exec(svg)?.[1] ?? 5))
+  expect([widths[0], widths.at(-1), new Set(widths).size > 6]).toEqual([5, 9, true])
+  expect(widths).toEqual([...widths].sort((one, other) => one - other))
+  const named = '.pill.name[data-name="b"] rect{fill:var(--t-ink);fill-opacity:1}'
+  expect(coming.map((svg) => svg.includes(named))).toEqual(widths.map((width) => width >= 7))
+  for (const svg of coming) expect(light(svg)).not.toContain('color-mix')
+  // A step of ten seconds, whose last message lands after 2.9: everyone who played is lit four seconds in, and
+  // nobody eight seconds in. The light leaves on the clock of the step, as it does in a player
+  expect(at(start + 4)).toMatch(/data-actor="c"\] \.rim \*\{stroke-width:9\.00\}/)
+  expect(light(at(start + 8))).not.toMatch(/\.rim|\.pill\.name\[/)
+  // and the step before is under the next, while it dissolves, as it was at that second: still lit
+  const plain = await film(text, LYING)
+  const two = plain.at(plain.steps[1].from + 0.05)
+  expect(two.match(/<g class="take">/g)).toHaveLength(2)
+  expect(two.match(/data-actor="b"\] \.rim \*\{stroke-width:9\.00\}/g)).toHaveLength(1)
+})
+
+test('film: the rules of a picture are for its own drawing, and the shape by a station of a trail stands back for none', async () => {
+  // every rule of the light is in a scope of the group it is written in, at a step and where two dissolve
+  const { steps, at } = await film(stories.story, LYING)
+  for (const second of [0, steps[1].from + 0.05, steps[1].from + 2]) {
+    const sheets = at(second).match(/<g class="take[^>]*><style>.*?<\/style>/gs)!
+    expect(sheets.length).toBe(second === steps[1].from + 0.05 ? 2 : 1)
+    for (const sheet of sheets) expect(sheet).toMatch(/^<g class="take"><style>@scope\{(.*\})?\}<\/style>$/s)
+  }
+  // Who stands back is a shape that says whose it is. The one by a station of a trail says nothing: its station
+  // does, and how a station is shown from a step to the next is the trail's
+  const trail = await film(trails.trail, LYING)
+  const station = trail.at(trail.steps[1].from + 1)
+  expect(station).toContain(':scope.take :is(.token[data-actor],.pill.name):not(')
+  expect(station).toMatch(/<g class="token"/)
+  expect(station).not.toMatch(/<g class="token[^>]* data-actor=/)
+})
+
+test('film: a message on a long route stays in the frame all the way', async () => {
+  // A route of twenty cells, there and back. A film plays a step 1.6 times as fast as its clock says, and its camera
+  // follows as fast: at the pace of a player's it came after the message had left the frame
+  const text = 'story Far\na(server)[A] at 0,0\nb(server)[B] at 20,0\nstep One\n  a -> b: go\n  b --> a: back'
+  const view: StoryView = { filmed: true, endless: true, paper: true, step: 0 }
+  const { play } = isometric.ground(parseStory(text), view)(view)
+  for (const frame of [
+    [1920, 1080],
+    [1080, 1920],
+  ] as const) {
+    const { steps, at } = await film(text, { frame })
+    let [nearest, seen] = [Infinity, 0]
+    for (let n = Math.ceil(steps[0].from * 30); n / 30 < steps[0].to; n++) {
+      // the round the second is in, and how far through it
+      const played = ((n / 30 - steps[0].from) * 1.6 - play.wait) / play.hop
+      if (played < 0 || played >= play.hops.length) continue
+      const [x, y, wide, tall] = shown(at(n / 30))
+      for (const way of play.hops[Math.floor(played)]) {
+        const [across, down] = along(way, tools.eased(played % 1))
+        // how far inside the frame the message is, in pixels of the frame
+        const inside = Math.min(across - x, x + wide - across, down - y, y + tall - down) * (frame[0] / wide)
+        nearest = Math.min(nearest, inside)
+        seen++
+      }
+    }
+    expect(seen).toBeGreaterThan(60)
+    expect(nearest).toBeGreaterThan(40)
+  }
+})
+
+test('film: what it is asked for with is read first, and is no other film’s to change', async () => {
+  const text = 'story Asked\na(server)[A]\nb(server)[B]\nstep One\n  a -> b: go'
+  // a frame with no room, a zoom and a step that are no number, more kept clear than the frame is tall: each is said
+  // with what was given, before anything is worked out with it
+  const refused = async (options: Partial<Parameters<typeof film>[1]>) =>
+    (await film(text, { frame: [640, 360], ...options }).catch((error) => error)).message
+  expect(await refused({ frame: [0, 360] })).toBe(
+    'Tritone: the frame of a film is a width and a height over 0, not 0,360',
+  )
+  expect(await refused({ frame: [640, Infinity] })).toContain('the frame of a film')
+  expect(await refused({ zoom: Number.NaN })).toBe('Tritone: the zoom of a film is a number over 0, not NaN')
+  expect(await refused({ zoom: 0 })).toContain('the zoom of a film')
+  expect(await refused({ clear: [180, 180] })).toBe(
+    'Tritone: the top and the foot a film keeps clear are 0 or more, and less than the height of its frame together, not 180,180',
+  )
+  expect(await refused({ clear: [-1, 0] })).toContain('a film keeps clear are 0 or more')
+  expect(await refused({ lasts: [Number.NaN] })).toBe('Tritone: a step of a film lasts a number of seconds, not NaN')
+  expect(await refused({ lasts: [Infinity] })).toContain('a step of a film lasts')
+  // of a trail as of a story, and a mistake of the options is no mistake of the text: it has no line
+  const wrong = await film(trails.trail, { frame: [640, 360], zoom: -1 }).catch((error) => error)
+  expect([wrong instanceof Error, wrong instanceof TritoneError]).toEqual([true, false])
+  // a second that is no number is no second of the film
+  const frame: [number, number] = [640, 360]
+  const made = await film(text, { frame, clear: [0, 0], lasts: [0] })
+  expect(() => made.at(Number.NaN)).toThrow('Tritone: a picture of a film is of a second, not NaN')
+  // the list a page gave is the page's: changed, it changes no picture of the film
+  const picture = made.at(1)
+  frame[0] = 800
+  expect(made.at(1)).toBe(picture)
+  // and the colours a film answers are its own
+  const other = await film(text, { frame })
+  made.colours.light.paper = 'red'
+  expect(other.colours.light.paper).toBe('#ffffff')
+  expect((await film(text, { frame })).colours.light.paper).toBe('#ffffff')
 })
 
 test('film: no picture has a rule for a preference of its reader, and the same second is the same text', async () => {

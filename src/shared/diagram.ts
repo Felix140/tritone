@@ -401,12 +401,16 @@ export interface Diagram {
 /**
  * What the pictures of a film are asked for with. `frame` is the width and the height of a picture, in pixels. `zoom`
  * is how many of those pixels stand for one of a screen, which is what sizes a label: 2 for a frame of 1080 lines read
- * as a stage of 540, and without it the screen is 540 pixels on its shorter side. `clear` is what the camera keeps
- * clear at the top of the frame and at its foot, in pixels of the frame, for the words whoever makes the film writes
- * over the picture there. `lasts` is how long each step is held at the least, in seconds, which is the time those
+ * as a stage of 540, and without it the screen is 540 pixels on its shorter side. `clear` is how much of the frame, at
+ * its top and at its foot, whoever makes the film writes its words over, in pixels of the frame: the camera holds who
+ * plays between the two. The picture still fills the frame, and the rest of the diagram may show there: the words go
+ * on a paper of their own. `lasts` is how long each step is held at the least, in seconds, which is the time those
  * words take to read: without it, what its messages take, and a rest. `model` and `links` are those of `render`: the
  * floor or `flat`, and every link from the first step. `flow` is which flow of a story that has them, counted from 0:
  * without it, or past the last, the first.
+ *
+ * A film is refused, with an `Error` that says what it was given, for a `frame` or a `zoom` that is not over 0, a
+ * `clear` that leaves the frame none of its height, and a step that lasts no number of seconds.
  */
 export interface FilmOptions extends Pick<Options, 'model' | 'links'> {
   frame: readonly [width: number, height: number]
@@ -439,7 +443,9 @@ export interface Film {
   colours: Record<'light' | 'dark', { paper: string; ink: string; soft: string }>
   /**
    * The picture of a second: a complete SVG of the size of the frame, still, in both themes as that of `render` is.
-   * The same second is the same text, in any order. A second before the film is its first, and one past it its last.
+   * The same second is the same text, in any order. A second before the film is its first, and one past it its last;
+   * `NaN` is no second, and throws. The rules that light a picture are for its own drawing, in an `@scope`: two
+   * pictures in one tree each keep their light.
    */
   at(second: number): string
 }
