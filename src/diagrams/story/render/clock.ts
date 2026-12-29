@@ -54,7 +54,12 @@ export function clock(story: Story, view: StoryView) {
   const ends = starts.map((_, i) => starts[i + 1] ?? total)
   const [from, to] = loop ? [0, total] : [starts[k], ends[k]]
   const span = to - from
-  const timing = `dur="${span.toFixed(2)}s" ${loop ? 'repeatCount="indefinite"' : 'fill="freeze"'}`
+  // A picture of one second, `at` of a view: every animation is told that it began that long before the picture, and
+  // that it ends as the picture is shown, so each rests on what it showed at that second, and no clock moves it. One
+  // that began a whole span before would have ended before the picture, and a viewer leaves that one out: the last
+  // second of the drawing is a hundredth before its end
+  const held = view.at === undefined ? undefined : Math.min(Math.max(view.at, 0), span - 0.01)
+  const timing = `dur="${span.toFixed(2)}s" ${held === undefined ? (loop ? 'repeatCount="indefinite"' : 'fill="freeze"') : `begin="-${held.toFixed(3)}s" end="0.001s" fill="freeze"`}`
   const share = (t: number) => Math.min(1, Math.max(0, (t - from) / span))
 
   /**
@@ -97,6 +102,8 @@ export function clock(story: Story, view: StoryView) {
     to,
     span,
     timing,
+    // a picture of one second, which a film lights by the name of each actor: see `write`
+    still: held !== undefined,
     share,
     within,
     dim,

@@ -35,6 +35,7 @@ import { mount, render } from 'tritone'
 | --- | --- |
 | `detect(text: string): string` | The diagram type that will draw the text: `'story'`, `'trail'`, `'graph'`, or the `id` of a type a page [registered](plugins.md#diagram-types). It answers at once and fetches nothing |
 | `render(text: string, options?: Options): Promise<{ svg: string; type: string }>` | The SVG of the diagram, which needs no script, and its type. A story and a trail play every step in a loop, or show one step still with `step`. For Mermaid text Tritone first fetches [what draws it](#what-a-page-loads). See [a picture](quick-start.md#a-picture-render) |
+| `film(text: string, options: FilmOptions): Promise<Film>` | The text as [the pictures of a film](#the-pictures-of-a-film), for a page that makes a video of it: how long the film lasts, and the SVG of any second of it. A story, a [trail](trail.md) and a [sequence diagram](graph.md#sequencediagram) have one. It needs no page and no clock |
 | `mount(element: HTMLElement, text: string, options?: Options): Promise<unknown>` | The diagram, with its player, in `element`, over the one that was there. It resolves to the [handle](#the-handle) of the player, or to `undefined` once a later call took the element. A text with a mistake throws, and the diagram before it stays. Handed no element, as a ref a framework has not filled yet, it throws a `TypeError` that says so. See [a player](quick-start.md#a-player-mount) |
 | `run(options?: { querySelector?: string }): Promise<void>` | Mounts every element that matches, `.tritone` by default, as Mermaid's `run` does: its text is the diagram, and `data-model` the model. An element mounted once is left alone. First it lets go the diagrams it drew whose element left the page, and gives each element back its text. A mistake is written in place of its diagram |
 | `defineElement(name?: string): void` | Defines the [custom element](embedding.md#4-custom-element), `tritone-diagram` by default, which draws its text in the model of its `model` attribute, draws a text written in it later or again, and lets its player go once it leaves the page. A name already defined is left alone |
@@ -135,6 +136,7 @@ Every type of the API is exported for TypeScript, `import type { … } from 'tri
 | [`Handle`](#handle), [`StepHandle`](#stephandle), [`SelectionHandle`](#selectionhandle), [`CanvasHandle`](#canvashandle), [`ChoiceHandle`](#choicehandle), [`PositionHandle`](#positionhandle) | What a handle can do, each the type a check narrows to |
 | [`Snapshot`](#the-snapshot), `StepSnapshot`, `SelectionSnapshot` | What a player says of itself |
 | [`Moved`](#events) | The `detail` of a `tritone:move` event, which `arrange` takes |
+| [`FilmOptions`, `Film`](#the-pictures-of-a-film) | What `film` takes and gives |
 | `Icon`, `IconPack`, `IconLoader` | A pack of icons, in Iconify's format, and one fetched when a text first names it: [icon packs](plugins.md#icon-packs) |
 | `Kind` | An actor kind: [actor kinds](plugins.md#actor-kinds) |
 | `Story`, `Actor`, `Zone`, `Step`, `Message`, `Entry` | A story as its parser reads it, for a kind or a type that draws one: an actor, a zone, a step, a message, an entry of the legend |
@@ -298,6 +300,57 @@ element.addEventListener('tritone:move', (event) => {
 })
 ```
 
+## The pictures of a film
+
+`film` draws a diagram that plays as the pictures of a video: one camera from the first frame to the last, which
+closes on each step, glides to the next and ends on the whole diagram. It gives no video. A page asks it for the
+picture of each frame, draws that on a canvas and hands the canvas to an encoder: see
+[a video](embedding.md#a-video). This is not [a film](embedding.md#a-film) a page plays, which is a player that goes on
+by itself.
+
+```ts
+import { film } from 'tritone'
+
+const text = 'story Sign in\nyou(laptop)[You]\napp(server)[App]\nstep Ask\n  you -> app: email and password'
+const movie = await film(text, { frame: [1920, 1080], zoom: 2 })
+const frames = Math.ceil(movie.seconds * 30)
+const first = movie.at(0) // a whole SVG, 1920 by 1080, still
+const last = movie.at((frames - 1) / 30)
+```
+
+`FilmOptions`, what a film is asked for with:
+
+| Option | Is |
+| --- | --- |
+| `frame: [width, height]` | The size of a picture, in pixels |
+| `zoom?: number` | How many pixels of the frame stand for one of a screen, which is what sizes a label: 2 for a frame of 1080 lines read as a stage of 540. Without it, the shorter side of the frame is a screen of 540 pixels |
+| `clear?: [top, foot]` | What the camera keeps clear at the top of the frame and at its foot, in pixels of the frame, for the words a page writes over the picture there. Without it, nothing |
+| `lasts?: number[]` | How long each step is held at the least, in seconds: the time the words a page writes of it take to read. Without it, a step lasts what its messages take, and a second of rest |
+| `model?: string` | `'flat'` for the [flat view](language.md#the-flat-view), as in `render` |
+| `links?: boolean` | Every link from the first step, as in `render` |
+| `flow?: number` | Which [flow](language.md#flows) of a story that has them, counted from 0. A film is of one flow: without it, or past the last, the first |
+
+`Film`, what it gives. Every word of it is plain text, with the marks of [marked words](language.md#marked-words) taken
+out:
+
+| Member | Is |
+| --- | --- |
+| `title: string` | The title of the diagram, `''` when it has none |
+| `subtitle?: string` | Its subtitle |
+| `flow?: { title: string; subtitle?: string }` | The flow the film is of, for a story that has flows |
+| `seconds: number` | How long the film lasts |
+| `leaves: number` | The second the camera leaves the last step for the whole diagram, which the film ends on |
+| `steps: { from: number; to: number; title: string; say: string[] }[]` | Each step with the seconds it starts and ends at, each from where the one before ends and the last one to `leaves`. `say` is what the step says, and ends with its idea. A station of a trail that says nothing says the items of its card |
+| `colours: Record<'light' \| 'dark', { paper: string; ink: string; soft: string }>` | The paper, the ink and the soft ink of a drawing in each theme, for the words a page writes over a picture |
+| `at(second: number): string` | The picture of that second: a whole SVG of the size of the frame, still, with its own paper and both themes, as [a picture of `render`](embedding.md#theming) has. The same second is the same text, in any order. A second before the film is its first picture, and one past it its last |
+
+A page asks twice when it writes words over the film: once for `steps`, to work out how long the words of each take to
+read, and again with those seconds as `lasts`. A text that does not draw rejects with its
+[`TritoneError`](#errors), and so does a diagram with no step to play: a story of actors alone, a flowchart.
+
+A picture carries no rule for a reader's preferences: a video is the same for whoever is sent it. Whether to make one
+for a reader who asked for less motion is the page's to decide.
+
 ## `tritone/highlight`
 
 ```js
@@ -418,11 +471,11 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#tritone), and all a story needs | 50.3 kB |
+| `tritone` | The [API](#tritone), and all a story needs | 51.1 kB |
 | `tritone/highlight` | `highlight` | 0.8 kB |
 | `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 6.1 kB |
 | `tritone/markdown-it` | The [Markdown plugin](embedding.md#2-markdown-plugin) | 0.7 kB |
-| `tritone/server` | `handleSvg` draws a [Markdown image](embedding.md#3-markdown-image) of a story or a [trail](trail.md). `iconsOf` returns packs holding just the [icons](plugins.md#icon-packs) it names. `handleStore` serves [diagrams kept sealed](embedding.md#a-diagram-kept-sealed) | 28.0 kB |
+| `tritone/server` | `handleSvg` draws a [Markdown image](embedding.md#3-markdown-image) of a story or a [trail](trail.md). `iconsOf` returns packs holding just the [icons](plugins.md#icon-packs) it names. `handleStore` serves [diagrams kept sealed](embedding.md#a-diagram-kept-sealed) | 28.3 kB |
 
 If `detect(text)` returns `graph`, load [Mermaid](graph.md) before calling `render` or `mount`. The page supplies
 Mermaid. Tritone fetches its own drawing code with `import()` as it needs it.
@@ -435,6 +488,8 @@ Mermaid. Tritone fetches its own drawing code with `import()` as it needs it.
   or with the flat view when it is asked flat. The model it is asked in is fetched too, though none draws it.
 - Stories and [trails](trail.md) need neither Mermaid nor the graph pipeline. Tritone fetches the trail pipeline
   at the first trail, 10.6 kB. It draws both the road and the flat chart.
+- [`film`](#the-pictures-of-a-film) is in `tritone`, and how a film is directed is not: Tritone fetches what
+  directs a film the first time one is asked for, 2.9 kB.
 
 `tritone/server` also fetches the trail pipeline at the first trail and the flat view of a story at the first
 flat story. `detect`, `arrange`, `encode` and `decode` answer at once and fetch nothing.
@@ -448,7 +503,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 84.1 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start, and a CDN
+it: 87.0 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start, and a CDN
 serves it as it is: see [install](quick-start.md#install). In a checkout of the source, `pnpm run build` writes the
 same file, with the Bun the checkout installs:
 
@@ -460,7 +515,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-54.0 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+54.5 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 

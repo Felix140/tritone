@@ -1,6 +1,6 @@
 import type { Projection, Route, StoryView, Tools } from '../story'
 import type { Floor, Story } from '../story/types'
-import { ribbonCss } from './styles'
+import { quietCss, ribbonCss } from './styles'
 import type { Milestone, Trail } from './types'
 
 type Box = [left: number, right: number, top: number, bottom: number]
@@ -748,7 +748,7 @@ export function ribbon(trail: Trail, flat: boolean, tools: Tools): Projection {
       // From the floor up: the light, the road, what was walked and what is being walked down its middle, the
       // stations, and on the floor what lands on a plaza over it. In a chart a stop covers what lands on it, and
       // keeps its number.
-      const body = `<style>${ribbonCss}</style>${flat ? '<defs>' : DEFS}${lights}${mist}${symbols(icons)}</defs>${floor}<g class="${flat ? 'chart' : 'ribbon'}">${title}<g class="journey">${motion ? pools : spot}</g><g class="quiet">${spot}</g>${road}<g class="journey">${walked}${lines}${flat ? walker + focus + beat + sparks : ''}</g><g class="quiet">${settled}${ring(now)}</g>${drawn}${flat ? '' : `<g class="journey">${focus}${beat}${walker}${sparks}</g>`}</g>`
+      const body = `<style>${ribbonCss}${time.still ? '' : quietCss}</style>${flat ? '<defs>' : DEFS}${lights}${mist}${symbols(icons)}</defs>${floor}<g class="${flat ? 'chart' : 'ribbon'}">${title}<g class="journey">${motion ? pools : spot}</g><g class="quiet">${spot}</g>${road}<g class="journey">${walked}${lines}${flat ? walker + focus + beat + sparks : ''}</g><g class="quiet">${settled}${ring(now)}</g>${drawn}${flat ? '' : `<g class="journey">${focus}${beat}${walker}${sparks}</g>`}</g>`
       const play = framing(time, routes, feet, at, held, [], frame)
       const [leaves, comes] = [slide(k - 1), slide(k)]
       return {

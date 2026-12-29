@@ -394,4 +394,52 @@ export interface Diagram {
   mount(element: HTMLElement, text: string, options: Options, current?: () => boolean): Promise<unknown>
   /** The text with what the reader moved written into it. A type nothing can be moved in leaves this out. */
   arrange?(text: string, moved: Moved): string
+  /** The text as the pictures of a film, in a frame: see `Film`. A type that has no steps to play leaves this out. */
+  film?(text: string, options: FilmOptions): Promise<Film>
+}
+
+/**
+ * What the pictures of a film are asked for with. `frame` is the width and the height of a picture, in pixels. `zoom`
+ * is how many of those pixels stand for one of a screen, which is what sizes a label: 2 for a frame of 1080 lines read
+ * as a stage of 540, and without it the screen is 540 pixels on its shorter side. `clear` is what the camera keeps
+ * clear at the top of the frame and at its foot, in pixels of the frame, for the words whoever makes the film writes
+ * over the picture there. `lasts` is how long each step is held at the least, in seconds, which is the time those
+ * words take to read: without it, what its messages take, and a rest. `model` and `links` are those of `render`: the
+ * floor or `flat`, and every link from the first step. `flow` is which flow of a story that has them, counted from 0:
+ * without it, or past the last, the first.
+ */
+export interface FilmOptions extends Pick<Options, 'model' | 'links'> {
+  frame: readonly [width: number, height: number]
+  zoom?: number
+  clear?: readonly [top: number, foot: number]
+  lasts?: number[]
+  flow?: number
+}
+
+/**
+ * A diagram that plays, as the pictures of a film: how long it lasts and the picture of any second of it, with what
+ * whoever makes the film writes over the pictures. Every word of it is plain text.
+ */
+export interface Film {
+  /** `''` for a diagram with no title. */
+  title: string
+  subtitle?: string
+  /** The flow the film is of, for a story that has them. */
+  flow?: { title: string; subtitle?: string }
+  /** How long the film lasts, in seconds. */
+  seconds: number
+  /** The second its camera leaves the last step for the whole diagram, which it ends on. */
+  leaves: number
+  /**
+   * Each step with the seconds it starts and ends at, from where the one before ends, the last one to `leaves`: the
+   * first starts once the film has opened. What a step says ends with its idea.
+   */
+  steps: { from: number; to: number; title: string; say: string[] }[]
+  /** The paper, the ink and the soft ink of a drawing in each theme: what words over a picture are written with. */
+  colours: Record<'light' | 'dark', { paper: string; ink: string; soft: string }>
+  /**
+   * The picture of a second: a complete SVG of the size of the frame, still, in both themes as that of `render` is.
+   * The same second is the same text, in any order. A second before the film is its first, and one past it its last.
+   */
+  at(second: number): string
 }

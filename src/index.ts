@@ -2,9 +2,12 @@ import { configureGraph, graph, modelNames, registerModel } from './diagrams/gra
 import type { MermaidLike } from './diagrams/graph/sources'
 import { story } from './diagrams/story'
 import { registerKind } from './diagrams/story/kinds'
+import { TritoneError } from './diagrams/story/language/parser'
 import { trail } from './diagrams/trail'
 import {
   type Diagram,
+  type Film,
+  type FilmOptions,
   type Handle,
   hasCanvas,
   hasChoices,
@@ -19,7 +22,6 @@ import { registerIcons } from './shared/icons'
 
 export type { Camera, Graph, GraphEdge, GraphGroup, GraphNode, Item, Model, Scene, Vec3 } from './diagrams/graph/types'
 export { ball, box, tube } from './diagrams/story/kinds/shapes'
-export { TritoneError } from './diagrams/story/language/parser'
 export { iso } from './diagrams/story/render/project'
 export type { Actor, Entry, Kind, Message, Step, Story, Zone } from './diagrams/story/types'
 export { CARRIED, decode, encode, kept, pack, seal, unpack, unseal } from './shared/address'
@@ -27,6 +29,8 @@ export type {
   CanvasHandle,
   ChoiceHandle,
   Diagram,
+  Film,
+  FilmOptions,
   Handle,
   Moved,
   Options,
@@ -49,6 +53,7 @@ export {
   registerIcons,
   registerKind,
   registerModel,
+  TritoneError,
 }
 
 // asked in order: `graph` claims everything, so it stays last
@@ -73,6 +78,18 @@ export function detect(text: string): string {
 export async function render(text: string, options: Options = {}) {
   const diagram = diagrams.find((candidate) => candidate.detect(text))!
   return { svg: await diagram.render(text, options), type: diagram.id }
+}
+
+/**
+ * Text → the pictures of a film of it, for whoever makes a video: how long the film lasts, its steps with what each
+ * says, and `at(second)`, a complete SVG of the size of `frame`, still. A story, a trail and a sequence diagram have
+ * one. It is pure, as `render` is: no page and no clock, and the same second is the same text. It rejects with the
+ * `TritoneError` of a text that does not draw, and with one of a diagram that has no steps to play.
+ */
+export async function film(text: string, options: FilmOptions): Promise<Film> {
+  const diagram = diagrams.find((candidate) => candidate.detect(text))!
+  if (!diagram.film) throw new TritoneError(1, `a film plays the steps of a diagram, and a ${diagram.id} has none`)
+  return diagram.film(text, options)
 }
 
 // A request takes precedence at once, but only a player ready to draw takes the element from the last one.

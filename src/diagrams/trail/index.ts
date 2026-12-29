@@ -1,6 +1,6 @@
 import type { Diagram } from '../../shared/diagram'
 import { findIcons } from '../../shared/icons'
-import { iconNames, mountStory, renderStory, TritoneError, tools } from '../story'
+import { filmStory, iconNames, mountStory, renderStory, TritoneError, tools } from '../story'
 import { TONES } from '../story/types'
 import { isTrail } from './language/detect'
 
@@ -34,5 +34,15 @@ export const trail: Diagram = {
     const icons = await findIcons(iconNames(story))
     if (current && !current()) return
     return mountStory(element, story, { ...options, step: options.step ?? opens }, icons, projection)
+  },
+  // What a film says of a milestone its writer gave no words is what it takes, the lines of its card: whoever makes
+  // the film writes them large, one at a time, where a card is small in a frame. The words of a step are drawn
+  // nowhere on a trail, so the drawing is the same
+  film: async (text, options) => {
+    const { story, trail: read, projection } = await told(text, options.model)
+    const steps = story.steps.map((step, k) =>
+      step.say.length ? step : { ...step, say: read.milestones[k - 1]?.items ?? [] },
+    )
+    return filmStory({ ...story, steps }, projection, options)
   },
 }
