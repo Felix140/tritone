@@ -419,7 +419,10 @@ between one slide and the next. The mask has an id by its step, the same in ever
 of the station the walk leaves steps back as it sets off; and the station it lands at comes part by part around
 the second it lands (`come`): its plaza swells, its shape falls and gives, its card opens from its tip and its
 rows rise one after the other, a badge growing from its pill and the stroke of a marker drawn across its words,
-each an animation on the clock of the story, within the time of the `pop`. At the last step sparks fly.
+each an animation on the clock of the story, within the time of the `pop`. At the last step sparks fly. The picture
+of one second is a picture of a film, which ends on the whole drawing: there the card that stepped back at the last
+step would be the one card left faint, so in such a picture it is back as that step ends (`away`). A player keeps it
+as its slide left it, among the cards it marks at rest.
 
 The camera is the camera of a story, told to ride. The play of a slide says two shots, `ride`: the station the
 walk leaves and the one it lands at, each its plaza, its shape and its card. `shot` goes from the first to the
@@ -643,11 +646,9 @@ pins Mermaid as a development tool for the playground alone. No file of `src` im
   fast, so it is that much quicker than a player's; where a shot goes ahead of a long message, or of what walks a
   trail drawn as a chart, the message can still be for a few pictures in the part of the frame `clear` keeps for
   words, which is the shot's to hold and not the film's; the picture fills the frame, so what else of the diagram is
-  in that part shows there until a page lays its paper over it; on the last picture of a trail the card of the
-  station before the goal is as faint as the last step left it; a glide lasts 1.1 seconds at the most, so across a
-  large diagram it is fast; a picture is some 20 kB of
-  text for a small story and is drawn again whole for each frame, a few milliseconds each, so a film of four minutes
-  at 30 frames a second is 7,200 drawings.
+  in that part shows there until a page lays its paper over it; a glide lasts 1.1 seconds at the most, so across a
+  large diagram it is fast; a picture is some 20 kB of text for a small story and is drawn again whole for each
+  frame, a few milliseconds each, so a film of four minutes at 30 frames a second is 7,200 drawings.
 - **Motion**: the camera moves and zooms, and never turns the floor; a message takes the same two seconds whatever the
   length of its route; a shot holds both ends of a message only where the stage shows that much with labels to read,
   so across a large map on a phone the camera goes with the message, and rests on who gets it while it still has a

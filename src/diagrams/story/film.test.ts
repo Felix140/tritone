@@ -225,6 +225,14 @@ test('film: it opens from a little further away, each step starts as the one bef
     expect(at(second)).toContain('{opacity:1.000}')
     expect(at(second)).not.toMatch(/transform-box|\[data-actor="[^"]+"\] \.rim/)
   }
+  // And so is every card of a trail. The one of the station the walk leaves steps back at each step, and at the last
+  // it is back as the step ends: the last picture is of the last hundredth of the clock of that step
+  const trail = await film(trails.trail, LYING)
+  const ending = trail.at(trail.seconds)
+  expect(ending).toContain('dur="2.20s" begin="-2.190s"')
+  expect(ending).toContain('values="1;1;0.4;0.4;0.4;0.4;1;1"')
+  expect(ending).not.toContain('values="1;1;0.4;0.4"')
+  expect(trail.at(trail.steps.at(-1)!.from - 0.5)).toContain('values="1;1;0.4;0.4"')
   // a picture is a whole SVG of the size of the frame, which shows a part of the drawing of the shape of the frame
   for (const second of [0, 3, seconds]) {
     const svg = at(second)

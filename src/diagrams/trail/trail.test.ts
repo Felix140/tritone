@@ -494,6 +494,19 @@ test('under Motion a step is a slide: its station comes part by part on the cloc
     expect(within(ending.play.ride![1], ending.feet.get(':goal')!)).toBe(true)
     expect(round(shot(ending.play, ending.play.hop))).toBe(round(ending.play.ride![1]))
     expect(round(shot(ending.play, 99))).toBe(round(ending.play.ride![1]))
+    // The picture of one second is a picture of a film, which ends on the whole drawing: there the card that stepped
+    // back at the last step is back as the step ends, where a player keeps it as its slide left it. The picture of
+    // any other step has its card stepped back, as the slide has
+    const [closing, middle] = [
+      { ...end, at: 1 },
+      { ...view, at: 1 },
+    ].map((still) => seen.ground(story, still)(still).body)
+    expect(closing).toMatch(
+      /keyTimes="0;0\.0000;0\.2000;0\.4000;0\.6000;0\.8000;1\.0000;1" values="1;1;0\.4;0\.4;0\.4;0\.4;1;1"/,
+    )
+    expect(closing).not.toContain('values="1;1;0.4;0.4"')
+    expect(ending.body).not.toContain('0.4;1;1"')
+    expect(middle).toContain('values="1;1;0.4;0.4"')
     // The first step is the start, where nothing walks: its card alone is written, with nothing that comes on the
     // clock, no card steps back, and the camera rests on it from the first second
     const begin = { step: 0, filmed: true, motion: true }
