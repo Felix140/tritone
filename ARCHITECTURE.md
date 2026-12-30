@@ -645,12 +645,13 @@ pins Mermaid as a development tool for the playground alone. No file of `src` im
   does, on its numbers written a second time and counted on the clock of the step, which a film plays 1.6 times as
   fast, so it is that much quicker than a player's; what runs along a route is held in the part of the frame
   `clear` leaves the diagram, so a message that crosses that part faster than the camera may go, on a route many
-  times longer than it shows, takes the camera with it, faster than 5% of the frame between two pictures, and of
-  messages that play together further apart than that part shows, not all are in it; the picture fills the frame, so
-  what else of the diagram is in the part `clear` keeps for words shows there until a page lays its paper over it; a
-  glide lasts 1.1 seconds at the most, so across a large diagram it is fast; a picture is some 20 kB of text for a
-  small story and is drawn again whole for each frame, a few milliseconds each, so a film of four minutes at 30
-  frames a second is 7,200 drawings.
+  times longer than it shows, takes the camera with it, faster than 5% of the frame between two pictures, a round
+  that sets off further from where the one before landed than that part shows takes the camera there in one picture,
+  and of messages that play together further apart than that part shows, not all are in it; the picture fills the
+  frame, so what else of the diagram is in the part `clear` keeps for words shows there until a page lays its paper
+  over it; a glide lasts 1.1 seconds at the most, so across a large diagram it is fast; a picture is some 20 kB of
+  text for a small story and is drawn again whole for each frame, a few milliseconds each, so a film of four minutes
+  at 30 frames a second is 7,200 drawings.
 - **Motion**: the camera moves and zooms, and never turns the floor; a message takes the same two seconds whatever the
   length of its route; a shot holds both ends of a message only where the stage shows that much with labels to read,
   so across a large map on a phone the camera goes with the message, and rests on who gets it while it still has a

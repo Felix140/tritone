@@ -330,7 +330,9 @@ export function filmStory(
   })
   // And where it may start to be there in time, from the last of those times back: no further from where it may start
   // next than it goes at `FAST`, or as near that as has what runs in the frame, which comes first: a message that
-  // crosses the frame faster than that takes the camera with it, as fast as it goes
+  // crosses the frame faster than that takes the camera with it, as fast as it goes. shortcut: and a round that sets
+  // off further from where the one before landed than the frame shows takes the camera there in one picture. The frame
+  // would have to show more for as long, as the stage of a player does (`onStage` in `mount/player.ts`)
   for (let i = free.length - 2; i >= 0; i--)
     free[i] = free[i].map(([from, to], axis) => {
       const reach = (FAST * loose[i][axis + 2]) / HZ
