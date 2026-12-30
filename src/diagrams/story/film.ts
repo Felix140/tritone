@@ -68,8 +68,10 @@ const [HZ, FOLLOW, AHEAD] = [60 * SPEED, 0.93, 0.45 / SPEED]
  * 5% of it between two pictures of thirty a second, wherever what runs goes no faster than that for long. What it is
  * held to is what a player keeps on its stage (`underway`): what runs and, as a round lands, ever more of the way to
  * where the next one sets off from. Where that is further apart than the part shows, two messages that play together
- * or a round that sets off far from where the one before landed, the frame shows as much more as holds it: it opens
- * in time, by no more than `FAST` of what it shows in a second, and closes again no faster.
+ * or a round that sets off far from where the one before landed, the frame shows as much more as holds it: how much it
+ * shows at the least opens in time, by no more than `FAST` of itself in a second, and closes again no faster. That is
+ * the most the frame opens for what it holds, not the most it opens: it follows its shot besides, which opens as it
+ * turns from a round to the next, and the two together are faster.
  */
 const [EDGE, FAST] = [0.06, 1.5]
 /** A step dissolves into the next from this long before the next starts to this long after: while neither plays. */
