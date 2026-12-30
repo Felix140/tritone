@@ -357,8 +357,7 @@ A picture carries no rule for a reader's preferences: a video is the same for wh
 for a reader who asked for less motion is the page's to decide.
 
 A picture is made to be drawn as an image. Put in the tree of a page instead, beside another, it keeps its light to
-itself: the rules that light who plays are in an `@scope` of their own drawing. A browser that reads no `@scope`, as
-Firefox before 146, draws a film with no light, and everything else of it.
+itself: the rules that light who plays are nested in a class of their own drawing, which is named after them.
 
 ## `tritone/highlight`
 
@@ -512,7 +511,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 88.4 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start, and a CDN
+it: 88.5 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start, and a CDN
 serves it as it is: see [install](quick-start.md#install). In a checkout of the source, `pnpm run build` writes the
 same file, with the Bun the checkout installs:
 

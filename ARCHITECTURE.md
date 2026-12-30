@@ -242,7 +242,7 @@ flowchart LR
 
 The weights are minified and compressed with gzip, measured in December 2026 with Bun 1.3.9, each piece built on
 its own, as a bundler that splits code builds them. `pnpm run build` does not split: its one file holds every
-piece, 88.4 kB, and is the `dist/tritone.js` the package carries. [`size.test.ts`](tests/size.test.ts) builds every one of them and fails when a
+piece, 88.5 kB, and is the `dist/tritone.js` the package carries. [`size.test.ts`](tests/size.test.ts) builds every one of them and fails when a
 piece is more than 3% over the weight written there, so a model imported with a statement, or the whole library
 pulled into the highlighter, does not go unnoticed. It also fails when this page,
 [the API reference](docs/api.md#what-a-page-loads) or the README gives a piece another weight than the one written there.
@@ -640,8 +640,7 @@ pins Mermaid as a development tool for the playground alone. No file of `src` im
   the title of a zone, change their colours at once, halfway through the time the contour of an actor takes to grow
   heavy, as a player's do: a name mixed from one pair of colours to the other is, halfway, words of the colour of
   their patch; no pool of light is drawn under who plays, and on a map a card that plays has the
-  ring of the flat view and no fill; the light of a picture is rules in an `@scope` of their own drawing, so a
-  browser that reads none, as Firefox before 146, draws a film with no light; the camera follows as that of a player
+  ring of the flat view and no fill; the camera follows as that of a player
   does, on its numbers written a second time and counted on the clock of the step, which a film plays 1.6 times as
   fast, so it is that much quicker than a player's; what runs along a route is held in the part of the frame
   `clear` leaves the diagram, so a message that crosses that part faster than the camera may go, on a route many
@@ -768,8 +767,9 @@ pins Mermaid as a development tool for the playground alone. No file of `src` im
   said, what it takes and its risk; nowhere else, where the signs are written. A label of a story is counted at
   7.2 units a letter, so a marked label with an emoji or a wide script has its stroke a little off its words. The highlighter does not
   paint the signs, and a product that shows `say` by itself shows them as written.
-- **Browsers**: needs `light-dark()`, `color-mix()`, container queries and `:has()` (2024 and later), and `@scope`
-  for the light of a film (Firefox 146, of December 2025). The layout
+- **Browsers**: needs `light-dark()`, `color-mix()`, container queries and `:has()` (2024 and later). The light of
+  a film is nested rules, which every browser that reads those reads: not an `@scope`, under which Firefox draws an
+  actor that plays as the one before it of the same colour, which stands back. The layout
   of the story player is measured in Chrome by the tests; in WebKit it is looked at by hand, and in Firefox not at
   all.
 - **Layout tests**: the story player. Of the graph widget the canvas is measured, what cuts its drawing and what lies

@@ -368,7 +368,7 @@ test('film: the light comes on a contour a little at a time and on a name at onc
   // two, which is words of the colour of their patch halfway
   const coming = Array.from({ length: 17 }, (_, n) => at(start + (n - 8) / 30 + 1 / 60))
   // the rules a picture has for its light
-  const light = (svg: string) => svg.match(/<g class="take"><style>(.*?)<\/style>/s)![1]
+  const light = (svg: string) => svg.match(/<g class="take [^"]*"><style>(.*?)<\/style>/s)![1]
   const widths = coming.map((svg) => Number(/data-actor="b"\] \.rim \*\{stroke-width:([\d.]+)/.exec(svg)?.[1] ?? 5))
   expect([widths[0], widths.at(-1), new Set(widths).size > 6]).toEqual([5, 9, true])
   expect(widths).toEqual([...widths].sort((one, other) => one - other))
@@ -382,23 +382,31 @@ test('film: the light comes on a contour a little at a time and on a name at onc
   // and the step before is under the next, while it dissolves, as it was at that second: still lit
   const plain = await film(text, LYING)
   const two = plain.at(plain.steps[1].from + 0.05)
-  expect(two.match(/<g class="take">/g)).toHaveLength(2)
+  expect(two.match(/<g class="take [^"]*">/g)).toHaveLength(2)
   expect(two.match(/data-actor="b"\] \.rim \*\{stroke-width:9\.00\}/g)).toHaveLength(1)
 })
 
 test('film: the rules of a picture are for its own drawing, and the shape by a station of a trail stands back for none', async () => {
-  // every rule of the light is in a scope of the group it is written in, at a step and where two dissolve
+  // Every rule of the light is nested in a class of the group it is written in, at a step and where two dissolve,
+  // and the class is named after the rules: two takes that are lit differently have two names. No `@scope`, under
+  // which Firefox draws an actor that plays as the one before it of the same classes, which stands back
   const { steps, at } = await film(stories.story, LYING)
   for (const second of [0, steps[1].from + 0.05, steps[1].from + 2]) {
     const sheets = at(second).match(/<g class="take[^>]*><style>.*?<\/style>/gs)!
     expect(sheets.length).toBe(second === steps[1].from + 0.05 ? 2 : 1)
-    for (const sheet of sheets) expect(sheet).toMatch(/^<g class="take"><style>@scope\{(.*\})?\}<\/style>$/s)
+    const read = sheets.map((sheet) => /^<g class="take (t[0-9a-z]+)"><style>\.take\.\1\{(.*)\}<\/style>$/s.exec(sheet))
+    expect(new Set(read.map((found) => found?.[1])).size).toBe(sheets.length)
+    // and each rule is said of that group, `&` as a picture escapes it: none is a rule of the tree a picture is
+    // put in
+    for (const found of read)
+      for (const rule of found![2].match(/[^{}]+(?=\{)/g) ?? [])
+        expect(rule).toMatch(/^(\.tritone-story-scene )?&#38; /)
   }
   // Who stands back is a shape that says whose it is. The one by a station of a trail says nothing: its station
   // does, and how a station is shown from a step to the next is the trail's
   const trail = await film(trails.trail, LYING)
   const station = trail.at(trail.steps[1].from + 1)
-  expect(station).toContain(':scope.take :is(.token[data-actor],.pill.name):not(')
+  expect(station).toContain('&#38; :is(.token[data-actor],.pill.name):not(')
   expect(station).toMatch(/<g class="token"/)
   expect(station).not.toMatch(/<g class="token[^>]* data-actor=/)
 })
