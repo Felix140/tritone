@@ -1020,11 +1020,12 @@ The film has one direction, and no option for it. It opens on who plays first, f
 first shot, closes on each step as [Motion](#motion) does, glides from a step to the next in one move, and ends on
 the whole diagram, with everyone as they are drawn. A step plays faster than in a player, and then rests a second:
 `lasts` holds it longer, for the time the words a page writes over it take to read, and `clear` says how much of the
-frame those words take, at its top and at its foot: the camera holds who plays between the two, and a message on
-its way, or what walks in a trail, is between them in every picture. The picture still
-fills the frame, so the page lays a band of paper under its words, over what else of the diagram is there. `film`
-answers the words too, as plain text: the title, the title of each step and what it says, with the colours of the
-drawing in each theme, the paper of that band among them.
+frame those words take, at its top and at its foot: the camera holds who plays between the two, and a message on its
+way, or what walks in a trail, is between them in every picture. Where a message sets off far from where the one
+before landed, or two play together far apart, the frame shows as much more of the diagram as holds both, for as
+long. The picture still fills the frame, so the page lays a band of paper under its words, over what else of the
+diagram is there. `film` answers the words too, as plain text: the title, the title of each step and what it says,
+with the colours of the drawing in each theme, the paper of that band among them.
 
 A story with [flows](language.md#flows) is filmed a flow at a time, the one `flow` names: up to 20 actors on a stage of
 its own, as its player shows it, and past that on the whole map. The pictures move whatever the reader's settings
