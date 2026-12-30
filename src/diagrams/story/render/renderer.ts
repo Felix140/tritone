@@ -135,7 +135,8 @@ const card = (u: number, v: number, icon: FoundIcon) => {
  * A step as a camera follows it: see `shot` in `camera.ts`. `hops` is its rounds, one after the other, and a
  * round is the messages that play together in it, most often one: each as the points it passes on the drawing, from the
  * foot of the actor that sends it, along its route, to the foot of the one that gets it, or from and to the point of
- * the edge of a zone where the route ends. `holds` is, for each round, the part of the drawing, as a viewBox, that
+ * the edge of a zone where the route ends. `runs` is the same rounds, each message as its route alone, with no foot:
+ * the line what runs along it is on, which starts and ends short of an actor. `holds` is, for each round, the part of the drawing, as a viewBox, that
  * holds who plays in it: every actor that sends or gets one of its messages, with what the step says over it, the
  * whole of their routes and the labels of those messages. `group` is the part that holds everyone who takes part in
  * the step with all the step says, a zone as its whole plate and its title. `who` is, for each round, the ids of who
@@ -145,6 +146,7 @@ const card = (u: number, v: number, icon: FoundIcon) => {
  */
 export interface Play {
   hops: number[][][][]
+  runs: number[][][][]
   holds: number[][]
   group: number[]
   who: string[][]
@@ -972,14 +974,17 @@ export function framing(
     return [left, top, right - left, bottom - top]
   }
   const hops: number[][][][] = []
+  const runs: number[][][][] = []
   const who: string[][] = []
   const playing: Box[][] = [] // what each round holds
   steps[k].messages.forEach((m, j) => {
     const r = routes.get(pair(m))!
     const foot = (id: string) => (placed.has(id) ? [at(...placed.get(id)!)] : [])
-    const way = [...foot(m.from), ...sampled(r, at, m.from !== r.from), ...foot(m.to)]
+    const run = sampled(r, at, m.from !== r.from)
+    const way = [...foot(m.from), ...run, ...foot(m.to)]
     const round = rounds[k][j]
     hops[round] = [...(hops[round] ?? []), way]
+    runs[round] = [...(runs[round] ?? []), run]
     who[round] = [...(who[round] ?? []), m.from, m.to]
     playing[round] = [
       ...(playing[round] ?? []),
@@ -1000,6 +1005,7 @@ export function framing(
   ]
   return {
     hops,
+    runs,
     holds: playing.map(around),
     group: group.length ? around(group) : frame,
     who,

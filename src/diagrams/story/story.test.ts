@@ -10,7 +10,7 @@ import { bounds } from './kinds/shapes'
 import { arrange, parseStory, TritoneError, WORDS } from './language/parser'
 import * as layout from './layout'
 import { CELL, misplaced, moveActor, placeActors, plates, route } from './layout'
-import { lit, shot, TAIL } from './render/camera'
+import { lit, shot, TAIL, underway } from './render/camera'
 import { clock } from './render/clock'
 import * as labelling from './render/labels'
 import { type Box, settle, width } from './render/labels'
@@ -1134,6 +1134,73 @@ test('camera: messages that play together are one shot, and two flows apart are 
       true,
     ])
     width = closing[2]
+  }
+})
+
+test('camera: what is underway is where each message is, and as a round lands the way to where the next one leaves', () => {
+  const apart = 'a(server) at 0,0\nb(server) at 1,0\nc(server) at 7,0\nd(server) at 8,0'
+  const play = drawStory(parseStory(`story x\n${apart}\nstep s\n  a -> b: one\n  c -> d: two`), {
+    step: 0,
+    filmed: true,
+  }).play
+  const { runs, wait, hop } = play
+  // to a millionth of a unit: a second of the clock is not the part of a round to the last digit
+  const fine = (spans: number[][] | undefined) => spans?.map((span) => span.map((value) => Number(value.toFixed(6))))
+  // nothing is, before the first message leaves and once the last has landed
+  expect([0, wait - 0.01, wait + hop * 2, 99].map((t) => underway(play, t))).toEqual([
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+  ])
+  // One message is a point, where it is on its route at that second: the line it runs on, which starts and ends short
+  // of the feet a shot reads its way from
+  expect(runs.map((round) => round.length)).toEqual([1, 1])
+  expect(runs[0][0][0]).not.toEqual(play.hops[0][0][0])
+  for (const part of [0, 0.3, 0.74]) {
+    const [x, y] = along(runs[0][0], eased(part))
+    expect(fine(underway(play, wait + hop * part))).toEqual(
+      fine([
+        [x, x],
+        [y, y],
+      ]),
+    )
+  }
+  // From a quarter of its seconds before it lands it reaches ever more of the way to where the next one leaves from,
+  // which is far to the right and down, and never lets go of the message
+  const [leaves] = runs[1][0]
+  let reached = 0
+  for (const part of [0.8, 0.9, 0.97, 0.999999]) {
+    const [x, y] = along(runs[0][0], eased(part))
+    const [[left, right], [top, bottom]] = underway(play, wait + hop * part)!
+    const reach = (right - x) / (leaves[0] - x)
+    expect(fine([[left, top]])).toEqual(fine([[x, y]]))
+    expect([part, reach > reached, reach <= 1]).toEqual([part, true, true])
+    expect((bottom - y) / (leaves[1] - y)).toBeCloseTo(reach, 9)
+    reached = reach
+  }
+  // all of it as the one lands: the stage that holds it has what sets off next on it before it does
+  expect(reached).toBeCloseTo(1, 6)
+  // and from then on it is the next message alone: where the last one landed is nobody's to keep
+  expect(fine(underway(play, wait + hop + 1e-9))).toEqual(
+    fine([
+      [leaves[0], leaves[0]],
+      [leaves[1], leaves[1]],
+    ]),
+  )
+  // Messages that play together are in it together, however far apart, and the last round reaches for nothing
+  const together = drawStory(parseStory(`story x\n${apart}\nstep s\n  a -> b: one\n  and c -> d: two`), {
+    step: 0,
+    filmed: true,
+  }).play
+  for (const part of [0, 0.5, 0.9, 0.999]) {
+    const [near, far] = together.runs[0].map((way) => along(way, eased(part)))
+    expect(fine(underway(together, together.wait + together.hop * part))).toEqual(
+      fine([
+        [near[0], far[0]],
+        [near[1], far[1]],
+      ]),
+    )
   }
 })
 

@@ -999,6 +999,46 @@ check('Motion: the camera goes ahead of a long message, and rests on who gets it
   ])
 })
 
+check('Motion: what runs along a route is on the stage, wherever along its way the step is paused', () => {
+  // A long message on the floor, one across a flat map, and the walk of a trail as a chart around the end of a row,
+  // each at three moments of its way: the camera rests ahead of it, and no further than has it five pixels inside the
+  // stage. With nothing to hold it the camera left each of them behind, tens of pixels past an edge
+  expect(cases!.film.kept.map((way) => way.map((inside) => inside >= 5))).toEqual([
+    [true, true, true],
+    [true, true, true],
+    [true, true, true],
+  ])
+})
+
+check('Motion: what runs stays on the stage at every frame, from round to round, paused and late', () => {
+  const { rounds, together, paused, resumed, late } = cases!.film.live
+  // No nearer an edge than 6% of the stage, or than it was as it set off, where a shot that holds fifteen cells has
+  // it nearer: to half a hundredth, two pixels of this stage
+  const held = ([first, least]: number[]) => least >= Math.min(0.06, first) - 0.005
+  // Two messages one after the other, the second leaving eight cells from where the first lands. The camera turned
+  // to the second before the first had landed, which was 61 px past an edge; held to the first alone, it had the
+  // second 47 px past one as it set off, 12% of the stage. The stage shows both places as the one lands and the
+  // other leaves: the second sets off on it
+  expect(rounds.map(held)).toEqual([true, true])
+  expect(rounds[1][0]).toBeGreaterThan(0.055)
+  // Two that play together fourteen cells apart, and their answer: the camera closed on the answer while they were
+  // on their way, and a stage held to them by its place alone showed neither, each 5% past an edge. It shows as
+  // much more as holds both, and the answer sets off on it
+  expect(together.map(held)).toEqual([true, true, true])
+  expect(together.map(([, least]) => least > 0.03)).toEqual([true, true, true])
+  expect(together[2][0]).toBeGreaterThan(0.055)
+  // so both are there in a step the handle pauses as they land, once the camera has rested
+  expect(paused.map((near, i) => held([together[i][0], near]))).toEqual([true, true])
+  // and played again, the camera goes on from where it rested: half a hundredth of what it shows in a frame, no leap
+  expect(resumed).toBeLessThan(0.03)
+  // A frame that comes a fifth of a second late finds the message that far on, and the camera with it. Without the
+  // hold it was 37 px off the stage. The view goes as far at once as it had to in that time, and for each sixtieth
+  // of a second of it no faster than in any other frame
+  expect(late[0]).toBeGreaterThan(0.055)
+  expect(late[1]).toBeGreaterThan(0)
+  expect(late[1]).toBeLessThanOrEqual(late[2])
+})
+
 check("Motion: the view is the reader's as soon as it is pressed, who has no part stands back, and off is off", () => {
   const { taken, rest, pressed, whole, sign, lit, band } = cases!.film
   // the clock went on to the end of the message, and the camera did not follow it

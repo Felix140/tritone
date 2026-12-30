@@ -703,7 +703,7 @@ A [trail](trail.md) under Motion is a deck of slides, and its camera does not ho
 with it. It leaves the station the walk leaves, goes down the road a little ahead of what walks, as the road comes
 out of a mist under it, and is at the station it lands at before it lands, where it rests on that station alone
 while the station comes part by part. Where a chart turns at the end of a row, the camera goes around the turn
-with what walks. It rests on the last station as on any other, and at the first step on the
+with what walks, which is in the scene all the way. It rests on the last station as on any other, and at the first step on the
 start, where nothing walks. A trail is walked at the pace it has with no camera, 1.3 seconds, and waits for
 nothing before it: see [A trail as slides](trail.md#a-trail-as-slides).
 
@@ -721,8 +721,18 @@ message still has a third of its seconds to go, about a quarter of its way, sinc
 sees where it goes before it lands. The camera is never so far ahead that the message is out of the shot: on a way
 several times longer than the scene shows, it rests on who gets the message a little later.
 
-The camera never jumps: it sets off slowly and arrives slowly, and since it would be half a second behind the shots
-it follows, it is sent to the shot of half a second later. It follows the clock the messages run on, so **Pause**
+What runs along a route stays in the scene for as long as the camera has the view, at every frame and in a step
+paused midway: the camera is held to it. It is kept 6% of the scene from every edge, or as far as it was when it set
+off, where a shot that holds many actors had it nearer than that. Where the next message leaves far from where this
+one lands, the scene shows both places as the one lands and the other leaves. Messages that play together further
+apart than the camera would show are shown together, from as far as holds them all. One message is not held: the
+first of a step, where it sets off before the camera has come from a step far from there. It comes into the scene as
+the camera does.
+
+The camera sets off slowly and arrives slowly, and since it would be half a second behind the shots it follows, it
+is sent to the shot of half a second later. It goes at once only as far as what runs has gone: in a page too busy to
+draw every frame, a frame that comes late finds the message further on, and the scene with it. It follows the clock
+the messages run on, so **Pause**
 holds the shot and **Replay** plays it again, and so do `pause()` and `play()` of a page. Its `stop()` puts the camera
 on the first shot of the first step at once, where `play()` sets off from.
 
