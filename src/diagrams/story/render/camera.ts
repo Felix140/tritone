@@ -163,7 +163,8 @@ export function shot({ hops, holds, group, wait, hop, ride }: Play, t: number, r
  * and on the clock of the story as `shot` is. Messages that play together are in it together, however far apart. And
  * from `TURN` before a round lands it reaches ever more of the way to where the next round sets off from, slowly at
  * both ends, and all of it as the one lands and the other leaves: what sets off next is on the stage before it does,
- * however far from where the last one landed, as a shot opens to hold two rounds that share nobody.
+ * however far from where the last one landed, as a shot opens to hold two rounds that share nobody. The frame of a
+ * film is held to it too.
  */
 export function underway({ runs, wait, hop }: Play, t: number): number[][] | undefined {
   const played = (t - wait) / hop

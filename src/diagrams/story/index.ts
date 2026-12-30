@@ -3,7 +3,7 @@ import { findIcons } from '../../shared/icons'
 import { isStory } from './language/detect'
 import { arrange, parseStory, TritoneError } from './language/parser'
 import { mountStory } from './mount/player'
-import { lit, shot } from './render/camera'
+import { lit, shot, underway } from './render/camera'
 import { iconNames, isometric, type Projection, renderStory } from './render/renderer'
 import { COLOURS } from './render/styles'
 import { tools } from './render/tools'
@@ -26,7 +26,7 @@ export const seen = async (model?: string) =>
 export async function filmStory(told: Story, projection: Projection, options: FilmOptions) {
   if (!told.steps.length) throw new TritoneError(1, 'a film plays the steps of a diagram, and this one has none')
   const [icons, { filmStory: direct }] = await Promise.all([findIcons(iconNames(told)), import('./film')])
-  const crew = { ...tools, lit, shot, renderStory, colours: COLOURS, whole: WHOLE }
+  const crew = { ...tools, lit, shot, underway, renderStory, colours: COLOURS, whole: WHOLE }
   return direct(crew, told, projection, { ...options, icons })
 }
 
