@@ -932,7 +932,8 @@ it, has none, and shows the signs of the entries with nothing that says what the
   the round that is playing is lit while it plays: a heavier contour, its name on the ink, and the floor under it
   glowing in its colour. Both rounds are lit as the camera turns, everyone in the step as it draws back, then
   nobody; whoever has no part in the step stands back, dimmed with its name. What runs along a route is in the
-  scene all the way, however long the way: the camera is held to it. Under Motion a step takes its
+  scene all the way, however long the way, and so is where the next message leaves from as this one lands: the
+  camera is held to them. Under Motion a step takes its
   time: it waits 0.8 seconds before its first message, and a message takes one and a half times as long, about
   two seconds. See [Motion](embedding.md#motion). A page may ask for [a film](embedding.md#a-film): the story then
   goes from step to step by itself, until it is pressed. A single step repeats. With no steps the drawing
@@ -1139,7 +1140,8 @@ move.
   longer than the scene shows, where the camera is never so far ahead that the message is out of the shot, and is
   held to the message, which is in the scene all the way: the two are never in sight together. Several messages that play together are
   always held whole, however far apart, and may be small. A message takes the same two seconds whatever the length
-  of its route.
+  of its route. The first message of a step may set off out of the scene, where the camera is still coming from a
+  step far from there: it comes in as the camera does.
 - Who is lit under Motion goes by the round: a step whose messages all play together lights all of them at once,
   however many. A shot that holds them far apart may be too small for names, and a lit actor is then told by the
   glow under it, larger from far: a point of light. A pointer that hovers wins over the light, and a picture of a story shows nobody

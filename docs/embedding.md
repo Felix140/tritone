@@ -719,12 +719,20 @@ as much as the scene shows, starts on who sends the message and keeps it in the 
 then goes ahead of it, as fast as the message goes there, and rests on who gets it, whole with its name, while the
 message still has a third of its seconds to go, about a quarter of its way, since it slows down to land. The reader
 sees where it goes before it lands. The camera is never so far ahead that the message is out of the shot: on a way
-several times longer than the scene shows, it rests on who gets the message a little later. And what runs along a
-route stays in the scene for as long as the camera has the view, at every frame and in a step paused midway: the
-camera is held to it, no nearer an edge of the scene than 6% of it.
+several times longer than the scene shows, it rests on who gets the message a little later.
 
-The camera never jumps: it sets off slowly and arrives slowly, and since it would be half a second behind the shots
-it follows, it is sent to the shot of half a second later. It follows the clock the messages run on, so **Pause**
+What runs along a route stays in the scene for as long as the camera has the view, at every frame and in a step
+paused midway: the camera is held to it. It is kept 6% of the scene from every edge, or as far as it was when it set
+off, where a shot that holds many actors had it nearer than that. Where the next message leaves far from where this
+one lands, the scene shows both places as the one lands and the other leaves. Messages that play together further
+apart than the camera would show are shown together, from as far as holds them all. One message is not held: the
+first of a step, where it sets off before the camera has come from a step far from there. It comes into the scene as
+the camera does.
+
+The camera sets off slowly and arrives slowly, and since it would be half a second behind the shots it follows, it
+is sent to the shot of half a second later. It goes at once only as far as what runs has gone: in a page too busy to
+draw every frame, a frame that comes late finds the message further on, and the scene with it. It follows the clock
+the messages run on, so **Pause**
 holds the shot and **Replay** plays it again, and so do `pause()` and `play()` of a page. Its `stop()` puts the camera
 on the first shot of the first step at once, where `play()` sets off from.
 

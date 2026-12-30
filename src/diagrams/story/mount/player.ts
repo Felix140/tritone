@@ -16,12 +16,10 @@ import { marked, marking } from '../../../shared/marks'
 import { canvas, EXPAND, ZOOM, zooming } from '../../../shared/mount/canvas'
 import { claim, type Followed, follow, handOver } from '../../../shared/mount/host'
 import { CELL, moveActor } from '../layout'
-import { lit, shot, TAIL } from '../render/camera'
+import { lit, shot, TAIL, underway } from '../render/camera'
 import { clip } from '../render/labels'
 import {
-  along,
   type Drawing,
-  eased,
   isometric,
   type Play,
   type Projection,
@@ -659,34 +657,41 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
   /**
    * What runs along a route stays on the stage while the camera of Motion has the view. That camera follows its shots
    * from behind, and comes to rest ahead of them: on a way longer than the stage shows, and around the end of a row
-   * of a chart, what ran was past an edge of the stage for a few frames, and stayed there in a step paused then. So
-   * what the stage shows is held, as each frame is written, to what runs at that second of the clock: it comes no
-   * nearer an edge than `EDGE` of the stage, or than it was a frame before, so the camera goes along with it and
-   * never jumps to it. Messages further apart than the stage shows keep the middle of them in the middle of it.
-   * Nothing is asked for what was not on its way a frame before: another round, another drawing, a clock set back.
+   * of a chart, what ran was past an edge of the stage for a few frames, and stayed there in a step paused then. And
+   * it turns to the next round before this one has landed, and never opens as far as a shot that holds two rounds
+   * apart does for a moment. So what the stage shows is held, as each frame is written, to what runs at that second
+   * of the clock, and to where the next round sets off from as this one lands (`underway`): none of it comes nearer an
+   * edge than `EDGE` of the stage, or than it was a frame before, so the camera goes along with it and is never sent
+   * to it at once. Where that is further apart than the stage shows, two messages that play together or one that
+   * lands far from where the next leaves, the stage shows as much more as holds it, the same part more across and
+   * down, and then the camera closes again by itself. Nothing is asked for what was not on its way a frame before:
+   * a round further on, another drawing, a clock set back, the first message of a step.
    */
   const onStage = (shown: number[]) => {
     const t = clock()
-    const played = (t - play.wait) / play.hop
-    const round = Math.floor(played)
-    const runs = play.runs[round]?.map((way) => along(way, eased(played % 1)))
-    const was = ran?.play === play && ran.round === round && ran.t <= t ? ran.near : undefined
+    const round = Math.floor((t - play.wait) / play.hop)
+    const holds = underway(play, t)
+    const was = ran?.play === play && ran.t <= t && round - ran.round < 2 ? ran.near : undefined
     ran = undefined
-    if (!runs) return shown
-    const near: number[][] = []
-    const held = shown.map((value, axis) => {
-      if (axis > 1) return value
-      const size = shown[axis + 2]
-      const [low, high] = [Math.min, Math.max].map((most) => most(...runs.map((point) => point[axis])))
-      const [before, after] = (was?.[axis] ?? [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY]).map(
-        (room) => Math.min(EDGE, room, (1 - (high - low) / size) / 2) * size,
-      )
-      const start = Math.min(Math.max(value, high + after - size), low - before)
-      near.push([(low - start) / size, (start + size - high) / size])
-      return start
+    if (!holds) return shown
+    // how near each edge it may come, each way: nothing is asked of a frame with none before it
+    const edges = holds.map((_, axis) => (was?.[axis] ?? [-Infinity, -Infinity]).map((room) => Math.min(EDGE, room)))
+    const more = Math.max(
+      1,
+      ...holds.map(([low, high], axis) => (high - low) / (1 - edges[axis][0] - edges[axis][1]) / shown[axis + 2]),
+    )
+    const sizes = [shown[2] * more, shown[3] * more]
+    // grown about its middle, then moved by what has all of it that far inside
+    const starts = holds.map(([low, high], axis) => {
+      const [before, after] = edges[axis].map((edge) => edge * sizes[axis])
+      const start = shown[axis] - (sizes[axis] - shown[axis + 2]) / 2
+      return Math.min(Math.max(start, high + after - sizes[axis]), low - before)
     })
+    const near = holds.map(([low, high], axis) =>
+      [low - starts[axis], starts[axis] + sizes[axis] - high].map((room) => room / sizes[axis]),
+    )
     ran = { play, round, t, near }
-    return held
+    return [...starts, ...sizes]
   }
   /**
    * Motion: the view of the canvas is a camera, and it follows the step on screen. `shot` says what to look at

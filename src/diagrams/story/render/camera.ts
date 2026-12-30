@@ -158,6 +158,29 @@ export function shot({ hops, holds, group, wait, hop, ride }: Play, t: number, r
 }
 
 /**
+ * The part of the drawing what runs along a route is in, `t` seconds after its step starts: across and down, from
+ * where to where, and nothing while nothing runs. It is what a camera keeps on its stage whatever it is sent to, pure
+ * and on the clock of the story as `shot` is. Messages that play together are in it together, however far apart. And
+ * from `TURN` before a round lands it reaches ever more of the way to where the next round sets off from, slowly at
+ * both ends, and all of it as the one lands and the other leaves: what sets off next is on the stage before it does,
+ * however far from where the last one landed, as a shot opens to hold two rounds that share nobody.
+ */
+export function underway({ runs, wait, hop }: Play, t: number): number[][] | undefined {
+  const played = (t - wait) / hop
+  const round = Math.floor(played)
+  if (!runs[round]) return
+  const now = runs[round].map((way) => along(way, eased(played - round)))
+  const next = (runs[round + 1] ?? []).map(([from]) => from)
+  const reach = eased(Math.max(0, 1 - (round + 1 - played) / TURN))
+  return [0, 1].map((axis) =>
+    [Math.min, Math.max].map((most) => {
+      const edge = most(...now.map((point) => point[axis]))
+      return edge + (most(edge, ...next.map((point) => point[axis])) - edge) * reach
+    }),
+  )
+}
+
+/**
  * Who is lit `t` seconds after a step starts: whoever sends or gets a message of the round that plays then, on the
  * clock of the story as `shot` is. The first round is lit from the start of the step, while the camera already holds
  * it, and each one until the next is lit. While the camera turns from one round to the next, `TURN` each side of

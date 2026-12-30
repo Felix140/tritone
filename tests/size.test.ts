@@ -139,8 +139,9 @@ const measured: Record<string, number> = {
   // colours of a drawing as data, and the way to fetch what directs a film, with what it is handed; 51101 before the
   // camera of Motion was never so far ahead of a long message that the message is out of the shot, and went aside
   // with what walks around the end of a row of a chart; 51199 before the camera of a player was held to what runs
-  // along a route, which stays on its stage at every frame
-  'index.ts': 51620,
+  // along a route and to where the next round sets off from, which stay on its stage at every frame, on a stage that
+  // shows as much more as holds messages that play together
+  'index.ts': 51752,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   // 655 before the statements of a trail, 789 before `tag`
@@ -201,8 +202,9 @@ const measured: Record<string, number> = {
   // gave its place to what lands on it and a plate was as large as who is on the stage; 27709 before a line said the
   // room it has for the routes along it and a drawing how wide they ask a row to be, and a drawing said it is a map;
   // 28009 before the frame of the floor held the titles of every flow; 28034 before a drawing could be held at a
-  // second, for a film, which an image never is and its drawing can be all the same
-  'server.ts': 28262,
+  // second, for a film, which an image never is and its drawing can be all the same; 28262 before a step said the route alone of
+  // each of its messages, which a camera of a page holds its stage to
+  'server.ts': 28286,
   // what `index.ts` fetches the first time a story is asked flat: the layout and the drawing of the flat view. What it
   // shares with the floor, the clock, the routes, the labels and the kinds, it is handed by the page that fetched it,
   // and imports none of: this is all a page fetches for it, and a page of stories on the floor the files it did.

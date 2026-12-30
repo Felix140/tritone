@@ -191,6 +191,19 @@ export type Cases = {
      * and the walk of a trail as a chart around the end of a row, at two, four and six tenths of its own.
      */
     kept: number[][]
+    /**
+     * What runs along a route with the clock running, read at every frame its player writes: how far inside the stage
+     * it is, as a part of the stage, the nearest it is to an edge. Two messages one after the other on a flat map, the
+     * second leaving far from where the first lands: for each, where it is as it sets off and the nearest it comes to
+     * an edge while it is on its way (`rounds`). Two messages that play together, further apart than the stage
+     * shows, then an answer: the same of each of the three (`together`); where the two are once the camera rests,
+     * the handle having paused the step as they land (`paused`); and the most the middle of the view moves between
+     * two of the ten frames after the handle plays it again, as a part of what the stage shows and for a sixtieth of
+     * a second (`resumed`). And a message on a long way, with one frame that comes a fifth of a second late in the
+     * middle of it: where the message is in that frame, how far the middle of the view went in it for each sixtieth
+     * of a second it took, and the most it goes in any other frame of that way (`late`).
+     */
+    live: { rounds: number[][]; together: number[][]; paused: number[]; resumed: number; late: number[] }
   }
   /**
    * Zoom in twice, Zoom out and Show the whole diagram, on three twins side by side of each player drawn as a canvas: a
@@ -1223,6 +1236,7 @@ const film: Cases['film'] = {
   glows: [],
   ahead: [],
   kept: [],
+  live: { rounds: [], together: [], paused: [], resumed: 0, late: [] },
 }
 // the step again, and the reader presses the stage: the clock goes on, and the camera stays
 cinema.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true }))
@@ -1621,13 +1635,118 @@ const insight = async (host: HTMLElement, parts: number[]) => {
   }
   return read
 }
-// the three at once: each camera takes a second or two to rest
-film.kept = await Promise.all([
-  insight(slim, [0.25, 0.5, 0.75]),
-  insight(abreast, [0.25, 0.5, 0.75]),
-  insight(chart, [0.2, 0.4, 0.6]),
+// And with the clock running, as a reader sees it: each of these is read at every frame its player writes, from the
+// press of Motion to the end of its messages
+const inCells = (at: number[]) => at.map((cell, i) => `${'abcd'[i]}(server)[${'ABCD'[i]}] at ${cell},0`).join('\n')
+// two messages one after the other on a flat map, the second leaving eight cells from where the first lands
+const apartRounds = frame('story, Motion on two rounds far apart, flat', () => {}, 'width:420px;height:600px').host
+await stories.mount(
+  apartRounds,
+  `story Two rounds\n\n${inCells([0, 1, 8])}\n\nstep One\n  a -> c: far\n  a -> b: near\n`,
+  {
+    canvas: true,
+    model: 'flat',
+  },
+)
+// two that play together fourteen cells apart, then an answer, on a stage that shows a third of that
+const teams = frame('story, Motion on two messages together, far apart', () => {}, 'width:420px;height:600px').host
+const bothTeams = mountStory(
+  teams,
+  parseStory(
+    `story Two teams\n\n${inCells([0, 1, 14, 15])}\n\nstep Both\n  a -> b: plan\n  and c -> d: order\n  b --> a: OK\n`,
+  ),
+  { canvas: true },
+)
+// and one on a way of twenty cells
+const lateFrame = frame('story, Motion on a long way, a frame late', () => {}, 'width:420px;height:600px').host
+mountStory(lateFrame, parseStory(`story A long way\n\n${inCells([0, 20])}\n\nstep Far\n  a -> b: a long way\n`), {
+  canvas: true,
+})
+/**
+ * Reads a player under Motion at every frame, until `each` says it has seen enough: the second of its clock, how far
+ * inside its stage each message is, as a part of the stage and the nearest it is to an edge, for those on their way
+ * and no number for the others, and how far the middle of the view went since the frame before, as a part of what
+ * the stage shows and for each sixtieth of a second that took. What it gives back is, for each message, where it was
+ * as it set off and the nearest it came. A frame is read after the player has written it: this is in line behind the
+ * player from the press of Motion, and what `each` starts in the player is in line before the next read.
+ */
+const live = async (host: HTMLElement, each: (frame: { t: number; near: number[]; pace: number }) => boolean) => {
+  const stage = host.querySelector<HTMLElement>('.tts-stage')!
+  const ways: number[][] = []
+  let last: number[] | undefined
+  host.querySelector<HTMLElement>('[data-do=motion]')!.click()
+  for (;;) {
+    const time = await tick()
+    const drawing = stage.querySelector('svg')!
+    const [t, box] = [drawing.getCurrentTime(), stage.getBoundingClientRect()]
+    const near = Array.from(drawing.querySelectorAll('.pkt animateMotion[keyTimes]'), (motion, i) => {
+      const seconds = Number.parseFloat(motion.getAttribute('dur')!)
+      const [, leaves, lands] = motion.getAttribute('keyTimes')!.split(';').map(Number)
+      if (t < leaves * seconds || t > lands * seconds) return Number.NaN
+      const [x, y] = middle(motion.parentElement!)
+      const inside = Math.min(
+        (x - box.left) / box.width,
+        (box.right - x) / box.width,
+        (y - box.top) / box.height,
+        (box.bottom - y) / box.height,
+      )
+      ways[i] = [ways[i]?.[0] ?? inside, Math.min(ways[i]?.[1] ?? 1, inside)]
+      return inside
+    })
+    const { x, y, width, height } = drawing.viewBox.baseVal
+    const now = [x + width / 2, y + height / 2, width, height, time]
+    const pace = last
+      ? Math.max(Math.abs(now[0] - last[0]) / last[2], Math.abs(now[1] - last[1]) / last[3]) /
+        Math.max(1, (time - last[4]) / (1000 / 60))
+      : 0
+    last = now
+    if (each({ t, near, pace })) return ways
+  }
+}
+/** The two together: the handle pauses the step as they land, and plays it again once the camera has rested. */
+const pausedAsTheyLand = () => {
+  if (!hasSteps(bothTeams)) throw new Error('canvas.cases.ts: a story has no handle of steps')
+  let [rested, again] = [-1, -1] // the frames the view has stood for since the pause, and those since the step plays again
+  return live(teams, ({ t, near, pace }) => {
+    if (rested < 0 && again < 0 && t >= way.wait + way.hop * 0.9) {
+      bothTeams.pause()
+      rested = 0
+    } else if (rested >= 0) {
+      rested = pace ? 0 : rested + 1
+      if (rested === 4) {
+        film.live.paused = near.slice(0, 2)
+        bothTeams.play()
+        ;[rested, again] = [-1, 0]
+      }
+    } else if (again >= 0 && again++ < 10) film.live.resumed = Math.max(film.live.resumed, pace)
+    return t >= way.wait + way.hop * 2
+  })
+}
+/** The long way: the frame after the message is two fifths of its seconds on it comes a fifth of a second late. */
+const oneFrameLate = async () => {
+  let [late, most] = [0, 0] // 1 in the frame that comes late, 2 after it; and the most the view goes in another
+  await live(lateFrame, ({ t, near, pace }) => {
+    if (late === 1) film.live.late = [near[0], pace]
+    else if (!Number.isNaN(near[0])) most = Math.max(most, pace)
+    if (late === 1) late = 2
+    else if (!late && t >= way.wait + way.hop * 0.4) {
+      // the page does nothing else for that long, as one that runs a long task of its own
+      for (const until = performance.now() + 200; performance.now() < until; );
+      late = 1
+    }
+    return t >= way.wait + way.hop
+  })
+  film.live.late.push(most)
+}
+// all of them at once, with the three held above: each camera takes a second or two to rest
+;[film.kept, film.live.rounds, film.live.together] = await Promise.all([
+  Promise.all([insight(slim, [0.25, 0.5, 0.75]), insight(abreast, [0.25, 0.5, 0.75]), insight(chart, [0.2, 0.4, 0.6])]),
+  live(apartRounds, ({ t }) => t >= way.wait + way.hop * 2),
+  pausedAsTheyLand(),
+  oneFrameLate(),
 ])
-for (const host of [slim, abreast, chart]) host.querySelector<HTMLElement>('[data-do=motion]')!.click()
+for (const host of [slim, abreast, chart, apartRounds, teams, lateFrame])
+  host.querySelector<HTMLElement>('[data-do=motion]')!.click()
 await still()
 
 // The same story flat, as `mount` draws a story asked for flat, which fetches the flat view: the camera of Motion on
