@@ -8,10 +8,11 @@ import type { Story } from './types'
 /**
  * What a film is made with, handed in by whoever fetches this file, which imports nothing of the library: the camera
  * of a step and who it lights, the picture of a drawing, the one way to escape a text and to read its marked words,
- * the colours of a drawing in each theme, and from how many actors a story with flows is a map (`WHOLE`). Imported,
+ * where what runs along a route is on it, the colours of a drawing in each theme, and from how many actors a story
+ * with flows is a map (`WHOLE`). Imported,
  * they would leave `tritone` for a file of their own, which every page of stories would fetch: see `tools`.
  */
-export type Crew = Pick<Tools, 'esc' | 'eased' | 'marked'> & {
+export type Crew = Pick<Tools, 'esc' | 'eased' | 'marked' | 'along'> & {
   lit: typeof lit
   shot: typeof shot
   renderStory: typeof renderStory
@@ -57,6 +58,15 @@ const RHO = 1
  * twice.
  */
 const [HZ, FOLLOW, AHEAD] = [60 * SPEED, 0.93, 0.45 / SPEED]
+/**
+ * A camera that follows is behind what it is sent to by as much as that changes its speed, and what runs along a route
+ * is fast in the middle of its way: followed only, it was out of the frame for a few pictures of a long route. So the
+ * camera is held to what runs, and so is the place it is sent to: neither is ever where a message on its way would be
+ * nearer the edges of the part of the frame a shot is held in than `EDGE` of that part. And it is there in time: it
+ * sets off for where it has to be early enough to go no faster than `FAST` times what it shows in a second, which is
+ * 5% of it between two pictures of thirty a second, wherever what runs goes no faster than that for long.
+ */
+const [EDGE, FAST] = [0.06, 1.5]
 /** A step dissolves into the next from this long before the next starts to this long after: while neither plays. */
 const DISSOLVE = [0.25, LAND]
 /** How much of itself whoever takes no part in a step keeps while the film is on it: less than under Motion. */
@@ -118,7 +128,8 @@ function glide(from: number[], to: number[]) {
  *   of each step (`shot`), and ends on the whole drawing, once the last step has played: of one flow that has a stage
  *   of its own, on everyone it brought. It follows as the camera of a player does, and it is worked out once for the
  *   whole film: so it never jumps, between two steps as within one, and it is where a second says whatever was asked
- *   before.
+ *   before. What runs along a route is in the part of the frame a shot is held in at every second: the camera is held
+ *   to it, and sets off in time to be (`EDGE`, `FAST`).
  * - **From a step to the next.** The picture of the one dissolves into the picture of the other while the camera
  *   travels (`DISSOLVE`), which is short. Nothing of either step moves then, the one having ended and the other
  *   waiting for its first message.
@@ -148,7 +159,7 @@ function glide(from: number[], to: number[]) {
  * no light. It is the renderer's to draw once a player and a film are lit by one rule.
  */
 export function filmStory(
-  { esc, eased, marked, lit, shot, renderStory, colours, whole: mapped }: Crew,
+  { esc, eased, marked, along, lit, shot, renderStory, colours, whole: mapped }: Crew,
   story: Story,
   projection: Projection,
   {
@@ -281,15 +292,53 @@ export function filmStory(
     const k = on(t)
     return framed(t < stops[0].start ? wide : shot(parts[k].play, clock(t, k), room))
   }
-  // The camera, `HZ` times a second from the first frame to the last, each place from the one before
-  let sent = framed(wide)
-  let camera = sent
-  const track = Array.from({ length: Math.ceil(seconds * HZ) + 2 }, (_, i) => {
-    const to = aim(i / HZ + AHEAD)
-    sent = sent.map((value, j) => to[j] + (value - to[j]) * FOLLOW)
-    camera = camera.map((value, j) => sent[j] + (value - sent[j]) * FOLLOW)
-    return camera
+  /**
+   * The camera, `HZ` times a second from the first frame to the last, each place from the one before: following, and
+   * held at each of those times to where `free` says the frame may start, across and down, from where to where.
+   */
+  const follow = (free?: number[][][]) => {
+    let sent = framed(wide)
+    let camera = sent
+    return Array.from({ length: Math.ceil(seconds * HZ) + 2 }, (_, i) => {
+      const to = aim(i / HZ + AHEAD)
+      const hold = (box: number[]) =>
+        box.map((value, j) => (free && j < 2 ? Math.min(Math.max(value, free[i][j][0]), free[i][j][1]) : value))
+      sent = hold(sent.map((value, j) => to[j] + (value - to[j]) * FOLLOW))
+      camera = hold(camera.map((value, j) => sent[j] + (value - sent[j]) * FOLLOW))
+      return camera
+    })
+  }
+  // How much the camera shows at each of those times is the same held or not, so it is read from one held to nothing
+  const loose = follow()
+  // Where the frame may start for what runs along a route to be in the part of it a shot is held in, `EDGE` of that
+  // part from its edges: anywhere while nothing runs, and where messages run further apart than that part shows,
+  // where it has the middle of them in its own
+  const free = loose.map((shown, i) => {
+    const k = on(i / HZ)
+    const { hops, wait, hop } = parts[k].play
+    const played = (clock(i / HZ, k) - wait) / hop
+    const runs = hops[Math.floor(played)]?.map((way) => along(way, eased(played % 1))) ?? []
+    return [0, 1].map((axis) => {
+      const [low, high] = [Math.min, Math.max].map((most) => most(...runs.map((point) => point[axis])))
+      // the part a shot is held in, this way: how far into what the frame shows it starts, and how long it is
+      const [before, length] = axis
+        ? [(shown[3] * clear[0]) / frame[1], (shown[3] * held[1]) / frame[1]]
+        : [0, shown[2]]
+      const edge = Math.min(EDGE * length, (length - high + low) / 2)
+      return [high + edge - before - length, low - edge - before]
+    })
   })
+  // And where it may start to be there in time, from the last of those times back: no further from where it may start
+  // next than it goes at `FAST`, or as near that as has what runs in the frame, which comes first: a message that
+  // crosses the frame faster than that takes the camera with it, as fast as it goes
+  for (let i = free.length - 2; i >= 0; i--)
+    free[i] = free[i].map(([from, to], axis) => {
+      const reach = (FAST * loose[i][axis + 2]) / HZ
+      return [free[i + 1][axis][0] - reach, free[i + 1][axis][1] + reach].map((next) =>
+        Math.min(Math.max(next, from), to),
+      )
+    })
+  const track = follow(free)
 
   const zones = new Set(story.zones.map((zone) => zone.id))
   return {

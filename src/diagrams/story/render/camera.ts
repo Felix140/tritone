@@ -18,9 +18,22 @@ const TURN = 0.25
  * camera keeps the message in the middle of the shot up to the middle of its way, then goes ahead of it, and is there
  * when a third of the seconds are left, a quarter of the way, since a message slows down to land. `ahead` is where the
  * camera is on the way when the message is `part` of its seconds on it: where the message is (`eased`) up to the
- * middle, then a curve that leaves as fast as the message goes there and slows down to stop at the end.
+ * middle, then a curve that leaves as fast as the message goes there and slows down to stop at the end. On a way
+ * much longer than the shot that is further ahead than the shot shows: there the camera is ahead by what `KEEP` lets
+ * it, and rests on who gets the message later.
  */
 const LEFT = 1 / 3
+/**
+ * How far from the edges of a shot that moves what runs along a route stays, as a part of the shot, when it is
+ * fastest, in the middle of its seconds: a quarter of it. Less while it is slower, as much less, and nothing as it
+ * leaves and as it lands, where the shot rests and is not moved for it. `kept` is where a shot `size` long starts,
+ * the nearest to `corner`, to have `point` that far inside it when what runs is `part` of its seconds on its way.
+ */
+const KEEP = 0.25
+const kept = (corner: number, size: number, point: number, part: number) => {
+  const margin = KEEP * 4 * part * (1 - part) * size
+  return Math.min(Math.max(corner, point + margin - size), point - margin)
+}
 /**
  * How much sooner than what walks a camera that rides with a step is where it goes (`ride` of a play): it runs the
  * same curve in five sixths of the seconds, so it is never far ahead of what it rides with, which stays in the shot,
@@ -51,7 +64,9 @@ const ahead = (part: number) => {
  * message whose two ends are further apart than that is the one the camera goes with: the shot is as much as the
  * room, it starts on who sends the message and keeps it in the middle up to the middle of its way, then goes ahead
  * of it, and rests on who gets it while the message still has `LEFT` of its seconds to go: the reader sees where it
- * goes before it lands. With no `room` every round is held whole.
+ * goes before it lands. It is never so far ahead that the message is out of the shot: the message stays `KEEP` of
+ * the shot from its edges, so on a way much longer than the shot the camera rests later, once who gets the message
+ * is that near. With no `room` every round is held whole.
  *
  * From one round to the next the shot turns, from `TURN` before the first lands to `TURN` after the next has left,
  * slow at both ends. Where the two rounds share who plays, a message and its answer, a chain, it moves straight from
@@ -64,7 +79,9 @@ const ahead = (part: number) => {
  *
  * A step that is one walk from a place to another says the two shots, `ride` of its play, and the camera rides with
  * the walk: it goes from the first to the second on the curve of what walks, a little ahead of it (`EARLY`), and is
- * there before it lands. Then it goes on to `group`, slowly at both ends, where that is another place.
+ * there before it lands. Where the walk leaves the way between the two shots, around the end of a row of a chart, the
+ * shot goes aside with it, by what keeps what walks `KEEP` of the shot from its edges, and comes back. Then it goes
+ * on to `group`, slowly at both ends, where that is another place.
  */
 export function shot({ hops, holds, group, wait, hop, ride }: Play, t: number, room = [Infinity, Infinity]): number[] {
   if (!hops.length) return group
@@ -73,23 +90,28 @@ export function shot({ hops, holds, group, wait, hop, ride }: Play, t: number, r
   const framed = ([[x, width], [y, height]]: number[][]) => [x, y, width, height]
   /** The shot `part` of the way from one shot to another. */
   const mix = (from: number[], to: number[], part: number) => from.map((value, i) => to[i] * part + value * (1 - part))
-  if (ride)
-    return played < 1
-      ? mix(ride[0], ride[1], eased(Math.min(1, played * EARLY)))
-      : mix(ride[1], group, eased(Math.min(1, ((played - 1) * hop) / TAIL)))
+  if (ride) {
+    if (played >= 1) return mix(ride[1], group, eased(Math.min(1, ((played - 1) * hop) / TAIL)))
+    const [riding, walks] = [
+      mix(ride[0], ride[1], eased(Math.min(1, played * EARLY))),
+      along(hops[0][0], eased(played)),
+    ]
+    return framed([0, 1].map((axis) => [kept(riding[axis], riding[axis + 2], walks[axis], played), riding[axis + 2]]))
+  }
   /** The shot of round `i` when its messages are `part` of their way. */
   const held = (i: number, part: number) => {
-    const dot = along(hops[i][0], ahead(part))
+    const [dot, runs] = [ahead(part), eased(part)].map((far) => along(hops[i][0], far))
     return framed(
       [0, 1].map((axis) => {
         const [from, length] = [holds[i][axis], holds[i][axis + 2]]
         // several messages are held whole, however far apart; one, as much of it as the room shows
         const size = Math.max(NEAR[axis], hops[i].length > 1 ? length : Math.min(length, room[axis]))
-        // all of the round in the middle of the shot, or the message in the middle of it and nothing past the round
+        // all of the round in the middle of the shot, or where the camera is on the way in the middle of it, no
+        // further ahead than has the message in the shot, and nothing past the round
         const corner =
           size >= length
             ? from - (size - length) / 2
-            : Math.min(Math.max(dot[axis] - size / 2, from), from + length - size)
+            : Math.min(Math.max(kept(dot[axis] - size / 2, size, runs[axis], part), from), from + length - size)
         return [corner, size]
       }),
     )

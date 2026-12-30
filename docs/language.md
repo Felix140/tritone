@@ -1134,7 +1134,9 @@ move.
 - Under Motion a shot holds both ends of a message where the scene shows that much with a label of the drawing's
   own size still read at 11 pixels. A message whose two ends are further apart than that, across a large map on a
   phone, is the one the camera goes with, from who sends it to who gets it, on whom it rests while the message
-  still has a third of its seconds to go, about a quarter of its way: the two are never in sight together. Several messages that play together are
+  still has a third of its seconds to go, about a quarter of its way, or a little later on a way several times
+  longer than the scene shows, where the camera is never so far ahead that the message is out of the shot: the two
+  are never in sight together. Several messages that play together are
   always held whole, however far apart, and may be small. A message takes the same two seconds whatever the length
   of its route.
 - Who is lit under Motion goes by the round: a step whose messages all play together lights all of them at once,

@@ -702,7 +702,8 @@ gets one, in one zone or in several, however far apart, and does not move until 
 A [trail](trail.md) under Motion is a deck of slides, and its camera does not hold both ends of a walk: it rides
 with it. It leaves the station the walk leaves, goes down the road a little ahead of what walks, as the road comes
 out of a mist under it, and is at the station it lands at before it lands, where it rests on that station alone
-while the station comes part by part. It rests on the last station as on any other, and at the first step on the
+while the station comes part by part. Where a chart turns at the end of a row, the camera goes around the turn
+with what walks. It rests on the last station as on any other, and at the first step on the
 start, where nothing walks. A trail is walked at the pace it has with no camera, 1.3 seconds, and waits for
 nothing before it: see [A trail as slides](trail.md#a-trail-as-slides).
 
@@ -717,7 +718,8 @@ two ends are further apart than that, across a large map on a phone, is the one 
 as much as the scene shows, starts on who sends the message and keeps it in the middle up to the middle of its way,
 then goes ahead of it, as fast as the message goes there, and rests on who gets it, whole with its name, while the
 message still has a third of its seconds to go, about a quarter of its way, since it slows down to land. The reader
-sees where it goes before it lands.
+sees where it goes before it lands. The camera is never so far ahead that the message is out of the shot: on a way
+several times longer than the scene shows, it rests on who gets the message a little later.
 
 The camera never jumps: it sets off slowly and arrives slowly, and since it would be half a second behind the shots
 it follows, it is sent to the shot of half a second later. It follows the clock the messages run on, so **Pause**
@@ -1008,7 +1010,8 @@ The film has one direction, and no option for it. It opens on who plays first, f
 first shot, closes on each step as [Motion](#motion) does, glides from a step to the next in one move, and ends on
 the whole diagram, with everyone as they are drawn. A step plays faster than in a player, and then rests a second:
 `lasts` holds it longer, for the time the words a page writes over it take to read, and `clear` says how much of the
-frame those words take, at its top and at its foot: the camera holds who plays between the two. The picture still
+frame those words take, at its top and at its foot: the camera holds who plays between the two, and a message on
+its way, or what walks in a trail, is between them in every picture. The picture still
 fills the frame, so the page lays a band of paper under its words, over what else of the diagram is there. `film`
 answers the words too, as plain text: the title, the title of each step and what it says, with the colours of the
 drawing in each theme, the paper of that band among them.

@@ -433,8 +433,9 @@ alike. The first slide is the start: the camera rests on its card, and nothing w
 A slide, from one press to the next:
 
 1. **Next**, or the right arrow, leaves the slide on screen: its card steps back, and the walk sets off at once.
-2. The camera rides with the walk, and is at the next station a moment before the ball. There it rests, on that
-   station alone, with the card as large as the stage shows it whole.
+2. The camera rides with the walk, around the turn at the end of a row of a chart too, and is at the next station
+   a moment before the ball. There it rests, on that station alone, with the card as large as the stage shows it
+   whole.
 3. As the walk lands the station comes, part by part, in about a second: the speaker talks over a card that
    builds row by row.
 
