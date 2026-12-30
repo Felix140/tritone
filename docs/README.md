@@ -29,7 +29,7 @@ good for. None of these pages asks you to write code, and the words they use are
 | [Trail](#trail) | Show the way to a goal, milestone by milestone, and where the team is on it | [Trails](trail.md) |
 | [Mermaid in 3D](#mermaid-in-3d) | Show what a system is made of, from Mermaid text you already have | [Graph views](graph.md) |
 | [Models](#models) | Choose the question a diagram of Mermaid text answers | [Models](models.md) |
-| [Embeds](#embeds) | Put a diagram where its reader is, with the player's controls or with the page's own | [Embedding](embedding.md), [your own controls](controls.md), [frameworks](frameworks.md), [the API](api.md) |
+| [Embeds](#embeds) | Put a diagram where its reader is, with the player's controls or with the page's own | [Embedding](embedding.md), [your own controls](controls.md), [frameworks](frameworks.md), [the API](api.md), [a video](embedding.md#a-video) from the pictures of a film |
 
 ## Story
 

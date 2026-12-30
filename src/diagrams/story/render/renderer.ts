@@ -29,6 +29,11 @@ export interface StoryView {
   loop?: boolean
   /** False draws the settled end of the step: for reduced motion. */
   motion?: boolean
+  /**
+   * The second the picture is of, counted from the start of what is drawn, a step or the whole loop: the drawing as it
+   * is then, and still. A picture for each frame of a film is a film: see `filmStory`.
+   */
+  at?: number
   /** Paints the paper behind the drawing: for a picture that stands on its own, with no player or page of ours around it. */
   paper?: boolean
   /** Lays the floor far past the frame: for a stage that shows more than the drawing, as a canvas does. */
@@ -1201,6 +1206,7 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
           y: bottom + 11,
           text: clip(actor.label, 24),
           cls: 'name',
+          actor: actor.id,
           // it comes with its actor, which `lay` says
           a: 0,
           b: Infinity,
@@ -1564,12 +1570,22 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
 export const drawStory = (story: Story, view: StoryView = {}) => groundStory(story, view)(view)
 
 /** A complete, self-styled `<svg>` of the story: of `drawing`, for whoever drew it to keep something of it. */
-export function renderStory(story: Story, view: StoryView = {}, drawing = drawStory(story, view)): string {
+export function renderStory(
+  story: Story,
+  view: StoryView = {},
+  drawing = drawStory(story, view),
+  frame?: readonly number[],
+): string {
   const { viewBox, body } = drawing
-  // an intrinsic size, for when the file is used as an image; in a page the stylesheet makes it fluid
-  const [x, y, width, height] = viewBox.split(' ')
-  // an image cannot see the page it lands on: without its own paper its ink may be drawn on a page of the same colour
-  const paper = view.paper ? `<rect class="paper" x="${x}" y="${y}" width="${width}" height="${height}" rx="16"/>` : ''
+  // an intrinsic size, for when the file is used as an image; in a page the stylesheet makes it fluid. A frame of a
+  // film has the size of the film, whatever part of the drawing it shows
+  const [x, y, ...size] = viewBox.split(' ')
+  const [width, height] = frame ?? size
+  // an image cannot see the page it lands on: without its own paper its ink may be drawn on a page of the same colour.
+  // The paper of a frame of a film reaches its corners
+  const paper = view.paper
+    ? `<rect class="paper" x="${x}" y="${y}" width="${size[0]}" height="${size[1]}"${frame ? '' : ' rx="16"'}/>`
+    : ''
   // the rules of the plates come with the zones, those of a plate that answers with a message to a zone, those of
   // icons with icons, that of the entries of the legend with a message that carries one, and those of every link at
   // once and of a stream with a view that asks for it: a story with none of them is drawn as it was before there were

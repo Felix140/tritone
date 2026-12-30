@@ -104,6 +104,24 @@ test('the flat view is fetched, and runs nothing of the library but the tools it
   for (const file of fetching) expect([file, /\.flat\(tools[,)]/.test(code(file))]).toEqual([file, true])
 })
 
+test('what directs a film is fetched, and runs nothing of the library but what it is handed', () => {
+  const film = 'diagrams/story/film.ts'
+  const reach = (file: string, kind: string) =>
+    transpiler
+      .scanImports(code(file))
+      .filter((found) => found.kind === kind)
+      .map(({ path }) => join(dirname(file), `${path}.ts`))
+  // as the flat view: imported with a statement, what it shares with the page would leave `tritone` for a file of
+  // its own. Its types are gone once it runs, and it imports nothing else
+  expect(transpiler.scanImports(code(film))).toEqual([])
+  // nothing reaches it but the `import()` of the story diagram, which hands it its crew: a page that makes no film
+  // never asks for it, and the image endpoint has none
+  const others = files.filter((file) => file !== film)
+  expect(others.filter((file) => reach(file, 'import-statement').includes(film))).toEqual([])
+  expect(others.filter((file) => reach(file, 'dynamic-import').includes(film))).toEqual(['diagrams/story/index.ts'])
+  expect([...closure('server.ts')]).not.toContain(film)
+})
+
 test('a diagram that draws with another reaches it through its index.ts, and takes nothing else of it but its words', () => {
   // the diagram a file is of, and the files of other diagrams each file of a diagram imports: the entry points of the
   // package take what they draw with from any

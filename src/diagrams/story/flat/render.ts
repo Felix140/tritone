@@ -271,6 +271,7 @@ export function groundFlat(
         text,
         more,
         cls: 'name',
+        actor: actor.id,
         a: 0,
         b: Infinity,
       }

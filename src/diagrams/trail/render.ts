@@ -1,6 +1,6 @@
 import type { Projection, Route, StoryView, Tools } from '../story'
 import type { Floor, Story } from '../story/types'
-import { ribbonCss } from './styles'
+import { quietCss, ribbonCss } from './styles'
 import type { Milestone, Trail } from './types'
 
 type Box = [left: number, right: number, top: number, bottom: number]
@@ -297,7 +297,8 @@ function turn(a: Floor, b: Floor, side: number): Floor[] {
  * opens from its tip, then each row of the card, in the time a step keeps for what springs up (see `storyOf`). The
  * camera rides with the walk, from the station it leaves to the one it lands at (`ride` of the play), and rests on
  * that one alone. The first step is the start, where nothing walks: the camera rests on it. The last step ends the
- * talk: sparks fly from where the way ends, and the camera stays on it.
+ * talk: sparks fly from where the way ends, and the camera stays on it. In the picture of one second, which is a
+ * picture of a film, the card that stepped back at that step is back as it ends: a film ends on the whole drawing.
  */
 export function ribbon(trail: Trail, flat: boolean, tools: Tools): Projection {
   const { esc, n, kindOf, bounds, use, own, symbols, pair, wiring, playing, framing, clock, eased, UNIT, DEFS } = tools
@@ -730,12 +731,17 @@ export function ribbon(trail: Trail, flat: boolean, tools: Tools): Projection {
         ? `<ellipse class="pool" cx="${rests[0]}" cy="${rests[1]}" ${glow} fill="url(#tritone-pool-${tones[now]})"/>`
         : ''
       // Under Motion a station ahead is its stop alone, the one the walk leaves has its card step back as the walk
-      // sets off, and the one it lands at comes part by part.
+      // sets off, and the one it lands at comes part by part. The picture of one second is a picture of a film, which
+      // ends on the whole drawing: there the card that stepped back at the last step would be the one that is faint,
+      // so in such a picture it is back as that step ends, a fifth of the step each way.
+      const away =
+        time.still && last
+          ? tween('opacity', starts[k], ends[k], [1, LEFT, LEFT, LEFT, LEFT, 1])
+          : tween('opacity', starts[k], starts[k] + 0.4, [1, LEFT])
       const drawn = stations
         .map(({ open, parts, sign }, i) => {
           const [shape, stop, card] = parts.map((part) => part(slides && i === k ? come : still))
-          const said =
-            slides && i === k - 1 ? `<g>${tween('opacity', starts[k], starts[k] + 0.4, [1, LEFT])}${card}</g>` : card
+          const said = slides && i === k - 1 ? `<g>${away}${card}</g>` : card
           return `${open}${film && i > k ? stop : shape + stop + said + sign}</g>`
         })
         .join('')
@@ -748,7 +754,7 @@ export function ribbon(trail: Trail, flat: boolean, tools: Tools): Projection {
       // From the floor up: the light, the road, what was walked and what is being walked down its middle, the
       // stations, and on the floor what lands on a plaza over it. In a chart a stop covers what lands on it, and
       // keeps its number.
-      const body = `<style>${ribbonCss}</style>${flat ? '<defs>' : DEFS}${lights}${mist}${symbols(icons)}</defs>${floor}<g class="${flat ? 'chart' : 'ribbon'}">${title}<g class="journey">${motion ? pools : spot}</g><g class="quiet">${spot}</g>${road}<g class="journey">${walked}${lines}${flat ? walker + focus + beat + sparks : ''}</g><g class="quiet">${settled}${ring(now)}</g>${drawn}${flat ? '' : `<g class="journey">${focus}${beat}${walker}${sparks}</g>`}</g>`
+      const body = `<style>${ribbonCss}${time.still ? '' : quietCss}</style>${flat ? '<defs>' : DEFS}${lights}${mist}${symbols(icons)}</defs>${floor}<g class="${flat ? 'chart' : 'ribbon'}">${title}<g class="journey">${motion ? pools : spot}</g><g class="quiet">${spot}</g>${road}<g class="journey">${walked}${lines}${flat ? walker + focus + beat + sparks : ''}</g><g class="quiet">${settled}${ring(now)}</g>${drawn}${flat ? '' : `<g class="journey">${focus}${beat}${walker}${sparks}</g>`}</g>`
       const play = framing(time, routes, feet, at, held, [], frame)
       const [leaves, comes] = [slide(k - 1), slide(k)]
       return {

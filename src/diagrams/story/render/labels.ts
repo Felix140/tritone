@@ -39,6 +39,8 @@ export type Label = {
   cls: string
   a: number
   b: number
+  /** Whose name it is: the id of the actor a name stands under, which a picture of a film says, to light it by. */
+  actor?: string
   dx?: number
   dy?: number
   /** The kind of a message or the colour of the entry it carries, as on its line. */
@@ -93,7 +95,8 @@ export function pill(
     marks,
     more,
     inner,
-  }: Pick<Label, 'text' | 'cls' | 'way' | 'tone' | 'icon' | 'zone' | 'marks' | 'more' | 'inner'>,
+    actor,
+  }: Pick<Label, 'text' | 'cls' | 'way' | 'tone' | 'icon' | 'zone' | 'marks' | 'more' | 'inner' | 'actor'>,
   place: string,
   spring = '',
   dip = '',
@@ -101,7 +104,7 @@ export function pill(
   if (cls === 'pop') return `<g class="pill pop" ${place}><g>${spring}<text y="9">${esc(text)}</text></g></g>`
   if (more !== undefined) {
     const two = boxed(Math.max(width(text), width(more)), 36)
-    return `<g class="pill ${cls}" ${place}><rect class="drop" ${two} y="-15.5"/><rect ${two} y="-18"${dip ? `>${dip}</rect>` : '/>'}<text><tspan x="0" y="-3">${esc(text)}</tspan><tspan x="0" y="11">${esc(more)}</tspan></text></g>`
+    return `<g class="pill ${cls}"${actor ? ` data-name="${esc(actor)}"` : ''} ${place}><rect class="drop" ${two} y="-15.5"/><rect ${two} y="-18"${dip ? `>${dip}</rect>` : '/>'}<text><tspan x="0" y="-3">${esc(text)}</tspan><tspan x="0" y="11">${esc(more)}</tspan></text></g>`
   }
   const w = width(text, icon)
   const box = boxed(w)
@@ -114,7 +117,7 @@ export function pill(
     `<rect class="back own" x="${n(9 - w / 2)}" y="-8.5" width="${n(room(icon) - 1)}" height="16" rx="3"/>`
   const before = icon ? `${plate}${use(icon, 11 - w / 2, -6.5, room(icon) - 5, ICON)}` : ''
   const over = icon ? ` x="${n(room(icon) / 2)}"` : ''
-  const which = zone ? ` data-zone="${esc(zone)}"` : ''
+  const which = zone ? ` data-zone="${esc(zone)}"` : actor ? ` data-name="${esc(actor)}"` : ''
   const from = room(icon) / 2 - (text.length * MARK) / 2
   const marker = marks
     ? marks
@@ -277,7 +280,7 @@ export function settle(taken: Box[], label: Label, shapes?: Box[], ways: number[
  */
 export function write(
   shown: Label[],
-  { motion, timing, share, within, dim, ends }: Clock,
+  { motion, timing, share, within, dim, ends, still }: Clock,
   size?: number,
   dips: (string[] | undefined)[] = [],
   dimmed?: (i: number) => number,
@@ -305,7 +308,9 @@ export function write(
         const dip = dips[i] ?? (size ? SOLID : undefined)
         const sheer = dip && `<animate attributeName="opacity" ${timing} values="${dip[0]}" keyTimes="${dip[1]}"/>`
         const fade = label.cls === 'message' || label.cls === 'note' ? FADE : 0
-        const drawn = within(label.a, label.b, pill(label, `${at(label)}"`, spring, sheer), fade)
+        // only a picture of a film says whose name a label is: any other picture weighs what it did
+        const named = still ? label : { ...label, actor: undefined }
+        const drawn = within(label.a, label.b, pill(named, `${at(label)}"`, spring, sheer), fade)
         return dimmed && drawn ? dim(dimmed(i), drawn) : drawn
       })
       .join('')

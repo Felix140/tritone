@@ -410,6 +410,7 @@ const player = await mount(element, 'story Hello\nyou(laptop)[You]', { canvas: t
   on a server.
 - [The API reference](api.md) lists every function, option, type and entry of the package, and
   [what a page loads](api.md#what-a-page-loads) of it.
+- [A video](#a-video) is made of the pictures `film` gives, a frame at a time.
 
 ## A toolbar of its own
 
@@ -976,6 +977,46 @@ still, with no control, even once motion is allowed again, and nothing moves tha
 playing stops on its step when the reader asks for less motion, and plays on when motion is allowed again. So a page
 shows its button once its film plays, and none for a film mounted still: the landing page keeps each one hidden until
 its film plays.
+
+### A video
+
+A film a page plays is a player. A video of a diagram, a file to post or to put in a deck, is made of pictures:
+[`film`](api.md#the-pictures-of-a-film) gives the picture of any second of a story, of a [trail](trail.md) or of a
+[sequence diagram](graph.md#sequencediagram), in the frame a page asks for, and the page hands them to an encoder.
+The library encodes nothing, and has no dependency for it.
+
+```js
+import { film } from 'tritone'
+
+const text = document.querySelector('#source').textContent
+const [width, height] = [1920, 1080]
+const movie = await film(text, { frame: [width, height], zoom: 2 })
+const canvas = new OffscreenCanvas(width, height)
+const pen = canvas.getContext('2d')
+for (let frame = 0; frame < movie.seconds * 30; frame++) {
+  // a picture has both themes, as any picture that stands alone: its root says which one the video is in
+  const svg = movie.at(frame / 30).replace('<svg ', '<svg style="--tritone-scheme:dark" ')
+  const picture = new Image()
+  picture.src = `data:image/svg+xml,${encodeURIComponent(svg)}`
+  await picture.decode()
+  pen.drawImage(picture, 0, 0)
+  // hand the canvas to what writes the file: WebCodecs, or a library that encodes
+}
+```
+
+The film has one direction, and no option for it. It opens on who plays first, from a little further away than the
+first shot, closes on each step as [Motion](#motion) does, glides from a step to the next in one move, and ends on
+the whole diagram, with everyone as they are drawn. A step plays faster than in a player, and then rests a second:
+`lasts` holds it longer, for the time the words a page writes over it take to read, and `clear` says how much of the
+frame those words take, at its top and at its foot: the camera holds who plays between the two. The picture still
+fills the frame, so the page lays a band of paper under its words, over what else of the diagram is there. `film`
+answers the words too, as plain text: the title, the title of each step and what it says, with the colours of the
+drawing in each theme, the paper of that band among them.
+
+A story with [flows](language.md#flows) is filmed a flow at a time, the one `flow` names: up to 20 actors on a stage of
+its own, as its player shows it, and past that on the whole map. The pictures move whatever the reader's settings
+say, since a file is the same for everyone it is sent to: a page that makes a video for a reader who asked for less
+motion has asked them first.
 
 ## Theming
 
