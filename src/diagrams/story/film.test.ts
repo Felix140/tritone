@@ -471,6 +471,25 @@ for (const { name, text, alone } of [
     }
   })
 
+test('film: a message is in the frame from the picture it sets off in, whenever it leaves between two pictures', async () => {
+  // Two messages that set off together twenty rows apart, after a step that lasts so long that the picture they
+  // leave in is drawn between two of the times the camera is worked out at, the one before they leave and the one
+  // after. Held to them from the second only, the camera was not there in that picture: with a foot of 1200 pixels
+  // kept clear, the message that leaves lower down was 4 pixels under it, and with the bands of the upright frame it
+  // was 13 pixels from the foot, where it is held 34
+  const text =
+    'story P\na(server)[A] at 0,0\nb(server)[B] at 1,0\nc(server)[C] at 0,20\nd(server)[D] at 1,20\nstep One\n  a -> b: first\nstep Two\n  a -> b: hi\n  and c -> d: hi'
+  const drawn = { story: parseStory(text), projection: flat(tools) }
+  for (const [clear, lasts] of [
+    [[300, 1200], 3.9],
+    [UPRIGHT.clear, 3.07],
+  ] as const) {
+    const { nearest, seen } = running(await reel(text, { ...UPRIGHT, clear, lasts: [lasts], model: 'flat' }), drawn)
+    expect(seen).toBeGreaterThan(60)
+    expect(nearest).toBeGreaterThan(0.06 * (1920 - clear[0] - clear[1]) - 1)
+  }
+})
+
 test('film: what runs along a route is in the part of the frame left to the diagram in every picture, of every sample', async () => {
   // Every story of the samples, a flow at a time, and every trail, on the floor and flat, lying and upright with the
   // bands each keeps clear: a message on its way, and what walks in a trail, is in no band and past no side of the

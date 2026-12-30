@@ -300,10 +300,14 @@ export function filmStory(
   }
   // What the frame holds at each of the times the camera is worked out at, `HZ` a second from the first frame to the
   // last: the part of the drawing what runs along a route is in, with where the next round sets off from as this one
-  // lands (`underway`), across and down, and nothing while nothing runs
+  // lands (`underway`), across and down, and nothing while nothing runs. The last time before the first message of a
+  // step leaves holds where it leaves from: a picture is drawn between two of these times, and one between that time
+  // and the next has the message in it already
   const going = Array.from({ length: Math.ceil(seconds * HZ) + 2 }, (_, i) => {
     const k = on(i / HZ)
-    return underway(parts[k].play, clock(i / HZ, k))
+    const { play } = parts[k]
+    const t = clock(i / HZ, k)
+    return underway(play, t < play.wait ? Math.min(t + SPEED / HZ, play.wait) : t)
   })
   // How much of the drawing the frame shows at the least, across, to have that in the part of it a shot is held in,
   // `EDGE` of that part from its edges. It opens in time and closes no faster: by `FAST` of what it shows in a second
