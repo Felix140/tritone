@@ -162,7 +162,7 @@ With no bundler, the same script goes in a `<script type="module">` of the page,
 first line:
 
 ```js
-import { hasSteps, isHandle, mount } from 'https://cdn.jsdelivr.net/npm/tritone@0.10.0/dist/tritone.js'
+import { hasSteps, isHandle, mount } from 'https://cdn.jsdelivr.net/npm/tritone@0.11.0/dist/tritone.js'
 ```
 
 A copy of `node_modules/tritone/dist/tritone.js` beside the page works too, as `./tritone.js`, once a server serves
@@ -1368,7 +1368,7 @@ export default function (eleventyConfig) {
       {{ content | safe }}
     </main>
     <script type="module">
-      import { run } from 'https://cdn.jsdelivr.net/npm/tritone@0.10.0/dist/tritone.js'
+      import { run } from 'https://cdn.jsdelivr.net/npm/tritone@0.11.0/dist/tritone.js'
       run()
     </script>
   </body>
@@ -1438,7 +1438,8 @@ export default function Diagram({ text, model }: { text: string; model?: string 
   useEffect(() => {
     const scene = element.current!
     import('tritone').then(({ isHandle, mount }) =>
-      // a new text is drawn over the last one, where the reader was looking
+      // a new text is drawn over the last one: a graph in space keeps the angle its reader turned it to, and a story
+      // opens on its first step
       mount(scene, text, { model, view: player.current?.view }).then(
         (handle) => {
           if (!isHandle(handle)) return // a later mount took the element first

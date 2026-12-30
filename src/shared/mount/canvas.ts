@@ -89,6 +89,7 @@ export function canvas(
   let frame = 0 // the frame that will write the view, when one is waited for
   let lag: number[] | undefined // what is on screen while the view is on its way to `box`; none once it is there
   let keep = 0 // the part of that way a frame leaves it
+  let sight: ((shown: number[]) => number[]) | undefined // what a camera holds the view to on that way: see `go`
   let then = 0 // when the frame before this one was
   let drift = [0, 0] // the pixels a pointer has moved the view by since that frame
   let speed = [0, 0] // and those of a millisecond in that frame
@@ -153,6 +154,10 @@ export function canvas(
       drift = [0, 0]
       const to = seen()
       lag = lag?.map((value, i) => to[i] + (value - to[i]) * keep ** (dt / FRAME))
+      // held by what a camera keeps on screen, the view is sent no further than where that holds it, and rests there
+      // once nothing sends it on
+      const held = lag && sight?.(lag)
+      if (held?.some((value, i) => value !== lag?.[i])) box = lag = held
       // there, to half a pixel
       if (lag?.every((value, i) => Math.abs(to[i] - value) * edge.width < to[2] / 2)) lag = undefined
     }
@@ -168,6 +173,7 @@ export function canvas(
    * it `part` of the way. Not for a reader who asked for less motion, nor on a stage the page has not laid out yet.
    */
   const ease = (part: number) => {
+    sight = undefined
     if (reduced.matches || !edge.width) return
     lag ??= seen()
     keep = part
@@ -176,6 +182,7 @@ export function canvas(
   const stay = () => {
     if (lag) box = lag
     lag = undefined
+    sight = undefined
   }
   // A change of preference can catch the view on its way, even after the pointer has left.
   reduced.addEventListener('change', stay, { signal })
@@ -323,10 +330,13 @@ export function canvas(
     units,
     /**
      * Sends the view to a part of the drawing, each frame leaving it `part` of the way there: for a player that
-     * moves the view itself, as a camera, and sends it somewhere else before it has arrived.
+     * moves the view itself, as a camera, and sends it somewhere else before it has arrived. `keeps` is told what the
+     * stage would show at each frame of that way, as that frame is written, and says what it may show: what a camera
+     * keeps on screen. It holds until the view is sent somewhere else, or the reader takes it.
      */
-    go(to: number[], part: number) {
+    go(to: number[], part: number, keeps?: (shown: number[]) => number[]) {
       ease(part)
+      sight = keeps
       box = to
       frame ||= requestAnimationFrame(apply)
     },

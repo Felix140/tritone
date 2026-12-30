@@ -28,9 +28,9 @@ const MAX = 12_000 // longest source accepted, in characters of the address
 const DRAWN = { actors: 120, zones: 40, steps: 120, messages: 240, notes: 240, pops: 240, rows: 480 }
 
 /**
- * The most bytes of one sealed diagram the store takes. The story of 24,228 characters that issue 115 began with is
- * about 8,800 sealed, so this holds one of some 175,000 characters, seven times as long; and a store filled on purpose
- * fills four times slower than it did at 256,000.
+ * The most bytes of one sealed diagram the store takes. A story of 24,228 characters is about 8,800 sealed, so this
+ * holds one of some 175,000 characters, seven times as long; and a store filled on purpose fills four times slower
+ * than it did at 256,000.
  */
 const SEALED = 64_000
 
@@ -49,8 +49,8 @@ const picture = (svg: string, status = 200) =>
 /**
  * The story a text is drawn as: the one it tells, or for a trail the one its stations and its road make, `flat` when
  * it is drawn flat (see `storyOf` in diagrams/trail/layout.ts), with the trail itself, whose cards are counted. The
- * parser and the layout of a trail are fetched for the first text that is one, and handed what they share with this
- * file, as a page does.
+ * parser, the layout and the drawing of a trail are fetched for the first text that is one, and handed what they share
+ * with this file, as a page does.
  */
 async function read(text: string, flat = false) {
   if (!isTrail(text)) return { story: parseStory(text), projection: undefined, trail: undefined }

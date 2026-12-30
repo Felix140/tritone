@@ -241,10 +241,10 @@ test('the map is drawn by the flat view of stories: a plate for every group, a p
   const view = { loop: true, links: true, paper: true }
   const svg = renderStory(map, view, (await seen('flat')).draw(map, view))
   expect(svg.match(/data-actor=/g)).toHaveLength(graph.nodes.length)
-  // each outer group in its colour, an inner one in the grey of the theme
+  // each group in its colour, a group in a group too
   for (const { id, tone } of map.zones)
     expect(svg).toContain(`class="plate${tone ? ` k-${tone}` : ''}" data-zone="${id}"`)
-  // two edges the same way between the same two nodes are one link: five routes, all in the ink, and a message on each
+  // two edges the same way between the same two nodes are one link: five routes, and a message on each, in its colour
   expect(svg).toContain('class="tritone-story-scene flat links"')
   expect(svg.match(/class="route"/g)).toHaveLength(5)
   expect(svg.match(/class="route now goes k-\w+" d="[^"]+" pathLength/g)).toHaveLength(5)

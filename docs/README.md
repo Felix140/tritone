@@ -29,7 +29,7 @@ good for. None of these pages asks you to write code, and the words they use are
 | [Trail](#trail) | Show the way to a goal, milestone by milestone, and where the team is on it | [Trails](trail.md) |
 | [Mermaid in 3D](#mermaid-in-3d) | Show what a system is made of, from Mermaid text you already have | [Graph views](graph.md) |
 | [Models](#models) | Choose the question a diagram of Mermaid text answers | [Models](models.md) |
-| [Embeds](#embeds) | Put a diagram where its reader is, with the player's controls or with the page's own | [Embedding](embedding.md), [your own controls](controls.md), [frameworks](frameworks.md), [the API](api.md) |
+| [Embeds](#embeds) | Put a diagram where its reader is, with the player's controls or with the page's own | [Embedding](embedding.md), [your own controls](controls.md), [frameworks](frameworks.md), [the API](api.md), [a video](embedding.md#a-video) from the pictures of a film |
 
 ## Story
 
@@ -210,7 +210,7 @@ warning(warning)[warning]
 | `flag` | A point to reach: a goal, a milestone, a target |
 | `warning` | What can go wrong, and what it costs: a risk, a penalty, an exception |
 
-Each kind has other names (`db`, `browser`, `gpu`, `investor`…): see [the list](language.md#kinds). A kind that
+Most kinds have other names (`db`, `website`, `gpu`, `investor`…): see [the list](language.md#kinds). A kind that
 does not exist is drawn as a `service`, and more kinds come from [plugins](plugins.md#actor-kinds).
 
 A kind has a colour of its own, and `in` gives an actor another one of the six: `fin(team)[Finance] in mint`.
@@ -606,7 +606,7 @@ A diagram lives in its own address, so it goes wherever a link, a frame or an im
 
 ## The fastest way in
 
-Write in the live editor: the text is on the left, the diagram plays on the right, and every mistake names its
-line. When the diagram is right, the editor hands you a link, an iframe or a Markdown image of it. The diagram
-travels inside its own address, and one too long for that is kept by the editor, sealed, with its key in the link:
-[A diagram kept sealed](embedding.md#a-diagram-kept-sealed).
+Write in the live editor: the control beside its icon shows the text on the left, the diagram plays on the right, and
+every mistake names its line. When the diagram is right, the editor hands you a link, an iframe or a Markdown image
+of it. The diagram travels inside its own address, and one too long for that is kept by the editor, sealed, with its
+key in the link: [A diagram kept sealed](embedding.md#a-diagram-kept-sealed).

@@ -16,7 +16,7 @@ import { marked, marking } from '../../../shared/marks'
 import { canvas, EXPAND, ZOOM, zooming } from '../../../shared/mount/canvas'
 import { claim, type Followed, follow, handOver } from '../../../shared/mount/host'
 import { CELL, moveActor } from '../layout'
-import { lit, shot, TAIL } from '../render/camera'
+import { lit, shot, TAIL, underway } from '../render/camera'
 import { clip } from '../render/labels'
 import {
   type Drawing,
@@ -56,6 +56,11 @@ const CAMERA = 0.93
  * shot of the moment is, as one message lands and the next leaves.
  */
 const AHEAD = 0.45
+/**
+ * How near an edge of the stage what runs along a route may come while that camera has the view, as a part of the
+ * stage: the camera is held to it, as the camera of a film is to its frame (`EDGE` in `film.ts`).
+ */
+const EDGE = 0.06
 /** The milliseconds an actor takes to glide to where a drag stands it, and the routes that were there to fade. */
 const LAND = 250
 /** The seconds a film rests on the last shot of a step before it goes on to the next: the time to read the step. */
@@ -97,9 +102,9 @@ const starts = new WeakMap<
 /**
  * What another diagram hands the player with the story that is its drawing: the model `flat` of a graph hands it the
  * graph as a map (see `mapOf` in diagrams/graph/map.ts), and the player knows nothing of where it comes from. Its one
- * step plays for ever, as a picture with no step does, with every link in the ink, and no legend, since its routes are
- * no arrows of a story. A press on an actor that moves nothing, or Enter on it, picks it, and the side says `side` of
- * it, before any is picked `side()`: markup, written as it is, and a button of it that names an actor in `data-id`
+ * step plays for ever, as a picture with no step does, with every link in its colour, and no legend, since its routes
+ * are no arrows of a story. A press on an actor that moves nothing, or Enter on it, picks it, and the side says `side`
+ * of it, before any is picked `side()`: markup, written as it is, and a button of it that names an actor in `data-id`
  * picks that one. `css` is the rules of that markup, which the player puts in the page once. A story is handed nothing.
  */
 export interface Handed {
@@ -240,10 +245,10 @@ export function mountStory(
   let holding = false // whether the page holds the story: see `hold`
   let away = false // whether a film is out of sight, where it holds by itself
   let playback: StepSnapshot['playback'] = 'playing' // what the button that runs the step does: see `running`
-  let most = 1 // and how many times at most, which a canvas asks its drawing: see `most` of a drawing
+  let most = 1 // the most `size` may be, which a canvas asks its drawing: see `most` of a drawing
   let fresh = false // while the drawing on the stage was written in this very turn
   let place: Drawing['place'] = () => [] // where the labels of that drawing go at another size
-  let play: Play = { hops: [], holds: [], group: [], who: [], cast: [], wait: 0, hop: 1, end: 0 } // and what a camera is told of the step it shows
+  let play: Play = { hops: [], runs: [], holds: [], group: [], who: [], cast: [], wait: 0, hop: 1, end: 0 } // and what a camera is told of the step it shows
   let ways: Drawing['ways'] = [] // and its routes, each with its two ends
   let feet: Drawing['feet'] = new Map() // and where each actor stands on it
   let hovered: string | undefined // the actor under a pointer that hovers, in a canvas
@@ -285,11 +290,11 @@ export function mountStory(
   // mounted again after a control of the scene changed the text, the story leaves the keyboard on that control
   const control = host.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.do : ''
 
+  const mark = (text: string) => marking(...marked(text), '<mark>', '</mark>')
   /**
    * The words of a step: where it is among the others, in its flow where the story has flows, its title, what is said
    * of it, the idea to keep. What a writer marked in what is said, `==like this==`, has the stroke of a marker.
    */
-  const mark = (text: string) => marking(...marked(text), '<mark>', '</mark>')
   const words = (step: Step | undefined, i: number) => {
     const [first, last] = span(flowOf[i])
     const where = flows.length
@@ -387,8 +392,8 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
   const list = host.querySelector<HTMLElement>('.tts-flows')
   if (chooser && list) {
     chooser.popoverTargetElement = list
-    // The list opens under the control, as far to the left as the window lets it: in the page and not in the window,
-    // so it goes with the control when the page scrolls. It is in the browser's top layer, where nothing of the
+    // The list opens under the control, from its left edge where the window has the room: in the page and not in the
+    // window, so it goes with the control when the page scrolls. It is in the browser's top layer, where nothing of the
     // player cuts it. It ends where the window does, above a scroll bar along its foot (`clientHeight`, which
     // `innerHeight` counts in), and scrolls past that, but is never shorter than two flows
     list.addEventListener(
@@ -646,6 +651,48 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
    * the page has not laid out yet has no room to tell: every round is then held whole.
    */
   const room = () => view?.size.map((pixels) => (pixels * 12) / 11 || Number.POSITIVE_INFINITY)
+  // what ran at the frame before: of which drawing, in which round, at which second, and how far from the edges of
+  // the stage it was left, across and down, before it and after it, as parts of the stage
+  let ran: { play: Play; round: number; t: number; near: number[][] } | undefined
+  /**
+   * What runs along a route stays on the stage while the camera of Motion has the view. That camera follows its shots
+   * from behind, and comes to rest ahead of them: on a way longer than the stage shows, and around the end of a row
+   * of a chart, what ran was past an edge of the stage for a few frames, and stayed there in a step paused then. And
+   * it turns to the next round before this one has landed, and never opens as far as a shot that holds two rounds
+   * apart does for a moment. So what the stage shows is held, as each frame is written, to what runs at that second
+   * of the clock, and to where the next round sets off from as this one lands (`underway`): none of it comes nearer an
+   * edge than `EDGE` of the stage, or than it was a frame before, so the camera goes along with it and is never sent
+   * to it at once. Where that is further apart than the stage shows, two messages that play together or one that
+   * lands far from where the next leaves, the stage shows as much more as holds it, the same part more across and
+   * down, and then the camera closes again by itself. Nothing is asked for what was not on its way a frame before:
+   * a round further on, another drawing, a clock set back, the first message of a step.
+   */
+  const onStage = (shown: number[]) => {
+    const t = clock()
+    const round = Math.floor((t - play.wait) / play.hop)
+    const holds = underway(play, t)
+    const was = ran?.play === play && ran.t <= t && round - ran.round < 2 ? ran.near : undefined
+    ran = undefined
+    if (!holds) return shown
+    // how near each edge it may come, each way: nothing is asked of a frame with none before it
+    const edges = holds.map((_, axis) => (was?.[axis] ?? [-Infinity, -Infinity]).map((room) => Math.min(EDGE, room)))
+    const more = Math.max(
+      1,
+      ...holds.map(([low, high], axis) => (high - low) / (1 - edges[axis][0] - edges[axis][1]) / shown[axis + 2]),
+    )
+    const sizes = [shown[2] * more, shown[3] * more]
+    // grown about its middle, then moved by what has all of it that far inside
+    const starts = holds.map(([low, high], axis) => {
+      const [before, after] = edges[axis].map((edge) => edge * sizes[axis])
+      const start = shown[axis] - (sizes[axis] - shown[axis + 2]) / 2
+      return Math.min(Math.max(start, high + after - sizes[axis]), low - before)
+    })
+    const near = holds.map(([low, high], axis) =>
+      [low - starts[axis], starts[axis] + sizes[axis] - high].map((room) => room / sizes[axis]),
+    )
+    ran = { play, round, t, near }
+    return [...starts, ...sizes]
+  }
   /**
    * Motion: the view of the canvas is a camera, and it follows the step on screen. `shot` says what to look at
    * at each moment of the step: who plays in the round of that moment, held whole where the stage shows that much
@@ -681,7 +728,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     // from when the page put the frame in, and the next frame would seem to come that long before this one
     then = time ?? Number(document.timeline.currentTime)
     const there = t >= end && aim.every((value, i) => Math.abs(value - to[i]) < 0.5)
-    view?.go(there ? to : aim, CAMERA)
+    view?.go(there ? to : aim, CAMERA, onStage)
     if (there && rolling && t >= end + REST) show((at + 1) % steps.length)
     else if (!there || rolling) directing = requestAnimationFrame(direct)
   }
@@ -1279,7 +1326,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
   // drawing is the one of the cell it would be let go on, drawn again each time that cell changes. Its place is a
   // statement of the story (`at col,row`), so whoever holds the text is told where every actor now stands: see `tell`.
   // shortcut: pointer only; from the keyboard a place is written in the text.
-  // On a large flat map the rows and the columns it stood on since it was pressed stay whole until it is let go,
+  // On a flat map the rows and the columns it stood on since it was pressed stay whole until it is let go,
   // `kept`: the map opens where the actor comes and never closes under the pointer.
   let moving:
     | {

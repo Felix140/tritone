@@ -294,13 +294,16 @@ With `?model=flat` after `.svg` the picture is the story drawn [flat](language.m
 `https://your-host/svg/c3Rvcnkg….svg?model=flat`. The **Share** window writes that address for a story the editor
 shows flat, and the link around it opens the diagram on that view. Any other model, or none, is the floor.
 
-- It plays every step in turn and starts again, with the step number and title as a caption.
+- It plays every step in turn and starts again, with the step number and title as a caption. A trail has no
+  caption: its road and its cards say where the way has got to.
 - A viewer that plays no animation at all (a rasteriser, a preview of a file) shows the last step, settled, with
   every actor and every zone on the floor. So does a browser whose reader asked for less motion
   (`prefers-reduced-motion`), on the floor and flat, even when a server drew the picture: its lines are whole, its
-  caption stays and nothing runs along a route. One that plays it starts on the first step, as written: an actor
-  arrives with the step that first mentions it, and a zone with the first of its actors or the first message to it,
-  so name in the first step what a reader should see at once.
+  caption stays and nothing runs along a route. For that reader a trail holds at the milestone marked `now`, or at
+  its start. A browser that plays it starts on the first step, as written: on the floor an actor arrives with the
+  step that first mentions it, and a zone with the first of its actors or the first message to it, so name in the
+  first step what a reader should see at once. Flat, everyone is there from the first frame, dimmed until a step has
+  them.
 - It brings its own paper, so it reads on a page of any colour. Paper and ink follow the reader's light or dark
   setting, or the `color-scheme` of the page around it where the browser hands that to an image (Chromium does,
   Safari does not).
@@ -314,16 +317,17 @@ shows flat, and the link around it opens the diagram on that view. Any other mod
   asks no other address for one. The image endpoint draws with the packs registered in the process that serves it,
   and the editor's registers the [kit](icons.md): a picture has the icons the editor shows, on the floor and flat.
   `render`, in a page or a build that registered packs, draws with them.
-- It has no narration, metrics, legend or controls: those belong to the player. A story with entries of its own in
-  its [legend](language.md#the-legend) runs their signs along its routes, and nothing in the picture says what they
-  are: say it around the picture.
+- It has no narration, metrics, legend or controls: those belong to the player. The cards of a trail are in it
+  whole, with what is said at each milestone and the numbers it sets. A story with entries of its own in its
+  [legend](language.md#the-legend) runs their signs along its routes, and nothing in the picture says what they are:
+  say it around the picture.
 - It works for **stories and [trails](trail.md)**. Mermaid text is drawn in the browser, so it has no image form.
 - The source is in the path, so unlike the iframe the server does see it, and so does a proxy that fetches the
   image for a page, as GitHub's does. Addresses are limited to 12,000 characters, which a packed one reaches with a
   story of about 25,000 characters. A picture draws a story of up to 120 actors, 40 zones, 120 steps, 240 messages,
-  240 notes and 240 pops, and the cards of a trail up to 480 rows over all of them, a row for each item, tag, risk
-  and metric: what a drawing costs grows with those much faster than with the length of its address, and past one
-  of them the picture is the mistake, and names it.
+  240 notes and 240 pops, and the cards of a trail up to 480 rows over all of them, a row for each item, sentence,
+  tag, risk and metric: what a drawing costs grows with those much faster than with the length of its address, and
+  past one of them the picture is the mistake, and names it.
 - A story [kept sealed](#a-diagram-kept-sealed) has a picture with an address as short as its link, which the
   **Share** window writes for it: `https://your-host/svg/@k3J9xQ2mVb7Ld0Ta.Xw3fPq8sLm2Kd9RtVb6YhA.svg`. The key is in
   the path, so the server that draws it opens it, from the store of its editor, and whoever sees the address can read
@@ -340,7 +344,7 @@ that ends in `?model=flat`.
 
 ```html
 <script type="module">
-  import { defineElement } from 'https://cdn.jsdelivr.net/npm/tritone@0.10.0/dist/tritone.js'
+  import { defineElement } from 'https://cdn.jsdelivr.net/npm/tritone@0.11.0/dist/tritone.js'
   defineElement() // <tritone-diagram>
 </script>
 
@@ -406,6 +410,7 @@ const player = await mount(element, 'story Hello\nyou(laptop)[You]', { canvas: t
   on a server.
 - [The API reference](api.md) lists every function, option, type and entry of the package, and
   [what a page loads](api.md#what-a-page-loads) of it.
+- [A video](#a-video) is made of the pictures `film` gives, a frame at a time.
 
 ## A toolbar of its own
 
@@ -473,7 +478,9 @@ group opens. So at every step something moves: the bar of the step inside its gr
 
 What a story holds changes the layout too:
 
-- A story with no narration gives the whole width to its scene. If it has a legend, it sits above the scene.
+- A story with nothing to say beside its scene, with no step or with one that has no title and no narration, gives
+  the scene the whole width, with its legend, if it has one, above it. With more than one step the number of the step
+  on screen and its title keep that column, narration or not.
 - Read the legend down each column. Each entry has its own line, and long words wrap beside the sign.
 - The narration has room for its longest step. Each metric has room for its tallest value across all flows.
   A value that takes another line leaves the legend, the narration and the drawing in place. A frame that
@@ -498,7 +505,7 @@ With `canvas: true` the scene takes the room its element has, and the reader mov
 
 | To | Do |
 | --- | --- |
-| Zoom | Pinch, with two fingers on a touch screen or on a trackpad, or `Ctrl` and the wheel, on the point to look at; the **−** and **+** buttons in the bottom right corner, where a pointer hovers; `+` and `-` |
+| Zoom | Pinch, with two fingers on a touch screen or on a trackpad, or `Ctrl` or `⌘` and the wheel, on the point to look at; the **−** and **+** buttons in the bottom right corner, where a pointer hovers; `+` and `-` |
 | Move the view | Drag the floor of a story; in a graph view, where a drag rotates, drag with `Shift` or the middle button. Two fingers on a touch screen take the view along as they pinch. Scroll, once the view is zoomed or moved, but over [a page that keeps its scroll](#a-page-that-keeps-its-scroll). `Shift` and an arrow key |
 | See everything again | The button with the four arrows that point out, or `0` |
 | See the scene alone, in a story | The button with the eye: [the scene alone](#the-scene-alone) |
@@ -506,7 +513,7 @@ With `canvas: true` the scene takes the room its element has, and the reader mov
 | See what an actor of a story is linked to | Rest a pointer on it: [an actor under the pointer](#an-actor-under-the-pointer) |
 | Move an actor of a story | Drag it to another floor cell. It is under the pointer all the way, and its routes are drawn to the cell it would be let go on |
 | Put the actors of a story back | The button with the arrow that turns back, among the controls once an actor was dragged: every actor returns to where it stood before any was dragged, and the button goes, leaving the keyboard on the player. A page with controls of its own calls [`resetPositions()`](controls.md#put-the-actors-back) |
-| Move a node of a graph view | Press the node and drag it. A drag from the floor turns the scene. A drag from outside the scene leaves both the node and the view in place |
+| Move a node of a graph view | Press the node and drag it. A drag from the floor turns the scene. A drag that starts on the panel or outside the diagram leaves both the node and the view in place |
 
 Give the element a height: a canvas fills it. The embed page and the live editor are canvases.
 
@@ -638,8 +645,8 @@ wherever it is drawn, makes it stand out, with what it is linked to:
   changes, are those of the cell it would be let go on: each time that cell changes the routes that were there fade
   as the new ones come, a label glides to its new place, and whoever makes room glides there, in a quarter of a
   second, so a reader sees what a move changed. Let go, the actor glides from the pointer into its cell.
-- **Its links.** Every route on the stage that ends on it is drawn in the ink, heavier than a route and lighter
-  than the one a message is on, and every other route is fainter than it was.
+- **Its links.** Every route on the stage that ends on it is drawn in the ink, heavier than a route, and on the
+  floor lighter than the one a message is on, and every other route is fainter than it was.
 - **Everyone else.** Whoever is at the other end of none of those routes stands back, dimmed, with its name, a
   moment after the pointer came: a pointer that only passes over an actor dims nobody. A zone is never dimmed.
 
@@ -664,12 +671,13 @@ drawn in lines is hollow, and a pointer between two of its lines is still on its
 
 ### Motion
 
-**Motion** is the one control with colours of its own: a pink and a blue that turn round it, once in 5 seconds, the same
-in both themes, and meet in a lilac. The band is a line around the control, which says its name in the ink of the theme;
-under a pointer it fills the control, and what is on it is white. Once pressed, the control is the band, filled, with
-one sign on it: the square that stops it, which springs into the place of the camera while the name folds away. The same
-line is then around **Back** and **Next**, to say what to press now: **Next** beats, and **Back** is fainter, and as
-good to press; under a pointer each fills as the control does. Motion turns the view of the canvas into a camera, which
+**Motion** is the one control with colours of its own: a pink and a blue that turn round it, once in 5 seconds, the
+same in both themes, and meet in a lilac. The band is a line around the control, which says its name in the ink of
+the theme where the player is 780px wide or more, and shows its camera alone in a narrower one; under a pointer it
+fills the control, and what is on it is white. Once pressed, the control is the band, filled, with one sign on it:
+the square that stops it, which springs into the place of the camera while the name folds away. The same line is
+then around **Back** and **Next**, to say what to press now: **Next** beats, and **Back** is fainter, and as good to
+press; under a pointer each fills as the control does. Motion turns the view of the canvas into a camera, which
 holds who plays in the step on screen:
 
 1. The step waits 0.8 seconds before its first message. Whoever is new comes on the stage, on the plate of a zone
@@ -694,7 +702,8 @@ gets one, in one zone or in several, however far apart, and does not move until 
 A [trail](trail.md) under Motion is a deck of slides, and its camera does not hold both ends of a walk: it rides
 with it. It leaves the station the walk leaves, goes down the road a little ahead of what walks, as the road comes
 out of a mist under it, and is at the station it lands at before it lands, where it rests on that station alone
-while the station comes part by part. It rests on the last station as on any other, and at the first step on the
+while the station comes part by part. Where a chart turns at the end of a row, the camera goes around the turn
+with what walks, which is in the scene all the way. It rests on the last station as on any other, and at the first step on the
 start, where nothing walks. A trail is walked at the pace it has with no camera, 1.3 seconds, and waits for
 nothing before it: see [A trail as slides](trail.md#a-trail-as-slides).
 
@@ -709,10 +718,21 @@ two ends are further apart than that, across a large map on a phone, is the one 
 as much as the scene shows, starts on who sends the message and keeps it in the middle up to the middle of its way,
 then goes ahead of it, as fast as the message goes there, and rests on who gets it, whole with its name, while the
 message still has a third of its seconds to go, about a quarter of its way, since it slows down to land. The reader
-sees where it goes before it lands.
+sees where it goes before it lands. The camera is never so far ahead that the message is out of the shot: on a way
+several times longer than the scene shows, it rests on who gets the message a little later.
 
-The camera never jumps: it sets off slowly and arrives slowly, and since it would be half a second behind the shots
-it follows, it is sent to the shot of half a second later. It follows the clock the messages run on, so **Pause**
+What runs along a route stays in the scene for as long as the camera has the view, at every frame and in a step
+paused midway: the camera is held to it. It is kept 6% of the scene from every edge, or as far as it was when it set
+off, where a shot that holds many actors had it nearer than that. Where the next message leaves far from where this
+one lands, the scene shows both places as the one lands and the other leaves. Messages that play together further
+apart than the camera would show are shown together, from as far as holds them all. One message is not held: the
+first of a step, where it sets off before the camera has come from a step far from there. It comes into the scene as
+the camera does.
+
+The camera sets off slowly and arrives slowly, and since it would be half a second behind the shots it follows, it
+is sent to the shot of half a second later. It goes at once only as far as what runs has gone: in a page too busy to
+draw every frame, a frame that comes late finds the message further on, and the scene with it. It follows the clock
+the messages run on, so **Pause**
 holds the shot and **Replay** plays it again, and so do `pause()` and `play()` of a page. Its `stop()` puts the camera
 on the first shot of the first step at once, where `play()` sets off from.
 
@@ -760,7 +780,8 @@ await mount(document.querySelector('#story'), text, { canvas: true })
 The scene of a story takes the height the rest of the player leaves, and never less than its drawing asks at the width it has, so
 the drawing fills its stage with no empty band over and under it. That least height is between 180px and 440px
 under 720px of width, and never more than the player is wide. From 720px, beside the narration, it is 180px, so
-the player still fits an element of a fixed height. What does not fit makes the player taller than its element,
+the player still fits an element of a fixed height. A [trail](trail.md), which has nothing beside its scene, asks
+there for what its road needs, between 180px and 540px. What does not fit makes the player taller than its element,
 and the page around it scrolls.
 
 An element with no height of its own, which grows with the player, says how tall the scene may ask to be with
@@ -969,6 +990,48 @@ playing stops on its step when the reader asks for less motion, and plays on whe
 shows its button once its film plays, and none for a film mounted still: the landing page keeps each one hidden until
 its film plays.
 
+### A video
+
+A film a page plays is a player. A video of a diagram, a file to post or to put in a deck, is made of pictures:
+[`film`](api.md#the-pictures-of-a-film) gives the picture of any second of a story, of a [trail](trail.md) or of a
+[sequence diagram](graph.md#sequencediagram), in the frame a page asks for, and the page hands them to an encoder.
+The library encodes nothing, and has no dependency for it.
+
+```js
+import { film } from 'tritone'
+
+const text = document.querySelector('#source').textContent
+const [width, height] = [1920, 1080]
+const movie = await film(text, { frame: [width, height], zoom: 2 })
+const canvas = new OffscreenCanvas(width, height)
+const pen = canvas.getContext('2d')
+for (let frame = 0; frame < movie.seconds * 30; frame++) {
+  // a picture has both themes, as any picture that stands alone: its root says which one the video is in
+  const svg = movie.at(frame / 30).replace('<svg ', '<svg style="--tritone-scheme:dark" ')
+  const picture = new Image()
+  picture.src = `data:image/svg+xml,${encodeURIComponent(svg)}`
+  await picture.decode()
+  pen.drawImage(picture, 0, 0)
+  // hand the canvas to what writes the file: WebCodecs, or a library that encodes
+}
+```
+
+The film has one direction, and no option for it. It opens on who plays first, from a little further away than the
+first shot, closes on each step as [Motion](#motion) does, glides from a step to the next in one move, and ends on
+the whole diagram, with everyone as they are drawn. A step plays faster than in a player, and then rests a second:
+`lasts` holds it longer, for the time the words a page writes over it take to read, and `clear` says how much of the
+frame those words take, at its top and at its foot: the camera holds who plays between the two, and a message on its
+way, or what walks in a trail, is between them in every picture. Where a message sets off far from where the one
+before landed, or two play together far apart, the frame shows as much more of the diagram as holds both, for as
+long. The picture still fills the frame, so the page lays a band of paper under its words, over what else of the
+diagram is there. `film` answers the words too, as plain text: the title, the title of each step and what it says,
+with the colours of the drawing in each theme, the paper of that band among them.
+
+A story with [flows](language.md#flows) is filmed a flow at a time, the one `flow` names: up to 20 actors on a stage of
+its own, as its player shows it, and past that on the whole map. The pictures move whatever the reader's settings
+say, since a file is the same for everyone it is sent to: a page that makes a video for a reader who asked for less
+motion has asked them first.
+
 ## Theming
 
 Diagrams follow the reader's light or dark setting. A page with a theme of its own sets `--tritone-scheme` to
@@ -983,7 +1046,7 @@ their default.
 
 | Stories | |
 | --- | --- |
-| `--tritone-paper`, `--tritone-card` | Background of the player and of the labels in the scene, and the tint of a button under the pointer |
+| `--tritone-paper`, `--tritone-card` | Background of the player and of the labels in the scene; and the fill of a button, of a zone with no colour of its own and of the caption of a picture |
 | `--tritone-ink`, `--tritone-soft` | Outlines and text, and secondary text |
 | `--tritone-grid` | Floor grid |
 | `--tritone-mark` | The stroke under [marked words](language.md#marked-words): yellow by default, light under dark words and deeper under light words. On a note the stroke is a lighter amber, whatever this says |
@@ -1063,8 +1126,8 @@ Alt, Ctrl and Command combinations are left to the browser or the page.
   takes effect with the diagram open. A graph keeps the selected node and the view. Its links stand still until
   motion is allowed again. A flat map the reader paused stays paused.
 - The SVG returned by `render` follows the same preference on its own. A story or a Mermaid sequence that would
-  loop holds its last step. A picture of a chosen step stays on that step. A 3D graph keeps its links without
-  the travelling dots, and the dashes of a flat map stand still.
+  loop holds its last step, and a trail the milestone marked `now`, or its start. A picture of a chosen step stays
+  on that step. A 3D graph keeps its links without the travelling dots, and the dashes of a flat map stand still.
 - On touch screens, a horizontal drag rotates a graph view and a vertical one scrolls the page. In a canvas two
   fingers pinch, wherever they land: the view grows about the point between them and follows it, and no actor or
   node moves with them. While the whole drawing is in sight one finger that goes up or down still scrolls the page

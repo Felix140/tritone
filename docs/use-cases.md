@@ -28,9 +28,10 @@ with a request you can give an agent as it is.
 | [Sell a strategy to a client](#sell-a-strategy-to-a-client) | A story, [a strategy shown to a client](stories.md#a-strategy-shown-to-a-client) | A link in the proposal, or the screen of the meeting |
 | [Ask for an explanation in a chat](#ask-for-an-explanation-in-a-chat) | Whatever story fits the question | Nothing: it plays in the conversation |
 
-Links, frames and pictures that play point at a Tritone site. There is no public one yet, so a team runs its own,
-with [one command](https://tritonejs.com/docs/hosting.html). A file saved with **Save SVG** needs no site at all: it is a picture, like any
-other.
+Links, frames and pictures that play point at a Tritone site: the public one is the live editor at
+<https://live.tritonejs.com>, whose **Share** window writes them. A team can also serve the pictures from
+[a server of its own](https://tritonejs.com/docs/hosting.html#the-image-endpoint-elsewhere). A file saved with
+**Save SVG** needs no site at all: it is a picture, like any other.
 
 ## Explain a change
 
@@ -181,7 +182,7 @@ see than to read about.
   explanation in `say`, and the sentence to remember in `idea`.
 - **Hand it over** as a picture that plays by itself in an article ([Markdown image](embedding.md#3-markdown-image));
   as a player in the flow of a page you control ([element](embedding.md#4-custom-element)), with the narration
-  beside it; and in a talk, as the live editor with **Hide source**, so the diagram has the whole screen.
+  beside it; and in a talk, as the live editor with its source put away, so the diagram has the whole screen.
 - **Ask your agent:** "Explain how DNS works as a Tritone story for beginners: four steps at most, one idea per
   step."
 
@@ -258,8 +259,9 @@ You are in a conversation with a model, on a laptop or on a phone, and the answe
 how something works, who does what, what happens first. A wall of text answers it badly.
 
 - **Draw** nothing yourself. With the [MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server) added to Claude or ChatGPT, the model
-  writes the story and the player is drawn in the conversation: arrows under the scene change step, and the words
-  of each step are under it.
+  writes the story and the player is drawn in the conversation, as [the scene alone](embedding.md#the-scene-alone):
+  arrows under it change step, the model says in its answer what the steps show, and the control with the eye brings
+  the words of each step back.
 - **Hand it over** by sharing the conversation, or the link the model gets back with the story, which opens it in
   the live editor.
 - **Ask your agent:** "Show me, as a Tritone story, how a vaccine teaches the body to recognise a virus."

@@ -1,7 +1,7 @@
 # Icons
 
 Tritone comes with a kit of open icons: general signs, the marks of technologies and the objects of Kubernetes, in
-three packs a page registers by name. A story or a Mermaid text then names them, as `icon postgres`.
+three packs a page registers by name. A story, a trail or a Mermaid text then names them, as `icon postgres`.
 
 [Icon packs](plugins.md#icon-packs) says what a pack is and how a page registers one. The kit is three of them, each
 a choice from an open set, built from a pinned version of it with its licence. This page lists every name.
@@ -34,12 +34,13 @@ icon, and a Mermaid text `service db(logos:postgresql)[Orders DB]`. [Icons](lang
 | `tritone/icons/k8s` | The 38 objects of Kubernetes | `k8s` | 10.6 kB |
 
 - **Nothing registers a pack by itself.** `tritone` weighs the same for a page that registers none. The
-  [live editor](https://tritonejs.com/docs/hosting.html), the page an iframe shows and the image endpoint register all three, and
-  so does the site while it is built: a text that names an icon is drawn with it there, in a story and in a graph
-  view. The editor serves each pack as a file beside its pages, with the notices of their licences, and fetches it
-  the first time a text names something that may be in it. The [MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server) registers
-  all three as well: its page may fetch no pack, so the icons a story names come to it with the answer of the tool.
-  The extension registers none: there a diagram with icons is drawn as one with none. The weights are those of
+  [live editor](https://tritonejs.com/docs/hosting.html), its image endpoint and the page an iframe shows register
+  all three, and so does the site while it is built: a text that names an icon is drawn with it there, in a story
+  and in a graph view. The editor serves each pack as a file beside its pages, with the notices of their licences,
+  and fetches it the first time a text names something that may be in it. The
+  [MCP server](https://tritonejs.com/docs/hosting.html#the-mcp-server) registers all three as well: its page may fetch no
+  pack, so the icons a story names come to it with the answer of the tool. The extension registers none: there a
+  diagram with icons is drawn as one with none. The weights are those of
   [what a page loads](api.md#what-a-page-loads): minified and compressed.
 - **A bare name is looked for in each pack in turn**, in the order they were registered, and every pack before the
   one that has it is fetched on the way. Register first the pack a page names most, or write `k8s:pod`, which asks
@@ -88,9 +89,10 @@ step The general pack
 <p><img src="assets/icons-general.svg" alt="The story above, drawn with the pack: twelve actors, each on the card of its sign"></p>
 
 The signs are people, devices, files, money, trade, time, security, places, states, arrows, systems, messages,
-software, transport, rules and work, in that order below. They are drawn in lines, in `currentColor`: a sign takes
-the ink of the theme, and the colour of the words it stands before. Every kind of actor has its flat picture here,
-the one a drawing with no floor would give it:
+software, transport, rules, work, networks, energy and industry, and health, in that order below. They are drawn in
+lines, in `currentColor`: a sign takes the ink of the theme, and the colour of the words it stands before. An actor
+drawn [flat](language.md#the-flat-view) keeps the shape of its kind, but every kind has a sign here, for what takes
+an icon and no kind, as the title of a zone or a node of Mermaid text:
 
 | Kind | Sign | Kind | Sign | Kind | Sign |
 | --- | --- | --- | --- | --- | --- |
@@ -371,10 +373,10 @@ step The tech pack
 <p><img src="assets/icons-tech.svg" alt="The story above, drawn with the pack: twelve actors, each on the card of its mark"></p>
 
 The marks are of clouds and hosts, data, queues, languages, frameworks, the tools that build, ship and watch
-software, identity, models, services and companies, in that order below. A mark is drawn in its owner's colours,
-made to be seen on white: on a badge, a card or before a title it stands on a plate that is light in both themes. A
-mark is its owner's trademark, whatever the licence of the file that draws it: the kit hands it out to name what it
-stands for, as a diagram does.
+software, identity, the tools a team works with, models, services and companies, in that order below. A mark is
+drawn in its owner's colours, made to be seen on white: on a badge, a card or before a title it stands on a plate
+that is light in both themes. A mark is its owner's trademark, whatever the licence of the file that draws it: the
+kit hands it out to name what it stands for, as a diagram does.
 
 Every icon of the pack, drawn as a story draws it, then every name with the other names it answers to, in the order of its list:
 
@@ -490,7 +492,7 @@ Every icon of the pack, drawn as a story draws it, then every name with the othe
 story Twelve objects of Kubernetes
 subtitle The kind of each actor is the name of an object of the pack.
 
-edge(ingress)[ingress]
+edge(k8s-ing)[k8s-ing]
 svc(k8s-svc)[k8s-svc]
 deploy(deployment)[deployment]
 pod(pod)[pod]
@@ -511,10 +513,11 @@ step The k8s pack
 
 <p><img src="assets/icons-k8s.svg" alt="The story above, drawn with the pack: twelve actors, each on the card of its object"></p>
 
-The icons are the set the Kubernetes community draws its diagrams with. Two of its names are taken in Tritone:
-`user` is a general sign, so the user of the set is `k8s-user`, and `service` is a kind of actor, so
-`x(k8s-svc)[API]` stands on the card of a Service where `x(service)[API]` is the cube. As a badge, `icon service`
-is the Service.
+The icons are the set the Kubernetes community draws its diagrams with. Five of its names are taken in Tritone.
+`user` is a general sign, so the user of the set is `k8s-user`. `service` is a kind of actor, and `ingress`, `secret`
+and `group` are other names of three more, the gateway, the lock and the team: `x(k8s-svc)[API]` stands on the card
+of a Service where `x(service)[API]` is the cube, and `k8s-ing`, `k8s-secret` and `k8s-group` stand on theirs. As a
+badge, `icon service` is the Service, and `icon ingress` the Ingress.
 
 Every icon of the pack, drawn as a story draws it, then every name with the other names it answers to, in the order of its list:
 

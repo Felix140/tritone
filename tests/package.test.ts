@@ -48,7 +48,7 @@ test('the top of src holds the entry points the package exports, and nothing els
 
 test('a test stands beside the file it is named after, or is named after its folder, and no test is at the root', () => {
   const beside = (file: string, name: string) => existsSync(join(SRC, dirname(file), name))
-  // `layout.test.ts` is beside `layout.ts`, and `models/models.test.ts` holds every file of `models/` to one thing
+  // `map.test.ts` is beside `map.ts`, and `models/models.test.ts` holds every file of `models/` to one thing
   const named = (file: string, name = basename(file, '.test.ts')) =>
     beside(file, `${name}.ts`) || basename(dirname(file)) === name
   // the one still named after no file: its cases are those of `index.ts`, `server.ts` and `markdown-it.ts`
@@ -104,6 +104,24 @@ test('the flat view is fetched, and runs nothing of the library but the tools it
   for (const file of fetching) expect([file, /\.flat\(tools[,)]/.test(code(file))]).toEqual([file, true])
 })
 
+test('what directs a film is fetched, and runs nothing of the library but what it is handed', () => {
+  const film = 'diagrams/story/film.ts'
+  const reach = (file: string, kind: string) =>
+    transpiler
+      .scanImports(code(file))
+      .filter((found) => found.kind === kind)
+      .map(({ path }) => join(dirname(file), `${path}.ts`))
+  // as the flat view: imported with a statement, what it shares with the page would leave `tritone` for a file of
+  // its own. Its types are gone once it runs, and it imports nothing else
+  expect(transpiler.scanImports(code(film))).toEqual([])
+  // nothing reaches it but the `import()` of the story diagram, which hands it its crew: a page that makes no film
+  // never asks for it, and the image endpoint has none
+  const others = files.filter((file) => file !== film)
+  expect(others.filter((file) => reach(file, 'import-statement').includes(film))).toEqual([])
+  expect(others.filter((file) => reach(file, 'dynamic-import').includes(film))).toEqual(['diagrams/story/index.ts'])
+  expect([...closure('server.ts')]).not.toContain(film)
+})
+
 test('a diagram that draws with another reaches it through its index.ts, and takes nothing else of it but its words', () => {
   // the diagram a file is of, and the files of other diagrams each file of a diagram imports: the entry points of the
   // package take what they draw with from any
@@ -118,7 +136,8 @@ test('a diagram that draws with another reaches it through its index.ts, and tak
   // The graph draws its model `flat` with the flat view, the picture and the player of stories, which the story hands
   // out in its index.ts, and its groups take the colours of stories, `TONES` of its types.ts. A story knows nothing of
   // graphs, and no other file of one diagram is a file another imports: moved, it moves nothing in the other
-  // A trail is drawn as a story, with the same three, and is handed the colours too
+  // A trail is drawn as a story, with the picture and the player of stories and a view of its own, and is handed the
+  // colours too
   expect([...new Set(reached)].sort()).toEqual([
     'graph -> diagrams/story',
     'graph -> diagrams/story/types',

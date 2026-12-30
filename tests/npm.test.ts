@@ -35,11 +35,11 @@ step Read
   db --> app: found`
 
 // What a project of Node does with the package: every entry, the three packs as JSON, an icon registered with one
-// entry and drawn by another, a story of many steps, and the two files that are read and not imported, the notices
-// and a page
+// entry and drawn by another, a story of many steps, the pictures of a film, whose direction is a file fetched
+// from the archive, and the two files that are read and not imported, the notices and a page
 const USE = `import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
-import tritone, { detect, encode, registerIcons, render } from 'tritone'
+import tritone, { detect, encode, film, registerIcons, render } from 'tritone'
 import { advise, BEST } from 'tritone/advise'
 import { highlight } from 'tritone/highlight'
 import markdown from 'tritone/markdown-it'
@@ -60,6 +60,7 @@ const long = [
   ...Array.from({ length: 810 }, (_, i) => 'step Part ' + i + '\\nsay Part ' + i),
 ].join('\\n')
 const answer = await handleSvg(new Request('https://example.org/svg/' + encode(story) + '.svg'))
+const movie = await film(story, { frame: [640, 360] })
 console.log(JSON.stringify({
   whole: typeof tritone.render,
   type: detect(story),
@@ -67,6 +68,7 @@ console.log(JSON.stringify({
   icon: [before.includes('tritone-icon-'), after.includes('tritone-icon-')],
   flat: flat.startsWith('<svg') && flat !== after,
   long: (await render(long)).svg.startsWith('<svg'),
+  film: [movie.steps.length, movie.at(1).includes(' width="640" height="360"'), movie.at(1).includes('tritone-icon-')],
   advise: advise(story),
   best: BEST.actors,
   highlight: highlight(story).includes('<'),
@@ -749,10 +751,10 @@ test('the manifest that is published leads every entry of the checkout to a buil
 })
 
 test('what `import()` fetched in the source is still fetched when a text needs it, and the one file holds it all', () => {
-  // the graph pipeline, the ten models, the flat view and the trail pipeline wait behind `tritone`, and the last two
-  // behind the server
+  // the graph pipeline, the ten models, the flat view, the trail pipeline and what directs a film wait behind
+  // `tritone`, and the flat view and the trail pipeline behind the server
   const index = parts('index.js')
-  expect(index.later).toHaveLength(13)
+  expect(index.later).toHaveLength(14)
   expect(parts('server.js').later).toHaveLength(2)
   for (const entry of ['advise.js', 'highlight.js', 'markdown-it.js']) expect(parts(entry).later).toEqual([])
   expect(parts('tritone.js')).toEqual({ now: ['dist/tritone.js'], later: [] })
@@ -824,6 +826,7 @@ check('Node draws a story from the archive, floor and flat, and every other entr
     // 80 zones that stand still through 810 steps of words: the frame of the floor once handed every title of every
     // step to one `Math.max`, 129 600 arguments, which Bun takes and Node does not
     long: true,
+    film: [1, true, true],
     advise: [],
     best: 8,
     highlight: true,
@@ -841,7 +844,7 @@ check('Node draws a story from the archive, floor and flat, and every other entr
 })
 
 check('TypeScript reads the declarations, in a project of Node and in one with a bundler, and sees a mistake', () => {
-  // no line at all: every import was followed, every declaration holds, and the one mistake was expected
+  // no line at all: every import was followed, every declaration holds, and every mistake was expected
   expect(installed!.typed).toEqual([
     ['nodenext', ''],
     ['bundler', ''],
@@ -911,7 +914,7 @@ test.skipIf(!installed?.seen)(
   },
 )
 
-check(
+test.skipIf(!installed?.seen)(
   'a page pauses, plays and stops a sequence and a trail on the clock of their drawing, and a map has no such command',
   () => {
     for (const seen of Object.values(installed!.seen!)) {

@@ -1,7 +1,7 @@
 # Releasing
 
 For the maintainers of Tritone: how a version is made and reaches npm, what the repository and the npm account need
-for it, and how the first one is published. A contributor needs none of this:
+for it, and how the first one was published. A contributor needs none of this:
 [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-releases) says how the title of a pull request becomes a version.
 
 ## What a release is
@@ -15,7 +15,8 @@ squash: `main` has to receive every commit of `dev` under its own title. When `m
    for one, it stops there: no tag, no package, no notes.
 3. It asks npm and GitHub whether it may publish, before it changes anything. Then it writes the version into the
    manifest of `dist/npm`, tags the commit `v<version>`, publishes that folder to npm, and writes the notes on the
-   Releases page, one line for each pull request, with a comment on each of them and on the issues they closed.
+   Releases page, one line for each pull request that changes something for a user, with a comment on every pull
+   request of the version and on the issues they closed.
 
 Nothing is published from a laptop, and nothing from the folder of the package itself: its `package.json` is
 `private`, and exports the source. The version in it is not the one of a release, which is the tag's.
@@ -24,8 +25,9 @@ The rules are in [`.releaserc.js`](.releaserc.js). The first rule of `releaseRul
 breaks at a minor version: it goes when it is time for 1.0. The second makes a change to the documentation a patch:
 its pages are part of the package, and the site reads them from the version on npm.
 
-An urgent fix is a pull request from `main` to `main`, squashed. It is released at once, then comes back with a
-pull request from `main` to `dev`, merged with a merge commit as well: the same commit, not a copy of it.
+An urgent fix is a pull request to `main` from a branch that starts there, squashed. It is released at once, then
+comes back with a pull request from `main` to `dev`, merged with a merge commit as well: the same commit, not a copy
+of it.
 
 ## Where the count starts
 
@@ -79,9 +81,9 @@ npm is set up.
 - **Security.** Private vulnerability reporting is turned on in the settings of the repository:
   [SECURITY.md](SECURITY.md) sends reports there, and so does the [Code of Conduct](CODE_OF_CONDUCT.md). With it,
   secret scanning with push protection, and CodeQL in its default setup, which reads the TypeScript and the
-  workflows. A free private repository is refused these three and the rulesets: they are set the day the repository
-  opens. The dependency graph, and the alerts and the security updates of Dependabot it feeds, are free for a private
-  repository too, and are turned on before.
+  workflows. A free private repository is refused these three and the rulesets: they were set the day this one
+  opened, 8 December 2026. The dependency graph, and the alerts and the security updates of Dependabot it feeds, are
+  free for a private repository too, and were turned on before.
 - **The manifest.** `repository` and `bugs` in `package.json` name this repository, to the letter and the case: npm
   holds a package a workflow publishes to the repository its manifest names, and `pnpm run build:npm` carries both
   fields into what is published.
@@ -114,7 +116,9 @@ links of its page on npm lead to a repository a visitor cannot open.
 
 ## The first release
 
-It is the one explicit step a maintainer takes, from this repository:
+It is out: v0.1.0, on 5 December 2026. The repository was still private then, so neither it nor v0.1.1 has a
+provenance, and v0.2.0, on 8 December, is the first that has one. These are the steps it took, for a repository that
+starts its count again:
 
 1. The repository and npm are set up as above, and the first commit carries `v0.0.1`. The repository may still be
    private: that version then has no provenance, and the rules of the branches and vulnerability reporting, which

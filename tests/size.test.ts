@@ -31,8 +31,9 @@ import { expect, test } from 'bun:test'
 // 2026-12-08, once a label came on the clock and the player glided what is said again, and those two on 2026-12-22,
 // once a route turned in a curve and shared its line into an actor, and a label stood beside its line, with the flat
 // view and the trail that day.
-// A model is weighed with the helpers it shares with other models, and the pipeline with the 2.4 kB it shares with the
-// story player, the canvas for the most part and the drawing of an icon, so a page fetches a little less than the sum.
+// A model is weighed with the helpers it shares with other models, and the pipeline with the 3 kB it shares with a page
+// of stories, the canvas for the most part, the notes of a text and the drawing of an icon, so a page fetches a little
+// less than the sum.
 const measured: Record<string, number> = {
   // the entry points of the package
   // a page of stories: the story diagram with its 40 kinds of actor, and of a graph only the names of its models.
@@ -133,8 +134,14 @@ const measured: Record<string, number> = {
   // stage and grew between two steps; 49744 before a line said the room it has for the routes along it and a drawing
   // how wide they ask a row to be, a canvas told a map the size its screen asks for, and a drawing said it is a map;
   // 50102 before the frame of the floor held the titles of every flow, a pause held a plate that grows, the name of a
-  // dragged actor stayed with its shape and no tip showed under the message that leaves the end of its line
-  'index.ts': 50295,
+  // dragged actor stayed with its shape and no tip showed under the message that leaves the end of its line; 50295
+  // before a diagram that plays had a film: `film`, a drawing held at a second, which says whose name a label is, the
+  // colours of a drawing as data, and the way to fetch what directs a film, with what it is handed; 51101 before the
+  // camera of Motion was never so far ahead of a long message that the message is out of the shot, and went aside
+  // with what walks around the end of a row of a chart; 51199 before the camera of a player was held to what runs
+  // along a route and to where the next round sets off from, which stay on its stage at every frame, on a stage that
+  // shows as much more as holds messages that play together
+  'index.ts': 51752,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   // 655 before the statements of a trail, 789 before `tag`
@@ -194,8 +201,10 @@ const measured: Record<string, number> = {
   // and said once what several messages bring one actor, which an image draws too; 26727 before the tip of a route
   // gave its place to what lands on it and a plate was as large as who is on the stage; 27709 before a line said the
   // room it has for the routes along it and a drawing how wide they ask a row to be, and a drawing said it is a map;
-  // 28009 before the frame of the floor held the titles of every flow
-  'server.ts': 28034,
+  // 28009 before the frame of the floor held the titles of every flow; 28034 before a drawing could be held at a
+  // second, for a film, which an image never is and its drawing can be all the same; 28262 before a step said the route alone of
+  // each of its messages, which a camera of a page holds its stage to
+  'server.ts': 28286,
   // what `index.ts` fetches the first time a story is asked flat: the layout and the drawing of the flat view. What it
   // shares with the floor, the clock, the routes, the labels and the kinds, it is handed by the page that fetched it,
   // and imports none of: this is all a page fetches for it, and a page of stories on the floor the files it did.
@@ -225,8 +234,14 @@ const measured: Record<string, number> = {
   // 5830 before the rules of a map named its drawing by its class, the title of a zone read from far kept off the end
   // of a route, a name its two lines hold was written whole, and a press found no route again
   'diagrams/story/flat/render.ts': 5961,
-  // what `index.ts` and the image endpoint fetch the first time a text is a trail: its parser and its layout, handed
-  // the mistake of a text and the colours of a story by who fetched them
+  // what `index.ts` fetches the first time a film is asked for: how a film is directed, its camera from the first
+  // frame to the last, the light, and the picture of a second. It is handed the camera of a step, the picture of a
+  // drawing and the tools by the page that fetched it, as the flat view is, and imports none of them. 3121 before its
+  // camera was held to what runs along a route, and set off in time to be where a message goes; 3438 before it was
+  // held to where the next round sets off from too, and showed more where two rounds or two messages are far apart
+  'diagrams/story/film.ts': 3489,
+  // what `index.ts` and the image endpoint fetch the first time a text is a trail: its parser, its layout and its
+  // drawing, handed the mistake of a text, the colours and the tools of a story by who fetched them
   // 5417 before the floor of a trail was a road on the floor of a story, a slab with the shape of each station by it
   // and its card a sign, with a pool of light under what walks, and a step under Motion a slide: its road laid as it
   // is walked, its station come part by part, and sparks at the end of the way
@@ -359,6 +374,9 @@ test('the documents give each piece the weight written above', async () => {
   )
   says(api, `the first time a story or a graph is asked for flat, ${flat} kB`)
   // the parser, ribbon and milestone chart of a trail, fetched at the first text that is one
+  const film = kB('diagrams/story/film.ts')
+  says(architecture, `| What directs a film | The first time a film is asked for | ${film} kB |`)
+  says(api, `Tritone fetches what directs a film the first time one is asked for, ${film} kB`)
   const trail = kB('diagrams/trail/pipeline.ts')
   says(architecture, `| The trail pipeline | At the first trail | ${trail} kB |`)
   says(api, `the trail pipeline at the first trail, ${trail} kB`)

@@ -1,6 +1,6 @@
 import type { Diagram } from '../../shared/diagram'
 import { findIcons } from '../../shared/icons'
-import { iconNames, mountStory, renderStory, seen } from '../story'
+import { filmStory, iconNames, mountStory, renderStory, seen, TritoneError } from '../story'
 import type { MermaidLike } from './sources'
 import { checkModelName, parsePlaces, writePlaces } from './sources/notes'
 import { unread } from './sources/unread'
@@ -123,4 +123,10 @@ export const graph: Diagram = {
   },
   // a place is written with no graph code at hand: `arrange` answers at once
   arrange: (text, moved) => writePlaces(text, moved.at, moved.model ?? settings.model),
+  // A sequence diagram has the film of the story it is played as. A graph a model draws, or the map, has no step
+  film: async (text, options) => {
+    const { told, projection } = await build(text, options.model)
+    if (told) return filmStory(told, projection, options)
+    throw new TritoneError(1, 'a film plays the steps of a diagram, and this one has none')
+  },
 }

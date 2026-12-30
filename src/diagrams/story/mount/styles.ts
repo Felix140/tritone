@@ -33,11 +33,11 @@ const FULL = 'box-shadow:inset 0 0 0 99px #0000;color:#fff'
  * round button with a sign on it, filled so it is found at a glance, and Next is the one in ink. The controls of
  * the scene are 32px wide, in one row that is the first thing in the player and stands in its top right corner:
  * over the narration in a wide player, over the title in a narrow one, and in that same place when the words are
- * put away, so a press on one of them moves none of them. In a frame too narrow for the row, under 300px, it goes
- * on to a second one, and no control is out of the player. Back and Next are 40px under a mouse or a trackpad and
- * 44px, the size a thumb needs, where the pointer is a finger. A control that does nothing now (the one that puts
- * the actors back, while none has moved) is dimmed and says so, and stays a button the keyboard can be on. One
- * that is pressed, the one that shows the scene alone, is in ink. The control of Motion is the one painted
+ * put away, so a press on one of them moves none of them. In a frame too narrow for the row, under 200px, it goes
+ * on to a second one, and no control is out of the player. Back and Next are 34px under a mouse or a trackpad and
+ * 44px, the size a thumb needs, where the pointer is a finger, and dimmed where there is no step to go to. The one
+ * that puts the actors back is there only while one stands elsewhere than before the first drag. One that is
+ * pressed, the one that shows the scene alone, is in ink. The control of Motion is the one painted
  * otherwise: a band of pink and blue that turns round it, as a line around it, with its name beside its sign from
  * `NAMED` on, in ink. Under a pointer the band fills it, with its sign and its name in white. It holds two signs, a
  * camera and the square that stops it, and the one that applies springs into the place of the other: once pressed
@@ -104,8 +104,8 @@ const FULL = 'box-shadow:inset 0 0 0 99px #0000;color:#fff'
  *
  * In a canvas the actor under a pointer that hovers stands out, which the player marks `over`: the contour of its
  * shape is nearly twice as heavy, and its name is written in the paper on the ink, as no other name is. The routes
- * that end on it, `over` too, are drawn in the ink, a little heavier than a route and lighter than one a message is
- * on, and every other route of the drawing, which is then marked `hover`, is fainter than it was. Whoever is at the
+ * that end on it, `over` too, are drawn in the ink, heavier than a route and, on the floor, lighter than one a message
+ * is on, and every other route of the drawing, which is then marked `hover`, is fainter than it was. Whoever is at the
  * other end of none of them is `aside`, as faint as an actor that stands back under Motion, a moment after the
  * pointer came: one that only passes over an actor dims nobody. The two rules of the routes name the drawing as an
  * element: they have to win over the rule a drawing with every link carries in its own stylesheet, which is as
@@ -113,9 +113,9 @@ const FULL = 'box-shadow:inset 0 0 0 99px #0000;color:#fff'
  *
  * On a map that is handed in, which the player marks `tritone-map`, the actor that has the keyboard and the one that
  * is picked are lit the same way, and every route is one a message is on, all the time: the routes of the actor that
- * is lit keep the ink and what runs along them, and every other route is as faint as a route of a story is then, with
- * what runs along it. So is every ring, which says who takes part in the step: on a map, whoever has a link, so it
- * would say nothing of the actor that is lit, and a ring in the ink around an actor that stands aside reads as lit.
+ * is lit keep their colour and what runs along them, and every other route is as faint as a route of a story is then,
+ * with what runs along it. Fainter too is the card over the one of who takes part in the step (`.ring.on`): on a map,
+ * whoever has a link, so it would say nothing of the actor that is lit, and on one that stands aside it reads as lit.
  * Its actors are buttons, and a pointer over one in a page says so. The one the keyboard reached wears a ring in the
  * ink, as a button of the player does, and one a press gave the keyboard to wears none, being lit: a browser rings any
  * shape that has the keyboard, however it came to have it.

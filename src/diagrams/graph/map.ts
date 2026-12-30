@@ -7,10 +7,10 @@ import type { Graph } from './types'
  *
  * - A node is an actor with its id, its name and its icon: with one its picture is the icon, and with none the shape of
  *   `service`. It stands in the group it stands in directly, as an actor stands in the innermost zone it is declared in.
- * - A group is a zone, in the one it is in, and in a colour of `TONES`, in turn: the five that are no grey. An
- *   outermost group has the colour `tone` gives it in the other models, so it has the same place among them in every
- *   model. A group in a group takes the next in turn, and never the colour of the group around it: a system drawn
- *   inside one cloud is not one colour.
+ * - A group is a zone, in the one it is in, and in a colour of `TONES`, in turn: the five that are no grey. They are
+ *   the colours of a story, not the five the models in space give the outermost groups in turn. A group in a group
+ *   takes the next in turn, and never the colour of the group around it: a system drawn inside one cloud is not one
+ *   colour.
  * - Every edge is a message of the one step, which plays with the one before it, so they all run at once, and carries
  *   no label: a hundred labels at once are no map, and the side of the player says them for the node that is picked. An
  *   edge from a node to itself has no route to run along, and is left out.

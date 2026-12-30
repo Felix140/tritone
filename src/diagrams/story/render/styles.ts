@@ -3,15 +3,25 @@ import { TONES } from '../types'
 export const MONO = "ui-monospace,'JetBrains Mono',SFMono-Regular,Menlo,Consolas,monospace"
 
 /**
+ * The paper, the ink and the soft ink of a drawing in each theme, as the stylesheet below has them: what a film
+ * answers, for whoever writes words over its pictures, where no stylesheet can be asked.
+ */
+export const COLOURS = {
+  light: { paper: '#ffffff', ink: '#111111', soft: '#6b6b6b' },
+  dark: { paper: '#010101', ink: '#ededed', soft: '#8f8f8f' },
+}
+const { light, dark } = COLOURS
+
+/**
  * Theme of the story diagram. A host page restyles it by setting the public `--tritone-*` properties on any
  * ancestor; each falls back to a light and a dark default. The rules only read the resolved `--t-*` values.
  */
 const tokens = `
 .tritone-story,.tritone-story-scene{color-scheme:var(--tritone-scheme,light dark);
---t-paper:var(--tritone-paper,light-dark(#ffffff,#010101));
+--t-paper:var(--tritone-paper,light-dark(${light.paper},${dark.paper}));
 --t-card:var(--tritone-card,light-dark(#f4f4f4,#151515));
---t-ink:var(--tritone-ink,light-dark(#111111,#ededed));
---t-soft:var(--tritone-soft,light-dark(#6b6b6b,#8f8f8f));
+--t-ink:var(--tritone-ink,light-dark(${light.ink},${dark.ink}));
+--t-soft:var(--tritone-soft,light-dark(${light.soft},${dark.soft}));
 --t-grid:var(--tritone-grid,light-dark(#ebebeb,#1a1a1a));
 --t-sky:var(--tritone-sky,light-dark(#a8c5f0,#4f73ab));
 --t-amber:var(--tritone-amber,light-dark(#f4d58d,#a8873f));

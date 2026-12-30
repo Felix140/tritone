@@ -1,6 +1,6 @@
 /**
  * The text of a diagram carried in an address (`embed.html#…`, `svg/….svg`): its source. A source that carries its
- * text has one of three forms, told apart by its first sign:
+ * text has one of three forms, told apart by a sign of it, a `~` at its start or a `%` anywhere:
  *
  * - `~`, then the text deflated, as URL-safe base64: what `pack` writes, a third to a half as long as the others.
  * - The text as URL-safe base64 of its UTF-8 bytes: what `encode` writes, at once, for a caller that cannot wait.
@@ -23,7 +23,8 @@ const UNPACKED = 256_000
 
 /**
  * The longest source a link carries, in characters: past it a link is a wall to read and to copy, so the Share window
- * of the editor keeps the diagram sealed instead, and hands out a link that names it. Every sample is under it.
+ * of the editor keeps the diagram sealed instead, and hands out a link that names it. Every sample but one is under it:
+ * `roadmap`, as much as a trail holds, is past it.
  */
 export const CARRIED = 2_000
 

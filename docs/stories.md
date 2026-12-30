@@ -308,7 +308,7 @@ step The day is counted
 
 - Each flow is held to what one story holds: up to seven steps read best, and past twelve a reader loses the
   thread. Tritone counts the steps of each flow on their own, and names a flow by its letter.
-- A flow may start with nobody the flow before it used, as the third one does: a walk starts where it likes.
+- A flow may start anywhere on the map, as the third one does, with no customer in it: a walk starts where it likes.
 - **Next** goes from the last step of one flow to the first of the next, and the list goes anywhere: a reader who
   only wants the refund never sees the payment.
 
@@ -838,7 +838,7 @@ mailer(service)[Mailer]
 | --- | --- |
 | Start | Open the live editor, load one from the **Samples** view, and change it |
 | Keep it readable | Three to eight actors and up to seven steps, one thing happening in each step and a sentence or two about it: see [what one story holds](language.md#what-one-story-holds) |
-| Keep labels whole | Messages and notes are cut at 36 characters, actor names at 24. Between two neighbours, a label of 16 characters or fewer stays beside its route; a longer one is placed over the actors, further from it |
+| Keep labels whole | Messages and notes are cut at 36 characters, actor names at 24, or at 28 on a [flat](language.md#the-flat-view) map. Between two neighbours, a label of 16 characters or fewer stays beside its route; a longer one is placed over the actors, further from it |
 | Have it written for you | Give an agent [the story language](language.md) and one example of this page, and say what to explain |
 | Choose the shape of an actor | The [kinds](README.md#actors), by what the actor is: software (`service`, `database`, `queue`, `ai`…), devices and people (`laptop`, `phone`, `user`, `team`), organisations (`company`, `bank`, `store`…), things that change hands (`money`, `document`, `package`…), and what a text says (`book`, `check`, `flag`, `warning`) |
 | Show which actors belong together | Give them one [colour](language.md#colours): `fin(team)[Finance] in mint` |

@@ -115,9 +115,9 @@ end
 ```
 
 A phase groups the milestones written between its `phase` line and its `end`: a quarter, a stage of the work. Each
-of them wears the name of the phase as a badge over its title and takes its colour, and so does the stretch of
-road that leads to it. The name is on every card, so a station keeps its context when a reader zooms in on it
-alone.
+of them wears the name of the phase as a badge over its title and takes its colour, and on the floor so does the
+stretch of road that leads to it: the line of a chart is grey in every phase. The name is on every card, so a
+station keeps its context when a reader zooms in on it alone.
 
 - The colour is one of six: `sky`, `amber`, `lilac`, `mint`, `coral` and `sand`. A phase with no `in` takes the
   next of `sky`, `lilac`, `coral`, `mint` and `amber`, in the order the phases are written.
@@ -195,13 +195,14 @@ end
 
 A milestone takes a [kind](language.md#kinds), the shape of its station, in parentheses before or after its
 title: one of the kinds an actor of a story takes, by any of its names. On the floor the shape stands by the road,
-as large as an actor of a story. In a chart it is a small picture before the title.
+as large as an actor of a story. In a chart it is a small picture before the title, and a milestone with neither a
+kind nor an icon has none.
 
 | Written | Drawn |
 | --- | --- |
 | `milestone research(book)[Research]` | An open book |
 | `milestone billing[Billing](money)` | Two piles of coins: the kind reads the same after the title |
-| `milestone done[Done]` | With no kind, a `check`: a ticked box. A kind that does not exist is a `service`, as in a story |
+| `milestone done[Done]` | With no kind, a `check` on the floor, a ticked box, and no picture in a chart. A kind that does not exist is a `service`, as in a story, or the icon of that name where a pack has one |
 | `milestone launch(browser)[Launch] icon rocket` | The shape of the kind, with the [icon](language.md#icons) as a badge at its upper right |
 | `milestone audit[Security audit] icon shield-check` | With an icon and no kind, the icon is the picture of the milestone: on the floor it stands on a plinth, as the icon of an actor does |
 
@@ -309,9 +310,10 @@ the top, and what is not a sentence is a badge:
 | Each metric it sets | A chip in its colour: the number of the slide |
 | Who carries it | After a disc with their initials |
 
-The number of a milestone stands in a ring that closes as the way goes on: a third of it at the fourth milestone
-of twelve, whole at the last. Marked words have the stroke of a marker under them, on every line they reach. What
-`start` and `goal` say is a card too: their words, under a badge, **START** and **GOAL**.
+On the floor the number of a milestone stands at the corner of its card, in a ring that closes as the way goes on: a
+third of it at the fourth milestone of twelve, whole at the last. In a chart it is on its stop, with no ring. Marked
+words have the stroke of a marker under them, on every line they reach. What `start` and `goal` say is a card too:
+their words, under a badge, **START** and **GOAL**.
 
 ## Two views
 
@@ -431,8 +433,9 @@ alike. The first slide is the start: the camera rests on its card, and nothing w
 A slide, from one press to the next:
 
 1. **Next**, or the right arrow, leaves the slide on screen: its card steps back, and the walk sets off at once.
-2. The camera rides with the walk, and is at the next station a moment before the ball. There it rests, on that
-   station alone, with the card as large as the stage shows it whole.
+2. The camera rides with the walk, around the turn at the end of a row of a chart too, and is at the next station
+   a moment before the ball. There it rests, on that station alone, with the card as large as the stage shows it
+   whole.
 3. As the walk lands the station comes, part by part, in about a second: the speaker talks over a card that
    builds row by row.
 
@@ -452,14 +455,15 @@ What the room sees on the way, for a reader who wants every part of it:
   so the ball is in sight all the way: the talk goes from one slide to the next along the road, and never cuts.
 - **The mist.** The road comes out of a mist. On the floor the road is whole and in its colours as far as the
   ball, and fades into the floor just ahead of it: no line says where the walked road ends, and the mist draws
-  back with the ball, with the pool of light under it. In a chart the stretch that is walked takes its colour as
-  it is walked. The stations ahead are their stops alone: what has not been said yet is not on the stage.
+  back with the ball, with the pool of light under it. In a chart, whose line is grey, the stretch that is walked
+  comes into the ink as it is walked. The stations ahead are their stops alone: what has not been said yet is not on
+  the stage.
 - **The size of a card.** On a stage of 1280 by 720 pixels the title of a card of the trail of
-  [all of it, in one trail](#all-of-it-in-one-trail) is written some 37 pixels tall and a line of it 25, and those
-  of a card with every part some 28 and 19.
+  [all of it, in one trail](#all-of-it-in-one-trail) is written 33 to 37 pixels tall and a line of it 22 to 25, and
+  those of a card of [a trail at its fullest](#a-trail-at-its-fullest) 23 to 27 and 16 to 18.
 - **The station.** Its plaza swells on the road. Its shape falls onto the floor, its shadow growing under it, and
   gives as it lands. Two rings spread from the plaza. The card opens from its tip, its number springs onto its
-  corner as its ring closes, and its rows come one after the other, each rising into place: its badges, each
+  corner in its ring, and its rows come one after the other, each rising into place: its badges, each
   growing from its pill, its title, as the tab is drawn across under it, its tags, each thing it takes, each risk,
   who carries it. The stroke of a marker is drawn across the words it marks as their line lands. A metric grows
   from its chip: it is the number of the slide.
@@ -493,8 +497,8 @@ https://your-host/embed.html?motion&step=3#<source>
 
 **A picture, where only an image is allowed**: a README, an issue. The
 [Markdown image](embedding.md#3-markdown-image) of a trail is one SVG that walks the whole way in a loop, with its
-title, its subtitle and every card, and no narration. The link around the image opens the trail for reading, with
-its controls.
+title, its subtitle and every card, what is said at each milestone included. The link around the image opens the
+trail for reading, with its controls.
 
 ```markdown
 [![The way to the paid plan](https://your-host/svg/<source>.svg)](https://your-host/live.html?view#<source>)
@@ -511,7 +515,7 @@ written at any width, and there is no Motion, which is a control of a canvas.
 
 ```html
 <script type="module">
-  import { defineElement } from 'https://cdn.jsdelivr.net/npm/tritone@0.10.0/dist/tritone.js'
+  import { defineElement } from 'https://cdn.jsdelivr.net/npm/tritone@0.11.0/dist/tritone.js'
   defineElement()
 </script>
 
@@ -605,7 +609,7 @@ end
 
 ### A migration, told flat
 
-Five moves out of a data centre, each with what could stop it. It is drawn flat: a migration is read in a
+Five moves out of a data centre, with what could stop them. It is drawn flat: a migration is read in a
 document, card by card, more often than it is shown to a room.
 
 ```tritone flat
@@ -754,7 +758,7 @@ milestone paint(home)[Paint and move back in]
 
 - The kinds are those of a story, and many are not software: a `document`, a `truck`, a `package`, a `home`.
   `government` is another name of `bank`, a front of columns. `firstfix` has no kind, and is a `check`.
-- `by` is words: a day here, a week or a quarter in the trails above. Nothing is drawn to scale.
+- `by` is words: a day here, a week or a month in the trails above. Nothing is drawn to scale.
 - Two `tag` lines on one card, for the two trades that work that week.
 
 ## What one trail holds
@@ -772,10 +776,10 @@ whole, so the more it holds the smaller it is written. Keep the full cards for t
 
 ### A trail at its fullest
 
-Eighteen months of a company in four phases and twelve milestones, each with its tags, what it takes, a risk, its
-numbers and who carries it, and the words to keep marked all along. It is as much as one trail holds. On most
-stages it opens as [a map](#from-far-a-map): play it with Motion on, or zoom in on a card, then see it flat, where
-it folds into rows.
+Eighteen months of a company in four phases and twelve milestones, each with its tags, what it takes and who carries
+it, most with a risk and their numbers, and the words to keep marked all along. It is as much as one trail holds. On
+most stages it opens as [a map](#from-far-a-map): play it with Motion on, or zoom in on a card, then see it flat,
+where it folds into rows.
 
 ```tritone
 trail From a prototype to a Series A
@@ -952,22 +956,22 @@ For a reader who wants to know what is on the drawing, and how large.
 lines of the floor, far and near in turn, with a plaza at each station. The shape of a station stands behind its
 plaza. Its card is a sign with a tip towards the station, over the shape of a far station and before the plaza of a
 near one, with the number of the milestone on a disc at its corner and its title on a tinted tab. Each stretch of
-road takes the colour of the station it reaches. The goal carries the last milestone’s colour. A broken line runs
+road takes the colour of the station it reaches. The goal carries the last milestone's colour. A broken line runs
 down the middle of the road, with two arrows in the middle of each stretch that say which way it goes, and is
 whole as far as the way has been walked. A pool of light in the colour of the station lies on the floor where the
 way has got to, in a chart too.
 
-The floor has air. A card is 288 units wide with 24 around its words, a line of what it takes is written 17 units
-tall and its title 25. The stations are 346 apart, further than a card is wide: each card has a stretch of the
+The floor has air. A card is 336 units wide, its words 288 with 24 around them, a line of what it takes is written 17
+units tall and its title 25. The stations are 346 apart, further than a card is wide: each card has a stretch of the
 road to itself, with a whole card of floor between two cards on one side of the road, and the tip of a card stops
 30 short of the shape or the plaza it points at. A card of a chart is 248 wide, with 120 between two columns and
 136 from the longest card of a row to the next row.
 
-**Flat** uses a dotted line that folds around the outside of rows of up to four stations. Each coloured
-circle leads down to its text along a short rule. The height of the tallest callout determines where the
-next row begins. In a player with a stage narrower than 520 pixels, the stations form one vertical column.
-A narrow canvas frames the current leg when changing steps, and the start alone at the first step, where nothing
-walks. **Show the whole diagram** fits the entire column.
+**Flat** uses a dotted line that folds around the outside of rows of up to four stations. Each coloured circle has
+its text under it, beside a thin rule as long as the card. The height of the tallest callout determines where the
+next row begins. In a player with a stage narrower than 520 pixels, the stations form one vertical column. A narrow
+canvas frames the current leg when changing steps, and the start alone at the first step, where nothing walks.
+**Show the whole diagram** fits the entire column.
 
 ## Limits
 

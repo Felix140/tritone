@@ -29,6 +29,11 @@ export interface StoryView {
   loop?: boolean
   /** False draws the settled end of the step: for reduced motion. */
   motion?: boolean
+  /**
+   * The second the picture is of, counted from the start of what is drawn, a step or the whole loop: the drawing as it
+   * is then, and still. A picture for each frame of a film is a film: see `filmStory`.
+   */
+  at?: number
   /** Paints the paper behind the drawing: for a picture that stands on its own, with no player or page of ours around it. */
   paper?: boolean
   /** Lays the floor far past the frame: for a stage that shows more than the drawing, as a canvas does. */
@@ -53,7 +58,7 @@ export interface StoryView {
    */
   icons?: Map<string, FoundIcon>
   /**
-   * The cells an actor stood on since a pointer took it, while it is dragged. A large flat map draws their rows and
+   * The cells an actor stood on since a pointer took it, while it is dragged. A flat map draws their rows and
    * their columns whole until it is let go, as if somebody still stood there: a row that went thin when the actor left
    * it would take the rest of the map with it, and the cell under a pointer that has not moved would be another one.
    */
@@ -130,7 +135,8 @@ const card = (u: number, v: number, icon: FoundIcon) => {
  * A step as a camera follows it: see `shot` in `camera.ts`. `hops` is its rounds, one after the other, and a
  * round is the messages that play together in it, most often one: each as the points it passes on the drawing, from the
  * foot of the actor that sends it, along its route, to the foot of the one that gets it, or from and to the point of
- * the edge of a zone where the route ends. `holds` is, for each round, the part of the drawing, as a viewBox, that
+ * the edge of a zone where the route ends. `runs` is the same rounds, each message as its route alone, with no foot:
+ * the line what runs along it is on, which starts and ends short of an actor. `holds` is, for each round, the part of the drawing, as a viewBox, that
  * holds who plays in it: every actor that sends or gets one of its messages, with what the step says over it, the
  * whole of their routes and the labels of those messages. `group` is the part that holds everyone who takes part in
  * the step with all the step says, a zone as its whole plate and its title. `who` is, for each round, the ids of who
@@ -140,6 +146,7 @@ const card = (u: number, v: number, icon: FoundIcon) => {
  */
 export interface Play {
   hops: number[][][][]
+  runs: number[][][][]
   holds: number[][]
   group: number[]
   who: string[][]
@@ -329,7 +336,7 @@ function abreast(
     const [p, q] = end === links[i].from ? found[i] : [found[i].at(-1)!, found[i].at(-2)!]
     return q ? `${Math.sign(q[0] - p[0])} ${Math.sign(q[1] - p[1])}` : ''
   }
-  // whether a route is one of more than `FAN` that say the same of an end on one side of it
+  // whether a route is one of more than `fan` that say the same of an end on one side of it
   const crowds = new Map<string, boolean>()
   const crowded = (i: number, end: string) => {
     const key = `${i} ${end}`
@@ -967,14 +974,17 @@ export function framing(
     return [left, top, right - left, bottom - top]
   }
   const hops: number[][][][] = []
+  const runs: number[][][][] = []
   const who: string[][] = []
   const playing: Box[][] = [] // what each round holds
   steps[k].messages.forEach((m, j) => {
     const r = routes.get(pair(m))!
     const foot = (id: string) => (placed.has(id) ? [at(...placed.get(id)!)] : [])
-    const way = [...foot(m.from), ...sampled(r, at, m.from !== r.from), ...foot(m.to)]
+    const run = sampled(r, at, m.from !== r.from)
+    const way = [...foot(m.from), ...run, ...foot(m.to)]
     const round = rounds[k][j]
     hops[round] = [...(hops[round] ?? []), way]
+    runs[round] = [...(runs[round] ?? []), run]
     who[round] = [...(who[round] ?? []), m.from, m.to]
     playing[round] = [
       ...(playing[round] ?? []),
@@ -995,6 +1005,7 @@ export function framing(
   ]
   return {
     hops,
+    runs,
     holds: playing.map(around),
     group: group.length ? around(group) : frame,
     who,
@@ -1045,7 +1056,7 @@ export const DEFS = `<defs><pattern id="tritone-grid" x="${(-W / 2).toFixed(3)}"
  * stage there, with nothing drawn again. `most` is how many times as large as the drawing has them a canvas may write
  * its labels: on the floor as large as no more names stand away from their shapes than at the drawing's own size, up
  * to twice as large, which the floor works out the first time it is asked, as only a canvas asks; on a flat map as
- * large as its names still stand in their cells. `ways` is its routes, for a player to
+ * large as its names still stand on their cards. `ways` is its routes, for a player to
  * know each on its stage: see `wiring`. `feet` is where every actor of the story stands on the drawing, the point a
  * shape that comes or leaves grows from or shrinks into, whether it is on the stage at this step or not.
  */
@@ -1162,8 +1173,9 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
     const [pa, pb] = [placed.get(a.id)!, placed.get(b.id)!]
     return pa[0] + pa[1] - (pb[0] + pb[1])
   })
-  // a shape is drawn `SMALL` times as far from the corner of the floor, then all of it made that much smaller: it
-  // stands where its actor does. The plinth of an icon has its card. `boxes` are the shapes as the screen has them
+  // a shape is drawn further from the corner of the floor, its place over `SMALL`, then all of it made `SMALL` times as
+  // large: it stands where its actor does. The plinth of an icon has its card. `boxes` are the shapes as the screen
+  // has them
   const drawn = story.actors.map((actor) => {
     const [u, v] = placed.get(actor.id)!
     const kind = kindOf(actor.kind, icons)
@@ -1200,6 +1212,7 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
           y: bottom + 11,
           text: clip(actor.label, 24),
           cls: 'name',
+          actor: actor.id,
           // it comes with its actor, which `lay` says
           a: 0,
           b: Infinity,
@@ -1454,7 +1467,7 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
   const ways = wiring(routes, iso)
   const footing = new Map(story.actors.map((actor, i) => [actor.id, feet[i]]))
   // On a map, the ring on the floor around each actor that takes part in the step on screen, a little wider than its
-  // shadow, as a flat map draws one around its picture
+  // shadow, where a flat map draws the card of the actor once more
   const rings = mapped
     ? new Map(
         story.actors.map((actor, i) => [
@@ -1563,12 +1576,22 @@ export function groundStory(story: Story, asked: StoryView = {}): (view?: StoryV
 export const drawStory = (story: Story, view: StoryView = {}) => groundStory(story, view)(view)
 
 /** A complete, self-styled `<svg>` of the story: of `drawing`, for whoever drew it to keep something of it. */
-export function renderStory(story: Story, view: StoryView = {}, drawing = drawStory(story, view)): string {
+export function renderStory(
+  story: Story,
+  view: StoryView = {},
+  drawing = drawStory(story, view),
+  frame?: readonly number[],
+): string {
   const { viewBox, body } = drawing
-  // an intrinsic size, for when the file is used as an image; in a page the stylesheet makes it fluid
-  const [x, y, width, height] = viewBox.split(' ')
-  // an image cannot see the page it lands on: without its own paper its ink may be drawn on a page of the same colour
-  const paper = view.paper ? `<rect class="paper" x="${x}" y="${y}" width="${width}" height="${height}" rx="16"/>` : ''
+  // an intrinsic size, for when the file is used as an image; in a page the stylesheet makes it fluid. A frame of a
+  // film has the size of the film, whatever part of the drawing it shows
+  const [x, y, ...size] = viewBox.split(' ')
+  const [width, height] = frame ?? size
+  // an image cannot see the page it lands on: without its own paper its ink may be drawn on a page of the same colour.
+  // The paper of a frame of a film reaches its corners
+  const paper = view.paper
+    ? `<rect class="paper" x="${x}" y="${y}" width="${size[0]}" height="${size[1]}"${frame ? '' : ' rx="16"'}/>`
+    : ''
   // the rules of the plates come with the zones, those of a plate that answers with a message to a zone, those of
   // icons with icons, that of the entries of the legend with a message that carries one, and those of every link at
   // once and of a stream with a view that asks for it: a story with none of them is drawn as it was before there were
@@ -1596,9 +1619,9 @@ export function renderStory(story: Story, view: StoryView = {}, drawing = drawSt
  * drawing and back. A player is handed one: `isometric`, the floor seen at an angle, unless the story was asked for
  * flat, which `flat/` sees from straight above. The cells are the same in both: only where an actor with no `at`
  * stands, and how the floor is drawn, are each one's own. The way to the drawing, `of`, is that of the drawing of
- * `story`, where it has one of its own: a large flat map has wider cells, and draws the rows and the columns nobody
- * stands on thinner, so its way changes with where its actors stand. It is asked for once for all the points of a
- * drawing, with the cells that drawing was told to keep whole: see `kept` of a view.
+ * `story`, where it has one of its own: a flat map draws the rows and the columns nobody stands on thinner, or as wide
+ * as the routes along them ask, so its way changes with where its actors stand. It is asked for once for all the
+ * points of a drawing, with the cells that drawing was told to keep whole: see `kept` of a view.
  *
  * A drawing is a step drawn over what the story is on it whatever step is on screen, `ground`: where everyone stands,
  * the plates, every route, the names, the frame. `draw` works that out for the one step it draws; `ground` works it out

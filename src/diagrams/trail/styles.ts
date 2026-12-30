@@ -58,5 +58,12 @@ export const ribbonCss = `
 .tritone-story-scene.road .chart .walked,.tritone-story-scene.road .chart .route.now:not([pathLength]){stroke-dasharray:0 10;stroke-width:4;stroke-linecap:round}
 .tritone-story-scene.road .arrival{fill:none;stroke:var(--t-ink);stroke-width:2}.tritone-story-scene.road .quiet{display:none}
 .tritone-story-scene.road .station.rest :is(.callout,.stem){opacity:.4}
-.tritone-canvas .tritone-story-scene.road [data-actor]{cursor:grab}
-@media (prefers-reduced-motion:reduce){.tritone-story-scene.road .journey{display:none}.tritone-story-scene.road .quiet{display:inline}}`
+.tritone-canvas .tritone-story-scene.road [data-actor]{cursor:grab}`
+
+/**
+ * The rule that shows a reader who asked for less motion a trail settled, with nothing that walks: for every drawing
+ * of one but the picture of a second, which is a frame of a film and answers no preference of who looks at it. A
+ * browser applies a rule like this one to a picture a canvas draws too.
+ */
+export const quietCss =
+  '@media (prefers-reduced-motion:reduce){.tritone-story-scene.road .journey{display:none}.tritone-story-scene.road .quiet{display:inline}}'

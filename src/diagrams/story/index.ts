@@ -1,10 +1,13 @@
-import type { Diagram } from '../../shared/diagram'
+import type { Diagram, FilmOptions } from '../../shared/diagram'
 import { findIcons } from '../../shared/icons'
 import { isStory } from './language/detect'
 import { arrange, parseStory, TritoneError } from './language/parser'
 import { mountStory } from './mount/player'
-import { iconNames, isometric, renderStory } from './render/renderer'
+import { lit, shot, underway } from './render/camera'
+import { iconNames, isometric, type Projection, renderStory } from './render/renderer'
+import { COLOURS } from './render/styles'
 import { tools } from './render/tools'
+import { type Story, WHOLE } from './types'
 
 /**
  * How a story is seen: on the floor, or flat when its model is `flat`. The flat view is fetched the first time a story
@@ -13,6 +16,19 @@ import { tools } from './render/tools'
  */
 export const seen = async (model?: string) =>
   model === 'flat' ? (await import('./flat/render')).flat(tools) : isometric
+
+/**
+ * A story as the pictures of a film, in the frame `options` say and seen as `projection` sees it: see `filmStory` of
+ * film.ts. What directs a film is fetched the first time one is asked for, so a page that makes no film never asks for
+ * it, and is handed what it shares with the page, as the flat view is. The icons the story names are found first. A
+ * story with no step has nothing to film, and says so as a mistake of its text.
+ */
+export async function filmStory(told: Story, projection: Projection, options: FilmOptions) {
+  if (!told.steps.length) throw new TritoneError(1, 'a film plays the steps of a diagram, and this one has none')
+  const [icons, { filmStory: direct }] = await Promise.all([findIcons(iconNames(told)), import('./film')])
+  const crew = { ...tools, lit, shot, underway, renderStory, colours: COLOURS, whole: WHOLE }
+  return direct(crew, told, projection, { ...options, icons })
+}
 
 /**
  * `story`: Tritone's own language. Actors on an isometric floor, or on the same floor seen from above as a flat map,
@@ -36,10 +52,12 @@ export const story: Diagram = {
     return mountStory(element, told, options, icons, projection)
   },
   arrange: (text, moved) => arrange(text, moved.at as Record<string, [number, number] | [] | undefined>),
+  film: async (text, options) => filmStory(parseStory(text), await seen(options.model), options),
 }
 
-// What the graph draws its model `flat` with, the flat map of stories: how a story is seen, its picture and its player.
-// A trail is drawn with them too, and takes the icons a story names and the mistake of a text with its line.
+// What the graph draws its model `flat` with, the flat map of stories: how a story is seen, its picture, its player and
+// the icons it names. A trail takes the last three, with the mistake of a text with its line and the tools, and is seen
+// in a way of its own. Both film what they play as a story with `filmStory`, above.
 // Another diagram reaches the story here, and takes nothing else of it but its words, `types.ts`: see package.test.ts
 export { iconNames, mountStory, renderStory, TritoneError }
 

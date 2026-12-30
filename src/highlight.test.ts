@@ -84,7 +84,7 @@ test('the icon of an actor and of a zone is painted as a colour is: the word, th
   )
 })
 
-test('the line of an error is marked, and Mermaid text is left unpainted', () => {
+test('the line of an error is marked, and of a Mermaid text only the comments are painted', () => {
   expect(highlight('story x\noops', 2).split('\n')[1]).toBe('<span class="ln bad">oops</span>')
   expect(highlight('flowchart LR\n  a --> b %% @a: note')).toBe(
     '<span class="ln">flowchart LR</span>\n<span class="ln">  a --&#62; b <span class="c">%% @a: note</span></span>',

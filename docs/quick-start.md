@@ -23,13 +23,13 @@ bun add tritone
 
 ```html CDN
 <script type="module">
-  import { mount, render } from 'https://cdn.jsdelivr.net/npm/tritone@0.10.0/dist/tritone.js'
+  import { mount, render } from 'https://cdn.jsdelivr.net/npm/tritone@0.11.0/dist/tritone.js'
 </script>
 ```
 
 The package has no dependency and carries its types for TypeScript. A page with no bundler takes the whole library
 as one file from a CDN, with the version in the address: jsDelivr as above, or
-`https://unpkg.com/tritone@0.10.0/dist/tritone.js`.
+`https://unpkg.com/tritone@0.11.0/dist/tritone.js`.
 
 ## A picture: `render`
 
@@ -107,7 +107,7 @@ defines `<tritone-diagram>`, which draws the text it holds:
 
 ```html
 <script type="module">
-  import { defineElement } from 'https://cdn.jsdelivr.net/npm/tritone@0.10.0/dist/tritone.js'
+  import { defineElement } from 'https://cdn.jsdelivr.net/npm/tritone@0.11.0/dist/tritone.js'
   defineElement()
 </script>
 
@@ -135,7 +135,7 @@ version Tritone reads, 12.3.0. Hand it to `initialize`:
 <div id="graph" style="height: 420px"></div>
 <script type="module">
   import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12.3.0/dist/mermaid.esm.min.mjs'
-  import { initialize, mount } from 'https://cdn.jsdelivr.net/npm/tritone@0.10.0/dist/tritone.js'
+  import { initialize, mount } from 'https://cdn.jsdelivr.net/npm/tritone@0.11.0/dist/tritone.js'
 
   initialize({ mermaid })
   const text = `flowchart LR
@@ -172,9 +172,10 @@ handle to the type of what it can do: [the API reference](api.md#the-handle) lis
 
 ## What it weighs
 
-In a project with a bundler, a page of stories loads `tritone` alone. The code that draws Mermaid text, each model
-and the flat view is fetched the first time a text needs it. The single file of a CDN holds everything at once, in
-one request. [What a page loads](api.md#what-a-page-loads) has the weight of every entry and of that file.
+In a project with a bundler, a page of stories loads `tritone` alone. The code that draws a trail, the code that
+draws Mermaid text, each model and the flat view are fetched the first time a text needs them. The single file of a
+CDN holds everything at once, in one request. [What a page loads](api.md#what-a-page-loads) has the weight of every
+entry and of that file.
 
 ## Next
 

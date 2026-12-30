@@ -10,7 +10,7 @@ import { bounds } from './kinds/shapes'
 import { arrange, parseStory, TritoneError, WORDS } from './language/parser'
 import * as layout from './layout'
 import { CELL, misplaced, moveActor, placeActors, plates, route } from './layout'
-import { lit, shot, TAIL } from './render/camera'
+import { lit, shot, TAIL, underway } from './render/camera'
 import { clock } from './render/clock'
 import * as labelling from './render/labels'
 import { type Box, settle, width } from './render/labels'
@@ -1137,6 +1137,73 @@ test('camera: messages that play together are one shot, and two flows apart are 
   }
 })
 
+test('camera: what is underway is where each message is, and as a round lands the way to where the next one leaves', () => {
+  const apart = 'a(server) at 0,0\nb(server) at 1,0\nc(server) at 7,0\nd(server) at 8,0'
+  const play = drawStory(parseStory(`story x\n${apart}\nstep s\n  a -> b: one\n  c -> d: two`), {
+    step: 0,
+    filmed: true,
+  }).play
+  const { runs, wait, hop } = play
+  // to a millionth of a unit: a second of the clock is not the part of a round to the last digit
+  const fine = (spans: number[][] | undefined) => spans?.map((span) => span.map((value) => Number(value.toFixed(6))))
+  // nothing is, before the first message leaves and once the last has landed
+  expect([0, wait - 0.01, wait + hop * 2, 99].map((t) => underway(play, t))).toEqual([
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+  ])
+  // One message is a point, where it is on its route at that second: the line it runs on, which starts and ends short
+  // of the feet a shot reads its way from
+  expect(runs.map((round) => round.length)).toEqual([1, 1])
+  expect(runs[0][0][0]).not.toEqual(play.hops[0][0][0])
+  for (const part of [0, 0.3, 0.74]) {
+    const [x, y] = along(runs[0][0], eased(part))
+    expect(fine(underway(play, wait + hop * part))).toEqual(
+      fine([
+        [x, x],
+        [y, y],
+      ]),
+    )
+  }
+  // From a quarter of its seconds before it lands it reaches ever more of the way to where the next one leaves from,
+  // which is far to the right and down, and never lets go of the message
+  const [leaves] = runs[1][0]
+  let reached = 0
+  for (const part of [0.8, 0.9, 0.97, 0.999999]) {
+    const [x, y] = along(runs[0][0], eased(part))
+    const [[left, right], [top, bottom]] = underway(play, wait + hop * part)!
+    const reach = (right - x) / (leaves[0] - x)
+    expect(fine([[left, top]])).toEqual(fine([[x, y]]))
+    expect([part, reach > reached, reach <= 1]).toEqual([part, true, true])
+    expect((bottom - y) / (leaves[1] - y)).toBeCloseTo(reach, 9)
+    reached = reach
+  }
+  // all of it as the one lands: the stage that holds it has what sets off next on it before it does
+  expect(reached).toBeCloseTo(1, 6)
+  // and from then on it is the next message alone: where the last one landed is nobody's to keep
+  expect(fine(underway(play, wait + hop + 1e-9))).toEqual(
+    fine([
+      [leaves[0], leaves[0]],
+      [leaves[1], leaves[1]],
+    ]),
+  )
+  // Messages that play together are in it together, however far apart, and the last round reaches for nothing
+  const together = drawStory(parseStory(`story x\n${apart}\nstep s\n  a -> b: one\n  and c -> d: two`), {
+    step: 0,
+    filmed: true,
+  }).play
+  for (const part of [0, 0.5, 0.9, 0.999]) {
+    const [near, far] = together.runs[0].map((way) => along(way, eased(part)))
+    expect(fine(underway(together, together.wait + together.hop * part))).toEqual(
+      fine([
+        [near[0], far[0]],
+        [near[1], far[1]],
+      ]),
+    )
+  }
+})
+
 test('camera: a message whose ends are further apart than the stage shows is the one the camera goes with, and it gets there first', () => {
   const holds = ([x, y, width, height]: number[], [px, py]: number[]) =>
     px > x && px < x + width && py > y && py < y + height
@@ -1160,11 +1227,12 @@ test('camera: a message whose ends are further apart than the stage shows is the
   const ends = shot(play, wait + hop * 0.999, room)
   expect([holds(ends, a), holds(ends, b)]).toEqual([false, true])
   expect(ends[0] + ends[2]).toBeCloseTo(play.holds[0][0] + play.holds[0][2], 6)
-  // Up to the middle of its way the message is in the shot, in the middle of it once the shot has left the first end,
-  // where it sets off slowly and is fastest. Then the camera goes ahead of it, and from two thirds of its seconds,
-  // three quarters of its way, it rests where the message lands, on who gets it, whole from the top of its shape to
-  // under its name: the reader sees where the message goes before it lands, and sees it come in. The shot only ever
-  // goes on, and never jumps: in a hundredth of the seconds it moves less than five hundredths of the way
+  // The message is in the shot all the way, in the middle of it up to the middle of its way, once the shot has left
+  // the first end, where it sets off slowly and is fastest. Then the camera goes ahead of it, never by so much that
+  // the message is out of the shot, and from seven tenths of its seconds it rests where the message lands, on who
+  // gets it, whole from the top of its shape to under its name: the reader sees where the message goes before it
+  // lands, and sees it come in. The shot only ever goes on, and never jumps: in a hundredth of the seconds it moves
+  // less than five hundredths of the way
   const whole = (seen: number[]) => holds(seen, [b[0], b[1] - 100]) && holds(seen, [b[0], b[1] + 60])
   const length = way.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - way[i][0], p[1] - way[i][1]), 0)
   let before = starts
@@ -1174,11 +1242,27 @@ test('camera: a message whose ends are further apart than the stage shows is the
     const dot = along(way, eased(part))
     const moved = Math.hypot(seen[0] - before[0], seen[1] - before[1])
     expect([hundredth, seen[0] >= before[0], moved < (5 * length) / 100, seen[2]]).toEqual([hundredth, true, true, 400])
-    if (part <= 0.5) expect([hundredth, holds(seen, dot)]).toEqual([hundredth, true])
+    expect([hundredth, holds(seen, dot)]).toEqual([hundredth, true])
     if (part >= 0.4 && part <= 0.5) expect(seen[0] + 200).toBeCloseTo(dot[0], 6)
     const rests = seen.every((value, i) => Math.abs(value - ends[i]) < 1e-6)
-    if (part >= 2 / 3) expect([hundredth, rests, whole(seen)]).toEqual([hundredth, true, true])
+    if (part >= 0.7) expect([hundredth, rests, whole(seen)]).toEqual([hundredth, true, true])
     before = seen
+  }
+  // On a way half as long again and a stage that shows less, the camera that only went ahead left the message out of
+  // the shot. It is in it at every moment, a tenth of the shot from its edges and more while it is on its way, and
+  // the shot rests later: by eight tenths of the seconds, with the message still to come in
+  const far = drawStory(parseStory('story x\na(server) at 0,0\nb(server) at 14,0\nstep s\n  a -> b: further'), {
+    step: 0,
+    filmed: true,
+  }).play
+  const lands = shot(far, far.wait + far.hop * 0.999, [300, 2000])
+  for (let hundredth = 1; hundredth < 100; hundredth++) {
+    const part = hundredth / 100
+    const seen = shot(far, far.wait + far.hop * part, [300, 2000])
+    const [x] = along(far.hops[0][0], eased(part))
+    const inside = Math.min(x - seen[0], seen[0] + seen[2] - x) / seen[2]
+    expect([hundredth, inside > (part > 0.1 && part < 0.9 ? 0.1 : 0)]).toEqual([hundredth, true])
+    if (part >= 0.8) expect([hundredth, seen]).toEqual([hundredth, lands])
   }
   expect([
     whole(shot(play, wait + hop / 2, room)),
@@ -1191,12 +1275,15 @@ test('camera: a message whose ends are further apart than the stage shows is the
 })
 
 test('camera: a play that says where to ride goes from one shot to the other ahead of what walks, then on to all', () => {
-  const told = parseStory('story x\na(server)[A]\nb(server)[B]\nstep one\n  a -> b: go')
+  const told = parseStory('story x\na(server)[A] at 0,0\nb(server)[B] at 3,0\nstep one\n  a -> b: go')
   const { play } = drawStory(told, { step: 0 })
+  // a shot about each end of the walk, and one of all
+  const [way] = play.hops[0]
+  const [a, b] = [way[0], way.at(-1)!].map((end) => end.map(Math.round))
   const [from, to, all] = [
-    [0, 0, 100, 80],
-    [300, 40, 120, 90],
-    [-50, -50, 600, 400],
+    [a[0] - 150, a[1] - 100, 300, 200],
+    [b[0] - 180, b[1] - 110, 360, 220],
+    [-250, -250, 900, 700],
   ]
   const riding = { ...play, ride: [from, to], group: to }
   const { wait, hop } = riding
@@ -1211,6 +1298,29 @@ test('camera: a play that says where to ride goes from one shot to the other ahe
     expect(gone - message).toBeLessThan(1 / 6)
   }
   for (const part of [5 / 6, 0.9, 1, 1.5, 9]) expect(round(shot(riding, wait + hop * part))).toEqual(to)
+  // Where the walk leaves the way between the two shots, as around the end of a row of a chart, the shot goes aside
+  // with it: what walks is in it at every moment, and it is the two shots at the two ends all the same
+  const aside = { ...riding, hops: [[[a, [a[0], b[1] + 400], b]]] }
+  for (let part = 0.05; part < 1; part += 0.05) {
+    const [x, y, width, height] = shot(aside, wait + hop * part)
+    const [px, py] = along(aside.hops[0][0], eased(part))
+    expect([part, px > x && px < x + width && py > y && py < y + height]).toEqual([part, true])
+  }
+  expect(shot(aside, wait + hop / 2)[1]).toBeGreaterThan(Math.max(from[1], to[1]) + 100)
+  expect([0, 1].map((part) => round(shot(aside, wait + hop * part)))).toEqual([from, to])
+  // What walks is asked no more room on a side than it has there where the shot rests. A station of a chart stands
+  // under the top of its shot, nearer than a quarter of it, and the shots of a row are not one height: a walk along
+  // the row moves the shot along it and no other way, and what walks is as far from the edge behind it as at rest
+  const level = [a, [a[0] + 600, a[1]]]
+  const [left, right] = level.map(([x, y], i) => [x - 70, y - 40, 384, 240 + 60 * i])
+  const row = { ...riding, hops: [[level]], ride: [left, right], group: right }
+  for (let part = 0; part <= 1; part += 0.05) {
+    const [x, y, width] = shot(row, wait + hop * part)
+    const [px] = along(level, eased(part))
+    expect(y).toBeCloseTo(a[1] - 40, 6)
+    expect([part, px >= x && px < x + width]).toEqual([part, true])
+  }
+  expect(a[0] + 300 - shot(row, wait + hop / 2)[0]).toBeCloseTo(70, 6)
   // told another place to end on, it goes there once the message has landed, slowly at both ends
   const ending = { ...riding, group: all }
   expect(round(shot(ending, wait + hop))).toEqual(to)
@@ -1284,7 +1394,7 @@ test('renderer: what runs along a route passes under every label, and the patch 
     return solid[i - 1] + ((solid[i] - solid[i - 1]) * (part - a)) / (b - a || 1)
   }
   // A dot, and where it is at each hundredth of its seconds: on the way it is moved along, which goes the way its
-  // message goes, as far along the part of it a dot runs, which ends behind the tip, as `eased` says
+  // message goes, all of it, to the end of its line, as far along as `eased` says
   const hop = 1.3
   const runs = Array.from(
     body.matchAll(/keyPoints="0;0;([\d.]+);[\d.]+" keyTimes="[^"]+" path="M([^"]+)"/g),
@@ -1874,8 +1984,8 @@ test('renderer: what runs along a route sets off slowly and slows down to land, 
       const [, leaves, lands] = dot.times
       for (let tenth = 0; tenth <= 10; tenth++) {
         const t = leaves + ((lands - leaves) * tenth) / 10
-        // where a browser has the dot is where `eased` says of the part of the way it runs, which ends behind the tip,
-        // to the fourth digit, and the head of the line is there
+        // where a browser has the dot is where `eased` says of its way, all of which it runs, to the fourth digit, and
+        // the head of the line is there
         const gone = smil(dot.times, dot.curve, [0, 0, dot.end, dot.end], t)
         const head = 1 - smil(line.times, line.curve, [1, 1, line.end, line.end], t)
         const [here, there] = [along(dot.way, gone), along(line.way, head)]
@@ -3088,7 +3198,7 @@ test('moving an actor in a zone: it stays on its plate or the cell is refused, a
 
 test('renderer: a zone is a plate under the routes and the shapes, with its title over them', () => {
   const told = parseStory(zoned)
-  // the second step, where the three are on the stage: see the next test
+  // the second step, where the three are on the stage: see the test after the next
   for (const view of [{ step: 1 }, { step: 1, motion: false }, { loop: true }, { step: 1, labels: 1.6 }]) {
     const { body, viewBox } = drawStory(told, view)
     // an outer plate before the ones in it, all of them on the floor and before every route and every shape, each
@@ -3148,7 +3258,7 @@ test('renderer: a zone with no name, as a box of Mermaid may be, has its plate a
     for (const view of [{ loop: true }, { step: 1, motion: false }]) {
       const svg = renderStory(told, view, seen.draw(told, view))
       const plates = Array.from(svg.matchAll(/class="plate[^"]*" data-zone="([\w-]+)"/g), ([, id]) => id)
-      // (on a map the title of a zone in a zone says so, `in`, for a canvas to leave it out from far)
+      // (on a map the title of a zone in a zone says so, `inner`, for a canvas to leave it out from far)
       const titles = Array.from(svg.matchAll(/<g class="pill zone(?: inner)?" data-zone="([\w-]+)"/g), ([, id]) => id)
       // on the floor a picture that loops has each size a plate takes, and its title by each
       const grows = seen === isometric && 'loop' in view
@@ -3868,8 +3978,8 @@ test('renderer: no label of a step lies over the end of its route on the edge of
     const { path, from } = routes.get(pair(told.steps[1].messages[0]))!
     const [x, y] = at(...(from === 'prod' ? path[0] : path[path.length - 1]))
     // At the second step, at the drawing's own size and at every size a canvas gives its labels, up to twice it: the
-    // tip of a line that plays reaches 7.2 units back from its end and 6 to each side, and the dot that lands is 6.25
-    // across, so no box of a label comes within 10 of the end
+    // tip of a line that plays reaches 6 units back from its end and 5 to each side, and the dot that lands 6.25 from
+    // its middle, so no box of a label comes within 10 of the end
     for (const labels of [undefined, 1.2, 1.4, 1.6, 1.8, 2]) {
       const over = pills(draw(told, { step: 1, labels }).body).filter(
         (label) => Math.abs(label.x - x) < label.w / 2 + 10 && Math.abs(label.y - y) < label.h / 2 + 10,
