@@ -61,6 +61,7 @@ type Reel = Awaited<ReturnType<typeof reel>>
  * pixels of the frame, over the pictures of the film at thirty a second, and in how many of them something runs: a
  * message on its way, or what walks in a trail. A film plays a step 1.6 times as fast as its clock says. It is read
  * on the route alone (`runs` of a play), where the dot is, and not from the foot of who sends it, where a shot starts.
+ * And the turns of the film: each picture a round sets off in after another of its step.
  */
 function running({ steps, to, box }: Reel, { story, projection }: { story: Story; projection: Projection }) {
   const { frame, clear = [0, 0] } = to
@@ -68,14 +69,18 @@ function running({ steps, to, box }: Reel, { story, projection }: { story: Story
   const ground = projection.ground(story, view)
   const first = story.flows?.[to.flow ?? 0].first ?? 0
   let [nearest, seen] = [Infinity, 0]
+  const turns: number[] = []
   for (const [k, { from, to: ends }] of steps.entries()) {
     const { runs, wait, hop } = ground({ ...view, step: first + k }).play
+    let round = 0
     for (let n = Math.ceil(from * 30); n / 30 < ends; n++) {
       // the round the second is in, and how far through it
       const played = ((n / 30 - from) * 1.6 - wait) / hop
       if (played < 0 || played >= runs.length) continue
+      if (Math.floor(played) > round) turns.push(n)
+      round = Math.floor(played)
       const [x, y, wide] = box(n)
-      for (const way of runs[Math.floor(played)]) {
+      for (const way of runs[round]) {
         const [across, down] = along(way, tools.eased(played % 1))
         const [fromLeft, fromTop] = [across - x, down - y].map((value) => (value * frame[0]) / wide)
         nearest = Math.min(nearest, fromLeft, frame[0] - fromLeft, fromTop - clear[0], frame[1] - clear[1] - fromTop)
@@ -83,18 +88,22 @@ function running({ steps, to, box }: Reel, { story, projection }: { story: Story
       seen++
     }
   }
-  return { nearest, seen }
+  return { nearest, seen, turns }
 }
+/** How far the middle of what a film shows goes from a picture to the next, across or down, as a part of what it shows. */
+const gone = (was: number[], now: number[]) =>
+  Math.max(
+    ...[0, 1].map((axis) => Math.abs(now[axis] + now[axis + 2] / 2 - was[axis] - was[axis + 2] / 2) / now[axis + 2]),
+  )
 /**
- * How far the camera of a film goes between two of its pictures at thirty a second, at the most: its middle, across
- * or down, as a part of what it shows, and how much more of the drawing it shows than in the picture before, or less.
+ * How far the camera of a film goes between two of its pictures at thirty a second, at the most: its middle (`gone`),
+ * and how much more of the drawing it shows than in the picture before, or less.
  */
 function moving({ seconds, box }: Reel) {
   let [goes, opens, closes] = [0, 0, 0]
   for (let n = 1; n <= seconds * 30; n++) {
     const [was, now] = [box(n - 1), box(n)]
-    const middles = [0, 1].map((axis) => Math.abs(now[axis] + now[axis + 2] / 2 - was[axis] - was[axis + 2] / 2))
-    goes = Math.max(goes, middles[0] / now[2], middles[1] / now[3])
+    goes = Math.max(goes, gone(was, now))
     opens = Math.max(opens, now[2] / was[2] - 1)
     closes = Math.max(closes, was[2] / now[2] - 1)
   }
@@ -419,18 +428,21 @@ test('film: a message on a long route stays in the frame all the way', async () 
 // story: together they took longer than a test may on the machine that checks a pull request
 const apart = (far: number) =>
   `story P\na(server)[A] at 0,0\nb(server)[B] at 1,0\nc(server)[C] at ${far},0\nd(server)[D] at ${far + 1},0\nstep One\n`
-for (const { name, text } of [
+for (const { name, text, alone } of [
   ...[8, 12, 20, 40].map((far) => ({
     name: `a round ${far} cells from the one before`,
     text: `${apart(far)}  a -> b: hi\n  c -> d: hi`,
+    alone: true,
   })),
   {
     name: 'messages together 40 cells apart, after a round close by',
     text: `${apart(40)}  a -> b: hi\n  b --> a: back\n  and c -> d: hi`,
+    alone: false,
   },
   {
     name: 'messages together 20 cells apart, before a round close by',
     text: `${apart(20)}  a -> b: hi\n  and c -> d: hi\n  d --> c: back`,
+    alone: false,
   },
 ])
   test(`film: a frame that opens in time and never jumps holds ${name}`, async () => {
@@ -441,7 +453,7 @@ for (const { name, text } of [
         const made = await reel(text, { frame, zoom, clear, model })
         // What runs is 6% of the part of the frame left to the diagram from its edges, the shorter way, in every
         // picture: less a pixel, for a `viewBox` written to two digits
-        const { nearest, seen } = running(made, { story, projection: model ? flat(tools) : isometric })
+        const { nearest, seen, turns } = running(made, { story, projection: model ? flat(tools) : isometric })
         expect(seen).toBeGreaterThan(60)
         expect(nearest).toBeGreaterThan(edge - 1)
         // It is held to where the next round sets off from as this one lands, and where that is further apart than
@@ -449,6 +461,12 @@ for (const { name, text } of [
         // besides, its middle goes under 8% of what it shows in a picture and it opens by under 10%
         const { goes, opens, closes } = moving(made)
         expect([goes < 0.08, opens < 0.1, closes < 0.06]).toEqual([true, true, true])
+        // And no cut at the turn, which those most would let through under 8%: in the picture a round sets off in
+        // alone, far from the one before, the camera goes no further than in the picture before it
+        if (alone)
+          expect(
+            turns.map((n) => gone(made.box(n - 1), made.box(n)) <= gone(made.box(n - 2), made.box(n - 1))),
+          ).toEqual([true])
       }
     }
   })
