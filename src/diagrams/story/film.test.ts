@@ -592,6 +592,19 @@ test('film: a sequence diagram has one, on the floor and flat, and a diagram wit
     }
     expect(floor.at(1)).toStartWith('<svg xmlns="http://www.w3.org/2000/svg" class="tritone-story-scene"')
     expect(map.at(1)).toStartWith('<svg xmlns="http://www.w3.org/2000/svg" class="tritone-story-scene flat"')
+    // Mermaid allows any sign in the id of a participant, and the light names an actor by its id in a rule of the
+    // picture: a quote or a backslash stays inside the string it is written in, and ends neither it nor the sheet
+    const [quote, slash] = ['a"]{}*{fill:red}</style>', 'b\\']
+    const hostile = {
+      ...db,
+      getActorKeys: () => [quote, slash],
+      getActors: () => new Map(),
+      getMessages: () => [{ from: quote, to: slash, message: 'go', type: 0 }],
+    }
+    initialize({ mermaid: mermaid('sequence', hostile) })
+    const lit = await film(text, LYING).then((made) => made.at(made.steps[0].from + 1))
+    expect(lit).toContain('.token[data-actor="a\\&#34;]{}*{fill:red}&#60;/style&#62;"] .rim')
+    expect(lit).toContain(':not([data-actor="b\\\\"],[data-name="b\\\\"])')
     // a graph a model draws has no step to play: a mistake of the text, as one that does not draw is
     initialize({
       mermaid: mermaid('flowchart-v2', {
