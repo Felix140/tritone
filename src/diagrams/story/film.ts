@@ -315,11 +315,11 @@ export function filmStory(
   // where it has the middle of them in its own
   const free = loose.map((shown, i) => {
     const k = on(i / HZ)
-    const { hops, wait, hop } = parts[k].play
+    const { runs, wait, hop } = parts[k].play
     const played = (clock(i / HZ, k) - wait) / hop
-    const runs = hops[Math.floor(played)]?.map((way) => along(way, eased(played % 1))) ?? []
+    const dots = runs[Math.floor(played)]?.map((way) => along(way, eased(played % 1))) ?? []
     return [0, 1].map((axis) => {
-      const [low, high] = [Math.min, Math.max].map((most) => most(...runs.map((point) => point[axis])))
+      const [low, high] = [Math.min, Math.max].map((most) => most(...dots.map((point) => point[axis])))
       // the part a shot is held in, this way: how far into what the frame shows it starts, and how long it is
       const [before, length] = axis
         ? [(shown[3] * clear[0]) / frame[1], (shown[3] * held[1]) / frame[1]]
@@ -330,7 +330,9 @@ export function filmStory(
   })
   // And where it may start to be there in time, from the last of those times back: no further from where it may start
   // next than it goes at `FAST`, or as near that as has what runs in the frame, which comes first: a message that
-  // crosses the frame faster than that takes the camera with it, as fast as it goes
+  // crosses the frame faster than that takes the camera with it, as fast as it goes. shortcut: and a round that sets
+  // off further from where the one before landed than the frame shows takes the camera there in one picture. The frame
+  // would have to show more for as long, as the stage of a player does (`onStage` in `mount/player.ts`)
   for (let i = free.length - 2; i >= 0; i--)
     free[i] = free[i].map(([from, to], axis) => {
       const reach = (FAST * loose[i][axis + 2]) / HZ
