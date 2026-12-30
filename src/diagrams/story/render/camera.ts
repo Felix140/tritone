@@ -28,11 +28,12 @@ const LEFT = 1 / 3
  * fastest, in the middle of its seconds: a quarter of it. Less while it is slower, as much less, and nothing as it
  * leaves and as it lands, where the shot rests and is not moved for it. `kept` is where a shot `size` long starts,
  * the nearest to `corner`, to have `point` that far inside it when what runs is `part` of its seconds on its way.
+ * `most` is the most room it is asked before the point and after it, where a shot has less to give than that part.
  */
 const KEEP = 0.25
-const kept = (corner: number, size: number, point: number, part: number) => {
-  const margin = KEEP * 4 * part * (1 - part) * size
-  return Math.min(Math.max(corner, point + margin - size), point - margin)
+const kept = (corner: number, size: number, point: number, part: number, most = [Infinity, Infinity]) => {
+  const [before, after] = most.map((room) => Math.min(room, KEEP * 4 * part * (1 - part) * size))
+  return Math.min(Math.max(corner, point + after - size), point - before)
 }
 /**
  * How much sooner than what walks a camera that rides with a step is where it goes (`ride` of a play): it runs the
@@ -80,8 +81,10 @@ const ahead = (part: number) => {
  * A step that is one walk from a place to another says the two shots, `ride` of its play, and the camera rides with
  * the walk: it goes from the first to the second on the curve of what walks, a little ahead of it (`EARLY`), and is
  * there before it lands. Where the walk leaves the way between the two shots, around the end of a row of a chart, the
- * shot goes aside with it, by what keeps what walks `KEEP` of the shot from its edges, and comes back. Then it goes
- * on to `group`, slowly at both ends, where that is another place.
+ * shot goes aside with it, by what keeps what walks `KEEP` of the shot from its edges, and comes back. What walks is
+ * asked no more room on a side than it has there in the two shots, where it stands as the camera rests: a station of
+ * a chart stands nearer the top of its shot than `KEEP` of it, and a walk along its row moves the shot along the row
+ * and no other way. Then it goes on to `group`, slowly at both ends, where that is another place.
  */
 export function shot({ hops, holds, group, wait, hop, ride }: Play, t: number, room = [Infinity, Infinity]): number[] {
   if (!hops.length) return group
@@ -92,11 +95,19 @@ export function shot({ hops, holds, group, wait, hop, ride }: Play, t: number, r
   const mix = (from: number[], to: number[], part: number) => from.map((value, i) => to[i] * part + value * (1 - part))
   if (ride) {
     if (played >= 1) return mix(ride[1], group, eased(Math.min(1, ((played - 1) * hop) / TAIL)))
-    const [riding, walks] = [
-      mix(ride[0], ride[1], eased(Math.min(1, played * EARLY))),
-      along(hops[0][0], eased(played)),
-    ]
-    return framed([0, 1].map((axis) => [kept(riding[axis], riding[axis + 2], walks[axis], played), riding[axis + 2]]))
+    const [way] = hops[0]
+    const [riding, walks] = [mix(ride[0], ride[1], eased(Math.min(1, played * EARLY))), along(way, eased(played))]
+    return framed(
+      [0, 1].map((axis) => {
+        // the room what walks has before it and after it in each of the two shots, where it stands as the shot rests
+        const rooms = [way[0], way[way.length - 1]].map((end, i) => {
+          const before = end[axis] - ride[i][axis]
+          return [before, ride[i][axis + 2] - before]
+        })
+        const most = [0, 1].map((side) => Math.min(rooms[0][side], rooms[1][side]))
+        return [kept(riding[axis], riding[axis + 2], walks[axis], played, most), riding[axis + 2]]
+      }),
+    )
   }
   /** The shot of round `i` when its messages are `part` of their way. */
   const held = (i: number, part: number) => {

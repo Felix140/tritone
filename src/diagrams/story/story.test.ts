@@ -1241,6 +1241,19 @@ test('camera: a play that says where to ride goes from one shot to the other ahe
   }
   expect(shot(aside, wait + hop / 2)[1]).toBeGreaterThan(Math.max(from[1], to[1]) + 100)
   expect([0, 1].map((part) => round(shot(aside, wait + hop * part)))).toEqual([from, to])
+  // What walks is asked no more room on a side than it has there where the shot rests. A station of a chart stands
+  // under the top of its shot, nearer than a quarter of it, and the shots of a row are not one height: a walk along
+  // the row moves the shot along it and no other way, and what walks is as far from the edge behind it as at rest
+  const level = [a, [a[0] + 600, a[1]]]
+  const [left, right] = level.map(([x, y], i) => [x - 70, y - 40, 384, 240 + 60 * i])
+  const row = { ...riding, hops: [[level]], ride: [left, right], group: right }
+  for (let part = 0; part <= 1; part += 0.05) {
+    const [x, y, width] = shot(row, wait + hop * part)
+    const [px] = along(level, eased(part))
+    expect(y).toBeCloseTo(a[1] - 40, 6)
+    expect([part, px >= x && px < x + width]).toEqual([part, true])
+  }
+  expect(a[0] + 300 - shot(row, wait + hop / 2)[0]).toBeCloseTo(70, 6)
   // told another place to end on, it goes there once the message has landed, slowly at both ends
   const ending = { ...riding, group: all }
   expect(round(shot(ending, wait + hop))).toEqual(to)
