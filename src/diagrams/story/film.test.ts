@@ -42,7 +42,8 @@ const shown = (svg: string) =>
 /**
  * How far inside the part of its frame a film leaves the diagram what runs along a route is, at the least and in
  * pixels of the frame, over the pictures of the film at thirty a second, and in how many of them something runs: a
- * message on its way, or what walks in a trail. A film plays a step 1.6 times as fast as its clock says.
+ * message on its way, or what walks in a trail. A film plays a step 1.6 times as fast as its clock says. It is read
+ * on the route alone (`runs` of a play), where the dot is, and not from the foot of who sends it, where a shot starts.
  */
 async function running(text: string, { story, projection }: { story: Story; projection: Projection }, to: FilmOptions) {
   const { frame, clear = [0, 0] } = to
@@ -52,13 +53,13 @@ async function running(text: string, { story, projection }: { story: Story; proj
   const { steps, at } = await film(text, to)
   let [nearest, seen] = [Infinity, 0]
   for (const [k, { from, to: ends }] of steps.entries()) {
-    const { hops, wait, hop } = ground({ ...view, step: first + k }).play
+    const { runs, wait, hop } = ground({ ...view, step: first + k }).play
     for (let n = Math.ceil(from * 30); n / 30 < ends; n++) {
       // the round the second is in, and how far through it
       const played = ((n / 30 - from) * 1.6 - wait) / hop
-      if (played < 0 || played >= hops.length) continue
+      if (played < 0 || played >= runs.length) continue
       const [x, y, wide] = shown(at(n / 30))
-      for (const way of hops[Math.floor(played)]) {
+      for (const way of runs[Math.floor(played)]) {
         const [across, down] = along(way, tools.eased(played % 1))
         const [fromLeft, fromTop] = [across - x, down - y].map((value) => (value * frame[0]) / wide)
         nearest = Math.min(nearest, fromLeft, frame[0] - fromLeft, fromTop - clear[0], frame[1] - clear[1] - fromTop)
@@ -384,6 +385,26 @@ test('film: a message on a long route stays in the frame all the way', async () 
       const { nearest, seen } = await running(text, drawn, { ...frame, model })
       expect(seen).toBeGreaterThan(60)
       expect(nearest).toBeGreaterThan('clear' in frame ? 30 : 40)
+    }
+  }
+})
+
+test('film: a message that leaves from the far side of a card is in the frame as it sets off', async () => {
+  // Two rounds eight cells apart. The second leaves from the edge of a card, past the foot of who sends it: half a card
+  // and its gap on a flat map. A camera held to the foot had the dot past the edge of the frame for a picture or two,
+  // flat, and a few pixels from it on the floor. Held to the route, the dot is 6% of the part of the frame left to
+  // the diagram from its edges, the shorter way, in every picture
+  const text =
+    'story P\na(server)[A] at 0,0\nb(server)[B] at 1,0\nc(server)[C] at 8,0\nd(server)[D] at 9,0\nstep One\n  a -> b: hi\n  c -> d: hi'
+  const story = parseStory(text)
+  for (const { frame, zoom, clear } of [LYING, UPRIGHT]) {
+    const edge = 0.06 * Math.min(frame[0], frame[1] - clear[0] - clear[1])
+    for (const model of [undefined, 'flat'] as const) {
+      const drawn = { story, projection: model ? flat(tools) : isometric }
+      const { nearest, seen } = await running(text, drawn, { frame, zoom, clear, model })
+      expect(seen).toBeGreaterThan(60)
+      // less a pixel, for a `viewBox` written to two digits
+      expect(nearest).toBeGreaterThan(edge - 1)
     }
   }
 })
