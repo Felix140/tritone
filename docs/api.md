@@ -498,7 +498,7 @@ Mermaid. Tritone fetches its own drawing code with `import()` as it needs it.
 - Stories and [trails](trail.md) need neither Mermaid nor the graph pipeline. Tritone fetches the trail pipeline
   at the first trail, 10.6 kB. It draws both the road and the flat chart.
 - [`film`](#the-pictures-of-a-film) is in `tritone`, and how a film is directed is not: Tritone fetches what
-  directs a film the first time one is asked for, 3.4 kB.
+  directs a film the first time one is asked for, 3.5 kB.
 
 `tritone/server` also fetches the trail pipeline at the first trail and the flat view of a story at the first
 flat story. `detect`, `arrange`, `encode` and `decode` answer at once and fetch nothing.
