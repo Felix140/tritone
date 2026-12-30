@@ -445,7 +445,7 @@ export interface Film {
    * The picture of a second: a complete SVG of the size of the frame, still, in both themes as that of `render` is.
    * The same second is the same text, in any order. A second before the film is its first, and one past it its last;
    * `NaN` is no second, and throws. The rules that light a picture are for its own drawing, nested in a class that
-   * is named after them: two pictures in one tree each keep their light.
+   * is named after its step and after them: two pictures in one tree each keep their light.
    */
   at(second: number): string
 }

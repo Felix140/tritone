@@ -238,8 +238,10 @@ const measured: Record<string, number> = {
   // frame to the last, the light, and the picture of a second. It is handed the camera of a step, the picture of a
   // drawing and the tools by the page that fetched it, as the flat view is, and imports none of them. 3121 before its
   // camera was held to what runs along a route, and set off in time to be where a message goes; 3438 before it was
-  // held to where the next round sets off from too, and showed more where two rounds or two messages are far apart
-  'diagrams/story/film.ts': 3489,
+  // held to where the next round sets off from too, and showed more where two rounds or two messages are far apart;
+  // 3489 before the rules of its light were nested in a class, named after its step and 64 bits of them, where an
+  // `@scope` needed no name
+  'diagrams/story/film.ts': 3633,
   // what `index.ts` and the image endpoint fetch the first time a text is a trail: its parser, its layout and its
   // drawing, handed the mistake of a text, the colours and the tools of a story by who fetched them
   // 5417 before the floor of a trail was a road on the floor of a story, a slab with the shape of each station by it

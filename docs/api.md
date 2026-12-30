@@ -357,7 +357,8 @@ A picture carries no rule for a reader's preferences: a video is the same for wh
 for a reader who asked for less motion is the page's to decide.
 
 A picture is made to be drawn as an image. Put in the tree of a page instead, beside another, it keeps its light to
-itself: the rules that light who plays are nested in a class of their own drawing, which is named after them.
+itself: the rules that light who plays are nested in a class of their own drawing, which is named after its step and
+after them.
 
 ## `tritone/highlight`
 
@@ -497,7 +498,7 @@ Mermaid. Tritone fetches its own drawing code with `import()` as it needs it.
 - Stories and [trails](trail.md) need neither Mermaid nor the graph pipeline. Tritone fetches the trail pipeline
   at the first trail, 10.6 kB. It draws both the road and the flat chart.
 - [`film`](#the-pictures-of-a-film) is in `tritone`, and how a film is directed is not: Tritone fetches what
-  directs a film the first time one is asked for, 3.5 kB.
+  directs a film the first time one is asked for, 3.6 kB.
 
 `tritone/server` also fetches the trail pipeline at the first trail and the flat view of a story at the first
 flat story. `detect`, `arrange`, `encode` and `decode` answer at once and fetch nothing.
@@ -511,7 +512,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 88.5 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start, and a CDN
+it: 88.6 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start, and a CDN
 serves it as it is: see [install](quick-start.md#install). In a checkout of the source, `pnpm run build` writes the
 same file, with the Bun the checkout installs:
 

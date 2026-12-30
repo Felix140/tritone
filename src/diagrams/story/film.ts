@@ -163,8 +163,8 @@ function glide(from: number[], to: number[]) {
  * shortcut: the light is written here, as rules for the picture of one second, where a player marks who is lit for
  * its stylesheet: the contour of who plays, a little at a time, and its name, and the plate and the title of a zone
  * that plays, at once. A lit actor has no glow under it. The rules are nested in a class of the group they are for,
- * named after them, so the pictures of two seconds in one tree each keep their light. It is the renderer's to draw
- * once a player and a film are lit by one rule.
+ * named after its step and them, so the pictures of two seconds in one tree each keep their light. It is the
+ * renderer's to draw once a player and a film are lit by one rule.
  */
 export function filmStory(
   { esc, eased, marked, lit, shot, underway, renderStory, colours, whole: mapped }: Crew,
@@ -401,11 +401,11 @@ export function filmStory(
         const said = (id: string) => esc(id.replace(/["\\]/g, '\\$&'))
         // The rules of a take are for the group they are written in and no other: a frame has two takes while a step
         // dissolves into the next, and a page may put two pictures in one tree. So they are nested in a class of
-        // the group that is named after them, and `&` is that group, escaped as any text of a picture is, which
-        // is read as XML: two groups of one name have the same rules. With its two classes the group weighs as two
-        // classes do, so a rule here wins over the rule of the drawing. Not an `@scope`, which says the same in
-        // fewer words: under one, Firefox gives an actor the style of the one before it that has the same classes,
-        // whatever a rule says of their names, and draws who plays as who stands back
+        // the group that is named after its step and after them (see `group`), and `&` is that group, escaped as any
+        // text of a picture is, which is read as XML. With its two classes the group weighs as two classes do, so a
+        // rule here wins over the rule of the drawing. Not an `@scope`, which says the same in fewer words: under
+        // one, Firefox gives an actor the style of the one before it that has the same classes, whatever a rule says
+        // of their names, and draws who plays as who stands back
         const scene = esc('&')
         // how much larger or smaller than its size each actor is: whoever is new comes to it, a little past it and
         // back, and whoever comes into the light grows for a moment, as a thing pointed at
@@ -463,10 +463,18 @@ export function filmStory(
             ]
           : []
         const sheet = rules.join('')
-        // the name of the rules, short and the same for the same rules: FNV-1a, in 32 bits
-        let hash = 2166136261
-        for (let n = 0; n < sheet.length; n++) hash = Math.imul(hash ^ sheet.charCodeAt(n), 16777619)
-        const group = `t${(hash >>> 0).toString(36)}`
+        // The name of the rules. First the step: the two takes of a frame are of two steps, so they never share a
+        // name, whatever their rules. Then the rules, for two pictures a page puts in one tree: 64 bits of them,
+        // FNV-1a twice, with two primes.
+        // shortcut: 64 bits are not the rules, so two pictures of one step and of other rules may share a name, by
+        // chance once in 2^63 pairs, or where a writer looks for two that do; no name is needed once the renderer
+        // draws the light
+        const hash = [16777619, 2654435761].map((prime) => {
+          let sum = 2166136261
+          for (let n = 0; n < sheet.length; n++) sum = Math.imul(sum ^ sheet.charCodeAt(n), prime)
+          return (sum >>> 0).toString(36)
+        })
+        const group = `t${i}-${hash.join('-')}`
         return {
           view,
           drawing,
