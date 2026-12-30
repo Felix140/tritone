@@ -477,6 +477,8 @@ test('under Motion a step is a slide: its station comes part by part on the cloc
     for (let part = 0; part <= 1; part += 0.1) {
       const ball = tools.along(play.hops[0][0], tools.eased(part))
       expect(within(shot(play, play.hop * part), ball)).toBe(true)
+      // a station of a chart rests under the top of its shot: a walk along its row leaves the shot at that height
+      if (flat) expect(shot(play, play.hop * part)[1]).toBeCloseTo(from[1], 6)
     }
     const round = (box: number[]) => box.map((value) => value.toFixed(2)).join(' ')
     expect(round(shot(play, 0))).toBe(round(from))

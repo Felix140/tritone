@@ -136,8 +136,10 @@ const measured: Record<string, number> = {
   // 50102 before the frame of the floor held the titles of every flow, a pause held a plate that grows, the name of a
   // dragged actor stayed with its shape and no tip showed under the message that leaves the end of its line; 50295
   // before a diagram that plays had a film: `film`, a drawing held at a second, which says whose name a label is, the
-  // colours of a drawing as data, and the way to fetch what directs a film, with what it is handed
-  'index.ts': 51101,
+  // colours of a drawing as data, and the way to fetch what directs a film, with what it is handed; 51101 before the
+  // camera of Motion was never so far ahead of a long message that the message is out of the shot, and went aside
+  // with what walks around the end of a row of a chart
+  'index.ts': 51199,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   // 655 before the statements of a trail, 789 before `tag`
@@ -231,8 +233,9 @@ const measured: Record<string, number> = {
   'diagrams/story/flat/render.ts': 5961,
   // what `index.ts` fetches the first time a film is asked for: how a film is directed, its camera from the first
   // frame to the last, the light, and the picture of a second. It is handed the camera of a step, the picture of a
-  // drawing and the tools by the page that fetched it, as the flat view is, and imports none of them
-  'diagrams/story/film.ts': 3121,
+  // drawing and the tools by the page that fetched it, as the flat view is, and imports none of them. 3121 before its
+  // camera was held to what runs along a route, and set off in time to be where a message goes
+  'diagrams/story/film.ts': 3438,
   // what `index.ts` and the image endpoint fetch the first time a text is a trail: its parser, its layout and its
   // drawing, handed the mistake of a text, the colours and the tools of a story by who fetched them
   // 5417 before the floor of a trail was a road on the floor of a story, a slab with the shape of each station by it

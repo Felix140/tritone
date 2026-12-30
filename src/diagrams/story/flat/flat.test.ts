@@ -840,15 +840,14 @@ test('Motion on a map: the shot of a round holds whoever sends and whoever gets 
         for (const box of ends.flatMap(held)) expect([...said, box, inside(still, box)]).toEqual([...said, box, true])
         // What runs along a route is in the shot at every tenth of its seconds, the turns included, where the stage
         // shows the round whole, and where it is as wide as a window or as a phone. There the camera goes with a
-        // message whose ends are further apart than it shows: it is in the shot up to the middle of its way, then the
-        // camera goes ahead of it, and from two thirds of its seconds who gets it is in the shot, its picture and its
-        // name, and so is the message at nine tenths
+        // message whose ends are further apart than it shows: it goes ahead of it from the middle of its way, never
+        // by so much that the message is out of the shot, and at nine tenths of its seconds who gets it is in the
+        // shot, its picture and its name, with the message still on its way
         for (const room of [undefined, [1008, 728], [390, 480]]) {
           const followed =
             room && play.hops[r].length === 1 && [0, 1].some((axis) => play.holds[r][axis + 2] > room[axis])
           for (let tenth = 0; tenth <= 10; tenth++) {
             const seen = shot(play, start + (hop * tenth) / 10 - (tenth === 10 ? 1e-6 : 0), room)
-            if (followed && tenth > 5 && tenth < 9) continue
             for (const way of play.hops[r]) {
               const [x, y] = along(way, eased(tenth / 10))
               expect([...said, room, tenth, inside(seen, { left: x, right: x, top: y, bottom: y })]).toEqual([
@@ -860,11 +859,9 @@ test('Motion on a map: the shot of a round holds whoever sends and whoever gets 
             }
           }
           if (!followed) continue
-          for (const part of [2 / 3, 0.9]) {
-            const seen = shot(play, start + hop * part, room)
-            for (const box of held(step.messages.filter((m) => !m.with)[r].to)) {
-              expect([...said, room, part, box, inside(seen, box)]).toEqual([...said, room, part, box, true])
-            }
+          const seen = shot(play, start + hop * 0.9, room)
+          for (const box of held(step.messages.filter((m) => !m.with)[r].to)) {
+            expect([...said, room, box, inside(seen, box)]).toEqual([...said, room, box, true])
           }
         }
         // Through the turn to the next round, a quarter of the way before the message lands and a quarter after the

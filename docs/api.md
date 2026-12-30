@@ -324,7 +324,7 @@ const last = movie.at((frames - 1) / 30)
 | --- | --- |
 | `frame: [width, height]` | The size of a picture, in pixels |
 | `zoom?: number` | How many pixels of the frame stand for one of a screen, which is what sizes a label: 2 for a frame of 1080 lines read as a stage of 540. Without it, the shorter side of the frame is a screen of 540 pixels |
-| `clear?: [top, foot]` | How much of the frame a page writes its words over, at the top and at the foot, in pixels of the frame. The camera holds who plays between the two. The picture still fills the frame, and the rest of the diagram may show in those two bands: a page lays a paper of its own there, in `colours`, before it writes. Without it, nothing |
+| `clear?: [top, foot]` | How much of the frame a page writes its words over, at the top and at the foot, in pixels of the frame. The camera holds who plays between the two, and a message on its way is between them in every picture. The picture still fills the frame, and the rest of the diagram may show in those two bands: a page lays a paper of its own there, in `colours`, before it writes. Without it, nothing |
 | `lasts?: number[]` | How long each step is held at the least, in seconds: the time the words a page writes of it take to read. Without it, a step lasts what its messages take, and a second of rest |
 | `model?: string` | `'flat'` for the [flat view](language.md#the-flat-view), as in `render` |
 | `links?: boolean` | Every link from the first step, as in `render` |
@@ -480,7 +480,7 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#tritone), and all a story needs | 51.1 kB |
+| `tritone` | The [API](#tritone), and all a story needs | 51.2 kB |
 | `tritone/highlight` | `highlight` | 0.8 kB |
 | `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 6.1 kB |
 | `tritone/markdown-it` | The [Markdown plugin](embedding.md#2-markdown-plugin) | 0.7 kB |
@@ -498,7 +498,7 @@ Mermaid. Tritone fetches its own drawing code with `import()` as it needs it.
 - Stories and [trails](trail.md) need neither Mermaid nor the graph pipeline. Tritone fetches the trail pipeline
   at the first trail, 10.6 kB. It draws both the road and the flat chart.
 - [`film`](#the-pictures-of-a-film) is in `tritone`, and how a film is directed is not: Tritone fetches what
-  directs a film the first time one is asked for, 3.1 kB.
+  directs a film the first time one is asked for, 3.4 kB.
 
 `tritone/server` also fetches the trail pipeline at the first trail and the flat view of a story at the first
 flat story. `detect`, `arrange`, `encode` and `decode` answer at once and fetch nothing.
@@ -512,7 +512,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 87.3 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start, and a CDN
+it: 87.8 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start, and a CDN
 serves it as it is: see [install](quick-start.md#install). In a checkout of the source, `pnpm run build` writes the
 same file, with the Bun the checkout installs:
 
@@ -524,7 +524,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-54.5 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+54.7 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 

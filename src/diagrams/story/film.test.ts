@@ -10,13 +10,13 @@
 import { expect, test } from 'bun:test'
 import { existsSync } from 'node:fs'
 import { stories, trails } from '../../../samples'
-import { film, initialize, registerIcons, render, TritoneError } from '../../index'
+import { type FilmOptions, film, initialize, registerIcons, render, TritoneError } from '../../index'
 import { readTrail } from '../trail/pipeline'
 import { flat } from './flat/render'
 import { parseStory } from './language/parser'
-import { along, isometric, renderStory, type StoryView } from './render/renderer'
+import { along, isometric, type Projection, renderStory, type StoryView } from './render/renderer'
 import { tools } from './render/tools'
-import { TONES } from './types'
+import { type Story, TONES } from './types'
 
 const here = (path: string) => new URL(path, import.meta.url).pathname
 const CACHE = here('../../../node_modules/.cache/tritone/')
@@ -39,6 +39,35 @@ const shown = (svg: string) =>
     .match(/viewBox="([^"]+)"/)![1]
     .split(' ')
     .map(Number)
+/**
+ * How far inside the part of its frame a film leaves the diagram what runs along a route is, at the least and in
+ * pixels of the frame, over the pictures of the film at thirty a second, and in how many of them something runs: a
+ * message on its way, or what walks in a trail. A film plays a step 1.6 times as fast as its clock says.
+ */
+async function running(text: string, { story, projection }: { story: Story; projection: Projection }, to: FilmOptions) {
+  const { frame, clear = [0, 0] } = to
+  const view: StoryView = { filmed: true, endless: true, paper: true }
+  const ground = projection.ground(story, view)
+  const first = story.flows?.[to.flow ?? 0].first ?? 0
+  const { steps, at } = await film(text, to)
+  let [nearest, seen] = [Infinity, 0]
+  for (const [k, { from, to: ends }] of steps.entries()) {
+    const { hops, wait, hop } = ground({ ...view, step: first + k }).play
+    for (let n = Math.ceil(from * 30); n / 30 < ends; n++) {
+      // the round the second is in, and how far through it
+      const played = ((n / 30 - from) * 1.6 - wait) / hop
+      if (played < 0 || played >= hops.length) continue
+      const [x, y, wide] = shown(at(n / 30))
+      for (const way of hops[Math.floor(played)]) {
+        const [across, down] = along(way, tools.eased(played % 1))
+        const [fromLeft, fromTop] = [across - x, down - y].map((value) => (value * frame[0]) / wide)
+        nearest = Math.min(nearest, fromLeft, frame[0] - fromLeft, fromTop - clear[0], frame[1] - clear[1] - fromTop)
+      }
+      seen++
+    }
+  }
+  return { nearest, seen }
+}
 /** The actors a picture has on its stage. */
 const cast = (svg: string) => [...new Set(Array.from(svg.matchAll(/ data-actor="([^"]+)"/g), ([, id]) => id))].sort()
 
@@ -345,33 +374,50 @@ test('film: the rules of a picture are for its own drawing, and the shape by a s
 
 test('film: a message on a long route stays in the frame all the way', async () => {
   // A route of twenty cells, there and back. A film plays a step 1.6 times as fast as its clock says, and its camera
-  // follows as fast: at the pace of a player's it came after the message had left the frame
+  // follows as fast: at the pace of a player's it came after the message had left the frame. And it is held to the
+  // message, so with a band kept clear at the top and at the foot the message is in neither, on the floor and flat
   const text = 'story Far\na(server)[A] at 0,0\nb(server)[B] at 20,0\nstep One\n  a -> b: go\n  b --> a: back'
-  const view: StoryView = { filmed: true, endless: true, paper: true, step: 0 }
-  const { play } = isometric.ground(parseStory(text), view)(view)
-  for (const frame of [
-    [1920, 1080],
-    [1080, 1920],
-  ] as const) {
-    const { steps, at } = await film(text, { frame })
-    let [nearest, seen] = [Infinity, 0]
-    for (let n = Math.ceil(steps[0].from * 30); n / 30 < steps[0].to; n++) {
-      // the round the second is in, and how far through it
-      const played = ((n / 30 - steps[0].from) * 1.6 - play.wait) / play.hop
-      if (played < 0 || played >= play.hops.length) continue
-      const [x, y, wide, tall] = shown(at(n / 30))
-      for (const way of play.hops[Math.floor(played)]) {
-        const [across, down] = along(way, tools.eased(played % 1))
-        // how far inside the frame the message is, in pixels of the frame
-        const inside = Math.min(across - x, x + wide - across, down - y, y + tall - down) * (frame[0] / wide)
-        nearest = Math.min(nearest, inside)
-        seen++
-      }
+  const story = parseStory(text)
+  for (const frame of [{ frame: [1920, 1080] }, { frame: [1080, 1920] }, LYING, UPRIGHT] as const) {
+    for (const model of [undefined, 'flat'] as const) {
+      const drawn = { story, projection: model ? flat(tools) : isometric }
+      const { nearest, seen } = await running(text, drawn, { ...frame, model })
+      expect(seen).toBeGreaterThan(60)
+      expect(nearest).toBeGreaterThan('clear' in frame ? 30 : 40)
     }
-    expect(seen).toBeGreaterThan(60)
-    expect(nearest).toBeGreaterThan(40)
   }
 })
+
+test('film: what runs along a route is in the part of the frame left to the diagram in every picture, of every sample', async () => {
+  // Every story of the samples, a flow at a time, and every trail, on the floor and flat, lying and upright with the
+  // bands each keeps clear: a message on its way, and what walks in a trail, is in no band and past no side of the
+  // frame in any picture, and no nearer either than 30 pixels. A camera that only followed lost it for a few
+  // pictures: on a long route, where the shot went ahead of it, and around the end of a row of a chart
+  const told = [
+    ...Object.values(stories).map((text) => ({ text, road: false })),
+    ...Object.values(trails).map((text) => ({ text, road: true })),
+  ]
+  let [films, pictures] = [0, 0]
+  for (const { text, road } of told) {
+    for (const model of [undefined, 'flat'] as const) {
+      const drawn = road
+        ? readTrail(text, !!model, { TritoneError, TONES }, tools)
+        : { story: parseStory(text), projection: model ? flat(tools) : isometric }
+      for (let flow = 0; flow < (drawn.story.flows?.length ?? 1); flow++) {
+        for (const frame of [LYING, UPRIGHT]) {
+          const { nearest, seen } = await running(text, drawn, { ...frame, model, flow })
+          const said = [drawn.story.title, model, flow, frame.frame]
+          expect([...said, Math.min(30, Math.floor(nearest))]).toEqual([...said, 30])
+          films++
+          pictures += seen
+        }
+      }
+    }
+  }
+  // and that is many films, with something on its way in thousands of their pictures
+  expect(films).toBeGreaterThan(100)
+  expect(pictures).toBeGreaterThan(10000)
+}, 120000)
 
 test('film: what it is asked for with is read first, and is no other film’s to change', async () => {
   const text = 'story Asked\na(server)[A]\nb(server)[B]\nstep One\n  a -> b: go'
