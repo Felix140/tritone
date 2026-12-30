@@ -69,6 +69,22 @@ async function running(text: string, { story, projection }: { story: Story; proj
   }
   return { nearest, seen }
 }
+/**
+ * How far the camera of a film goes between two of its pictures at thirty a second, at the most: its middle, across
+ * or down, as a part of what it shows, and how much more of the drawing it shows than in the picture before, or less.
+ */
+function moving({ seconds, at }: { seconds: number; at: (second: number) => string }) {
+  let [was, goes, opens, closes] = [shown(at(0)), 0, 0, 0]
+  for (let n = 1; n <= seconds * 30; n++) {
+    const now = shown(at(n / 30))
+    const middles = [0, 1].map((axis) => Math.abs(now[axis] + now[axis + 2] / 2 - was[axis] - was[axis + 2] / 2))
+    goes = Math.max(goes, middles[0] / now[2], middles[1] / now[3])
+    opens = Math.max(opens, now[2] / was[2] - 1)
+    closes = Math.max(closes, was[2] / now[2] - 1)
+    was = now
+  }
+  return { goes, opens, closes }
+}
 /** The actors a picture has on its stage. */
 const cast = (svg: string) => [...new Set(Array.from(svg.matchAll(/ data-actor="([^"]+)"/g), ([, id]) => id))].sort()
 
@@ -203,20 +219,10 @@ addEventListener('load', async () => {
 test('film: the camera goes 5% of the frame at the most between two frames, at a change of step as anywhere else', async () => {
   for (const text of [stories.story, trails.trail]) {
     for (const frame of [LYING, UPRIGHT]) {
-      const { seconds, at } = await film(text, frame)
       // the middle of what the camera shows, across and up and down, as a part of what it shows
-      const middle = (second: number) => {
-        const [x, y, wide, tall] = shown(at(second))
-        return [x + wide / 2, y + tall / 2, wide, tall]
-      }
-      let [was, most] = [middle(0), 0]
-      for (let n = 1; n <= seconds * 30; n++) {
-        const now = middle(n / 30)
-        most = Math.max(most, Math.abs(now[0] - was[0]) / now[2], Math.abs(now[1] - was[1]) / now[3])
-        was = now
-      }
-      expect(most).toBeGreaterThan(0.005)
-      expect(most).toBeLessThanOrEqual(0.05)
+      const { goes } = moving(await film(text, frame))
+      expect(goes).toBeGreaterThan(0.005)
+      expect(goes).toBeLessThanOrEqual(0.05)
     }
   }
 })
@@ -389,22 +395,37 @@ test('film: a message on a long route stays in the frame all the way', async () 
   }
 })
 
-test('film: a message that leaves from the far side of a card is in the frame as it sets off', async () => {
-  // Two rounds eight cells apart. The second leaves from the edge of a card, past the foot of who sends it: half a card
-  // and its gap on a flat map. A camera held to the foot had the dot past the edge of the frame for a picture or two,
-  // flat, and a few pixels from it on the floor. Held to the route, the dot is 6% of the part of the frame left to
-  // the diagram from its edges, the shorter way, in every picture
-  const text =
-    'story P\na(server)[A] at 0,0\nb(server)[B] at 1,0\nc(server)[C] at 8,0\nd(server)[D] at 9,0\nstep One\n  a -> b: hi\n  c -> d: hi'
-  const story = parseStory(text)
-  for (const { frame, zoom, clear } of [LYING, UPRIGHT]) {
-    const edge = 0.06 * Math.min(frame[0], frame[1] - clear[0] - clear[1])
-    for (const model of [undefined, 'flat'] as const) {
-      const drawn = { story, projection: model ? flat(tools) : isometric }
-      const { nearest, seen } = await running(text, drawn, { frame, zoom, clear, model })
-      expect(seen).toBeGreaterThan(60)
-      // less a pixel, for a `viewBox` written to two digits
-      expect(nearest).toBeGreaterThan(edge - 1)
+test('film: a round far from the one before, and messages together far apart, are in a frame that opens for them and never jumps', async () => {
+  // Two rounds that share nobody, from eight cells apart to forty. The second leaves from the edge of a card, past the
+  // foot of who sends it: half a card and its gap on a flat map. A camera held to the foot had the dot past the edge of
+  // the frame for a picture or two. Held to the route of the round that plays alone, it had the dot, and went to it in
+  // one picture where the first round lands further from there than the frame shows: 9% of the frame at eight cells,
+  // more than a whole frame at forty. Then two messages that play together far apart, after a round close by and
+  // before one: the camera had not opened for them in time, and one was past an edge for a few pictures
+  const cast = (far: number) =>
+    `story P\na(server)[A] at 0,0\nb(server)[B] at 1,0\nc(server)[C] at ${far},0\nd(server)[D] at ${far + 1},0\nstep One\n`
+  const told = [
+    ...[8, 12, 20, 40].map((far) => `${cast(far)}  a -> b: hi\n  c -> d: hi`),
+    `${cast(40)}  a -> b: hi\n  b --> a: back\n  and c -> d: hi`,
+    `${cast(20)}  a -> b: hi\n  and c -> d: hi\n  d --> c: back`,
+  ]
+  for (const text of told) {
+    const story = parseStory(text)
+    for (const { frame, zoom, clear } of [LYING, UPRIGHT]) {
+      const edge = 0.06 * Math.min(frame[0], frame[1] - clear[0] - clear[1])
+      for (const model of [undefined, 'flat'] as const) {
+        const to = { frame, zoom, clear, model }
+        // What runs is 6% of the part of the frame left to the diagram from its edges, the shorter way, in every
+        // picture: less a pixel, for a `viewBox` written to two digits
+        const { nearest, seen } = await running(text, { story, projection: model ? flat(tools) : isometric }, to)
+        expect(seen).toBeGreaterThan(60)
+        expect(nearest).toBeGreaterThan(edge - 1)
+        // It is held to where the next round sets off from as this one lands, and where that is further apart than
+        // it shows, it shows more: it opens in time and closes no faster, 5% in a picture, and with what it follows
+        // besides, its middle goes under 8% of what it shows in a picture and it opens by under 10%
+        const { goes, opens, closes } = moving(await film(text, to))
+        expect([goes < 0.08, opens < 0.1, closes < 0.06]).toEqual([true, true, true])
+      }
     }
   }
 })
