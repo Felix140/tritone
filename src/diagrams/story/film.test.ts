@@ -2,8 +2,9 @@
  * The pictures of a film, held to what a film is: `filmStory` of film.ts and `film` of the package. Most of it is
  * text, and is read here. That the picture of a second is the drawing that plays, paused at that second, only a
  * browser can say: the first test opens a page in a headless Chrome, with each drawing twice, and reads both. And so
- * for the light of a picture, which is rules a browser reads or leaves: the page has two pictures of a film too, one
- * lit and one not, in the one tree.
+ * for the light of a picture, which is rules a browser reads or leaves: the page has three pictures of a film too, in
+ * the one tree: one lit, one not, and one where a step dissolves into the next, which is two drawings, each with its
+ * own light.
  *
  * The page it read stays in `node_modules/.cache/tritone/film.html`: open it to look at every pair.
  */
@@ -133,14 +134,15 @@ test.skipIf(!chrome)(
         return `<section data-name="${name}" data-at="${second}"><h2>${name}, ${second} s</h2>${picture()}${picture(second)}${picture(second + 1)}</section>`
       }),
     )
-    // Two pictures of a film in the one tree of the page, among all the others: a step with its light on, where two
-    // of three play, then the first picture, where nobody is lit. The light of each is its own, which only a browser
-    // can say
+    // Three pictures of a film in the one tree of the page, among all the others: a step with its light on, where two
+    // of three play, the first picture, where nobody is lit, and a picture where the first step dissolves into the
+    // second, which has the drawing of each: `a` and `b` lit in the one, `a` and `c` in the other, where `b` stands
+    // back. The light of each drawing is its own, which only a browser can say
     const made = await film(
       'story Three\na(server)[A]\nb(server)[B]\nc(server)[C]\nstep One\n  a -> b: go\nstep Two\n  c -> a: back',
       LYING,
     )
-    const lights = `<article>${made.at(made.steps[1].from + 2)}${made.at(0)}</article>`
+    const lights = `<article>${[made.steps[1].from + 2, 0, made.steps[1].from + 0.05].map(made.at).join('')}</article>`
     // What a browser shows of a drawing: for each thing it draws, how much of it shows, where it is and how large,
     // what its line is dashed by, and whether its ends have a tip
     const read = `
@@ -178,16 +180,18 @@ addEventListener('load', async () => {
     const [paused, still, later] = first[i]
     return { name: section.dataset.name, at: Number(section.dataset.at), parts: paused.length, apart: apart(paused, still), moves: apart(still, state(held)), differs: apart(still, later) }
   }))
-  // the light of a picture of a film: how many of its actors have a heavy contour, stand back, and have a dark name
+  // the light of each drawing of a picture of a film: which of its actors have a heavy contour, stand back, and
+  // have a dark name
   const light = document.createElement('script')
   light.type = 'application/json'
   light.id = 'light'
-  light.textContent = JSON.stringify([...document.querySelectorAll('article svg')].map((svg) => {
-    const tokens = [...svg.querySelectorAll('.token[data-actor]')]
+  light.textContent = JSON.stringify([...document.querySelectorAll('article .take')].map((take) => {
+    const tokens = [...take.querySelectorAll('.token[data-actor]')]
+    const names = (parts) => parts.map((part) => part.dataset.actor ?? part.dataset.name).sort()
     return {
-      heavy: tokens.filter((token) => getComputedStyle(token.querySelector('.rim *')).strokeWidth === '9px').length,
-      back: tokens.filter((token) => getComputedStyle(token).opacity === '0.28').length,
-      dark: [...svg.querySelectorAll('.pill.name rect:not(.drop)')].filter((patch) => getComputedStyle(patch).fillOpacity === '1').length,
+      heavy: names(tokens.filter((token) => getComputedStyle(token.querySelector('.rim *')).strokeWidth === '9px')),
+      back: names(tokens.filter((token) => getComputedStyle(token).opacity === '0.28')),
+      dark: names([...take.querySelectorAll('.pill.name')].filter((pill) => getComputedStyle(pill.querySelector('rect:not(.drop)')).fillOpacity === '1')),
     }
   }))
   document.body.append(out, light)
@@ -230,12 +234,15 @@ addEventListener('load', async () => {
       expect([which, moves, differs >= 1]).toEqual([which, 0, true])
     }
     // The picture of a step lights who plays and has the others stand back, and the first picture beside it, in the
-    // same tree, has nobody lit: the rules of a picture are for its own drawing
-    const [lit, opening]: { heavy: number; back: number; dark: number }[] = JSON.parse(
+    // same tree, has nobody lit: the rules of a picture are for its own drawing. And for each of the two drawings of
+    // a picture where a step dissolves: the first step, ended, which `c` is not in yet, under the second, which starts
+    const [lit, opening, under, over]: Record<'heavy' | 'back' | 'dark', string[]>[] = JSON.parse(
       / id="light">(.*?)<\/script>/s.exec(page)![1],
     )
-    expect(lit).toEqual({ heavy: 2, back: 1, dark: 2 })
-    expect(opening).toEqual({ heavy: 0, back: 0, dark: 0 })
+    expect(lit).toEqual({ heavy: ['a', 'c'], back: ['b'], dark: ['a', 'c'] })
+    expect(opening).toEqual({ heavy: [], back: [], dark: [] })
+    expect(under).toEqual({ heavy: ['a', 'b'], back: [], dark: ['a', 'b'] })
+    expect(over).toEqual({ heavy: ['a', 'c'], back: ['b'], dark: ['a', 'c'] })
   },
   30000,
 )
@@ -368,7 +375,7 @@ test('film: the light comes on a contour a little at a time and on a name at onc
   // two, which is words of the colour of their patch halfway
   const coming = Array.from({ length: 17 }, (_, n) => at(start + (n - 8) / 30 + 1 / 60))
   // the rules a picture has for its light
-  const light = (svg: string) => svg.match(/<g class="take"><style>(.*?)<\/style>/s)![1]
+  const light = (svg: string) => svg.match(/<g class="take [^"]*"><style>(.*?)<\/style>/s)![1]
   const widths = coming.map((svg) => Number(/data-actor="b"\] \.rim \*\{stroke-width:([\d.]+)/.exec(svg)?.[1] ?? 5))
   expect([widths[0], widths.at(-1), new Set(widths).size > 6]).toEqual([5, 9, true])
   expect(widths).toEqual([...widths].sort((one, other) => one - other))
@@ -382,23 +389,38 @@ test('film: the light comes on a contour a little at a time and on a name at onc
   // and the step before is under the next, while it dissolves, as it was at that second: still lit
   const plain = await film(text, LYING)
   const two = plain.at(plain.steps[1].from + 0.05)
-  expect(two.match(/<g class="take">/g)).toHaveLength(2)
+  expect(two.match(/<g class="take [^"]*">/g)).toHaveLength(2)
   expect(two.match(/data-actor="b"\] \.rim \*\{stroke-width:9\.00\}/g)).toHaveLength(1)
 })
 
 test('film: the rules of a picture are for its own drawing, and the shape by a station of a trail stands back for none', async () => {
-  // every rule of the light is in a scope of the group it is written in, at a step and where two dissolve
+  // Every rule of the light is nested in a class of the group it is written in, at a step and where two dissolve,
+  // and the class is named after the step of the group, then after the rules, in two hashes. No `@scope`, under
+  // which Firefox draws an actor that plays as the one before it of the same classes, which stands back
   const { steps, at } = await film(stories.story, LYING)
-  for (const second of [0, steps[1].from + 0.05, steps[1].from + 2]) {
+  for (const [second, ...takes] of [
+    [0, 0],
+    [steps[1].from + 0.05, 0, 1],
+    [steps[1].from + 2, 1],
+  ]) {
     const sheets = at(second).match(/<g class="take[^>]*><style>.*?<\/style>/gs)!
-    expect(sheets.length).toBe(second === steps[1].from + 0.05 ? 2 : 1)
-    for (const sheet of sheets) expect(sheet).toMatch(/^<g class="take"><style>@scope\{(.*\})?\}<\/style>$/s)
+    const read = sheets.map((sheet) =>
+      /^<g class="take (t(\d+)-[0-9a-z]+-[0-9a-z]+)"><style>\.take\.\1\{(.*)\}<\/style>$/s.exec(sheet),
+    )
+    // the two takes of a picture are of two steps, so they have two names whatever their rules are: a hash is
+    // not the rules, and two that are lit differently once had one name, each lit by the rules of both
+    expect(read.map((found) => Number(found?.[2]))).toEqual(takes)
+    // and each rule is said of that group, `&` as a picture escapes it: none is a rule of the tree a picture is
+    // put in
+    for (const found of read)
+      for (const rule of found![3].match(/[^{}]+(?=\{)/g) ?? [])
+        expect(rule).toMatch(/^(\.tritone-story-scene )?&#38; /)
   }
   // Who stands back is a shape that says whose it is. The one by a station of a trail says nothing: its station
   // does, and how a station is shown from a step to the next is the trail's
   const trail = await film(trails.trail, LYING)
   const station = trail.at(trail.steps[1].from + 1)
-  expect(station).toContain(':scope.take :is(.token[data-actor],.pill.name):not(')
+  expect(station).toContain('&#38; :is(.token[data-actor],.pill.name):not(')
   expect(station).toMatch(/<g class="token"/)
   expect(station).not.toMatch(/<g class="token[^>]* data-actor=/)
 })
