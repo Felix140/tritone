@@ -703,7 +703,7 @@ A [trail](trail.md) under Motion is a deck of slides, and its camera does not ho
 with it. It leaves the station the walk leaves, goes down the road a little ahead of what walks, as the road comes
 out of a mist under it, and is at the station it lands at before it lands, where it rests on that station alone
 while the station comes part by part. Where a chart turns at the end of a row, the camera goes around the turn
-with what walks. It rests on the last station as on any other, and at the first step on the
+with what walks, which is in the scene all the way. It rests on the last station as on any other, and at the first step on the
 start, where nothing walks. A trail is walked at the pace it has with no camera, 1.3 seconds, and waits for
 nothing before it: see [A trail as slides](trail.md#a-trail-as-slides).
 
@@ -719,7 +719,9 @@ as much as the scene shows, starts on who sends the message and keeps it in the 
 then goes ahead of it, as fast as the message goes there, and rests on who gets it, whole with its name, while the
 message still has a third of its seconds to go, about a quarter of its way, since it slows down to land. The reader
 sees where it goes before it lands. The camera is never so far ahead that the message is out of the shot: on a way
-several times longer than the scene shows, it rests on who gets the message a little later.
+several times longer than the scene shows, it rests on who gets the message a little later. And what runs along a
+route stays in the scene for as long as the camera has the view, at every frame and in a step paused midway: the
+camera is held to it, no nearer an edge of the scene than 6% of it.
 
 The camera never jumps: it sets off slowly and arrives slowly, and since it would be half a second behind the shots
 it follows, it is sent to the shot of half a second later. It follows the clock the messages run on, so **Pause**

@@ -480,7 +480,7 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 
 | Entry | Holds | Weight |
 | --- | --- | --- |
-| `tritone` | The [API](#tritone), and all a story needs | 51.2 kB |
+| `tritone` | The [API](#tritone), and all a story needs | 51.6 kB |
 | `tritone/highlight` | `highlight` | 0.8 kB |
 | `tritone/advise` | `advise`, and the numbers it advises with: the story parser, which asks the layout where the actors of a zone stand, and its limits | 6.1 kB |
 | `tritone/markdown-it` | The [Markdown plugin](embedding.md#2-markdown-plugin) | 0.7 kB |
@@ -512,7 +512,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 87.8 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start, and a CDN
+it: 88.2 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start, and a CDN
 serves it as it is: see [install](quick-start.md#install). In a checkout of the source, `pnpm run build` writes the
 same file, with the Bun the checkout installs:
 
@@ -524,7 +524,7 @@ To have the parts as files that are fetched when a text needs them, a page impor
 itself, `dist/index.js`. Copy the whole folder `dist` next to the page, not that file alone: the files ask for
 each other by name. They are the five entries built together, so that what two of them hold is one file, and a
 pack registered with `tritone` is the one `tritone/server` draws with. A page of stories then fetches 10 of them,
-54.7 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
+55.1 kB in all, and a first graph adds the pipeline and one model. All but the entry are asked for only once it
 has arrived, so the first story is drawn one round trip later than from the one file: fewer bytes, for a slower
 start.
 

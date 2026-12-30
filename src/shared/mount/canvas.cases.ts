@@ -179,11 +179,18 @@ export type Cases = {
     /** How large the shadow of the API is, lit: close, and on a stage from far, where the names are left out. */
     glows: string[]
     /**
-     * One message whose ends are further apart than a narrow stage shows, with the clock held where the camera is at a
-     * half, at two thirds and at nine tenths of its seconds: whether who gets it is whole in the stage, its shape and
-     * its name, and whether who sends it is.
+     * One message whose ends are further apart than a narrow stage shows, with the clock held at a half, at two thirds
+     * and at nine tenths of its seconds: whether who gets it is whole in the stage, its shape and its name, and
+     * whether who sends it is.
      */
     ahead: boolean[][]
+    /**
+     * What runs along a route, with the clock of the drawing held at moments of its way, one after the other, and the
+     * camera at rest: how far inside the stage it is, in pixels, the nearest it is to an edge. That long message on the
+     * floor and one across a flat map of eight in a row, each at a quarter, a half and three quarters of its seconds;
+     * and the walk of a trail as a chart around the end of a row, at two, four and six tenths of its own.
+     */
+    kept: number[][]
   }
   /**
    * Zoom in twice, Zoom out and Show the whole diagram, on three twins side by side of each player drawn as a canvas: a
@@ -1215,6 +1222,7 @@ const film: Cases['film'] = {
   looks: [],
   glows: [],
   ahead: [],
+  kept: [],
 }
 // the step again, and the reader presses the stage: the clock goes on, and the camera stays
 cinema.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true }))
@@ -1572,14 +1580,54 @@ const inside = (part: Element) => {
   return box.left >= stage.left && box.right <= stage.right && box.top >= stage.top && box.bottom <= stage.bottom
 }
 for (const part of [0.5, 2 / 3, 0.9]) {
-  // the camera is sent to the shot of a moment later, which it is behind by: the clock is held that much before
-  narrowReel().setCurrentTime(way.wait + way.hop * part - 0.45)
+  // The clock is held at that moment, and the camera rests where it is sent: on the shot of a moment later, which it
+  // is behind by, and no further than has the message on the stage
+  narrowReel().setCurrentTime(way.wait + way.hop * part)
   await held(narrowReel)
   const [sender, receiver] = ['a', 'b'].map((id) => narrowStage().querySelector(`[data-actor=${id}] .rim`)!)
   const name = nameTag('b', narrowStage()).querySelector('rect:not(.drop)')!
   film.ahead.push([inside(receiver) && inside(name), inside(sender)])
 }
-slim.querySelector<HTMLElement>('[data-do=motion]')!.click()
+// What runs along a route under Motion, with the clock held along its way, each moment after the one before: once the
+// camera rests, how far inside its stage it is. That long message on the floor, from where it leaves; one across a flat
+// map of eight in a row, as far apart for a narrow stage; and the walk of a trail as a chart around the end of a row
+const inRow = Array.from('abcdefgh', (id, i) => `${id}(server)[Node ${i + 1}] at ${i},0`).join('\n')
+const abreast = frame('story, Motion on a long way, flat', () => {}, 'width:420px;height:600px').host
+await stories.mount(abreast, `story A long way\n\n${inRow}\n\nstep Far\n  a -> h: a long way\n`, {
+  canvas: true,
+  model: 'flat',
+})
+const chart = frame('trail, as a chart, Motion around the end of a row', () => {}, 'width:640px;height:420px').host
+await mount(
+  chart,
+  `trail A launch\nstart A free beta\n${Array.from('abc', (id) => `milestone ${id}[Stage ${id}]`).join('\n')}\ngoal 1,000 teams\n`,
+  { canvas: true, model: 'flat', step: 3 },
+)
+for (const host of [abreast, chart]) host.querySelector<HTMLElement>('[data-do=motion]')!.click()
+/** How far inside its stage what runs is, in pixels, at the least each way: at each of `parts` of its seconds. */
+const insight = async (host: HTMLElement, parts: number[]) => {
+  const stage = host.querySelector<HTMLElement>('.tts-stage')!
+  const drawing = () => stage.querySelector('svg')!
+  drawing().pauseAnimations()
+  const motion = drawing().querySelector('.pkt animateMotion')!
+  const seconds = Number.parseFloat(motion.getAttribute('dur')!)
+  const [, leaves, lands] = motion.getAttribute('keyTimes')!.split(';').map(Number)
+  const read: number[] = []
+  for (const part of [0, ...parts]) {
+    drawing().setCurrentTime((leaves + (lands - leaves) * part) * seconds)
+    await held(drawing)
+    const [[x, y], box] = [middle(motion.parentElement!), stage.getBoundingClientRect()]
+    if (part) read.push(Math.round(Math.min(x - box.left, box.right - x, y - box.top, box.bottom - y)))
+  }
+  return read
+}
+// the three at once: each camera takes a second or two to rest
+film.kept = await Promise.all([
+  insight(slim, [0.25, 0.5, 0.75]),
+  insight(abreast, [0.25, 0.5, 0.75]),
+  insight(chart, [0.2, 0.4, 0.6]),
+])
+for (const host of [slim, abreast, chart]) host.querySelector<HTMLElement>('[data-do=motion]')!.click()
 await still()
 
 // The same story flat, as `mount` draws a story asked for flat, which fetches the flat view: the camera of Motion on

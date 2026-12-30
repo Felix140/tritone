@@ -19,7 +19,9 @@ import { CELL, moveActor } from '../layout'
 import { lit, shot, TAIL } from '../render/camera'
 import { clip } from '../render/labels'
 import {
+  along,
   type Drawing,
+  eased,
   isometric,
   type Play,
   type Projection,
@@ -56,6 +58,11 @@ const CAMERA = 0.93
  * shot of the moment is, as one message lands and the next leaves.
  */
 const AHEAD = 0.45
+/**
+ * How near an edge of the stage what runs along a route may come while that camera has the view, as a part of the
+ * stage: the camera is held to it, as the camera of a film is to its frame (`EDGE` in `film.ts`).
+ */
+const EDGE = 0.06
 /** The milliseconds an actor takes to glide to where a drag stands it, and the routes that were there to fade. */
 const LAND = 250
 /** The seconds a film rests on the last shot of a step before it goes on to the next: the time to read the step. */
@@ -243,7 +250,7 @@ export function mountStory(
   let most = 1 // the most `size` may be, which a canvas asks its drawing: see `most` of a drawing
   let fresh = false // while the drawing on the stage was written in this very turn
   let place: Drawing['place'] = () => [] // where the labels of that drawing go at another size
-  let play: Play = { hops: [], holds: [], group: [], who: [], cast: [], wait: 0, hop: 1, end: 0 } // and what a camera is told of the step it shows
+  let play: Play = { hops: [], runs: [], holds: [], group: [], who: [], cast: [], wait: 0, hop: 1, end: 0 } // and what a camera is told of the step it shows
   let ways: Drawing['ways'] = [] // and its routes, each with its two ends
   let feet: Drawing['feet'] = new Map() // and where each actor stands on it
   let hovered: string | undefined // the actor under a pointer that hovers, in a canvas
@@ -646,6 +653,41 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
    * the page has not laid out yet has no room to tell: every round is then held whole.
    */
   const room = () => view?.size.map((pixels) => (pixels * 12) / 11 || Number.POSITIVE_INFINITY)
+  // what ran at the frame before: of which drawing, in which round, at which second, and how far from the edges of
+  // the stage it was left, across and down, before it and after it, as parts of the stage
+  let ran: { play: Play; round: number; t: number; near: number[][] } | undefined
+  /**
+   * What runs along a route stays on the stage while the camera of Motion has the view. That camera follows its shots
+   * from behind, and comes to rest ahead of them: on a way longer than the stage shows, and around the end of a row
+   * of a chart, what ran was past an edge of the stage for a few frames, and stayed there in a step paused then. So
+   * what the stage shows is held, as each frame is written, to what runs at that second of the clock: it comes no
+   * nearer an edge than `EDGE` of the stage, or than it was a frame before, so the camera goes along with it and
+   * never jumps to it. Messages further apart than the stage shows keep the middle of them in the middle of it.
+   * Nothing is asked for what was not on its way a frame before: another round, another drawing, a clock set back.
+   */
+  const onStage = (shown: number[]) => {
+    const t = clock()
+    const played = (t - play.wait) / play.hop
+    const round = Math.floor(played)
+    const runs = play.runs[round]?.map((way) => along(way, eased(played % 1)))
+    const was = ran?.play === play && ran.round === round && ran.t <= t ? ran.near : undefined
+    ran = undefined
+    if (!runs) return shown
+    const near: number[][] = []
+    const held = shown.map((value, axis) => {
+      if (axis > 1) return value
+      const size = shown[axis + 2]
+      const [low, high] = [Math.min, Math.max].map((most) => most(...runs.map((point) => point[axis])))
+      const [before, after] = (was?.[axis] ?? [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY]).map(
+        (room) => Math.min(EDGE, room, (1 - (high - low) / size) / 2) * size,
+      )
+      const start = Math.min(Math.max(value, high + after - size), low - before)
+      near.push([(low - start) / size, (start + size - high) / size])
+      return start
+    })
+    ran = { play, round, t, near }
+    return held
+  }
   /**
    * Motion: the view of the canvas is a camera, and it follows the step on screen. `shot` says what to look at
    * at each moment of the step: who plays in the round of that moment, held whole where the stage shows that much
@@ -681,7 +723,7 @@ ${steps.length > 1 && options.keys !== false ? `<p class="tts-keys">← → step
     // from when the page put the frame in, and the next frame would seem to come that long before this one
     then = time ?? Number(document.timeline.currentTime)
     const there = t >= end && aim.every((value, i) => Math.abs(value - to[i]) < 0.5)
-    view?.go(there ? to : aim, CAMERA)
+    view?.go(there ? to : aim, CAMERA, onStage)
     if (there && rolling && t >= end + REST) show((at + 1) % steps.length)
     else if (!there || rolling) directing = requestAnimationFrame(direct)
   }

@@ -999,6 +999,17 @@ check('Motion: the camera goes ahead of a long message, and rests on who gets it
   ])
 })
 
+check('Motion: what runs along a route is on the stage, wherever along its way the step is paused', () => {
+  // A long message on the floor, one across a flat map, and the walk of a trail as a chart around the end of a row,
+  // each at three moments of its way: the camera rests ahead of it, and no further than has it five pixels inside the
+  // stage. With nothing to hold it the camera left each of them behind, tens of pixels past an edge
+  expect(cases!.film.kept.map((way) => way.map((inside) => inside >= 5))).toEqual([
+    [true, true, true],
+    [true, true, true],
+    [true, true, true],
+  ])
+})
+
 check("Motion: the view is the reader's as soon as it is pressed, who has no part stands back, and off is off", () => {
   const { taken, rest, pressed, whole, sign, lit, band } = cases!.film
   // the clock went on to the end of the message, and the camera did not follow it

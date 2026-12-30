@@ -138,8 +138,9 @@ const measured: Record<string, number> = {
   // before a diagram that plays had a film: `film`, a drawing held at a second, which says whose name a label is, the
   // colours of a drawing as data, and the way to fetch what directs a film, with what it is handed; 51101 before the
   // camera of Motion was never so far ahead of a long message that the message is out of the shot, and went aside
-  // with what walks around the end of a row of a chart
-  'index.ts': 51199,
+  // with what walks around the end of a row of a chart; 51199 before the camera of a player was held to what runs
+  // along a route, which stays on its stage at every frame
+  'index.ts': 51620,
   // 550 before `and`, `if`, `else` and `pop`, 567 before `zone` and `end`, 580 before `icon`, 590 before `legend`, 620
   // before an entry of the legend and the clause `as`, 651 before `flow`
   // 655 before the statements of a trail, 789 before `tag`
