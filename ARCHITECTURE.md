@@ -244,8 +244,12 @@ The weights are minified and compressed with gzip, measured in December 2026 wit
 its own, as a bundler that splits code builds them. `pnpm run build` does not split: its one file holds every
 piece, 88.6 kB, and is the `dist/tritone.js` the package carries. [`size.test.ts`](tests/size.test.ts) builds every one of them and fails when a
 piece is more than 3% over the weight written there, so a model imported with a statement, or the whole library
-pulled into the highlighter, does not go unnoticed. It also fails when this page,
-[the API reference](docs/api.md#what-a-page-loads) or the README gives a piece another weight than the one written there.
+pulled into the highlighter, does not go unnoticed. It also fails when a piece is built at another tenth of a kB
+than the one written there, inside that 3% as past it, and when this page,
+[the API reference](docs/api.md#what-a-page-loads) or the README gives a piece another weight than the one written
+there: a weight of this table is the one its piece is built at, to the tenth, and a change that moves a piece across
+a tenth writes it again. Give or take 8 bytes at the edge of a tenth: `tritone` and the image endpoint name the
+pieces they fetch after the folder their tree is in, and are built 3 bytes apart from one folder to another.
 Pieces share a little code (a model its helpers, the pipeline what it has in common with the story player), so a
 page fetches a little less than the sum: 66.5 kB for a graph in `planes`, all told, and 71.2 kB for one drawn
 `flat`, which fetches the flat view in place of a model. The flat view shares much more with the floor, and imports
