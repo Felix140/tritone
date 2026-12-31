@@ -10,7 +10,8 @@
  * reads its drawings by itself and says its verdict in words, at its top, in whichever browser opens it: the second
  * test has a headless Firefox open it, and before a release it is opened in Safari by hand, as `RELEASING.md` says.
  *
- * The page stays in `node_modules/.cache/tritone/film.html`: open it to look at every pair.
+ * The page stays in `node_modules/.cache/tritone/film.html`: open it to look at every pair. It is written at every
+ * run, on a machine with neither browser too, so the page opened by hand is never one of another tree.
  */
 import { expect, test } from 'bun:test'
 import { existsSync, mkdirSync } from 'node:fs'
@@ -320,6 +321,12 @@ test.skipIf(!firefox)(
   },
   120000,
 )
+
+// A machine with neither browser skips the two tests above. The page was then left as an earlier run wrote it, or
+// was not there, and the one read in Safari before a release could be of another version, and say it passed
+test('film: the page a browser reads is written at every run, with every pair of its drawings', async () => {
+  expect(await page()).toBe(12)
+})
 
 test('film: the camera goes 5% of the frame at the most between two frames, at a change of step as anywhere else', async () => {
   for (const text of [stories.story, trails.trail]) {
