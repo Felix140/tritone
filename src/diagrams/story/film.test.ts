@@ -309,15 +309,16 @@ test.skipIf(!firefox)(
       { stdout: 'ignore', stderr: 'ignore' },
     )
     try {
-      // a Firefox that says nothing fails here, with its name, where a wait with no end would leave it open
-      const silent = Bun.sleep(40000).then(() => `${firefox} did not say its verdict`)
+      // A Firefox that says nothing fails here, with its name, where a wait with no end would leave it open. The one
+      // of the runner takes 16 seconds to start and say it, and a runner is several times slower one hour than the next
+      const silent = Bun.sleep(100000).then(() => `${firefox} did not say its verdict`)
       expect(await Promise.race([told.promise, silent])).toStartWith('Passed')
     } finally {
       run.kill()
       server.stop(true)
     }
   },
-  60000,
+  120000,
 )
 
 test('film: the camera goes 5% of the frame at the most between two frames, at a change of step as anywhere else', async () => {
