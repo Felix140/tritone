@@ -31,6 +31,8 @@ jobs:
     # headless Chrome and a headless Firefox, which the runner has, install the package as npm gets it in an empty
     # project, and rehearse a release
     runs-on: ubuntu-latest
+    # a few times what a healthy run takes: a browser that never gives its page back would hold the runner six hours
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # the pnpm `packageManager` of package.json names: its install brings the Bun `devEngines` names there, which
