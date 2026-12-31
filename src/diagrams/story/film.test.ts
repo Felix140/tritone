@@ -315,7 +315,9 @@ test.skipIf(!firefox)(
       // A Firefox that says nothing fails here, with its name, where a wait with no end would leave it open. The one
       // of the runner takes 16 seconds to start and say it, and a runner is several times slower one hour than the next
       const silent = Bun.sleep(100000).then(() => `${firefox} did not say its verdict`)
-      expect(await Promise.race([told.promise, silent])).toStartWith('Passed')
+      // and one that could not start says so at once, with its code, and not after that wait
+      const left = run.exited.then((code) => `${firefox} left with code ${code} before it said its verdict`)
+      expect(await Promise.race([told.promise, silent, left])).toStartWith('Passed')
     } finally {
       run.kill()
       server.stop(true)
