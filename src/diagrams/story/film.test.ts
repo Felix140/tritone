@@ -222,9 +222,11 @@ addEventListener('load', async () => {
   }))
   document.body.append(out, light)
   // The verdict of the page, in words at its top: what the first test asks of what is read above, so a browser no
-  // test starts says by itself whether every picture is its drawing and has its light. A page that is served, and
-  // not opened from its file, tells whoever serves it
+  // test starts says by itself whether every picture is its drawing and has its light. Every picture, counted: a
+  // page that found none of its pairs would have nothing wrong to say. A page that is served, and not opened from
+  // its file, tells whoever serves it
   const wrong = [
+    ...(sections.length === ${pairs.length} ? [] : [sections.length + ' pairs of drawings, not ${pairs.length}']),
     ...JSON.parse(out.textContent).filter(({ parts, apart, moves, differs }) => !(parts > 40 && apart < 1 && moves === 0 && differs >= 1)).map(({ name, at }) => name + ', ' + at + ' s'),
     ...(light.textContent === '${JSON.stringify(LIGHT)}' ? [] : ['the light, ' + light.textContent]),
   ]
