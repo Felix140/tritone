@@ -230,9 +230,9 @@ flowchart LR
 | --- | --- | --- |
 | `tritone`: the API, the story diagram, the names of the models | With the page | 51.8 kB |
 | The flat view of a story, which also draws Mermaid text as a map | The first time a story or a graph is asked flat | 6.0 kB |
-| The trail pipeline | At the first trail | 10.6 kB |
+| The trail pipeline | At the first trail | 10.7 kB |
 | What directs a film | The first time a film is asked for | 3.6 kB |
-| The graph pipeline | At the first Mermaid text | 16.2 kB |
+| The graph pipeline | At the first Mermaid text | 16.4 kB |
 | A model | The first time a text is drawn in it | 0.8 kB (`ring`) to 1.5 kB (`sankey`) |
 | `tritone/highlight` | By a page that shows code | 0.8 kB |
 | `tritone/advise` | By a page where a story is written: the editor, the MCP server | 6.1 kB |

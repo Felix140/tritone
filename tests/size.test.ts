@@ -251,8 +251,9 @@ const measured: Record<string, number> = {
   // measured with the widths of Arial, which it carries, and the road of a slide came out of a mist; 9843 before
   // the arrows on the road and the sign of a station, which a stage shows from far; 10255 before a line that is not
   // read was told what a line of a trail starts with; 10447 before the labels it places as a story does kept off
-  // the lines of their step
-  'diagrams/trail/pipeline.ts': 10604,
+  // the lines of their step; 10604 before a trail could be the pictures of a film: the card that is back as the last
+  // step ends in the picture of one second, which leaves out the rule for a reader who asked for less motion
+  'diagrams/trail/pipeline.ts': 10669,
   // what `index.ts` fetches later, when a text is Mermaid: the pipeline once, and the model the text is drawn in
   // 10123 before that canvas, which it is weighed with; 10606 before the labels of a canvas held their size on
   // the screen and made room for each other; 10934 before its control that shows everything was a compass; 11082
@@ -277,8 +278,9 @@ const measured: Record<string, number> = {
   // go, with the code it shares with the story player for that, and the frame a drag waits for went with it
   // 15819 before a page could follow it, with the code it shares with the story player for that; 16081 before a page
   // could zoom and fit it with its handle, and ask for none of its buttons that do; 16142 before a page could follow the
-  // node or the bar selected
-  'diagrams/graph/pipeline.ts': 16202,
+  // node or the bar selected; 16202 before its side kept its own spacing in the page of a theme, a page could keep its
+  // scroll over the canvas it is weighed with, and that canvas held what runs along a route on its stage
+  'diagrams/graph/pipeline.ts': 16398,
   // 901 before the nodes of a group in a group stood on a tile of their own, in a rectangle of the grid
   'diagrams/graph/models/planes.ts': 1376,
   'diagrams/graph/models/nodes.ts': 823,

@@ -489,14 +489,14 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 If `detect(text)` returns `graph`, load [Mermaid](graph.md) before calling `render` or `mount`. The page supplies
 Mermaid. Tritone fetches its own drawing code with `import()` as it needs it.
 
-- A graph in space needs the graph pipeline once, 16.2 kB, and the model the text is drawn in, 0.8 to 1.5 kB
+- A graph in space needs the graph pipeline once, 16.4 kB, and the model the text is drawn in, 0.8 to 1.5 kB
   for a built-in model. A model added with [`registerModel`](plugins.md#models) is there from the start.
 - A graph drawn as a map uses the graph pipeline and the [flat view](language.md#the-flat-view) of a story.
   Tritone fetches that view the first time a story or a graph is asked for flat, 6.0 kB.
 - A [sequence diagram](graph.md#sequencediagram) uses the graph pipeline and is drawn as a story is: on its floor,
   or with the flat view when it is asked flat. The model it is asked in is fetched too, though none draws it.
 - Stories and [trails](trail.md) need neither Mermaid nor the graph pipeline. Tritone fetches the trail pipeline
-  at the first trail, 10.6 kB. It draws both the road and the flat chart.
+  at the first trail, 10.7 kB. It draws both the road and the flat chart.
 - [`film`](#the-pictures-of-a-film) is in `tritone`, and how a film is directed is not: Tritone fetches what
   directs a film the first time one is asked for, 3.6 kB.
 
