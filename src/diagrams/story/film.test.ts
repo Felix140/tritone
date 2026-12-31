@@ -6,10 +6,14 @@
  * the one tree: one lit, one not, and one where a step dissolves into the next, which is two drawings, each with its
  * own light.
  *
- * The page it read stays in `node_modules/.cache/tritone/film.html`: open it to look at every pair.
+ * A browser reads those rules its own way, and Firefox once lit a film wrong where Chrome lit it right. So the page
+ * reads its drawings by itself and says its verdict in words, at its top, in whichever browser opens it: the second
+ * test has a headless Firefox open it, and before a release it is opened in Safari by hand, as `RELEASING.md` says.
+ *
+ * The page stays in `node_modules/.cache/tritone/film.html`: open it to look at every pair.
  */
 import { expect, test } from 'bun:test'
-import { existsSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import { stories, trails } from '../../../samples'
 import { type FilmOptions, film, initialize, registerIcons, render, TritoneError } from '../../index'
 import { readTrail } from '../trail/pipeline'
@@ -30,6 +34,12 @@ const chrome =
   ['google-chrome', 'chromium', 'chromium-browser'].map((name) => Bun.which(name)).find(Boolean)
 // a machine with no Chrome skips the test of a browser; the one that checks every pull request must not
 if (!chrome && process.env.CI) throw new Error('film.test.ts: no Chrome to read a picture in. Set CHROME_PATH')
+// and so for the Firefox the page is read in too
+const firefox =
+  process.env.FIREFOX_PATH ??
+  ['/Applications/Firefox.app/Contents/MacOS/firefox'].find(existsSync) ??
+  Bun.which('firefox')
+if (!firefox && process.env.CI) throw new Error('film.test.ts: no Firefox to read a picture in. Set FIREFOX_PATH')
 
 // the frames a film is made in, lying and upright, with what each keeps clear for words at its top and at its foot
 const LYING = { frame: [1920, 1080], zoom: 2, clear: [156, 304] } as const
@@ -113,39 +123,54 @@ function moving({ seconds, box }: Reel) {
 /** The actors a picture has on its stage. */
 const cast = (svg: string) => [...new Set(Array.from(svg.matchAll(/ data-actor="([^"]+)"/g), ([, id]) => id))].sort()
 
-test.skipIf(!chrome)(
-  'film: the drawing of a step held at a second is that drawing, playing and paused there',
-  async () => {
-    // A step of a story, on the floor and flat, and a station of a trail, on its road and in its chart, each at a few
-    // of its seconds: before its first message leaves, while one is on its way, and at its end
-    const story = parseStory(stories.story)
-    const road = (model?: string) => readTrail(trails.trail, model === 'flat', { TritoneError, TONES }, tools)
-    const drawn = [
-      { name: 'story', told: story, projection: isometric, step: 1, seconds: [0.4, 2, 4.3, 6.6] },
-      { name: 'story, flat', told: story, projection: flat(tools), step: 1, seconds: [0.4, 2, 4.3, 6.6] },
-      { name: 'trail', told: road().story, projection: road().projection, step: 2, seconds: [0.3, 0.9, 1.7] },
-      { name: 'trail, flat', told: road('flat').story, projection: road('flat').projection, step: 2, seconds: [0.9] },
-    ]
-    const pairs = drawn.flatMap(({ name, told, projection, step, seconds }) =>
-      seconds.map((second) => {
-        const view: StoryView = { step, filmed: true, paper: true }
-        const picture = (at?: number) => renderStory(told, { ...view, at }, projection.draw(told, { ...view, at }))
-        // the drawing that plays, its picture at that second, and its picture a second later, which is another
-        return `<section data-name="${name}" data-at="${second}"><h2>${name}, ${second} s</h2>${picture()}${picture(second)}${picture(second + 1)}</section>`
-      }),
-    )
-    // Three pictures of a film in the one tree of the page, among all the others: a step with its light on, where two
-    // of three play, the first picture, where nobody is lit, and a picture where the first step dissolves into the
-    // second, which has the drawing of each: `a` and `b` lit in the one, `a` and `c` in the other, where `b` stands
-    // back. The light of each drawing is its own, which only a browser can say
-    const made = await film(
-      'story Three\na(server)[A]\nb(server)[B]\nc(server)[C]\nstep One\n  a -> b: go\nstep Two\n  c -> a: back',
-      LYING,
-    )
-    const lights = `<article>${[made.steps[1].from + 2, 0, made.steps[1].from + 0.05].map(made.at).join('')}</article>`
-    // What a browser shows of a drawing: for each thing it draws, how much of it shows, where it is and how large,
-    // what its line is dashed by, and whether its ends have a tip
-    const read = `
+/**
+ * The light each of the four drawings of the page has to have: the picture of a step, the first picture, and the two
+ * drawings of a picture where a step dissolves. The page holds its own verdict to it, and so does the first test.
+ */
+const LIGHT = [
+  { heavy: ['a', 'c'], back: ['b'], dark: ['a', 'c'] },
+  { heavy: [], back: [], dark: [] },
+  { heavy: ['a', 'b'], back: [], dark: ['a', 'b'] },
+  { heavy: ['a', 'c'], back: ['b'], dark: ['a', 'c'] },
+]
+
+/** The page a browser reads, written once whichever test asks for it first: how many pairs of drawings it has. */
+let written: Promise<number> | undefined
+function page() {
+  written ??= write()
+  return written
+}
+async function write() {
+  // A step of a story, on the floor and flat, and a station of a trail, on its road and in its chart, each at a few
+  // of its seconds: before its first message leaves, while one is on its way, and at its end
+  const story = parseStory(stories.story)
+  const road = (model?: string) => readTrail(trails.trail, model === 'flat', { TritoneError, TONES }, tools)
+  const drawn = [
+    { name: 'story', told: story, projection: isometric, step: 1, seconds: [0.4, 2, 4.3, 6.6] },
+    { name: 'story, flat', told: story, projection: flat(tools), step: 1, seconds: [0.4, 2, 4.3, 6.6] },
+    { name: 'trail', told: road().story, projection: road().projection, step: 2, seconds: [0.3, 0.9, 1.7] },
+    { name: 'trail, flat', told: road('flat').story, projection: road('flat').projection, step: 2, seconds: [0.9] },
+  ]
+  const pairs = drawn.flatMap(({ name, told, projection, step, seconds }) =>
+    seconds.map((second) => {
+      const view: StoryView = { step, filmed: true, paper: true }
+      const picture = (at?: number) => renderStory(told, { ...view, at }, projection.draw(told, { ...view, at }))
+      // the drawing that plays, its picture at that second, and its picture a second later, which is another
+      return `<section data-name="${name}" data-at="${second}"><h2>${name}, ${second} s</h2>${picture()}${picture(second)}${picture(second + 1)}</section>`
+    }),
+  )
+  // Three pictures of a film in the one tree of the page, among all the others: a step with its light on, where two
+  // of three play, the first picture, where nobody is lit, and a picture where the first step dissolves into the
+  // second, which has the drawing of each: `a` and `b` lit in the one, `a` and `c` in the other, where `b` stands
+  // back. The light of each drawing is its own, which only a browser can say
+  const made = await film(
+    'story Three\na(server)[A]\nb(server)[B]\nc(server)[C]\nstep One\n  a -> b: go\nstep Two\n  c -> a: back',
+    LYING,
+  )
+  const lights = `<article>${[made.steps[1].from + 2, 0, made.steps[1].from + 0.05].map(made.at).join('')}</article>`
+  // What a browser shows of a drawing: for each thing it draws, how much of it shows, where it is and how large,
+  // what its line is dashed by, and whether its ends have a tip
+  const read = `
 const state = (svg) => {
   const base = svg.getBoundingClientRect()
   return [...svg.querySelectorAll('*')].filter((part) => part instanceof SVGGraphicsElement).map((part) => {
@@ -195,13 +220,32 @@ addEventListener('load', async () => {
     }
   }))
   document.body.append(out, light)
+  // The verdict of the page, in words at its top: what the first test asks of what is read above, so a browser no
+  // test starts says by itself whether every picture is its drawing and has its light. A page that is served, and
+  // not opened from its file, tells whoever serves it
+  const wrong = [
+    ...JSON.parse(out.textContent).filter(({ parts, apart, moves, differs }) => !(parts > 40 && apart < 1 && moves === 0 && differs >= 1)).map(({ name, at }) => name + ', ' + at + ' s'),
+    ...(light.textContent === '${JSON.stringify(LIGHT)}' ? [] : ['the light, ' + light.textContent]),
+  ]
+  const verdict = document.createElement('h1')
+  verdict.id = 'verdict'
+  verdict.textContent = wrong.length ? 'Failed: ' + wrong.join('; ') : 'Passed: every picture is its drawing, and each is lit as it has to be'
+  document.body.prepend(verdict)
+  if (location.protocol !== 'file:') fetch('/verdict', { method: 'POST', body: verdict.textContent })
 })`
-    await Bun.write(
-      `${CACHE}film.html`,
-      `<!doctype html><meta charset="utf-8"><title>Tritone, a picture of a film beside the drawing that plays</title>
+  await Bun.write(
+    `${CACHE}film.html`,
+    `<!doctype html><meta charset="utf-8"><title>Tritone, a picture of a film beside the drawing that plays</title>
 <style>body{margin:24px;font:12px/1.5 ui-monospace,monospace}section{display:grid;grid-template-columns:repeat(3,400px);gap:12px}h2{grid-column:1/-1;font:inherit}article svg{width:600px;height:auto}</style>
 <body>${pairs.join('')}${lights}<script>${read}</script>`,
-    )
+  )
+  return pairs.length
+}
+
+test.skipIf(!chrome)(
+  'film: the drawing of a step held at a second is that drawing, playing and paused there',
+  async () => {
+    const pairs = await page()
     const run = Bun.spawn(
       [
         chrome!,
@@ -219,12 +263,12 @@ addEventListener('load', async () => {
       ],
       { stdout: 'pipe', stderr: 'ignore' },
     )
-    const page = await new Response(run.stdout).text()
-    const found = / id="film">(.*?)<\/script>/s.exec(page)?.[1]
+    const printed = await new Response(run.stdout).text()
+    const found = / id="film">(.*?)<\/script>/s.exec(printed)?.[1]
     if (!found) throw new Error(`film.test.ts: ${chrome} did not give the page back`)
     const pictures: { name: string; at: number; parts: number; apart: number; moves: number; differs: number }[] =
       JSON.parse(found)
-    expect(pictures).toHaveLength(pairs.length)
+    expect(pictures).toHaveLength(pairs)
     for (const { name, at, parts, apart, moves, differs } of pictures) {
       const which = `${name}, ${at} s`
       // every part of the drawing is where it is in the drawing that plays, to within a pixel: a picture rests a
@@ -236,15 +280,44 @@ addEventListener('load', async () => {
     // The picture of a step lights who plays and has the others stand back, and the first picture beside it, in the
     // same tree, has nobody lit: the rules of a picture are for its own drawing. And for each of the two drawings of
     // a picture where a step dissolves: the first step, ended, which `c` is not in yet, under the second, which starts
-    const [lit, opening, under, over]: Record<'heavy' | 'back' | 'dark', string[]>[] = JSON.parse(
-      / id="light">(.*?)<\/script>/s.exec(page)![1],
-    )
-    expect(lit).toEqual({ heavy: ['a', 'c'], back: ['b'], dark: ['a', 'c'] })
-    expect(opening).toEqual({ heavy: [], back: [], dark: [] })
-    expect(under).toEqual({ heavy: ['a', 'b'], back: [], dark: ['a', 'b'] })
-    expect(over).toEqual({ heavy: ['a', 'c'], back: ['b'], dark: ['a', 'c'] })
+    expect(JSON.parse(/ id="light">(.*?)<\/script>/s.exec(printed)![1])).toEqual(LIGHT)
+    // and the page says so itself, in the words another browser is read by
+    expect(/ id="verdict">(.*?)<\/h1>/s.exec(printed)?.[1]).toStartWith('Passed')
   },
   30000,
+)
+
+test.skipIf(!firefox)(
+  'film: Firefox draws the picture of a second as its drawing and lights it, as Chrome does',
+  async () => {
+    await page()
+    // Firefox prints no page: it is served the page, which tells its verdict back
+    const told = Promise.withResolvers<string>()
+    const server = Bun.serve({
+      port: 0,
+      hostname: '127.0.0.1',
+      async fetch(request) {
+        if (request.method !== 'POST') return new Response(Bun.file(`${CACHE}film.html`))
+        told.resolve(await request.text())
+        return new Response()
+      },
+    })
+    // its own profile, as the Chrome above
+    mkdirSync(`${CACHE}firefox-film`, { recursive: true })
+    const run = Bun.spawn(
+      [firefox!, '--headless', '-no-remote', '-profile', `${CACHE}firefox-film`, `http://127.0.0.1:${server.port}/`],
+      { stdout: 'ignore', stderr: 'ignore' },
+    )
+    try {
+      // a Firefox that says nothing fails here, with its name, where a wait with no end would leave it open
+      const silent = Bun.sleep(40000).then(() => `${firefox} did not say its verdict`)
+      expect(await Promise.race([told.promise, silent])).toStartWith('Passed')
+    } finally {
+      run.kill()
+      server.stop(true)
+    }
+  },
+  60000,
 )
 
 test('film: the camera goes 5% of the frame at the most between two frames, at a change of step as anywhere else', async () => {

@@ -54,7 +54,9 @@ names.
 
 The tests need no server and no account, and read nothing outside this folder. Those of the story player and of
 the canvas measure a page in a headless Chrome: they find Google Chrome or Chromium where it is usually installed,
-or where `CHROME_PATH` says, and on a machine with neither they are skipped. The pages they open are written to
+or where `CHROME_PATH` says, and on a machine with neither they are skipped. The pictures of a film are read in a
+headless Firefox too, since a browser reads the rules of a picture its own way: it is found where it is usually
+installed, or where `FIREFOX_PATH` says, and that test is skipped with none. The pages they open are written to
 `node_modules/.cache/tritone/`: after a change to the player, open `player.html` there and look at every case.
 
 ## The playground

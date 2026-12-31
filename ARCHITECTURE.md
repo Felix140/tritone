@@ -778,7 +778,9 @@ pins Mermaid as a development tool for the playground alone. No file of `src` im
   a film is nested rules, which every browser that reads those reads: not an `@scope`, under which Firefox draws an
   actor that plays as the one before it of the same colour, which stands back. The layout
   of the story player is measured in Chrome by the tests; in WebKit it is looked at by hand, and in Firefox not at
-  all.
+  all. The pictures of a film are read in Chrome and in Firefox by `film.test.ts`, on every pull request, and in
+  Safari by hand before a release, as [RELEASING.md](RELEASING.md#before-a-release) says: the page that test writes
+  says its verdict in words in whichever browser opens it. No check opens a WebKit.
 - **Layout tests**: the story player. Of the graph widget the canvas is measured, what cuts its drawing and what lies
   over it, and the lists and the paragraphs of its side in the page of a theme; the rest of its layout has none, and
   no test compares pictures.

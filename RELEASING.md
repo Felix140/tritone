@@ -29,6 +29,26 @@ An urgent fix is a pull request to `main` from a branch that starts there, squas
 comes back with a pull request from `main` to `dev`, merged with a merge commit as well: the same commit, not a copy
 of it.
 
+## Before a release
+
+A video of a diagram is drawn in the browser of whoever makes it, from the pictures `film` gives, and a browser reads
+the rules of a picture its own way: 0.11.0 went out with a film that Firefox lit wrong, and every check passed. So
+[`film.test.ts`](src/diagrams/story/film.test.ts) writes a page that reads its own pictures and says its verdict in
+words, at its top, in whichever browser opens it. The checks of a pull request have a headless Chrome and a headless
+Firefox read it. They have no WebKit, so before the pull request of a release is merged, write the page and open it
+in Safari:
+
+```bash
+pnpm test film
+```
+
+```bash
+open -a Safari node_modules/.cache/tritone/film.html
+```
+
+Its first line says **Passed**, or **Failed** with the pictures that are not their drawing and the light that was
+read. A release waits for it to pass.
+
 ## Where the count starts
 
 `semantic-release` counts from the last tag of the form `v<version>` that `main` holds, and with no tag at all its
