@@ -340,10 +340,12 @@ for (const [file, bytes] of Object.entries(measured)) {
   test(`${file} weighs ${budget} bytes at most, and ${kB(file)} kB to a tenth`, async () => {
     const built = await build(file)
     expect(built.bytes).toBeLessThanOrEqual(budget)
-    // What the pages say of it is what is built, to the tenth they write. Give or take 8 bytes: a piece that fetches
-    // others later names them after where its tree is, and was built 3 bytes apart in six folders, on either side of
-    // a tenth. One that near a tenth may be written either way, and no machine fails where another passes
-    expect([-8, 0, 8].map((more) => ((built.bytes + more) / 1000).toFixed(1))).toContain(kB(file))
+    // What the pages say of it is what is built, to the tenth they write. A piece that fetches others later names
+    // them after where its tree is, and was built 3 bytes apart in six folders, on either side of a tenth: give or
+    // take 8 bytes for that one, so no machine fails where another passes. Any other is one file, built the same
+    // wherever its tree is, and has no such room: with it a model built at 749 bytes passed as the 0.8 kB of its pages
+    const near = built.later ? [-8, 0, 8] : [0]
+    expect(near.map((more) => ((built.bytes + more) / 1000).toFixed(1))).toContain(kB(file))
     // only `tritone` itself fetches more later, and every piece it fetches has a budget above; the image endpoint
     // fetches two of them: the flat view, for the first picture that is asked flat, and the trail, for the first one
     expect(built.later).toBe(file === 'index.ts' ? later.length : file === 'server.ts' ? 2 : 0)

@@ -248,8 +248,9 @@ pulled into the highlighter, does not go unnoticed. It also fails when a piece i
 than the one written there, inside that 3% as past it, and when this page,
 [the API reference](docs/api.md#what-a-page-loads) or the README gives a piece another weight than the one written
 there: a weight of this table is the one its piece is built at, to the tenth, and a change that moves a piece across
-a tenth writes it again. Give or take 8 bytes at the edge of a tenth: `tritone` and the image endpoint name the
-pieces they fetch after the folder their tree is in, and are built 3 bytes apart from one folder to another.
+a tenth writes it again. Give or take 8 bytes at the edge of a tenth for `tritone` and the image endpoint alone:
+they name the pieces they fetch after the folder their tree is in, and are built 3 bytes apart from one folder to
+another. Every other piece is one file, built the same in any folder, and has no such room.
 Pieces share a little code (a model its helpers, the pipeline what it has in common with the story player), so a
 page fetches a little less than the sum: 66.5 kB for a graph in `planes`, all told, and 71.2 kB for one drawn
 `flat`, which fetches the flat view in place of a model. The flat view shares much more with the floor, and imports
