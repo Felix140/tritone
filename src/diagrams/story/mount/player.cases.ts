@@ -766,6 +766,18 @@ const contrast = (a: string, b: string) => {
   return Math.max(ratio, 1 / ratio)
 }
 
+/**
+ * How long each group of cases took, in milliseconds, in the order they are measured in: the cases of each story,
+ * then each group after them. The test prints it, so a run says where the time of its page went.
+ */
+const took: [group: string, ms: number][] = []
+let since = performance.now()
+const lap = (group: string) => {
+  const now = performance.now()
+  took.push([group, Math.round(now - since)])
+  since = now
+}
+
 const cases: Case[] = []
 for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
   for (const mode of MODES) {
@@ -1426,6 +1438,7 @@ for (const story of Object.keys(STORIES) as (keyof typeof STORIES)[]) {
       part.hidden = true
     }
   }
+  lap(`cases of ${story}`)
 }
 
 /**
@@ -1466,6 +1479,7 @@ for (const count of [35, 100]) {
     }
   }
 }
+lap('rows')
 
 /**
  * A story of three flows, in a page and as a canvas, on a phone and in a wide window: what its player says at the first
@@ -1558,6 +1572,7 @@ for (const mode of ['page', 'canvas'] as const) {
     part.hidden = true
   }
 }
+lap('flows')
 
 /**
  * A platform in groups three deep, a node in none with an icon, a note of two lines and a group with no node of its own
@@ -1714,8 +1729,7 @@ for (const mode of ['page', 'canvas'] as const) {
     part.hidden = true
   }
 }
-
-for (const part of document.querySelectorAll('section')) part.hidden = false
+lap('mapped')
 
 /**
  * How many actors a flat story holds on a phone: a story of 2 actors, then of 3 and so on to 40, in no zone, each
@@ -1748,6 +1762,7 @@ for (const [rows, name] of [
     frame.remove()
   }
 }
+lap('phone')
 
 /**
  * An actor dragged on a map for a wide screen, where a row and a column nobody stands on are drawn thin: 16 actors,
@@ -1802,6 +1817,7 @@ const map = { from: [8, 2], to: [10, 4], alone: false, thin: false, told: [] as 
   for (const type of ['pointermove', 'pointermove', 'pointerup'])
     send(stage, type, there[0] - here[0], there[1] - here[1])
 }
+lap('map')
 
 /**
  * The story of three flows moved by the commands of its handle, with no controls (`controls: false`), beside its twin
@@ -1925,6 +1941,7 @@ const commanded: Commanded[] = (['floor', 'flat'] as const).map((view) => {
   part.hidden = true
   return { view, moves, titles: told.titles, flows: told.flows, others }
 })
+lap('commanded')
 
 /**
  * A story with flows drawn with no controls (`controls: false`), as a canvas, at a narrow width and at two wide ones,
@@ -1960,6 +1977,7 @@ const watched: Watched[] = [360, 900, 1300].flatMap((width) => {
     return seen
   })
 })
+lap('watched')
 
 /**
  * Every word a story writes on a patch, on the floor and flat, in the light theme and then in the dark: the label of a
@@ -2051,6 +2069,7 @@ const painted: Painted[] = []
     for (const caption of image.querySelectorAll('.pill.caption')) read(caption)
   }
 }
+lap('painted')
 
 /**
  * A page of documentation styles the lists and the paragraphs of its text with rules of a class and elements, which
@@ -2132,6 +2151,12 @@ const themed: Themed[] = []
     themed.push({ what, theme, parts })
   }
 }
+lap('themed')
+
+// Every part is shown again, for whoever looks at the page: here, once the last group is measured, and no sooner. A
+// group measured in a page that shows every case before it lays them all out at each read: the groups after the map
+// of a graph once were, and took four fifths of the time of the page
+for (const part of document.querySelectorAll('section')) part.hidden = false
 
 // the test reads the measures from the page as a browser prints it
 for (const [id, measured] of [
@@ -2146,6 +2171,7 @@ for (const [id, measured] of [
   ['watched', watched],
   ['painted', painted],
   ['themed', themed],
+  ['took', took],
 ] as const) {
   const out = document.createElement('script')
   out.type = 'application/json'
