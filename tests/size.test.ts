@@ -3,8 +3,9 @@
  * a page must pay for what it shows and nothing else: one of stories fetches no graph code, and a graph fetches
  * the pipeline and its own model, as a pack of icons is fetched by a page whose text names one. A piece that grows
  * past its budget fails here: make it lighter, or write its new weight below and say why in the pull request. The
- * same numbers are in `ARCHITECTURE.md`, `docs/api.md`, `docs/icons.md` and the README, and the last test
- * holds them there.
+ * same numbers are in `ARCHITECTURE.md`, `docs/api.md`, `docs/icons.md` and the README, to a tenth of a kB, and the
+ * last test holds them there. So a piece built at another tenth than its number fails here too, inside its budget as
+ * past it: its number is written again in the change that moves it, and no page is left behind.
  */
 import { expect, test } from 'bun:test'
 
@@ -251,8 +252,9 @@ const measured: Record<string, number> = {
   // measured with the widths of Arial, which it carries, and the road of a slide came out of a mist; 9843 before
   // the arrows on the road and the sign of a station, which a stage shows from far; 10255 before a line that is not
   // read was told what a line of a trail starts with; 10447 before the labels it places as a story does kept off
-  // the lines of their step
-  'diagrams/trail/pipeline.ts': 10604,
+  // the lines of their step; 10604 before a trail could be the pictures of a film: the card that is back as the last
+  // step ends in the picture of one second, which leaves out the rule for a reader who asked for less motion
+  'diagrams/trail/pipeline.ts': 10669,
   // what `index.ts` fetches later, when a text is Mermaid: the pipeline once, and the model the text is drawn in
   // 10123 before that canvas, which it is weighed with; 10606 before the labels of a canvas held their size on
   // the screen and made room for each other; 10934 before its control that shows everything was a compass; 11082
@@ -277,8 +279,9 @@ const measured: Record<string, number> = {
   // go, with the code it shares with the story player for that, and the frame a drag waits for went with it
   // 15819 before a page could follow it, with the code it shares with the story player for that; 16081 before a page
   // could zoom and fit it with its handle, and ask for none of its buttons that do; 16142 before a page could follow the
-  // node or the bar selected
-  'diagrams/graph/pipeline.ts': 16202,
+  // node or the bar selected; 16202 before its side kept its own spacing in the page of a theme, a page could keep its
+  // scroll over the canvas it is weighed with, and that canvas held what runs along a route on its stage
+  'diagrams/graph/pipeline.ts': 16398,
   // 901 before the nodes of a group in a group stood on a tile of their own, in a rectangle of the grid
   'diagrams/graph/models/planes.ts': 1376,
   'diagrams/graph/models/nodes.ts': 823,
@@ -328,20 +331,26 @@ async function build(file: string) {
   return { bytes, later: waiting.size }
 }
 
+// a weight as the documents write it: in kB of 1000 bytes, to a tenth
+const kB = (file: string) => (measured[file] / 1000).toFixed(1)
+
 for (const [file, bytes] of Object.entries(measured)) {
   // room for a line or two, and for what a new version of Bun changes: 3%, and 32 bytes for the smallest pieces
   const budget = Math.ceil(bytes * 1.03) + 32
-  test(`${file} weighs ${budget} bytes at most`, async () => {
+  test(`${file} weighs ${budget} bytes at most, and ${kB(file)} kB to a tenth`, async () => {
     const built = await build(file)
     expect(built.bytes).toBeLessThanOrEqual(budget)
+    // What the pages say of it is what is built, to the tenth they write. A piece that fetches others later names
+    // them after where its tree is, and was built 3 bytes apart in six folders, on either side of a tenth: give or
+    // take 8 bytes for that one, so no machine fails where another passes. Any other is one file, built the same
+    // wherever its tree is, and has no such room: with it a model built at 749 bytes passed as the 0.8 kB of its pages
+    const near = built.later ? [-8, 0, 8] : [0]
+    expect(near.map((more) => ((built.bytes + more) / 1000).toFixed(1))).toContain(kB(file))
     // only `tritone` itself fetches more later, and every piece it fetches has a budget above; the image endpoint
     // fetches two of them: the flat view, for the first picture that is asked flat, and the trail, for the first one
     expect(built.later).toBe(file === 'index.ts' ? later.length : file === 'server.ts' ? 2 : 0)
   })
 }
-
-// a weight as the documents write it: in kB of 1000 bytes, to a tenth
-const kB = (file: string) => (measured[file] / 1000).toFixed(1)
 
 test('the documents give each piece the weight written above', async () => {
   const read = (path: string) => Bun.file(`${import.meta.dir}/../${path}`).text()

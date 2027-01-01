@@ -748,10 +748,18 @@ step Ask
 step Read
   you -> api: POST /
   db -> log: line`
+// The frames this page has drawn since it opened. A view is at rest when it is the same with frames drawn between two
+// reads of it: a set time is no frame on a slow machine, where a view on its way reads the same twice
+let ticks = 0
+requestAnimationFrame(function drew() {
+  ticks++
+  requestAnimationFrame(drew)
+})
 /**
  * What the test reads of a canvas before and after a real finger or a real wheel: what is on screen with where its
- * reader looks, the moves it told of, what the stylesheet leaves to the browser of a finger on its stage, and two
- * points of that stage in the window, one on a shape a finger drags, where there is one, and one on the floor.
+ * reader looks, the frames its page has drawn, the moves it told of, what the stylesheet leaves to the browser of a
+ * finger on its stage, and two points of that stage in the window, one on a shape a finger drags, where there is one,
+ * and one on the floor.
  */
 const readOf = (host: HTMLElement, handle: { view: unknown }, told: { moves: number }) => {
   const stage = host.querySelector<HTMLElement>('.tts-stage,.tritone-stage')!
@@ -760,6 +768,7 @@ const readOf = (host: HTMLElement, handle: { view: unknown }, told: { moves: num
   const parts = [0.5, 0.7, 0.3, 0.9]
   return {
     view: JSON.stringify([stage.querySelector('svg')!.getAttribute('viewBox'), handle.view]),
+    ticks,
     moves: told.moves,
     touch: getComputedStyle(stage).touchAction,
     on: Array.from(stage.querySelectorAll('[data-actor],[data-id]'), middle).find(shape),

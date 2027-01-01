@@ -230,9 +230,9 @@ flowchart LR
 | --- | --- | --- |
 | `tritone`: the API, the story diagram, the names of the models | With the page | 51.8 kB |
 | The flat view of a story, which also draws Mermaid text as a map | The first time a story or a graph is asked flat | 6.0 kB |
-| The trail pipeline | At the first trail | 10.6 kB |
+| The trail pipeline | At the first trail | 10.7 kB |
 | What directs a film | The first time a film is asked for | 3.6 kB |
-| The graph pipeline | At the first Mermaid text | 16.2 kB |
+| The graph pipeline | At the first Mermaid text | 16.4 kB |
 | A model | The first time a text is drawn in it | 0.8 kB (`ring`) to 1.5 kB (`sankey`) |
 | `tritone/highlight` | By a page that shows code | 0.8 kB |
 | `tritone/advise` | By a page where a story is written: the editor, the MCP server | 6.1 kB |
@@ -244,8 +244,13 @@ The weights are minified and compressed with gzip, measured in December 2026 wit
 its own, as a bundler that splits code builds them. `pnpm run build` does not split: its one file holds every
 piece, 88.6 kB, and is the `dist/tritone.js` the package carries. [`size.test.ts`](tests/size.test.ts) builds every one of them and fails when a
 piece is more than 3% over the weight written there, so a model imported with a statement, or the whole library
-pulled into the highlighter, does not go unnoticed. It also fails when this page,
-[the API reference](docs/api.md#what-a-page-loads) or the README gives a piece another weight than the one written there.
+pulled into the highlighter, does not go unnoticed. It also fails when a piece is built at another tenth of a kB
+than the one written there, inside that 3% as past it, and when this page,
+[the API reference](docs/api.md#what-a-page-loads) or the README gives a piece another weight than the one written
+there: a weight of this table is the one its piece is built at, to the tenth, and a change that moves a piece across
+a tenth writes it again. Give or take 8 bytes at the edge of a tenth for `tritone` and the image endpoint alone:
+they name the pieces they fetch after the folder their tree is in, and are built 3 bytes apart from one folder to
+another. Every other piece is one file, built the same in any folder, and has no such room.
 Pieces share a little code (a model its helpers, the pipeline what it has in common with the story player), so a
 page fetches a little less than the sum: 66.5 kB for a graph in `planes`, all told, and 71.2 kB for one drawn
 `flat`, which fetches the flat view in place of a model. The flat view shares much more with the floor, and imports
@@ -774,7 +779,9 @@ pins Mermaid as a development tool for the playground alone. No file of `src` im
   a film is nested rules, which every browser that reads those reads: not an `@scope`, under which Firefox draws an
   actor that plays as the one before it of the same colour, which stands back. The layout
   of the story player is measured in Chrome by the tests; in WebKit it is looked at by hand, and in Firefox not at
-  all.
+  all. The pictures of a film are read in Chrome and in Firefox by `film.test.ts`, on every pull request, and in
+  Safari by hand before a release, as [RELEASING.md](RELEASING.md#before-a-release) says: the page that test writes
+  says its verdict in words in whichever browser opens it. No check opens a WebKit.
 - **Layout tests**: the story player. Of the graph widget the canvas is measured, what cuts its drawing and what lies
   over it, and the lists and the paragraphs of its side in the page of a theme; the rest of its layout has none, and
   no test compares pictures.

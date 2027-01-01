@@ -54,7 +54,9 @@ names.
 
 The tests need no server and no account, and read nothing outside this folder. Those of the story player and of
 the canvas measure a page in a headless Chrome: they find Google Chrome or Chromium where it is usually installed,
-or where `CHROME_PATH` says, and on a machine with neither they are skipped. The pages they open are written to
+or where `CHROME_PATH` says, and on a machine with neither they are skipped. The pictures of a film are read in a
+headless Firefox too, since a browser reads the rules of a picture its own way: it is found where it is usually
+installed, or where `FIREFOX_PATH` says, and that test is skipped with none. The pages they open are written to
 `node_modules/.cache/tritone/`: after a change to the player, open `player.html` there and look at every case.
 
 ## The playground
@@ -399,8 +401,8 @@ A release is a maintainer's: a pull request from `dev` to `main`, merged with a 
 the version, tags that commit, publishes the package to npm from it, and writes its notes on the
 [Releases](../../releases) page, one line for each pull request that changes something for a user, with a comment on
 every pull request of the version. When nothing merged since the last release asks for a version, none is made.
-[RELEASING.md](RELEASING.md) is the maintainers' page: what the repository and npm need for it, where the count
-starts, and what to do when a release stops half-way.
+[RELEASING.md](RELEASING.md) is the maintainers' page: what is read by hand before a release, what the repository
+and npm need for it, where the count starts, and what to do when a release stops half-way.
 
 The release runs only when `main` moves, so every pull request rehearses it: `release.test.ts` writes the notes of
 a made-up release and has the release tool work out a version in a repository made for it, and `npm.test.ts`

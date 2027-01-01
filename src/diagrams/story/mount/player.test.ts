@@ -79,7 +79,7 @@ async function measure(browser: string): Promise<Measured> {
     { stdout: 'pipe', stderr: 'ignore' },
   )
   const page = await new Response(run.stdout).text()
-  const [cases, rows, flows, commanded, phone, long, map, mapped, watched, painted, themed] = [
+  const [cases, rows, flows, commanded, phone, long, map, mapped, watched, painted, themed, took] = [
     'cases',
     'rows',
     'flows',
@@ -91,9 +91,30 @@ async function measure(browser: string): Promise<Measured> {
     'watched',
     'painted',
     'themed',
+    'took',
   ].map((id) => new RegExp(` id="${id}">(.*?)<\\/script>`, 's').exec(page)?.[1])
-  if (!cases || !rows || !flows || !commanded || !phone || !long || !map || !mapped || !watched || !painted || !themed)
+  if (
+    !cases ||
+    !rows ||
+    !flows ||
+    !commanded ||
+    !phone ||
+    !long ||
+    !map ||
+    !mapped ||
+    !watched ||
+    !painted ||
+    !themed ||
+    !took
+  )
     throw new Error(`player.test.ts: ${browser} did not give the page back`)
+  // Where the time of the page went, which is most of the time of this file: the cases of each story, then each
+  // group after them, in seconds. A run of the checks says so which of them are slow on its machine
+  const laps: [group: string, ms: number][] = JSON.parse(took)
+  const seconds = (ms: number) => (ms / 1000).toFixed(1)
+  console.log(
+    `player.test.ts: the page took ${seconds(laps.reduce((sum, [, ms]) => sum + ms, 0))} s: ${laps.map(([group, ms]) => `${group} ${seconds(ms)}`).join(', ')}`,
+  )
   return {
     cases: JSON.parse(cases),
     rows: JSON.parse(rows),
