@@ -305,10 +305,19 @@ test.skipIf(!firefox)(
         return new Response()
       },
     })
-    // its own profile, as the Chrome above
+    // Its own profile, as the Chrome above. It stays from one run to the next, and an older Firefox leaves at once on
+    // the profile a newer one wrote, with nothing read, unless it is told it may open it
     mkdirSync(`${CACHE}firefox-film`, { recursive: true })
     const run = Bun.spawn(
-      [firefox!, '--headless', '-no-remote', '-profile', `${CACHE}firefox-film`, `http://127.0.0.1:${server.port}/`],
+      [
+        firefox!,
+        '--headless',
+        '-no-remote',
+        '--allow-downgrade',
+        '-profile',
+        `${CACHE}firefox-film`,
+        `http://127.0.0.1:${server.port}/`,
+      ],
       { stdout: 'ignore', stderr: 'ignore' },
     )
     try {
