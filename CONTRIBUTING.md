@@ -401,8 +401,8 @@ A release is a maintainer's: a pull request from `dev` to `main`, merged with a 
 the version, tags that commit, publishes the package to npm from it, and writes its notes on the
 [Releases](../../releases) page, one line for each pull request that changes something for a user, with a comment on
 every pull request of the version. When nothing merged since the last release asks for a version, none is made.
-[RELEASING.md](RELEASING.md) is the maintainers' page: what the repository and npm need for it, where the count
-starts, and what to do when a release stops half-way.
+[RELEASING.md](RELEASING.md) is the maintainers' page: what is read by hand before a release, what the repository
+and npm need for it, where the count starts, and what to do when a release stops half-way.
 
 The release runs only when `main` moves, so every pull request rehearses it: `release.test.ts` writes the notes of
 a made-up release and has the release tool work out a version in a repository made for it, and `npm.test.ts`

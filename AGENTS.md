@@ -34,7 +34,7 @@ This file is a **dispatcher**: it orients and points to the canonical docs. Deta
 | `registerKind`, `registerIcons`, `registerModel`, `registerDiagram` | `docs/plugins.md` |
 | The kit of icons: its packs, every name, how a page registers them, their sources and licences, the clouds | `docs/icons.md` |
 | Setting up, the playground, a first model step by step, where a test goes and what it is named, branches, pull request titles, issues and labels | `CONTRIBUTING.md` |
-| How a version is made and reaches npm, what the repository and npm need for it, the first release | `RELEASING.md` |
+| How a version is made and reaches npm, what is read by hand before one, what the repository and npm need for it, the first release | `RELEASING.md` |
 | What a security problem is here, and how one is reported | `SECURITY.md` |
 
 ## Layout
@@ -48,7 +48,7 @@ This file is a **dispatcher**: it orients and points to the canonical docs. Deta
 |-- README.md               # what the package does and how it is used
 |-- ARCHITECTURE.md         # how the library is built, its decisions and its limits: for who works on it, no page of the site
 |-- CONTRIBUTING.md         # how to help: the setup, a first model, branches, pull requests, issues and labels
-|-- RELEASING.md            # for the maintainers: how a version reaches npm, what the repository and npm need, the first release
+|-- RELEASING.md            # for the maintainers: how a version reaches npm, what is read by hand before one, what the repository and npm need, the first release
 |-- SECURITY.md, CODE_OF_CONDUCT.md, CHANGELOG.md, LICENSE
 |-- .releaserc.js           # how a version is worked out from the titles of merged pull requests, and what is published: dist/npm
 |-- .github/                # the workflows (ci.yml: the title, the checks, the release; labels.yml), the labels and what sets them, the templates of an issue and of a pull request, dependabot.yml, which moves the pinned Actions, and assets/: the stories ARCHITECTURE.md and CONTRIBUTING.md show, each a text and its picture

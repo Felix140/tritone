@@ -1,7 +1,7 @@
 # Releasing
 
-For the maintainers of Tritone: how a version is made and reaches npm, what the repository and the npm account need
-for it, and how the first one was published. A contributor needs none of this:
+For the maintainers of Tritone: how a version is made and reaches npm, what is read by hand before one, what the
+repository and the npm account need for it, and how the first one was published. A contributor needs none of this:
 [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-releases) says how the title of a pull request becomes a version.
 
 ## What a release is
@@ -35,8 +35,8 @@ A video of a diagram is drawn in the browser of whoever makes it, from the pictu
 the rules of a picture its own way: 0.11.0 went out with a film that Firefox lit wrong, and every check passed. So
 [`film.test.ts`](src/diagrams/story/film.test.ts) writes a page that reads its own pictures and says its verdict in
 words, at its top, in whichever browser opens it. The checks of a pull request have a headless Chrome and a headless
-Firefox read it. They have no WebKit, so before the pull request of a release is merged, write the page and open it
-in Safari:
+Firefox read it. They have no WebKit, so before the pull request of a release is merged, write the page in a checkout
+of the commit it releases, the head of `dev`, and open it in Safari:
 
 ```bash
 pnpm test film
