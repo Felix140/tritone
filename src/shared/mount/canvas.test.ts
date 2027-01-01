@@ -560,6 +560,7 @@ type Scrolls = Record<string, { touch: string; apart: boolean; hint?: string; di
 async function scrolls({ send, read }: Driver): Promise<Scrolls> {
   type Read = {
     view?: string
+    ticks: number
     moves: number
     touch: string
     on?: number[]
@@ -572,13 +573,19 @@ async function scrolls({ send, read }: Driver): Promise<Scrolls> {
   await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
   const seen: Scrolls = {}
   for (const name of ['motion', 'zoomed', 'trail', 'graph', 'frame', 'off']) {
-    /** What the page says of the canvas, once it says the same twice: a camera, a glide and a scroll have come to rest. */
+    /**
+     * What the page says of the canvas, once it says the same twice with two frames of its page drawn between: a
+     * camera, a glide and a scroll have come to rest. A tenth of a second alone is no frame on a slow machine: there a
+     * view on its way said the same twice, and was taken for the view a finger found.
+     */
     const rest = async () => {
-      for (let tries = 0, last = ''; tries < 100; tries++) {
+      const said = (of: Read) => JSON.stringify({ ...of, ticks: 0 })
+      let last: Read | undefined
+      for (let tries = 0; tries < 100; tries++) {
         await Bun.sleep(100)
-        const now = await read<string>(`scrolling('${name}')`)
-        if (now === last && (JSON.parse(now) as Read).view) return JSON.parse(now) as Read
-        last = now
+        const now = JSON.parse(await read<string>(`scrolling('${name}')`)) as Read
+        if (!last || said(now) !== said(last)) last = now
+        else if (now.view && now.ticks - last.ticks >= 2) return now
       }
       throw new Error(`canvas.test.ts: the canvas ${name} did not come to rest`)
     }
