@@ -51,8 +51,9 @@ work as `AGENTS.md` asks:
   text of a diagram through `esc`, no runtime dependency, no wrapper of a line or two.
 - **Update the documents of that row** in the same change. A change without them is not done.
 - **The definition of done**: `pnpm run lint`, `pnpm run typecheck`, `pnpm run test` and
-  `pnpm run build` pass. Say so when the tests that need Chrome were skipped. Look at what is
-  visible in the playground, in the light and the dark theme, wide and narrow.
+  `pnpm run build` pass. Say so when the tests that need Chrome were skipped, and the one that
+  reads a film in Firefox. Look at what is visible in the playground, in the light and the dark
+  theme, wide and narrow.
 
 ## 4. When it is ready
 
