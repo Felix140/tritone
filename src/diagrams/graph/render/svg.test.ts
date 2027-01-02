@@ -337,6 +337,29 @@ test('the name of a node is no wider than its roof at any size: cut to it, or le
   expect(words(4)).toEqual([])
   // What a reader selected and what it is linked to keep the letters of a picture, whatever their roofs hold
   expect(words(2, 'n0')).toEqual(['Orders service for ev…', 'Billing service for e…', 'Cache'])
+  // A name and its icon are cut to the roof together, the icon 13.5 units and 5 before the words: at their own size
+  // a roof holds 9 letters beside it. Half as large again it holds 5, and 7 with no icon: the name is kept, and the
+  // icon is left out until a zoom gives the roof room for both
+  const worn: Graph = { ...long, nodes: long.nodes.map((node) => ({ ...node, icon: 'globe' })) }
+  const wearing = (size: number) =>
+    boxesOf(drawScene(worn, scene, { camera: scene.camera, labels: size, icons }).body, size)
+      .map((each) => [each.words, each.icon] as const)
+      .sort()
+  expect(wearing(1)).toEqual([
+    ['Billing …', true],
+    ['Cache', true],
+    ['Ledger s…', true],
+    ['Orders s…', true],
+    ['Search s…', true],
+  ])
+  expect(wearing(1.5)).toEqual([
+    ['Billin…', false],
+    ['Cache', true],
+    ['Ledger…', false],
+    ['Orders…', false],
+    ['Search…', false],
+  ])
+  expect(wearing(2)).toEqual([['Cache', false]])
   // A ball has its name under it, and a post of `sankey` has a roof no name lies on: neither is cut, at any size
   for (const model of [nodes, sankey]) {
     const other = model(long)

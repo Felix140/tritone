@@ -286,8 +286,9 @@ export function drawScene(
    * With no size every label is written where it is, as a picture has them.
    *
    * The name of a node on a roof is no wider than the roof at the size asked for: it is cut to the letters the roof
-   * holds, and left out when it is longer than they are and they are fewer than six and the ellipsis. What a reader
-   * selected and what it is linked to keep the letters of a picture.
+   * holds, and left out when it is longer than they are and they are fewer than six and the ellipsis. Its icon is
+   * left out before that, where the roof holds the name without it. What a reader selected and what it is linked to
+   * keep the letters of a picture.
    *
    * An icon is the first thing of its label: upright, as tall as the words and 5 before them, on a plate that reaches
    * 2 past it, and the words move over by the room it takes. It is a part of the box the label makes room with, so
@@ -300,11 +301,16 @@ export function drawScene(
     const taken: number[][] = []
     // a sort keeps the order of what it finds equal
     const texts = (size ? [...said].reverse().sort((a, b) => first(b[0]) - first(a[0])) : said)
-      .map(([cls, x, y, hang, rest, words, all, icon, roof]) => {
-        const room = icon ? (13.5 * icon.width) / icon.height + 5 : 0
-        // the letters the roof holds at this size, beside the icon
-        const fit = size && roof && !first(cls) ? Math.floor((roof / size - 4 - room) / 8.1) : all
-        if (fit < Math.min(all, LEAST)) return ''
+      .map(([cls, x, y, hang, rest, words, all, worn, roof]) => {
+        const beside = worn ? (13.5 * worn.width) / worn.height + 5 : 0
+        // the letters the roof holds at this size, with that much room taken before them
+        const holds = (room: number) => (size && roof && !first(cls) ? Math.floor((roof / size - 4 - room) / 8.1) : all)
+        const least = Math.min(all, LEAST)
+        // a roof too narrow for a name and its icon keeps the name
+        const icon = holds(beside) < least ? undefined : worn
+        const room = icon ? beside : 0
+        const fit = holds(room)
+        if (fit < least) return ''
         const long = Math.min(all, fit)
         const half = ((long * 8.1 + 4 + room) * size) / 2
         const off = hang && hang + 13 * (size || 1)
