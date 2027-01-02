@@ -596,6 +596,9 @@ export type Cases = {
    * of the labels written with their icon, and at the three the pixels of each icon beside those of its words. Then
    * the pixels of the icon before the name of one of them, in the panel once it is selected, beside those of that
    * name. And the line of the polygon inside that icon, as the browser has it in the drawing: its width, its joins.
+   * Last, four blocks as a model writes them, each with a name of 30 letters: fitted, at each of four presses of
+   * Zoom in, and fitted again at each of four of Zoom out, how many names are written, how many of them are wider on
+   * the screen than the roof they lie on, through its middle, and the fewest letters of one, 0 with none written.
    */
   names: {
     tall: number[][]
@@ -606,6 +609,7 @@ export type Cases = {
     icons: number[][]
     panel: number[]
     lines: string[]
+    roofs: number[][]
   }
   /**
    * A story with every link on the page of the maps of a graph, whose drawings carry rules of their own for their
@@ -2539,6 +2543,7 @@ const names: Cases['names'] = {
   icons: [],
   panel: [],
   lines: [],
+  roofs: [],
 }
 const read = () => {
   const texts = [...sheetOfNames.querySelectorAll('.lbl')]
@@ -2603,6 +2608,55 @@ const { strokeWidth, strokeLinejoin } = getComputedStyle(sheetOfNames.querySelec
 names.lines = [strokeWidth, strokeLinejoin]
 const inPage = frame('graph, named, in a page', (host) => mountScene(host, crowd, row), 'width:360px').host
 names.page = [getComputedStyle(inPage.querySelector('.lbl')!).fontSize, inPage.querySelectorAll('.lbl').length]
+
+// four blocks the size a model gives them, two by two, each with a name of 30 letters or 31
+const long: Graph = { ...crowd, nodes: crowd.nodes.map(({ id, label }) => ({ id, label: `${label} for every store` })) }
+const roofed = frame('graph, named on roofs', (host) => {
+  const items = long.nodes.map((node, i) => ({
+    kind: 'box' as const,
+    layer: 0,
+    at: [(i % 2) * 2.8 - 2.45, (i >> 1) * 2.3 - 1.9, 0] as [number, number, number],
+    size: [2.1, 1.5, 0.42] as [number, number, number],
+    node: node.id,
+  }))
+  mountScene(host, long, { ...blocks, items }, { canvas: true })
+}).host
+const onRoofs = () => {
+  const sheet = roofed.querySelector('svg')!
+  const texts = [...sheet.querySelectorAll<SVGTextElement>('.lbl')]
+  const wider = texts.filter((text) => {
+    // the block a name is cut from says it whole
+    const start = text.textContent!.replace('…', '')
+    const block = [...sheet.querySelectorAll('.node')].find((node) =>
+      node.getAttribute('aria-label')!.startsWith(start),
+    )!
+    // where each side of its roof crosses the row of the name
+    const corners = [...block.querySelector<SVGPolygonElement>('polygon.t')!.points]
+    const y = corners.reduce((sum, corner) => sum + corner.y, 0) / corners.length
+    const across = corners.flatMap((a, i) => {
+      const b = corners[(i + 1) % corners.length]
+      return a.y !== b.y && (a.y - y) * (b.y - y) <= 0 ? [a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y)] : []
+    })
+    // both in the units of the drawing, which the screen shows at one scale
+    return text.getComputedTextLength() > Math.max(...across) - Math.min(...across)
+  })
+  names.roofs.push([
+    texts.length,
+    wider.length,
+    texts.length && Math.min(...texts.map((text) => text.textContent!.length)),
+  ])
+}
+await still()
+onRoofs()
+for (const button of ['in', 'out']) {
+  for (let press = 0; press < 4; press++) {
+    roofed.querySelector<HTMLElement>(`[data-do=${button}]`)!.click()
+    await still()
+    onRoofs()
+  }
+  roofed.querySelector<HTMLElement>('[data-do=fit]')!.click()
+  await still()
+}
 
 const expand = [played.host, crowded].map((host): [boolean, number, number] => {
   const sign = host.querySelector<SVGPathElement>('[data-do=fit] path')!

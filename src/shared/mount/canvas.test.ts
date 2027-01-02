@@ -1942,7 +1942,7 @@ check(
 check(
   'a label of a graph view holds its size through a zoom, makes room, and only the labels are written again',
   () => {
-    const { tall, kept, same, page, worn, icons, panel, lines } = cases!.names
+    const { tall, kept, same, page, worn, icons, panel, lines, roofs } = cases!.names
     // 11 pixels at least and 14 at most, fitted, at the closest and at the farthest, and no label over another, its
     // icon and all
     for (const [least, most, , crossed] of tall) {
@@ -1967,6 +1967,18 @@ check(
     // The rule that gives every polygon of the scene a line of 1 does not reach one of an icon, which the stage and
     // the panel use from the <defs> of the drawing: it keeps the line of its group
     expect(lines).toEqual(['2px', 'round'])
+    // On roofs the size a model gives them a name of 30 letters is cut to its roof: fitted, at each of four presses of
+    // Zoom in and at each of four of Zoom out, none is wider on the screen than the roof it lies on
+    expect(roofs.map(([, wider]) => wider)).toEqual(Array(9).fill(0))
+    // Fitted, the four are written with six letters and the ellipsis or more. Closer a roof holds more of them, up to
+    // the 22 a picture writes; from further fewer, and then the name is left out, for a zoom to bring back
+    const letters = roofs.map(([, , fewest]) => fewest)
+    const [closer, further] = [letters.slice(0, 5), [letters[0], ...letters.slice(5)]]
+    expect([roofs[0][0], closer[0] >= 7, closer[4]]).toEqual([4, true, 22])
+    expect(closer).toEqual([...closer].sort((a, b) => a - b))
+    expect(further).toEqual([...further].sort((a, b) => b - a))
+    expect(further.filter((fewest) => fewest && fewest < 7)).toEqual([])
+    expect(roofs[8][0]).toBe(0)
   },
 )
 
