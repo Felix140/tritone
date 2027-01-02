@@ -280,8 +280,9 @@ const measured: Record<string, number> = {
   // 15819 before a page could follow it, with the code it shares with the story player for that; 16081 before a page
   // could zoom and fit it with its handle, and ask for none of its buttons that do; 16142 before a page could follow the
   // node or the bar selected; 16202 before its side kept its own spacing in the page of a theme, a page could keep its
-  // scroll over the canvas it is weighed with, and that canvas held what runs along a route on its stage
-  'diagrams/graph/pipeline.ts': 16398,
+  // scroll over the canvas it is weighed with, and that canvas held what runs along a route on its stage; 16398
+  // before the name of a node in a canvas was cut to the roof it lies on
+  'diagrams/graph/pipeline.ts': 16548,
   // 901 before the nodes of a group in a group stood on a tile of their own, in a rectangle of the grid
   'diagrams/graph/models/planes.ts': 1376,
   'diagrams/graph/models/nodes.ts': 823,

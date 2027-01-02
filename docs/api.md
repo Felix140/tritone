@@ -489,7 +489,7 @@ compressed with gzip, measured in December 2026; a test holds every one of them 
 If `detect(text)` returns `graph`, load [Mermaid](graph.md) before calling `render` or `mount`. The page supplies
 Mermaid. Tritone fetches its own drawing code with `import()` as it needs it.
 
-- A graph in space needs the graph pipeline once, 16.4 kB, and the model the text is drawn in, 0.8 to 1.5 kB
+- A graph in space needs the graph pipeline once, 16.5 kB, and the model the text is drawn in, 0.8 to 1.5 kB
   for a built-in model. A model added with [`registerModel`](plugins.md#models) is there from the start.
 - A graph drawn as a map uses the graph pipeline and the [flat view](language.md#the-flat-view) of a story.
   Tritone fetches that view the first time a story or a graph is asked for flat, 6.0 kB.
@@ -512,7 +512,7 @@ A bundler that splits code, as Vite, Rollup, webpack, esbuild and Bun do, turns 
 of its own: the weights above are what a page of such a project loads.
 
 For a page with no bundler, the package holds the library as one file, `dist/tritone.js`, with every part inside
-it: 88.6 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start, and a CDN
+it: 88.7 kB, one request, and nothing fetched later. It is the simplest to copy and the quickest to start, and a CDN
 serves it as it is: see [install](quick-start.md#install). In a checkout of the source, `pnpm run build` writes the
 same file, with the Bun the checkout installs:
 

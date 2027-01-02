@@ -334,8 +334,23 @@ drawing did not leave, so they make room for each other:
 - What is selected comes first, then the nodes it is linked to and the labels of those links. These are always
   written, even where another label lies.
 
-A label that is left out is still the name of its node for a screen reader and for a pointer that rests on it, and
-selecting the node writes it. The name of a group lies on its floor and is a part of the drawing at every size:
+A label that large is wider than a small block, so in a canvas the name on a roof is cut to its roof too: it is
+never wider than the roof is on the screen where the name lies, across the roof through its middle.
+
+- A name longer than the letters its roof holds at that zoom is cut to them, the ellipsis among them: a zoom in
+  gives it more, up to the 22 of a picture, and a turn gives it as many as the roof is wide from the new angle.
+- A name is never cut to fewer than six letters and the ellipsis. On a roof with room for fewer it is left out,
+  until a zoom in makes the roof larger: from far a graph is its blocks, its floors and its legend.
+- A name its roof holds whole is written whole, however short the roof.
+- The [icon](#icons) of a node is cut to the roof with its name. On a roof too narrow for both, the name is kept
+  and the icon is left out, until a zoom in gives the roof room for the two.
+- What is selected, and the nodes it is linked to, keep the 22 characters of a picture, whatever their roofs hold.
+- The name under a sphere lies on no roof and is not cut. Nor is the name of a block whose roof is narrower than
+  six letters and the ellipsis in the drawing itself, as a post of `sankey` is: it lies across the block.
+
+A label that is cut or left out is still the whole name of its node for a screen reader and for a pointer that
+rests on it, selecting the node writes it, and the panel says it whole. The name of a group lies on its floor and
+is a part of the drawing at every size:
 the legend says it too. The name of a [group in a group](#a-group-in-a-group), which no legend says, is a label
 like a node's, in the colour of its group: a size on the screen in a canvas, taken with the names of the nodes
 and never put first by a selection.

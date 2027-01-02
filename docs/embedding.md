@@ -578,8 +578,11 @@ thin, as wide as the routes along them ask, and an actor dragged onto one takes 
 is whole from then on.
 
 The labels of a graph view as a canvas hold their size the same way, 11 to 14 pixels, and make room for each
-other: one with no room against its own shape is left out, until a zoom, a turn or a selection gives it room. Only
-the labels are written again when their size changes. See [labels](graph.md#labels).
+other: one with no room against its own shape is left out, until a zoom, a turn or a selection gives it room. The
+name of a node on a roof is never wider than the roof is on the screen: it is cut to the letters the roof holds at
+that zoom, and left out on a roof with room for fewer than six and the ellipsis, so from far a graph shows its
+blocks and the name of what is selected. Only the labels are written again when their size changes. See
+[labels](graph.md#labels).
 
 A graph view as a canvas is cut the same way. Its drawing is fitted in its scene, and once the reader has zoomed or
 moved it, it goes on to the edges of the widget, which is all that cuts it: there is no frame around the scene, and
