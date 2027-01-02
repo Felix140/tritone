@@ -225,21 +225,25 @@ test('no two labels of a size lie over each other, in any model, and each is aga
       { id: 'g0', label: 'One' },
       { id: 'g1', label: 'Two' },
     ],
-    nodes: Array.from({ length: 17 }, (_, i) => ({ id: `n${i}`, label: `Node number ${i}`, group: `g${i % 2}` })),
+    // each name is another from its first letters on: a name cut to its roof is still its own
+    nodes: Array.from({ length: 17 }, (_, i) => ({ id: `n${i}`, label: `N${i} is a node`, group: `g${i % 2}` })),
     edges: Array.from({ length: 24 }, (_, i) => ({ from: `n${i % 17}`, to: `n${(i * 7 + 3) % 17}`, value: i + 1 })),
   }
   for (const model of [planes, nodes, city, tree, ring, stages, lanes, dominators, sankey, matrix]) {
     const scene = model(many)
     const whole = labelsOf(drawScene(many, scene, { camera: scene.camera }).body)
+    // every node of these four is a block with a roof a name is cut to: `matrix` has bars too, and their numbers
     // the radius of the ball each name hangs under, in the units of the drawing; a name on a roof has none
     const hangs = new Map(
       scene.items.flatMap((item) =>
         item.kind === 'ball' ? [[many.nodes.find((node) => node.id === item.node)!.label, item.r * 46] as const] : [],
       ),
     )
+    const roofs = [planes, city, stages, lanes].includes(model)
     for (const size of [0.5, 1, 2, 4]) {
       const written = labelsOf(drawScene(many, scene, { camera: scene.camera, labels: size }).body, size)
-      expect(written.length).toBeGreaterThan(0)
+      // a roof has room for no name twice as large as the drawing has it, and every name is left out
+      expect([model.name, size, written.length > 0]).toEqual([model.name, size, !(roofs && size > 1)])
       // at half their size, more than seven in ten as many labels are written as at their own size
       if (size === 0.5) expect(written.length).toBeGreaterThan(whole.length * 0.7)
       for (const [i, a] of written.entries()) {
@@ -249,7 +253,7 @@ test('no two labels of a size lie over each other, in any model, and each is aga
         }
         // On its roof where a picture has it, or one row over or under that. Under its ball, 13 units of its own
         // size from it, or over the ball, or one row further under
-        const own = whole.find((each) => each.words === a.words && each.x === a.x)!
+        const own = whole.find((each) => each.words.startsWith(a.words.replace('…', '')) && each.x === a.x)!
         const hang = hangs.get(a.words) ?? 0
         const centre = own.y - (hang && hang + 13)
         const off = hang && hang + 13 * size
@@ -261,6 +265,85 @@ test('no two labels of a size lie over each other, in any model, and each is aga
           true,
         ])
       }
+    }
+  }
+})
+
+/** Every block of a drawing: its whole name, and how wide its roof is where the name lies, through its middle. */
+const roofsOf = (body: string) =>
+  Array.from(
+    body.matchAll(
+      /<g class="node[^"]*" data-id="[^"]*"[^>]*aria-label="([^"]*)"[^>]*><title>([^<]*)<\/title><polygon[^>]*\/><polygon[^>]*\/><polygon class="t" points="([^"]+)"\/><\/g>/g,
+    ),
+    ([, name, title, points]) => {
+      const corners = points.split(' ').map((corner) => corner.split(',').map(Number))
+      const y = corners.reduce((sum, corner) => sum + corner[1], 0) / 4
+      // where each side of the roof crosses the row of the name
+      const across = corners.flatMap(([ax, ay], i) => {
+        const [bx, by] = corners[(i + 1) % 4]
+        return ay !== by && (ay - y) * (by - y) <= 0 ? [ax + ((bx - ax) * (y - ay)) / (by - ay)] : []
+      })
+      return { name, title, wide: Math.max(...across) - Math.min(...across) }
+    },
+  )
+
+test('the name of a node is no wider than its roof at any size: cut to it, or left out', () => {
+  // four blocks with names of 30 letters, and a fifth whose name is short
+  const long: Graph = {
+    type: 'flowchart-v2',
+    groups: [],
+    nodes: [
+      'Orders service for every store',
+      'Billing service for each buyer',
+      'Search service for the catalog',
+      'Ledger service for the finance',
+      'Cache',
+    ].map((label, i) => ({ id: `n${i}`, label })),
+    edges: [{ from: 'n0', to: 'n1', value: 2 }],
+  }
+  const scene = planes(long)
+  // a picture is given no size, and cuts a name at 22 letters as it did
+  const picture = labelsOf(drawScene(long, scene, { camera: scene.camera }).body).map((label) => label.words)
+  expect(picture).toContain('Orders service for ev…')
+  expect(picture).toContain('Cache')
+  // as the model opens, and turned as far as it turns either way
+  for (const yaw of [scene.camera.yaw, ...scene.yawRange]) {
+    const camera = { ...scene.camera, yaw }
+    for (const size of [0.5, 1, 1.5, 2, 4]) {
+      const { body } = drawScene(long, scene, { camera, labels: size })
+      const roofs = roofsOf(body)
+      expect(roofs).toHaveLength(5)
+      const written = labelsOf(body, size)
+      for (const label of written) {
+        const roof = roofs.find((each) => each.name.startsWith(label.words.replace('…', '')))!
+        // its letters and the room about them, on the line of the roof they lie on: the drawing writes to a tenth
+        expect([yaw, size, label.words, label.w <= roof.wide + 0.3]).toEqual([yaw, size, label.words, true])
+        // a name that is cut has six letters and the ellipsis at least
+        if (label.words.endsWith('…')) expect(label.words.length).toBeGreaterThanOrEqual(7)
+      }
+      // the whole name is what the block says to a pointer that rests on it and to a screen reader
+      for (const { name, title } of roofs)
+        expect([name, long.nodes.some((node) => node.label === name)]).toEqual([title, true])
+    }
+  }
+  const words = (size: number, selected?: string) =>
+    labelsOf(drawScene(long, scene, { camera: scene.camera, labels: size, selected }).body).map((label) => label.words)
+  // Seen as the model opens, a roof is 97.6 units across. At half their size the names are the ones of a picture; at
+  // their own size a roof holds 11 letters, half as large again 7, and twice as large the short name alone
+  expect(words(0.5).sort()).toEqual([...picture].sort())
+  expect(words(1).sort()).toEqual(['Billing se…', 'Cache', 'Ledger ser…', 'Orders ser…', 'Search ser…'])
+  expect(words(1.5).sort()).toEqual(['Billin…', 'Cache', 'Ledger…', 'Orders…', 'Search…'])
+  expect(words(2)).toEqual(['Cache'])
+  expect(words(4)).toEqual([])
+  // What a reader selected and what it is linked to keep the letters of a picture, whatever their roofs hold
+  expect(words(2, 'n0')).toEqual(['Orders service for ev…', 'Billing service for e…', 'Cache'])
+  // A ball has its name under it, and a post of `sankey` has a roof no name lies on: neither is cut, at any size
+  for (const model of [nodes, sankey]) {
+    const other = model(long)
+    for (const size of [0.25, 4]) {
+      const names = labelsOf(drawScene(long, other, { camera: other.camera, labels: size }).body)
+      const whole = names.every((label) => picture.includes(label.words))
+      expect([model.name, size, names.length > 0, whole]).toEqual([model.name, size, true, true])
     }
   }
 })
@@ -440,7 +523,7 @@ test('in every model the label of a node with an icon is where it was, and none 
     ],
     nodes: Array.from({ length: 17 }, (_, i) => ({
       id: `n${i}`,
-      label: `Node number ${i}`,
+      label: `N${i} is a node`,
       group: `g${i % 2}`,
       icon: i % 3 ? 'globe' : 'prism',
     })),
@@ -452,13 +535,22 @@ test('in every model the label of a node with an icon is where it was, and none 
     const whole = labelsOf(drawScene(many, scene, { camera: scene.camera }).body)
     for (const size of [0, 0.5, 1, 2]) {
       const written = boxesOf(drawScene(many, scene, { camera: scene.camera, labels: size, icons }).body, size || 1)
-      // every name of a node has its icon; the number on a bar of `matrix` has none
-      const named = written.filter((each) => each.words.startsWith('Node'))
-      expect([model.name, size, named.length > 0 && named.every((each) => each.icon)]).toEqual([model.name, size, true])
+      // every name of a node has its icon; the number on a bar of `matrix` has none. Twice as large as the drawing
+      // has it, a name and its icon have no room on a roof, and both are left out
+      const named = written.filter((each) => each.words.startsWith('N'))
+      const none = [planes, city, stages, lanes, matrix].includes(model) && size > 1
+      expect([model.name, size, named.length > 0, named.every((each) => each.icon)]).toEqual([
+        model.name,
+        size,
+        !none,
+        true,
+      ])
       if (size) expect([model.name, size, apart(written, size)]).toEqual([model.name, size, []])
       // its words and its icon together are centred where the label with no icon is
       for (const each of written) {
-        const centred = whole.some((label) => label.words === each.words && near(label.x, (each.left + each.right) / 2))
+        const centred = whole.some(
+          (label) => label.words.startsWith(each.words.replace('…', '')) && near(label.x, (each.left + each.right) / 2),
+        )
         expect([model.name, size, each.words, centred]).toEqual([model.name, size, each.words, true])
       }
     }

@@ -37,7 +37,10 @@ export function tone(graph: Graph, group?: string): string {
   return i < 0 ? 'gx' : `g${i % 5}`
 }
 
-const clip = (label: string) => (label.length > 22 ? `${label.slice(0, 21)}…` : label)
+// the letters a label is cut to, its ellipsis among them: as many as a picture writes, and the fewest a roof is cut to
+const MOST = 22
+const LEAST = 7
+const clip = (label: string, most = MOST) => (label.length > most ? `${label.slice(0, most - 1)}…` : label)
 const xy = ([x, y]: Vec3) => `${x.toFixed(1)},${y.toFixed(1)}`
 
 // weights of a Bézier curve's control points at its halfway point, by number of points
@@ -168,8 +171,8 @@ export function drawScene(
   // each icon the drawing shows, once, in its <defs>
   let body = `${DEFS}${symbols(icons)}</defs>`
   // every label: its class past `lbl`, the point it is centred on, the radius of the ball it hangs under or 0 for
-  // one that lies on a roof or a tile, what follows its place in its tag, its words as markup, how many letters they
-  // are, and the icon that stands before them
+  // one that lies on a roof or a tile, what follows its place in its tag, its words, how many letters they are, the
+  // icon that stands before them, and for the name of a node on a roof how wide the roof is where the name lies
   const said: [
     cls: string,
     x: number,
@@ -179,6 +182,7 @@ export function drawScene(
     words: string,
     long: number,
     icon?: FoundIcon,
+    roof?: number,
   ][] = []
   for (const { item, index, depth } of drawn) {
     if (item.kind === 'slab') {
@@ -189,7 +193,7 @@ export function drawScene(
       if (tile) {
         const [x, y] = point([item.at[0] + 1, item.at[1] + 1, top])
         const [cls, words] = [` tile ${tone(graph, item.group)}`, clip(tile.label)]
-        said.push([cls, x, y, 0, '', esc(words), words.length, icons.get(tile.icon ?? '')])
+        said.push([cls, x, y, 0, '', words, words.length, icons.get(tile.icon ?? '')])
       }
       const title = graph.groups.find((g) => g.id === item.group)
       const flat = `matrix(${lying},${xy(point([item.at[0] + 0.2, item.at[1] + item.size[1] + 0.75, top]))})`
@@ -232,7 +236,7 @@ export function drawScene(
       }
       if (on && edge.label) {
         const [x, y] = point(halfway(item.path))
-        said.push([' edge-lbl', x, y, 0, '', esc(clip(edge.label)), clip(edge.label).length])
+        said.push([' edge-lbl', x, y, 0, '', clip(edge.label), clip(edge.label).length])
       }
     } else if (item.kind === 'bar') {
       // a button like a node, which fades when none of the links it counts is lit
@@ -248,9 +252,17 @@ export function drawScene(
       let x: number
       let y: number
       let hang = 0
+      let roof = 0
       if (item.kind === 'box') {
         shape = box(item.at, item.size)
         ;[x, y] = point([item.at[0] + item.size[0] / 2, item.at[1] + item.size[1] / 2, item.at[2] + item.size[2]])
+        // The line across the roof through its middle, where the name lies: as long at any pitch, and never shorter
+        // than the shorter side of the roof. A roof whose shorter side holds no name a picture could cut, as a post
+        // of `sankey`, is none a name is cut to: it lies across it
+        const [w, d] = item.size
+        if (Math.min(w, d) * UNIT >= LEAST * 8.1 + 4) {
+          roof = (w * d * UNIT * UNIT) / Math.max(w * Math.abs(ey[0]), d * Math.abs(ex[0]))
+        }
       } else {
         ;[x, y] = point(item.at)
         const circle = `cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(item.r * UNIT).toFixed(1)}"`
@@ -259,7 +271,7 @@ export function drawScene(
       }
       body += `<g class="node ${tone(graph, node.group)}${state(node.id)}" data-id="${esc(node.id)}" tabindex="0" role="button" aria-pressed="${node.id === sel}" aria-label="${esc(node.label)}"${fog(depth)}><title>${esc(node.label)}</title>${shape}</g>`
       const words = clip(node.label)
-      said.push([state(node.id), x, y, hang, fog(depth), esc(words), words.length, icons.get(node.icon ?? '')])
+      said.push([state(node.id), x, y, hang, fog(depth), words, words.length, icons.get(node.icon ?? ''), roof])
     }
   }
   /**
@@ -273,6 +285,10 @@ export function drawScene(
    * where another one lies. The name of a tile is taken as a node's is, and a selection does not put it first.
    * With no size every label is written where it is, as a picture has them.
    *
+   * The name of a node on a roof is no wider than the roof at the size asked for: it is cut to the letters the roof
+   * holds, and left out when it is longer than they are and they are fewer than six and the ellipsis. What a reader
+   * selected and what it is linked to keep the letters of a picture.
+   *
    * An icon is the first thing of its label: upright, as tall as the words and 5 before them, on a plate that reaches
    * 2 past it, and the words move over by the room it takes. It is a part of the box the label makes room with, so
    * it is the size of the words, it never lies over another label, and it is left out with them.
@@ -284,8 +300,12 @@ export function drawScene(
     const taken: number[][] = []
     // a sort keeps the order of what it finds equal
     const texts = (size ? [...said].reverse().sort((a, b) => first(b[0]) - first(a[0])) : said)
-      .map(([cls, x, y, hang, rest, words, long, icon]) => {
+      .map(([cls, x, y, hang, rest, words, all, icon, roof]) => {
         const room = icon ? (13.5 * icon.width) / icon.height + 5 : 0
+        // the letters the roof holds at this size, beside the icon
+        const fit = size && roof && !first(cls) ? Math.floor((roof / size - 4 - room) / 8.1) : all
+        if (fit < Math.min(all, LEAST)) return ''
+        const long = Math.min(all, fit)
         const half = ((long * 8.1 + 4 + room) * size) / 2
         const off = hang && hang + 13 * (size || 1)
         const free = (at: number) =>
@@ -294,7 +314,7 @@ export function drawScene(
         if (at === undefined) return ''
         taken.push([x, at, half])
         const s = size || 1 // a picture has its labels at the size of the drawing
-        const text = `<text class="lbl${cls}" x="${(x + (room * s) / 2).toFixed(1)}" y="${at.toFixed(1)}"${rest}>${words}</text>`
+        const text = `<text class="lbl${cls}" x="${(x + (room * s) / 2).toFixed(1)}" y="${at.toFixed(1)}"${rest}>${esc(fit < all ? clip(words, fit) : words)}</text>`
         if (!icon) return text
         const [left, top, wide, tall] = [x - ((long * 8.1 + room) * s) / 2, at - 6.75 * s, (room - 5) * s, 13.5 * s]
         const plate = `<rect class="back${own(icon)}" x="${(left - 2 * s).toFixed(1)}" y="${(top - 2 * s).toFixed(1)}" width="${(wide + 4 * s).toFixed(1)}" height="${(tall + 4 * s).toFixed(1)}" rx="${(3 * s).toFixed(1)}"/>`

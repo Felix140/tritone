@@ -232,7 +232,7 @@ flowchart LR
 | The flat view of a story, which also draws Mermaid text as a map | The first time a story or a graph is asked flat | 6.0 kB |
 | The trail pipeline | At the first trail | 10.7 kB |
 | What directs a film | The first time a film is asked for | 3.6 kB |
-| The graph pipeline | At the first Mermaid text | 16.4 kB |
+| The graph pipeline | At the first Mermaid text | 16.5 kB |
 | A model | The first time a text is drawn in it | 0.8 kB (`ring`) to 1.5 kB (`sankey`) |
 | `tritone/highlight` | By a page that shows code | 0.8 kB |
 | `tritone/advise` | By a page where a story is written: the editor, the MCP server | 6.1 kB |
@@ -242,7 +242,7 @@ flowchart LR
 
 The weights are minified and compressed with gzip, measured in December 2026 with Bun 1.3.9, each piece built on
 its own, as a bundler that splits code builds them. `pnpm run build` does not split: its one file holds every
-piece, 88.6 kB, and is the `dist/tritone.js` the package carries. [`size.test.ts`](tests/size.test.ts) builds every one of them and fails when a
+piece, 88.7 kB, and is the `dist/tritone.js` the package carries. [`size.test.ts`](tests/size.test.ts) builds every one of them and fails when a
 piece is more than 3% over the weight written there, so a model imported with a statement, or the whole library
 pulled into the highlighter, does not go unnoticed. It also fails when a piece is built at another tenth of a kB
 than the one written there, inside that 3% as past it, and when this page,
@@ -252,7 +252,7 @@ a tenth writes it again. Give or take 8 bytes at the edge of a tenth for `triton
 they name the pieces they fetch after the folder their tree is in, and are built 3 bytes apart from one folder to
 another. Every other piece is one file, built the same in any folder, and has no such room.
 Pieces share a little code (a model its helpers, the pipeline what it has in common with the story player), so a
-page fetches a little less than the sum: 66.5 kB for a graph in `planes`, all told, and 71.2 kB for one drawn
+page fetches a little less than the sum: 66.7 kB for a graph in `planes`, all told, and 71.3 kB for one drawn
 `flat`, which fetches the flat view in place of a model. The flat view shares much more with the floor, and imports
 none of it: it is handed it by `tritone` when it is fetched, so its 6.0 kB are all a page fetches for it, and a page
 of stories on the floor fetches the three files it did. Imported, that shared code would have left `tritone` for a
